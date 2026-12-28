@@ -10,7 +10,8 @@ const ROUTES = { "/carts/": "target/wasm32-unknown-unknown/release/", "/tests/":
 if (process.env.EXTRA) ROUTES["/extra/"] = resolvePath(process.env.EXTRA);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };
 
-export function serve(port, onResult = () => {}) {
+export function serve(port, onResult = () => {}, routes = {}) {
+  Object.assign(ROUTES, routes);
   const server = createServer(async (request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, "http://localhost").pathname));
     if (request.method === "POST" && path === "/result") {

@@ -60,7 +60,7 @@ Vérification des types, conversion, exécution par QuickJS embarqué dans la ca
 **Fait quand :** le jeu donne les mêmes empreintes en web et en natif ; une erreur de type et une erreur à l'exécution
 indiquent toutes deux le fichier `.ts` et la bonne ligne ; taille et temps par image sont mesurés sur PC.
 
-### ○ P4 — Sauvegardes d'état
+### ✓ P4 — Sauvegardes d'état
 
 Sauvegarde et restauration de tout l'état (jeu, interpréteur, console), pour les jeux de P2 et de P3.
 
@@ -129,13 +129,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — P2 faite : 600 images identiques en natif, Chromium et Firefox ; jeu bloqué arrêté dans les deux hôtes
 - 2026-12-28 — P3 presque faite : TypeScript identique partout, erreurs à la bonne ligne ; reste la mesure sur téléphone
 - 2026-12-28 — P3 close : mesure sur téléphone reportée en P9b à la demande de l'utilisateur
+- 2026-12-28 — P4 faite : retour en arrière exact en 1 à 6 ms, états échangeables entre natif et navigateur
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 et P2 faites. P3 en cours : tout est vérifié sauf la mesure sur téléphone.
-- **En cours, non terminé :** le travail de P3 n'est pas commité. Un serveur local peut tourner sur le port 8640 ; il
+- **Où on en est :** P1 à P4 faites. Mesures sur téléphone regroupées en P9b.
+- **En cours, non terminé :** le travail de P4 n'est pas commité. Un serveur local peut tourner sur le port 8640 ; il
   s'arrête avec la séance (commande dans `prototypes/README.md`).
-- **Prochaine action :** ouvrir `bench.html` sur le téléphone, noter les temps, clore P3, puis P4.
-- **En attente de l'utilisateur :** modèle du téléphone et moyen d'y accéder ; accord pour le commit de P3 ; go pour P4.
+- **Prochaine action :** P5, démo des plans et des sprites, que l'utilisateur doit essayer.
+- **En attente de l'utilisateur :** accord pour le commit de P4 ; go pour P5.

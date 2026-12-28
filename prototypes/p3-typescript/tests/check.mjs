@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 process.env.EXTRA = join(ROOT, "build");
-const { check, checkSameFrames, checkStops, finish } = await import("../../p2-abi/tests/hosts.mjs");
+const { check, checkSameFrames, checkStates, checkStops, finish } = await import("../../p2-abi/tests/hosts.mjs");
 
 const file = (name) => join(ROOT, "build", `${name}.wasm`);
 const build = (source, name) => {
@@ -26,6 +26,9 @@ try {
   await checkSameFrames("typescript shooter", file("shooter-ts"), "/extra/shooter-ts.wasm", "shooter.inputs");
   await checkSameFrames("1000 sprites", file("stress"), "/extra/stress.wasm", "shooter.inputs");
   await checkSameFrames("clock and randomness", file("clock"), "/extra/clock.wasm", "shooter.inputs");
+  await checkStates("typescript shooter", file("shooter-ts"), "/extra/shooter-ts.wasm", "shooter.inputs");
+  await checkStates("1000 sprites", file("stress"), "/extra/stress.wasm", "shooter.inputs");
+  await checkStates("clock and randomness", file("clock"), "/extra/clock.wasm", "shooter.inputs");
   await checkStops("stuck script", file("hang"), "/extra/hang.wasm", "timeout", "frame 10");
   await checkStops("runtime error", file("bad-runtime"), "/extra/bad-runtime.wasm", "cannot read property 'life'", "enemy.ts:6:26", "main.ts:10:");
 } finally {

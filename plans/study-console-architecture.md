@@ -176,7 +176,12 @@ d'arrêter un jeu bloqué sans figer la page.
 
 **Les deux sont garantis.** Mêmes entrées, même résultat ; et l'état complet se sauvegarde à chaque image. C'est ce qui
 permet à l'agent de rembobiner avant un bug. Conditions : horloge et hasard fournis par la console, pas de GC WASM, tout
-l'état dans les mémoires et variables que la console peut lire *(à prouver avec QuickJS)*.
+l'état dans les mémoires et variables que la console peut lire. **Prouvé en P4**, QuickJS compris : revenir en arrière
+prend 1 à 6 ms, et un état sauvegardé sans fenêtre se charge dans le navigateur, et inversement.
+
+La console contrôle chaque cartouche avant de la lancer et refuse celles qui casseraient ces promesses : threads, GC,
+plus de 16 Mo de mémoire, table modifiée, variable d'un type non sauvegardable. Un état n'est valable que pour la
+cartouche exacte qui l'a créé : modifier le jeu invalide ses états *(à traiter pour l'agent, en P8)*.
 
 ### D10. Outils pour agents
 
@@ -247,8 +252,9 @@ lisible** : notes jouées, volume, saturation, silences, voix coupées.
 | Librairie 3D | élevée | moyen |
 | Six langages | faible chacun, entretien continu | moyen |
 
-**Faisabilité : bonne**, sous réserve de quatre preuves : assemblage de modules identique en web et en natif, états avec
-QuickJS, vitesse sur téléphone, et un agent qui réussit un jeu avec la seule documentation fournie.
+**Faisabilité : bonne.** Prouvé : images identiques en web et en natif (P2), TypeScript (P3), états avec QuickJS (P4).
+Reste à prouver : librairies partagées, son, vitesse sur téléphone, et un agent qui réussit un jeu avec la seule
+documentation fournie.
 
 ## Questions
 

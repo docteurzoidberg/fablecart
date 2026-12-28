@@ -2,7 +2,7 @@
 //! imported by the cartridge directly. Block transfers go through `transfer`:
 //! the page copies cartridge memory there, then calls the matching function.
 
-use crate::{Console, InputScript, MAX_TRANSFER, PIXELS};
+use crate::{Console, InputScript, MAX_TRANSFER, PIXELS, prepare, state};
 use std::cell::RefCell;
 
 struct Host {
@@ -10,6 +10,10 @@ struct Host {
     transfer: Vec<u8>,
     rgba: Vec<u8>,
     script: InputScript,
+    /// Large blocks exchanged with the page: cartridges and save states.
+    buffer: Vec<u8>,
+    cart_id: u64,
+    global_types: Vec<wasmparser::ValType>,
 }
 
 thread_local! {
@@ -18,6 +22,9 @@ thread_local! {
         transfer: vec![0; MAX_TRANSFER],
         rgba: vec![0; PIXELS * 4],
         script: InputScript::default(),
+        buffer: Vec::new(),
+        cart_id: 0,
+        global_types: Vec::new(),
     });
 }
 
@@ -120,4 +127,78 @@ pub extern "C" fn load_script(len: usize) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn script_buttons(frame: u32) -> u32 {
     with(|h| h.script.buttons(frame))
+}
+
+/// Makes room for `len` bytes and returns where the page must write them.
+#[unsafe(no_mangle)]
+pub extern "C" fn buffer_reserve(len: usize) -> *mut u8 {
+    with(|h| {
+        h.buffer.resize(len, 0);
+        h.buffer.as_mut_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn buffer_ptr() -> *const u8 {
+    with(|h| h.buffer.as_ptr())
+}
+
+/// Puts a result, or an error message, in the buffer. Errors have a negative length.
+fn answer(h: &mut Host, result: Result<Vec<u8>, String>) -> i32 {
+    let (bytes, sign) = match result {
+        Ok(bytes) => (bytes, 1),
+        Err(message) => (message.into_bytes(), -1),
+    };
+    h.buffer = bytes;
+    h.buffer.len() as i32 * sign
+}
+
+/// Replaces the cartridge in the buffer by its checked and prepared version.
+#[unsafe(no_mangle)]
+pub extern "C" fn prepare_cart() -> i32 {
+    with(|h| {
+        h.cart_id = state::cart_id(&h.buffer);
+        let result = prepare(&h.buffer).map(|prepared| {
+            h.global_types = prepared.globals;
+            prepared.wasm
+        });
+        answer(h, result)
+    })
+}
+
+/// Type of a saved global: 0 for i32, 1 for i64, 2 for f32, 3 for f64.
+#[unsafe(no_mangle)]
+pub extern "C" fn global_type(index: usize) -> i32 {
+    use wasmparser::ValType;
+    with(|h| match h.global_types.get(index) {
+        Some(ValType::I32) => 0,
+        Some(ValType::I64) => 1,
+        Some(ValType::F32) => 2,
+        _ => 3,
+    })
+}
+
+/// Buffer in: globals (8 bytes each), then memory. Buffer out: the state file.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_state(globals: usize) -> i32 {
+    with(|h| {
+        let (head, memory) = h.buffer.split_at(globals * 8);
+        let globals: Vec<u64> = head.as_chunks::<8>().0.iter().map(|g| u64::from_le_bytes(*g)).collect();
+        let file = state::encode(h.cart_id, &h.console, &globals, memory);
+        answer(h, Ok(file))
+    })
+}
+
+/// The reverse of `save_state`. The console itself is restored at once.
+#[unsafe(no_mangle)]
+pub extern "C" fn load_state() -> i32 {
+    with(|h| {
+        let result = state::decode(h.cart_id, &h.buffer).map(|state| {
+            h.console = state.console;
+            let mut out: Vec<u8> = state.globals.iter().flat_map(|g| g.to_le_bytes()).collect();
+            out.extend(state.memory);
+            out
+        });
+        answer(h, result)
+    })
 }

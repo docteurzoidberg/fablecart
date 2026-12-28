@@ -3,11 +3,14 @@
 
 mod font;
 mod input;
+mod loader;
 mod sections;
+pub mod state;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
 pub use input::{InputScript, button_bit};
+pub use loader::{MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
 pub use sections::{RESOURCE_PREFIX, resources};
 
 pub const WIDTH: usize = 320;
@@ -89,13 +92,43 @@ impl Console {
     /// FNV-1a over the screen and the palette: identical frames, identical hash.
     pub fn frame_hash(&self) -> u64 {
         let palette = self.palette.iter().flat_map(|c| c.to_le_bytes());
-        self.screen
-            .iter()
-            .copied()
-            .chain(palette)
-            .fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
-                (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
-            })
+        fnv(self.screen.iter().copied().chain(palette))
+    }
+
+    /// Everything a save state must keep. The pending log is not part of it.
+    fn to_bytes(&self) -> Vec<u8> {
+        let mut out = self.screen.clone();
+        out.extend(self.palette.iter().flat_map(|c| c.to_le_bytes()));
+        for value in [self.buttons, self.previous_buttons, self.frame, self.random_state] {
+            out.extend(value.to_le_bytes());
+        }
+        for sprite in &self.sprites {
+            out.extend((sprite.width as u32).to_le_bytes());
+            out.extend((sprite.height as u32).to_le_bytes());
+            out.extend(&sprite.pixels);
+        }
+        out
+    }
+
+    fn from_bytes(bytes: &[u8]) -> Option<Self> {
+        let mut reader = state::Reader(bytes);
+        let mut console = Self::new();
+        console.screen.copy_from_slice(reader.take(PIXELS)?);
+        for color in &mut console.palette {
+            *color = reader.u32()?;
+        }
+        console.buttons = reader.u32()?;
+        console.previous_buttons = reader.u32()?;
+        console.frame = reader.u32()?;
+        console.random_state = reader.u32()?;
+        for sprite in &mut console.sprites {
+            (sprite.width, sprite.height) = (reader.u32()? as usize, reader.u32()? as usize);
+            if sprite.width > 256 || sprite.height > 256 {
+                return None;
+            }
+            sprite.pixels = reader.take(sprite.width * sprite.height)?.to_vec();
+        }
+        reader.0.is_empty().then_some(console)
     }
 
     pub fn take_log(&mut self) -> String {
@@ -198,6 +231,12 @@ impl Console {
         self.log.push_str(&String::from_utf8_lossy(bytes));
         self.log.push('\n');
     }
+}
+
+fn fnv(bytes: impl Iterator<Item = u8>) -> u64 {
+    bytes.fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
 }
 
 fn button_mask(button: i32) -> u32 {

@@ -2,6 +2,8 @@
 // Both are WebAssembly modules with separate memories.
 
 const ABI = "console_v0";
+const STATE_GLOBAL = "__state_global_";
+const PAGE = 65536;
 const MAX_TRANSFER = 64 * 1024;
 const DIRECT = ["clear", "set_color", "rect", "sprite", "button", "button_pressed", "frame", "random"];
 export const WIDTH = 320;
@@ -26,7 +28,21 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
   abi.text = (ptr, len, x, y, color) => core.text_block(push(ptr, len), x, y, color);
   abi.log = (ptr, len) => core.log_block(push(ptr, len));
 
-  const module = await WebAssembly.compile(cartBytes);
+  // Hands a block to the core and returns its answer. Throws the core's own message.
+  const exchange = (parts, call) => {
+    const size = parts.reduce((sum, part) => sum + part.byteLength, 0);
+    let at = core.buffer_reserve(size);
+    for (const part of parts) {
+      new Uint8Array(core.memory.buffer, at, part.byteLength).set(new Uint8Array(part.buffer ?? part, part.byteOffset ?? 0, part.byteLength));
+      at += part.byteLength;
+    }
+    const length = call();
+    const answer = new Uint8Array(core.memory.buffer, core.buffer_ptr(), Math.abs(length)).slice();
+    if (length < 0) throw new Error(new TextDecoder().decode(answer));
+    return answer;
+  };
+
+  const module = await WebAssembly.compile(exchange([cartBytes], core.prepare_cart));
   const readText = (ptr, len) => new TextDecoder().decode(new Uint8Array(cartMemory.buffer, ptr >>> 0, len >>> 0));
   const resource = (ptr, len) => WebAssembly.Module.customSections(module, `res:${readText(ptr, len)}`)[0];
   abi.fail = (ptr, len) => {
@@ -45,11 +61,28 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
       throw new Error(`the cartridge needs "${from}.${name}", which this console does not provide`);
     }
   }
-  const cart = (await WebAssembly.instantiate(module, { [ABI]: abi })).exports;
-  for (const name of ["init", "update"]) {
-    if (typeof cart[name] !== "function") throw new Error(`the cartridge does not export "${name}"`);
-  }
-  cartMemory = cart.memory;
+  const globalNames = WebAssembly.Module.exports(module).map((e) => e.name).filter((n) => n.startsWith(STATE_GLOBAL));
+  let cart;
+  const instantiate = async () => {
+    cart = (await WebAssembly.instantiate(module, { [ABI]: abi })).exports;
+    for (const name of ["init", "update"]) {
+      if (typeof cart[name] !== "function") throw new Error(`the cartridge does not export "${name}"`);
+    }
+    if (!cart.memory) throw new Error("the cartridge does not export its memory");
+    cartMemory = cart.memory;
+  };
+  await instantiate();
+
+  // WebAssembly.Global does not tell its type in every browser: the core knows it.
+  const globalTypes = Array.from(globalNames, (_, index) => core.global_type(index));
+  const encodeGlobal = (view, at, type, value) => {
+    if (type === 0) view.setInt32(at, value, true);
+    else if (type === 1) view.setBigInt64(at, value, true);
+    else if (type === 2) view.setFloat32(at, value, true);
+    else view.setFloat64(at, value, true);
+  };
+  const decodeGlobal = (view, at, type) =>
+    [() => view.getInt32(at, true), () => view.getBigInt64(at, true), () => view.getFloat32(at, true), () => view.getFloat64(at, true)][type]();
 
   const flushLog = () => {
     const len = core.take_log();
@@ -69,6 +102,27 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
     },
     hash: () => BigInt.asUintN(64, core.frame_hash()).toString(16).padStart(16, "0"),
     pixels: () => new Uint8ClampedArray(core.memory.buffer, core.render_rgba(), WIDTH * HEIGHT * 4).slice(),
+    get frameNumber() {
+      return core.frame();
+    },
+    /** Returns the state as a file that any host can load. */
+    save() {
+      const globals = new Uint8Array(globalNames.length * 8);
+      const view = new DataView(globals.buffer);
+      globalNames.forEach((name, i) => encodeGlobal(view, i * 8, globalTypes[i], cart[name].value));
+      return exchange([globals, cartMemory.buffer], () => core.save_state(globalNames.length));
+    },
+    /** Memory can only grow, so the state goes into a fresh instance. */
+    async load(file) {
+      await instantiate();
+      const state = exchange([file], core.load_state);
+      const head = globalNames.length * 8;
+      const view = new DataView(state.buffer);
+      const missing = (state.byteLength - head - cartMemory.buffer.byteLength) / PAGE;
+      if (missing > 0) cartMemory.grow(missing);
+      new Uint8Array(cartMemory.buffer).set(state.subarray(head));
+      globalNames.forEach((name, i) => (cart[name].value = decodeGlobal(view, i * 8, globalTypes[i])));
+    },
     loadScript(text) {
       const bytes = new TextEncoder().encode(text);
       new Uint8Array(core.memory.buffer, core.transfer_ptr(), bytes.length).set(bytes);

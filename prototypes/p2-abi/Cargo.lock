@@ -97,6 +97,10 @@ dependencies = [
 [[package]]
 name = "console-core"
 version = "0.0.0"
+dependencies = [
+ "wasm-encoder",
+ "wasmparser",
+]
 
 [[package]]
 name = "cpp_demangle"

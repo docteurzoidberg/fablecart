@@ -1,5 +1,6 @@
 // Page: loads files, forwards the keyboard, and stops cartridges that hang.
 // ?cart=NAME plays; adding &frames=N&inputs=FILE replays and reports hashes.
+// &state=URL starts from a save state, &save=N saves at frame N, then goes back to it.
 const WATCHDOG_MS = 2000;
 const KEYS = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, KeyX: 4, KeyC: 5, Enter: 6, ShiftRight: 7 };
 
@@ -25,10 +26,11 @@ const report = (result) => {
 };
 
 try {
-  const [core, cart, script] = await Promise.all([
+  const [core, cart, script, state] = await Promise.all([
     load("/carts/console_core.wasm").then((r) => r.arrayBuffer()),
     load(cartName.startsWith("/") ? cartName : `/carts/${cartName}.wasm`).then((r) => r.arrayBuffer()),
     query.has("inputs") ? load(`/tests/${query.get("inputs")}`).then((r) => r.text()) : "",
+    query.has("state") ? load(query.get("state")).then((r) => r.arrayBuffer()) : undefined,
   ]);
   const worker = new Worker("worker.js", { type: "module" });
   let watchdog;
@@ -48,15 +50,16 @@ try {
     } else if (data.type === "error") {
       stop(`cartridge error: ${data.message}`);
     } else if (data.type === "done") {
-      const { hashes, total, slowest, average } = data;
-      report({ ok: true, hashes, total, slowest, average, message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
+      const { hashes, total, slowest, average, replayed, timing } = data;
+      const saved = data.saved && btoa(Array.from(data.saved, (byte) => String.fromCharCode(byte)).join(""));
+      report({ ok: true, hashes, total, slowest, average, replayed, timing, saved, message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
       status.textContent += `, update ${average.toFixed(3)} ms on average, ${slowest.toFixed(1)} ms at worst`;
     }
   };
   worker.onerror = (event) => stop(`worker error: ${event.message}`);
 
   const canvas = document.querySelector("canvas").transferControlToOffscreen();
-  worker.postMessage({ type: "start", core, cart, script, frames, canvas }, [canvas]);
+  worker.postMessage({ type: "start", core, cart, script, frames, canvas, state, saveAt: query.has("save") ? Number(query.get("save")) : -1 }, [canvas]);
   status.textContent = `running ${cartName}`;
 
   let buttons = 0;

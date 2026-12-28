@@ -29,10 +29,10 @@ Contrat minimal entre un jeu et la console, exécuté dans le navigateur (Web Wo
 | `native/` | hôte sans fenêtre : entrées programmées, empreintes, capture PNG |
 | `web/` | lecteur web |
 | `cart-sdk/` | fonctions de la console pour les jeux Rust |
-| `carts/` | `shooter` (le jeu), `hang` (boucle infinie), `future` (version de contrat inconnue) |
+| `carts/` | `shooter` (le jeu), `hang` (boucle infinie), `future` (version de contrat inconnue), `hard-state` (état difficile à sauvegarder) |
 | `tests/` | entrées programmées, serveur local, comparaison des deux hôtes |
 
-Vérification complète, avec Node 22 et un Chrome ou Chromium :
+Vérification complète, avec Node 22, clang et un Chrome ou Chromium :
 
 ```bash
 CHROME=/path/to/chrome ./prototypes/p2-abi/tests/check.sh
@@ -48,6 +48,19 @@ Exécution sans fenêtre, avec capture de la dernière image :
 
 ```bash
 cd prototypes/p2-abi && ./target/release/headless target/wasm32-unknown-unknown/release/shooter.wasm --inputs tests/shooter.inputs --png shot.png
+```
+
+### Sauvegardes d'état (étape P4)
+
+Le cœur contrôle chaque cartouche avant de la lancer (`core/src/loader.rs`) et écrit les états (`core/src/state.rs`).
+Revenir à l'image 300 et rejouer, ou sauvegarder dans un fichier que l'autre hôte sait charger :
+
+```bash
+cd prototypes/p2-abi
+CART=target/wasm32-unknown-unknown/release/shooter.wasm
+./target/release/headless $CART --inputs tests/shooter.inputs --rewind-to 300
+./target/release/headless $CART --inputs tests/shooter.inputs --save-at 300 --save shooter.state
+./target/release/headless $CART --inputs tests/shooter.inputs --load shooter.state
 ```
 
 ## p3-typescript

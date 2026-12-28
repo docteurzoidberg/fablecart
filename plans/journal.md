@@ -4,6 +4,33 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-28 — plan-prototypes P4
+
+Ajouté aux hôtes de `prototypes/p2-abi` : contrôle des cartouches, sauvegarde et restauration.
+
+**Résultat.** Sauver à l'image 300, jouer jusqu'à 600, restaurer et rejouer : 300 empreintes identiques en natif et dans
+Chromium 159, pour le jeu Rust, le jeu TypeScript, les 1 000 sprites, l'essai d'horloge et de hasard, et une cartouche
+faite exprès (variables WASM des quatre types, mémoire qui grandit après la sauvegarde). Un état natif se charge dans
+le navigateur et inversement ; les deux fichiers sont identiques à l'octet. Contrôle négatif : sans restauration des
+variables, le test échoue. Pas essayé sous Firefox.
+
+| Cartouche | Taille d'un état | Sauver / restaurer, natif | Sauver / restaurer, Chromium | Mémoire modifiée par image |
+|---|---|---|---|---|
+| Rust | 97 Ko | 0,7 / 0,9 ms | 6,6 / 3,6 ms | 8 Ko |
+| TypeScript | 392 Ko | 0,6 / 1,1 ms | 2,9 / 5,4 ms | 38 Ko |
+| 1 000 sprites | 465 Ko | 1,0 / 1,5 ms | 3,0 / 4,4 ms | 88 Ko |
+
+Garder chaque image d'un jeu TypeScript coûterait environ 2,3 Mo par seconde (mémoire du jeu seule, calculé) et 0,04 ms
+par image en natif.
+
+**Choix faits.** Le cœur réécrit la cartouche au chargement pour exposer ses variables et plafonner sa mémoire à 16 Mo.
+Un état se charge toujours dans une instance neuve, car la mémoire WASM ne peut pas rétrécir. Les pages vides sont
+omises. Les limites notées en P2 (mémoire, fonctions interdites) sont donc traitées.
+
+**Coût.** Le cœur passe de 37 à 606 Ko (169 Ko compressé), presque entièrement à cause du vérificateur `wasmparser`.
+
+**Trouvé en route.** Le vérificateur refusait SIMD sans l'option `simd` de `wasmparser` ; corrigé et testé.
+
 ## 2026-12-28 — plan-prototypes P3
 
 Prototype `prototypes/p3-typescript`, avec les hôtes de P2. Mesure sur téléphone reportée en P9b.

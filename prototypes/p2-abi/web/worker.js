@@ -13,7 +13,7 @@ const guarded = async (place, call) => {
   return result;
 };
 
-async function start({ core, cart, script, frames, canvas }) {
+async function start({ core, cart, script, frames, canvas, state, saveAt }) {
   const onLog = (text) => postMessage({ type: "log", text });
   const console_ = await guarded("loading", () => loadConsole(core, cart, onLog));
   await guarded("init", () => console_.init());
@@ -24,10 +24,20 @@ async function start({ core, cart, script, frames, canvas }) {
     // Test mode: scheduled inputs, no pacing, one hash per frame.
     console_.loadScript(script);
     const hashes = [];
+    const replayed = [];
+    const timing = {};
+    let saved;
+    if (state) await guarded("loading the state", () => console_.load(state));
+    const first = console_.frameNumber;
     let slowest = 0;
     let busy = 0;
     const started = performance.now();
-    for (let frame = 0; frame < frames; frame++) {
+    for (let frame = first; frame < frames; frame++) {
+      if (frame === saveAt) {
+        const begin = performance.now();
+        saved = console_.save();
+        timing.save = performance.now() - begin;
+      }
       const begin = performance.now();
       await guarded(`update, frame ${frame}`, () => console_.frame(console_.scriptButtons(frame)));
       const spent = performance.now() - begin;
@@ -35,8 +45,19 @@ async function start({ core, cart, script, frames, canvas }) {
       busy += spent;
       hashes.push(console_.hash());
     }
+    const total = performance.now() - started;
+    if (saved) {
+      // Goes back in time and plays the same inputs again.
+      const begin = performance.now();
+      await guarded("loading the state", () => console_.load(saved));
+      timing.load = performance.now() - begin;
+      for (let frame = saveAt; frame < frames; frame++) {
+        await guarded(`replay, frame ${frame}`, () => console_.frame(console_.scriptButtons(frame)));
+        replayed.push(console_.hash());
+      }
+    }
     show();
-    postMessage({ type: "done", hashes, total: performance.now() - started, slowest, average: busy / frames });
+    postMessage({ type: "done", hashes, replayed, saved, timing, total, slowest, average: busy / hashes.length });
     return;
   }
 

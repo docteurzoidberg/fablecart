@@ -7,3 +7,7 @@ publish.workspace = true
 
 [lib]
 crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+wasm-encoder = { version = "0.264.0", default-features = false, features = ["std"] }
+wasmparser = { version = "0.264.0", default-features = false, features = ["validate", "features", "simd", "std"] }

@@ -1,7 +1,7 @@
 // Runs cartridges in both hosts. Shared by the tests of every prototype.
 // CHROME must point to a Chrome or Chromium executable.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,25 +13,25 @@ const temp = mkdtempSync(join(tmpdir(), "console-"));
 if (!process.env.CHROME) throw new Error("set CHROME to a Chrome or Chromium executable");
 
 let deliver;
-const server = await serve(0, (result) => deliver(result));
+const server = await serve(0, (result) => deliver(result), { "/temp/": temp });
 
 /** Runs a cartridge file headless. `hashes` is only set when `inputs` is given. */
-export function native(file, inputs) {
+export function native(file, inputs, ...extra) {
   const out = join(temp, "hashes.txt");
   const options = inputs ? ["--inputs", join(ROOT, "tests", inputs), "--hashes", out] : [];
-  const run = spawnSync(join(ROOT, "target/release/headless"), [file, "--frames", FRAMES, ...options], { encoding: "utf8" });
+  const run = spawnSync(join(ROOT, "target/release/headless"), [file, "--frames", FRAMES, ...options, ...extra], { encoding: "utf8" });
   const ok = run.status === 0;
   const message = run.stderr.trim();
   return { ok, message, hashes: ok && inputs ? readFileSync(out, "utf8").trim().split("\n") : [] };
 }
 
 /** Runs a cartridge in a fresh browser. `cart` is a name or a path of the test server. */
-export async function browser(cart, inputs) {
+export async function browser(cart, inputs, extra = "") {
   const result = new Promise((resolve, reject) => {
     deliver = resolve;
     setTimeout(() => reject(new Error("the browser did not answer in 30 s")), 30_000).unref();
   });
-  const url = `http://localhost:${server.address().port}/?cart=${cart}&frames=${FRAMES}${inputs ? `&inputs=${inputs}` : ""}`;
+  const url = `http://localhost:${server.address().port}/?cart=${cart}&frames=${FRAMES}${inputs ? `&inputs=${inputs}` : ""}${extra}`;
   const chrome = spawn(process.env.CHROME, ["--headless", "--no-sandbox", `--user-data-dir=${join(temp, "profile")}`, "--remote-debugging-port=0", url], { stdio: "ignore" });
   const exited = new Promise((resolve) => chrome.once("exit", resolve));
   try {
@@ -65,6 +65,30 @@ export async function checkStops(name, file, cart, ...parts) {
   for (const [host, run] of [["native", native(file)], ["browser", await browser(cart)]]) {
     check(`${name}, ${host}`, !run.ok && parts.every((part) => run.message.includes(part)), run.message);
   }
+}
+
+/** Saves at frame 300 and replays: in the same host, then in the other one. */
+export async function checkStates(name, file, cart, inputs) {
+  const at = 300;
+  const tail = native(file, inputs).hashes.slice(at);
+  const same = (hashes) => hashes?.length === FRAMES - at && hashes.every((hash, i) => hash === tail[i]);
+  const stateFile = join(temp, "native.state");
+
+  const inNative = native(file, inputs, "--rewind-to", at);
+  check(`${name}, native goes back`, inNative.ok && inNative.message.includes(`replayed ${FRAMES - at} identical`), inNative.message.split("\n").filter((l) => /saved|restored/.test(l)).join(", "));
+  native(file, inputs, "--save-at", at, "--save", stateFile);
+
+  const web = await browser(cart, inputs, `&save=${at}`);
+  const size = web.saved ? Buffer.from(web.saved, "base64").length : 0;
+  check(`${name}, browser goes back`, web.ok && same(web.replayed), web.ok ? `${size} bytes, save ${web.timing.save.toFixed(1)} ms, load ${web.timing.load.toFixed(1)} ms` : web.message);
+
+  const nativeToWeb = await browser(cart, inputs, "&state=/temp/native.state");
+  check(`${name}, native state in the browser`, nativeToWeb.ok && same(nativeToWeb.hashes), nativeToWeb.message);
+  const webFile = join(temp, "web.state");
+  writeFileSync(webFile, Buffer.from(web.saved ?? "", "base64"));
+  const webToNative = native(file, inputs, "--load", webFile);
+  check(`${name}, browser state in native`, webToNative.ok && same(webToNative.hashes), webToNative.message.split("\n").at(-1));
+  check(`${name}, same file in both hosts`, readFileSync(webFile).equals(readFileSync(stateFile)));
 }
 
 export function finish() {
