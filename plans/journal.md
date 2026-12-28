@@ -6,6 +6,29 @@ d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
 ## 2026-12-28 — plan-prototypes P8
 
+Correction des blocages signalés par les deux agents, avec l'accord de l'utilisateur. 160 essais réussis.
+
+- **Objets en voxels** (librairie `voxel`) : `material`, `drawModel`, `drawCube`, `look` (caméra sans paysage). Un objet est une image
+  découpée en couches. Un rayon par pixel avance de cube en cube ; la profondeur de chaque pixel du paysage est gardée, donc une
+  colline cache la moitié d'un objet. 30 objets de 30 pixels : 2,2 ms ; un objet plein écran : 1,6 ms ; paysage : 1,0 à 1,3 ms.
+  Librairie : 41 Ko. `project` est juste jusqu'à 400 cases (avant : 128). `load` déclaré en Rust.
+- **Parties du joueur** : `console play` enregistre les boutons dans `out/played/N.inputs`, jusqu'à l'image du plantage. Bug provoqué dans
+  Chromium, rejoué sans fenêtre à la même image 316. Seule la page servie peut écrire.
+- **Rapport** : mêmes clés quand la compilation échoue ; journal coupé à 200 messages avec un avertissement, complet dans
+  `out/log.txt` ; plus grand nombre de sprites ; `out/sound.wav` seulement avec `--wav`.
+- **Commande** : `--help` partout, plus d'erreur avec `| head`.
+- **Guide** : ordre des sprites, taille des cartes, carte vers écran avec zoom, coûts mesurés, rejouer une partie, robot pour prouver
+  une victoire.
+
+Piège : `format!` réserve de la mémoire, ce qui arrête une librairie. Les navigateurs d'essai sont lancés avec `--mute-audio` : même
+sans fenêtre, Chromium jouait sur les haut-parleurs de l'utilisateur.
+
+Restent, non corrigés : plus grande taille de texte, images placées par leur centre, réglage passé à un essai (`--set`),
+transparence, sauvegardes du joueur, filtre des valeurs suivies, relief qui cache un sprite. Le guide corrigé n'a pas encore été essayé
+par un agent neuf.
+
+## 2026-12-28 — plan-prototypes P8
+
 Essai de l'agent neuf en TypeScript : `city`, titre **Small Time**, ville vue de dessus, 8 missions, 4 vies, police, 8 modèles de
 voitures, jour puis nuit. Vérifié par la session principale : trois parties enregistrées rejouées sans erreur ni avertissement
 (gagnée à l'image 16105 puis recommencée ; perdue à 9653 et à 12408, puis recommencées) ; 2,2 ms par image en moyenne, 7,1 ms au

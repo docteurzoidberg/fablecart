@@ -1,7 +1,9 @@
 // Page: loads files, forwards the keyboard, and stops cartridges that hang.
 // ?cart=NAME plays; adding &frames=N&inputs=FILE replays and reports hashes.
 // &listen=SECONDS plays, then reports how the sound went.
+// &record=1 sends the buttons of the player to the server of `console play`.
 // &state=URL starts from a save state, &save=N saves at frame N, then goes back to it.
+import { openRecorder } from "./recorder.js";
 import { openSpeaker } from "./speaker.js";
 
 const WATCHDOG_MS = 2000;
@@ -40,14 +42,17 @@ try {
     query.has("state") ? load(query.get("state")).then((r) => r.arrayBuffer()) : undefined,
   ]);
   const worker = new Worker("worker.js", { type: "module" });
+  const recorder = query.has("record") ? openRecorder() : undefined;
   let watchdog;
   const stop = (message) => {
     clearTimeout(watchdog);
     worker.terminate();
+    recorder?.stop(message);
     report({ ok: false, message });
   };
   worker.onmessage = ({ data }) => {
     if (data.type === "busy") {
+      if (data.held) recorder?.hold(data.held.frame, data.held.buttons);
       clearTimeout(watchdog);
       watchdog = setTimeout(() => stop(`timeout: the cartridge did not return from ${data.place}`), WATCHDOG_MS);
     } else if (data.type === "idle") {

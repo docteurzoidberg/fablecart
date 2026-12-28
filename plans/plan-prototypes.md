@@ -145,15 +145,17 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — Publié : dépôt public docteurzoidberg/fablecart, site des démos sur GitHub Pages, 5 jeux ouverts en ligne dans Chromium.
 - 2026-12-28 — Agent neuf en TypeScript : Small Time livré, trois parties rejouées par la session, 0 avertissement ; avis du joueur attendu.
 - 2026-12-28 — Small Time rejoint le dépôt, le site et le README (demande de l'utilisateur) ; partie gagnée ajoutée aux contrôles, 141 essais réussis.
+- 2026-12-28 — Correction des blocages des deux agents commencée (accord de l'utilisateur) : objets en voxels, journal, enregistrement, réponse d'échec, guide.
+- 2026-12-28 — Blocages communs corrigés : objets en voxels, parties enregistrées, journal, réponse d'échec, guide ; 160 essais réussis.
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 à P7 faites. P8 : les deux agents neufs ont livré un jeu complet, Voxel Strike (Rust) et Small Time
-  (TypeScript), tous deux dans `prototypes/p8-agent/games/`, sur le site et dans le README, avec une partie gagnée dans les contrôles.
+- **Où on en est :** P1 à P7 faites. P8 : deux jeux complets d'agents neufs, dans le dépôt et en ligne (Voxel Strike, Small Time) ;
+  blocages communs aux deux agents corrigés, commités et envoyés, 160 essais réussis.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** corriger les blocages relevés (journal), en premier ceux que les deux agents ont signalés et le dessin
-  d'objets en voxels. Pour remettre le site à jour : `tools/check.sh`, `python3 tools/build_site.py`, puis
+- **Prochaine action :** choisir avec l'utilisateur les ajouts visibles (grand texte, images centrées, sauvegardes du joueur,
+  transparence), puis essayer le guide corrigé avec un agent neuf. Site : `tools/check.sh`, `python3 tools/build_site.py`,
   `tools/publish_site.sh --push`.
 - **En attente de l'utilisateur :** avis sur Small Time (conduite, difficulté, musique) et sur Voxel Strike (difficulté, son).

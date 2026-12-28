@@ -33,7 +33,7 @@ export async function browser(cart, inputs, extra = "") {
   });
   const frames = extra.includes("&listen=") ? "" : `&frames=${FRAMES}`;
   const url = `http://localhost:${server.address().port}/?cart=${cart}${frames}${inputs ? `&inputs=${inputs}` : ""}${extra}`;
-  const chrome = spawn(process.env.CHROME, ["--headless", "--no-sandbox", `--user-data-dir=${join(temp, "profile")}`, "--remote-debugging-port=0", "--autoplay-policy=no-user-gesture-required", url], { stdio: "ignore" });
+  const chrome = spawn(process.env.CHROME, ["--headless", "--mute-audio", "--no-sandbox", `--user-data-dir=${join(temp, "profile")}`, "--remote-debugging-port=0", "--autoplay-policy=no-user-gesture-required", url], { stdio: "ignore" });
   const exited = new Promise((resolve) => chrome.once("exit", resolve));
   try {
     return await result;

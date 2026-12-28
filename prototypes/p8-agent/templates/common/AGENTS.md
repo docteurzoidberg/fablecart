@@ -7,9 +7,9 @@ describes the game and then plays it: they do not write code. Everything you nee
 
 - Screen of 320x240 pixels, 60 frames per second, 256 palette colors. Color 0 is transparent everywhere.
 - Five planes, back to front: 0, 1, 2, 3, then WINDOW, which never scrolls (score, dialogs). A plane is a bitmap that keeps
-  its content, or a map of tiles that repeats endlessly. Planes scroll, turn, zoom, or lie down as a floor in perspective.
+  its content, or a map of tiles (256x256 cells at most) that repeats endlessly. Planes scroll, turn, zoom, or lie down as a floor in perspective.
 - Sprites: any image of 1x1 to 256x256, 512 per frame, turned, zoomed or flipped. A sprite lasts one frame: ask for it again
-  on every update.
+  on every update. `priority` is the plane just behind it. With the same priority, the last one asked for is in front.
 - 16 voices of sound, samples, one echo, and songs written as text.
 - Player's keys: arrows, X for A, C for B, Enter for START, right Shift for SELECT.
 - No clock, no files, no network. The same buttons always give exactly the same game, random numbers included.
@@ -26,15 +26,32 @@ builds the game, plays 600 frames with these buttons, and prints a JSON report:
 - `sheet`: one PNG with all the pictures of `--shots`. **Look at it**: only the pictures tell whether the game is readable
   and good looking. `shots` has them one by one. The picture of frame 40 is the one drawn when `frame()` is 40.
 - `watched`: how every value given to `watch(name, value)` changed. In its `timeline`, `30=1 70=2` means 1 from frame 30 and 2 from frame 70.
-- `log`, `sound` (details in `out/sound.txt`, one line per note and effect), `speed`.
+- `log`: the first 200 messages of the game, all of them are in `out/log.txt`. `sprites`: the busiest frame. `sound`: details in
+  `out/sound.txt`, one line per note and effect. `speed`: see "Speed" below.
 
-`--press` holds buttons during frames: `30 a` for one frame, `60-120 right+a` for a range. Rules add up. A run takes well under a
-second: run often, with different buttons. As runs repeat exactly, a bug seen at frame 412 is there again at frame 412 until
-you fix it.
+The report has the same keys when the game does not compile or fails: read `ok`, then `step` (build or run) and `error`.
+
+`--press` holds buttons during frames: `30 a` for one frame, `60-120 right+a` for a range. Rules add up. A run of ten seconds
+of game takes about a second, and five minutes of game rarely more than a minute: run often, with different buttons. As runs repeat
+exactly, a bug seen at frame 412 is there again at frame 412 until you fix it.
 
     ./console build      only checks and builds
     ./console play       serves the game to the player and prints its address, until stopped
     ./console            lists every option
+
+### Replay the games of the player
+
+While `play` is running, every game played in the browser is recorded in `out/played/1.inputs`, `2.inputs`, and so on: the last number is
+the latest. The first line of the file is the command that replays it. When the player says "it froze when I took the bridge", or
+"this is too hard", do not guess: replay their game, look at the pictures of that moment, and fix it. A recording is only exact
+with the game that was played: replay it before changing the code.
+
+### Prove that a long game can be won
+
+Buttons written by hand stop working at the first change. Write a small robot in the game instead, behind a constant that is off: it reads
+the state of the game and chooses the buttons that the rest of the game sees. Run with it, watch the score and the lives, then
+turn the constant off again. To keep a victory as a test, `log` the buttons of the robot when they change, and turn `out/log.txt` into
+rules for `--inputs`.
 
 ## How to work
 
@@ -58,6 +75,34 @@ you fix it.
 - Paint a fixed background once, when the game starts. WINDOW keeps its content: clear it with 0 before writing the score again.
 - Only capitals, digits and `. : - ! / ? , + ( ) ' %` exist in the font. A character is 4 pixels wide: 80 per line.
 - `clear`, `rect` and `text` draw on plane 0 at the start of each frame, or on the bitmap plane chosen with drawTo / draw_to.
+
+### A sprite on a map that scrolls, turns or zooms
+
+`scroll`, `transform` and `floor` move planes, never sprites. With `scroll(plane, camX, camY)`, the point (x, y) of the map is on the screen at
+(x - camX, y - camY). With `transform(plane, camX, camY, angle, zoom)`, where the camera is at the center of the screen:
+
+    dx = x - camX    dy = y - camY
+    screenX = 160 + (dx * cos(angle) + dy * sin(angle)) * zoom
+    screenY = 120 + (dy * cos(angle) - dx * sin(angle)) * zoom
+
+Take away half of the size of the image, since a sprite is placed by its top left corner, and give the sprite the same zoom.
+Its angle on the screen is its angle on the map minus the one of the camera. Do not ask for sprites that are out of the screen.
+
+## Speed
+
+A frame has 16.7 ms on the computer of the player, which may be slower than this one. Aim for less than 4 ms on average and 8 ms at worst in
+`speed`. Measured without a window, for one frame:
+
+| What | Cost |
+|---|---|
+| 500 sprites of 16x16 | 0.2 ms, or 3 ms when they are turned or zoomed |
+| 1000 `rect` of 16x16, or 100 lines of text | 0.2 ms |
+| A whole landscape of the `voxel` library | 1 to 1.3 ms |
+| 30 voxel models, 30 pixels wide, or one that fills the screen | 1.5 to 2 ms |
+| 100,000 turns of a small loop in TypeScript | 5 ms (Rust: far less) |
+
+Drawing is cheap, loops of the game are not, above all in TypeScript: compute heavy things once in `init`, look only at what is near
+the camera, and spread long searches over several frames.
 
 ## Sounds and songs
 

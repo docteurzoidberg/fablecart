@@ -5,18 +5,20 @@
 mod player;
 
 use serde_json::{Value, json};
-use std::{fs, path::{Path, PathBuf}, process::{Command, ExitCode}};
+use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}};
 
 const HELP: &str = "\
 console new DIR --language typescript|rust   creates a game that already runs
 console build                                checks the game and makes out/game.wasm
 console run [options]                        builds, plays without a window, prints a JSON report
-    --frames N         stops after N frames (600: ten seconds)
+    --frames N         stops after N frames (600, ten seconds, when missing)
     --press LIST       buttons to hold, such as \"30 a; 60-120 right; 90-95 right+a\"
-    --inputs FILE      the same, one rule per line
+    --inputs FILE      the same, one rule per line, or a game recorded by play
     --shots LIST       pictures to keep, such as 60,120,200-260/20 (24 at most)
+    --wav FILE         keeps the sound
     --save-at N --save FILE, --load FILE     keeps and restores a moment of the same cartridge
-console play [--port N]                      builds, then serves the game to the player until stopped
+console play [--port N]                      builds, then serves the game to the player until stopped,
+                                             and records what they play in out/played/N.inputs
 
 Every command except new works in the folder of a game. Buttons: left right up down a b start select.";
 
@@ -40,6 +42,18 @@ fn places() -> Places {
 /// What went wrong, for the JSON answer.
 fn failure(step: &str, message: impl std::fmt::Display) -> Value {
     json!({ "ok": false, "step": step, "error": message.to_string().trim_end() })
+}
+
+/// A run that did not start still answers with every key of a report.
+fn empty_report(mut failure: Value) -> Value {
+    let rest = json!({
+        "frames": 0, "warnings": [], "log": [], "watched": {}, "shots": [], "sheet": null, "sprites": { "most": 0, "frame": 0 },
+        "sound": { "peak_percent": 0.0, "played": [] }, "speed": { "average_ms": 0.0, "slowest_ms": 0.0, "slowest_frame": 0 },
+    });
+    if let (Some(answer), Value::Object(rest)) = (failure.as_object_mut(), rest) {
+        answer.extend(rest);
+    }
+    failure
 }
 
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -162,7 +176,7 @@ fn run(options: &[String]) -> Result<Value, Value> {
                 fs::write("out/press.inputs", value.replace(';', "\n")).map_err(|e| error(e.to_string()))?;
                 arguments.extend(["--inputs".into(), "out/press.inputs".into()]);
             }
-            "--frames" | "--inputs" | "--shots" | "--save-at" | "--save" | "--load" => arguments.extend([option.clone(), value.clone()]),
+            "--frames" | "--inputs" | "--shots" | "--wav" | "--save-at" | "--save" | "--load" => arguments.extend([option.clone(), value.clone()]),
             _ => return Err(error(format!("unknown option {option}\n{HELP}"))),
         }
     }
@@ -170,8 +184,9 @@ fn run(options: &[String]) -> Result<Value, Value> {
     // Pictures of the previous run would be misleading.
     let _ = fs::remove_dir_all("out/shots");
     let _ = fs::remove_file("out/run.json");
+    let _ = fs::remove_file("out/log.txt");
     fs::create_dir_all("out/shots").map_err(|e| error(e.to_string()))?;
-    let mut all = vec![text(&cart), "--shots-dir", "out/shots", "--json", "out/run.json", "--sound-report", "out/sound.txt", "--wav", "out/sound.wav"];
+    let mut all = vec![text(&cart), "--shots-dir", "out/shots", "--json", "out/run.json", "--sound-report", "out/sound.txt", "--log", "out/log.txt"];
     all.extend(arguments.iter().map(String::as_str));
     let result = command(&places().p2.join("target/release/headless"), &all);
     // Without a report, the run did not even start.
@@ -183,17 +198,26 @@ fn run(options: &[String]) -> Result<Value, Value> {
     }
 }
 
+/// Prints without a panic when the reader stops listening, as `| head` does.
+fn say(text: impl std::fmt::Display) {
+    let _ = writeln!(std::io::stdout(), "{text}");
+}
+
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
+    if arguments.is_empty() || arguments.iter().any(|a| a == "--help" || a == "-h") {
+        say(HELP);
+        return ExitCode::SUCCESS;
+    }
     let rest = arguments.get(1..).unwrap_or_default();
     let option = |name: &str| rest.iter().position(|a| a == name).and_then(|i| rest.get(i + 1)).map(String::as_str);
     let result = match arguments.first().map(String::as_str) {
         Some("new") if !rest.is_empty() => new(Path::new(&rest[0]), option("--language").unwrap_or_default()),
         Some("build") => build().map(|cart| json!({ "ok": true, "cartridge": cart, "bytes": fs::metadata(&cart).map_or(0, |m| m.len()) })),
-        Some("run") => run(rest),
+        Some("run") => run(rest).map_err(|answer| if answer["frames"].is_null() { empty_report(answer) } else { answer }),
         Some("play") => build().and_then(|cart| player::serve(&cart, &places().p2, option("--port")).map_err(|e| failure("play", e))),
         _ => {
-            println!("{HELP}");
+            eprintln!("{HELP}");
             return ExitCode::from(2);
         }
     };
@@ -201,6 +225,6 @@ fn main() -> ExitCode {
         Ok(answer) => (answer, ExitCode::SUCCESS),
         Err(answer) => (answer, ExitCode::FAILURE),
     };
-    println!("{answer:#}");
+    say(format_args!("{answer:#}"));
     code
 }

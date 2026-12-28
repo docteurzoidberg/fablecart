@@ -8,6 +8,8 @@ use std::{collections::BTreeMap, error::Error, fs, path::{Path, PathBuf}, time::
 const MAX_SHOTS: usize = 24;
 /// Changes listed for one value. Beyond that, the list keeps some of them, spread over the run.
 const MAX_CHANGES: usize = 30;
+/// Messages listed in the report. The file of `--log` has them all.
+const MAX_MESSAGES: usize = 200;
 const COLUMNS: usize = 3;
 /// Height of the frame number above each picture of the sheet.
 const LABEL: usize = 14;
@@ -63,6 +65,8 @@ pub struct RunReport {
     last: u32,
     total: Duration,
     slowest: (Duration, u32),
+    /// Most sprites in a frame, and that frame.
+    sprites: (usize, u32),
     previous: Vec<u8>,
     still_since: u32,
     still: Vec<(u32, u32)>,
@@ -80,6 +84,7 @@ impl RunReport {
             last: 0,
             total: Duration::ZERO,
             slowest: (Duration::ZERO, 0),
+            sprites: (0, 0),
             previous: Vec::new(),
             still_since: 0,
             still: Vec::new(),
@@ -92,6 +97,9 @@ impl RunReport {
         self.total += spent;
         self.slowest = self.slowest.max((spent, frame));
         self.sound.record(&mut console.sound);
+        if console.sprite_count > self.sprites.0 {
+            self.sprites = (console.sprite_count, frame);
+        }
         for (name, value) in console.watched.replace(Vec::new()).unwrap_or_default() {
             let entry = self.values.entry(name).or_insert(Watched { first: value, last: f64::NAN, least: value, most: value, changes: Vec::new() });
             // NaN is never equal to itself: the first value always counts as a change.
@@ -162,6 +170,12 @@ impl RunReport {
         let (warnings, log): (Vec<_>, Vec<_>) = messages.iter().partition(|(_, text)| text.starts_with("warning: "));
         let mut warnings: Vec<String> =
             warnings.iter().map(|(frame, text)| format!("{}, first at frame {frame}", &text["warning: ".len()..])).collect();
+        // The same mistake may be told again after going back in time.
+        let mut seen = std::collections::HashSet::new();
+        warnings.retain(|w| seen.insert(w.rsplit_once(", first at").map_or(w.clone(), |(text, _)| text.to_owned())));
+        if log.len() > MAX_MESSAGES {
+            warnings.push(format!("log: only the first {MAX_MESSAGES} of {} messages are in this report, out/log.txt has them all", log.len()));
+        }
         let report = self.sound.text();
         warnings.extend(report.lines().filter_map(|l| l.strip_prefix("WARNING ")).map(|l| format!("sound {l}")));
         warnings.extend(self.still.iter().map(|(from, to)| format!("the picture does not change from frame {from} to {to}")));
@@ -190,13 +204,15 @@ impl RunReport {
         let sheet = self.sheet()?;
         let result = json!({
             "ok": error.is_none(),
+            "step": "run",
             "error": error,
             "frames": frames,
             "warnings": warnings,
-            "log": log.iter().take(200).map(|(frame, text)| format!("frame {frame}: {text}")).collect::<Vec<_>>(),
+            "log": log.iter().take(MAX_MESSAGES).map(|(frame, text)| format!("frame {frame}: {text}")).collect::<Vec<_>>(),
             "watched": watched,
             "shots": self.shots.iter().map(|(frame, _)| self.shot_path(*frame)).collect::<Vec<_>>(),
             "sheet": sheet,
+            "sprites": { "most": self.sprites.0, "frame": self.sprites.1 },
             "sound": {
                 "peak_percent": self.sound.peak_percent().round(),
                 "played": report.lines().filter_map(|l| l.strip_prefix("played ")).collect::<Vec<_>>(),

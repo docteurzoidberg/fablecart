@@ -2,13 +2,14 @@
 //!
 //! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--png FILE]
 //!          [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
-//!          [--wav FILE] [--sound-report FILE] [--json FILE] [--shots LIST --shots-dir DIR]
+//!          [--wav FILE] [--sound-report FILE] [--json FILE] [--log FILE] [--shots LIST --shots-dir DIR]
 //!
 //! --frames is the number of the last frame, also after --load.
 //! --rewind-to saves at frame N, plays to the end, goes back and checks the replay.
 //! --wav writes the sound, --sound-report tells what was played and what went wrong.
 //! --shots writes one PNG per frame of the list, such as 60,120,200-260/20, and a sheet with all of them.
 //! --json writes everything an agent wants to know about the run, even when the cartridge fails.
+//! --log writes every message of the game, one per line, with its frame.
 //! --history measures what keeping every frame in memory would cost.
 
 mod run_report;
@@ -38,6 +39,7 @@ struct Args {
     wav: Option<String>,
     sound_report: Option<String>,
     json: Option<String>,
+    log: Option<String>,
     shots: Vec<u32>,
     shots_dir: String,
 }
@@ -50,7 +52,7 @@ fn parse_args() -> Result<Args, String> {
     let mut args = Args {
         cart: String::new(), frames: 600, inputs: None, hashes: None, png: None,
         save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
-        json: None, shots: Vec::new(), shots_dir: ".".into(),
+        json: None, log: None, shots: Vec::new(), shots_dir: ".".into(),
     };
     let mut list = std::env::args().skip(1);
     while let Some(arg) = list.next() {
@@ -65,6 +67,7 @@ fn parse_args() -> Result<Args, String> {
             "--inputs" => args.inputs = Some(value()?),
             "--hashes" => args.hashes = Some(value()?),
             "--json" => args.json = Some(value()?),
+            "--log" => args.log = Some(value()?),
             "--shots" => args.shots = frame_list(&value()?)?,
             "--shots-dir" => args.shots_dir = value()?,
             "--wav" => args.wav = Some(value()?),
@@ -498,6 +501,9 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     let mut report = RunReport::new(&args.shots, &args.shots_dir);
     let mut machine = Machine::new(&fs::read(&args.cart)?)?;
     let result = play(args, &script, &mut machine, &mut report);
+    if let Some(path) = &args.log {
+        fs::write(path, machine.messages.iter().map(|(frame, text)| format!("frame {frame}: {text}\n")).collect::<String>())?;
+    }
     if let Some(path) = &args.json {
         let error = result.as_ref().err().map(|e| e.to_string());
         fs::write(path, report.json(&machine.messages, error)?)?;

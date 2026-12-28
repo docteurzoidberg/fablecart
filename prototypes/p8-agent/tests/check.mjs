@@ -59,10 +59,38 @@ try {
     writeFileSync(join(folder, source), original.replace("jumps", "jmups"));
     const refused = game("build");
     check(`${language}: a compile error names its file and line`, refused.code === 1 && new RegExp(`${source}:\\d+:\\d+: error`).test(refused.error), refused.error);
+    const keys = (report) => Object.keys(report).filter((k) => k !== "code").sort().join();
+    const notRun = game("run");
+    check(`${language}: a refused game answers like a run`, notRun.step === "build" && keys(notRun) === keys(run), keys(notRun));
+    const chatty = language === "rust" ? "        for _ in 0..3 { log(\"many\"); }" : "  for (let i = 0; i < 3; i++) log(\"many\");";
+    writeFileSync(join(folder, source), original.replace(end, `${chatty}\n${end}`).replace("import { WINDOW,", "import { WINDOW, log,"));
+    const cut = game("run", "--frames", "100");
+    check(`${language}: a long log is cut aloud`, cut.log?.length === 200 && cut.warnings.some((w) => w.includes("of 300 messages")) && readFileSync(join(folder, "out/log.txt"), "utf8").split("\n").length === 301, cut.warnings);
     writeFileSync(join(folder, source), original);
     check(`${language}: wrong buttons are explained`, game("run", "--press", "3 jump").error.includes("left, right, up, down, a, b, start, select"));
   }
   check("both starting games behave the same", reports[0] === reports[1], reports.join("\n"));
+
+  // Every function of the voxel library is declared for Rust, and can be called.
+  const voxelGame = join(temp, "rust");
+  const declared = [...readFileSync(join(voxelGame, "sdk/voxel.d.ts"), "utf8").matchAll(/export function (\w+)/g)].map((m) => m[1]);
+  const bindings = readFileSync(join(voxelGame, "sdk/voxel.rs"), "utf8");
+  const missing = declared.filter((name) => !bindings.includes(`fn ${name}(`) && !bindings.includes(`link_name = "${name}"`));
+  check("the voxel library is complete in Rust", declared.length > 10 && missing.length === 0, missing.join());
+  const start = readFileSync(join(voxelGame, "src/lib.rs"), "utf8");
+  writeFileSync(join(voxelGame, "src/voxel.rs"), bindings);
+  writeFileSync(join(voxelGame, "src/lib.rs"), start.replace("use cart_sdk::*;", "mod voxel;\nuse cart_sdk::*;").replace("        watch(\"x\", self.x);", `        voxel::material(1, 100, 0xff0000);
+        voxel::look(0.0, 0.0, 0.0, 0.0, 120.0, 300.0);
+        voxel::draw_model(HERO, 2, 0.0, -30.0, 0.0, 2.0, 45.0, 0.0, 0.0, 1);
+        voxel::draw_cube(5.0, -300.0, 0.0, 9.0, 1);
+        watch("seen", voxel::project(0.0, -299.0, 0.0) as f32);`));
+  const cubes = answer("./console", ["run", "--frames", "10", "--shots", "5"], voxelGame);
+  check("a Rust game draws voxel models", cubes.ok && cubes.warnings.length === 0 && cubes.watched.seen.min === 1, cubes.error ?? cubes.warnings);
+
+  const help = spawnSync(TOOL, ["run", "--help"], { encoding: "utf8" });
+  check("--help lists the options", help.status === 0 && help.stdout.includes("--shots"), help.stderr);
+  const piped = spawnSync("sh", ["-c", `"${TOOL}" --help | head -1 >/dev/null; "${TOOL}" | true`], { encoding: "utf8" });
+  check("a closed pipe is not a panic", !piped.stderr.includes("panicked"), piped.stderr);
 
   // The games made by agents are won from start to finish with recorded buttons, then started again.
   const replay = (name, frames) => answer("../../tool/target/release/console", ["run", "--frames", String(frames), "--inputs", "tests/win-and-restart.inputs"], GAMES + name);
@@ -77,6 +105,13 @@ try {
   const status = async (path) => (await fetch(new URL(path, url))).status;
   check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200);
   check("play serves nothing else", (await status("/AGENTS.md")) === 404 && (await status("/%2e%2e/Cargo.toml")) === 404);
+  const post = async (origin, body) => (await fetch(new URL("/played?page=one", url), { method: "POST", headers: { origin }, body })).status;
+  const home = new URL(url).origin;
+  check("play records the game of the player", (await post(home, "41\n30 a\n")) === 204 && (await post(home, "101\n30 a\n70 a\n")) === 204);
+  check("play records nothing from another site", (await post("http://example.com", "9\n1 a\n")) === 400 && !existsSync(join(temp, "typescript/out/played/2.inputs")));
+  const recording = readFileSync(join(temp, "typescript/out/played/1.inputs"), "utf8");
+  const again = answer("./console", recording.split("\n")[0].split("./console ")[1].split(" "), join(temp, "typescript"));
+  check("the recorded game is replayed", again.ok && again.frames === 101 && again.watched.jumps.timeline === "0=0 30=1 70=2", recording);
   server.kill();
 } finally {
   rmSync(temp, { recursive: true, force: true });

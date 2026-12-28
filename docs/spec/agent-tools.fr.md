@@ -13,13 +13,14 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `console new DOSSIER --language typescript` (ou `rust`) | crée un jeu qui tourne déjà, avec son guide pour agents (`AGENTS.md`) et les fonctions de la console | ✓ |
 | `console build` | vérifie et assemble ; erreurs avec fichier, ligne et colonne | ✓ |
 | `console run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
-| `console play` | assemble, puis sert le jeu au joueur sur son PC | ✓ |
+| `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties | ✓ |
 
 Rapport de `console run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
-demandées et planche qui les réunit avec leur numéro, sons joués, temps par image. Il est rendu même si le jeu plante.
+demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image. Il est
+rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/log.txt` les a tous.
 
 Avertissements : image jamais chargée, dessin sur un plan qui n'est pas une image, caractère absent de la police, plus de
-512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, jeu lent (✓). Les quatre premiers viennent du cœur
+512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, jeu lent, messages absents du rapport (✓). Les quatre premiers viennent du cœur
 et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 
 ## Besoins couverts
@@ -32,9 +33,10 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Voir | capture PNG d'une image | ✓ |
 | Entendre | rapport de ce qui a été joué et des défauts, fichier WAV | ✓ |
 | Rembobiner | sauvegarder, restaurer, rejouer | ✓ |
+| Rejouer la partie du joueur | enregistrée par `console play` dans `out/played/N.inputs`, jusqu'à l'image où elle s'arrête | ✓ |
 | Sorties JSON | sur toutes les commandes de `console` | ✓ |
 | Planche d'images | une seule image à regarder pour 24 captures au plus | ✓ |
-| Différence entre deux images, nombre de sprites et de plans affichés | | ○ |
+| Différence entre deux images, plans affichés | | ○ |
 | Lire les variables du jeu | `watch(nom, nombre)` dans le jeu | ✓ |
 | Créer images, sons et musique en texte | cartes par le programme du jeu | ✓ |
 | Démarrer un projet, documentation courte pour LLM | `console new`, `AGENTS.md` | ✓, éprouvé par deux agents neufs, en Rust et en TypeScript |
@@ -55,6 +57,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | `--sound-report FICHIER` | ce qui a été joué, saturation, voix coupées, silences, voir [sound.md](sound.fr.md) |
 | `--wav FICHIER` | le son de la partie |
 | `--json FICHIER` | le rapport complet de la partie |
+| `--log FICHIER` | tous les messages du jeu, avec leur image |
 | `--shots LISTE`, `--shots-dir DOSSIER` | captures, par exemple `60,120,200-260/20`, et planche qui les réunit |
 | `--hashes FICHIER` | une empreinte par image, son compris, pour comparer deux exécutions |
 | `--save-at N`, `--save FICHIER` | écrit un état à l'image N |

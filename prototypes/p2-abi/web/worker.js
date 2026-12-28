@@ -6,8 +6,9 @@ import { loadConsole, WIDTH, HEIGHT } from "./console.js";
 const FRAME = 1000 / 60;
 let buttons = 0;
 
-const guarded = async (place, call) => {
-  postMessage({ type: "busy", place });
+/** `held` is given in a real game: the frame, and its buttons. */
+const guarded = async (place, call, held) => {
+  postMessage({ type: "busy", place, held });
   const result = await call();
   postMessage({ type: "idle" });
   return result;
@@ -67,7 +68,8 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
     if (now - next > 250) next = now; // the tab was hidden: do not catch up
     let ran = false;
     while (next <= now) {
-      await guarded("update", () => console_.frame(buttons));
+      const held = { frame: console_.frameNumber, buttons };
+      await guarded(`update, frame ${held.frame}`, () => console_.frame(held.buttons), held);
       const sound = console_.sound();
       speaker?.postMessage(sound, [sound.buffer]);
       next += FRAME;

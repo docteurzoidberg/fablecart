@@ -25,6 +25,8 @@ Une règle par ligne, pour rejouer une partie sans joueur (✓). Les règles qui
 70 a
 ```
 
+`console play` écrit les mêmes règles d'après ce que fait le joueur (✓) : sa partie se rejoue alors exactement, sans lui.
+
 ## Fonctions du contrat
 
 | Fonction | Rôle |

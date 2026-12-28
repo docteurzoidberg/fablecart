@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 P2 = ROOT / "prototypes/p2-abi"
 QUICKJS = ROOT / "prototypes/p3-typescript/vendor"
 OUT = ROOT / "dist/site"
-PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "speaker-worklet.js"]
+PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "speaker-worklet.js"]
 PERSONAL = re.compile(rb"/home/|/Users/|/mnt/[a-z]/|[A-Z]:\\Users|/root/|" + re.escape(str(Path.home()).encode()))
 
 PAGE = """<!doctype html>

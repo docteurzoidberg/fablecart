@@ -13,3 +13,4 @@ cp target/library/wasm32-unknown-unknown/release/voxel.wasm library/voxel.d.ts b
 cargo build --release -p voxel-rust --target wasm32-unknown-unknown
 "$TOOLS/cli/target/release/cart" pack "$TARGET/voxel_rust.wasm" -o build/voxel-rust.wasm --libraries build/libraries
 "$TOOLS/cli/target/release/cart" build game -o build/voxel-ts.wasm --runtime "$TOOLS/build/runtime.wasm" --sdk "$TOOLS/sdk" --tsc "$TOOLS/vendor/typescript/lib/tsc" --libraries build/libraries
+"$TOOLS/cli/target/release/cart" build objects -o build/objects.wasm --runtime "$TOOLS/build/runtime.wasm" --sdk "$TOOLS/sdk" --tsc "$TOOLS/vendor/typescript/lib/tsc" --libraries build/libraries

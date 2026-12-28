@@ -30,7 +30,8 @@ therefore serves the game and its libraries.
 ## Write a library
 
 Model: `prototypes/p6-voxel/library`. Functions with numbers only, exported in camelCase as in the `.d.ts`. Data goes through the
-images of the console (`read_image`, `draw_pixels`). No allocation: its memory only grows if it declares a maximum. Tables start
+images of the console (`read_image`, `draw_pixels`). No allocation, not even `format!`: its memory only grows if it
+declares a maximum, and the game stops without a clear message. Tables start
 at zero, otherwise they make the file bigger. Prove that it serves two languages by comparing their hashes, as `tests/check.mjs`
 does.
 

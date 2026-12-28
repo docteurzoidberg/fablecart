@@ -43,8 +43,8 @@ version ne change aucun ancien jeu.
 
 | Librairie | Rôle | Taille | État |
 |---|---|---|---|
-| `voxel` | paysage que l'on survole, d'après une carte de hauteurs de 256×256 : relief lissé, ou cubes de 2 à 16 cases (`blocks`) ; ni grotte ni surplomb | 30 Ko | ✓ essai |
-| 3D | triangles et petits objets voxel | | ◐ |
+| `voxel` | paysage que l'on survole, d'après une carte de hauteurs de 256×256 : relief lissé, ou cubes de 2 à 16 cases (`blocks`) ; ni grotte ni surplomb. Objets en cubes (`drawModel`, `drawCube`), tournés dans tous les sens, cachés par le relief et les uns par les autres | 41 Ko | ✓ essai |
+| 3D | triangles | | ◐ |
 
 Les fonctions de `voxel` sont décrites dans `prototypes/p6-voxel/library/voxel.d.ts`.
 

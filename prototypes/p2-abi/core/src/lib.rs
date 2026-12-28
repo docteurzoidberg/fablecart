@@ -70,6 +70,8 @@ pub struct Console {
     warned: HashSet<String>,
     /// Values given by the game to `watch`, when the host wants them.
     pub watched: Option<Vec<(String, f64)>>,
+    /// Sprites asked for in the last frame, for the reports.
+    pub sprite_count: usize,
 }
 
 impl Default for Console {
@@ -103,6 +105,7 @@ impl Console {
             last_error: String::new(),
             warned: HashSet::new(),
             watched: None,
+            sprite_count: 0,
         }
     }
 
@@ -128,6 +131,7 @@ impl Console {
         for image in missing {
             self.warn(&format!("sprite: image {image} was never loaded"));
         }
+        self.sprite_count = self.sprites.len();
         self.sprites.clear();
         self.sound.render();
         self.frame = self.frame.wrapping_add(1);

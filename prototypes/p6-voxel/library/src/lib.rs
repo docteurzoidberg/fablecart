@@ -1,9 +1,10 @@
-//! Voxel landscape library: one WebAssembly module, used by every language.
+//! Voxel library, for landscapes and the objects that stand in them: one WebAssembly module, used by every language.
 //!
 //! Its functions only take and return numbers, because its memory is not the one of the
 //! game. Larger data goes through the images of the console.
 
 use cart_sdk::{draw_pixels, log, read_image, set_color};
+use core::fmt::{self, Write};
 use std::cell::RefCell;
 
 const SIZE: usize = 256;
@@ -17,11 +18,18 @@ const SMOOTH: f32 = 48.0;
 const SHADES: usize = 8;
 /// Cubes at least this large on the screen, in pixels, show their edges.
 const OUTLINED: f32 = 7.0;
+/// Depths are kept in 1/128 of a cell. This one is behind everything.
+const DEPTH_UNIT: f32 = 128.0;
+const NOTHING: u16 = u16::MAX;
+/// Models start to show this far from the eye.
+const NEAREST: f32 = 0.5;
 const BAYER: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
 struct Camera {
     x: f32,
     y: f32,
+    /// How far the map was moved to bring the camera near 0.
+    moved: (f32, f32),
     z: f32,
     sin: f32,
     cos: f32,
@@ -38,6 +46,14 @@ struct Engine {
     /// First palette entry of the invented landscape, or 0 with a map of the game.
     ramps: i32,
     picture: [u8; WIDTH * HEIGHT],
+    /// Distance of each pixel of the picture, along the view.
+    depths: [u16; WIDTH * HEIGHT],
+    /// Pixels of the model being drawn.
+    model: [u8; SIZE * SIZE],
+    /// First of the 8 palette entries of each material, or 0.
+    materials: [u8; 256],
+    /// Mistakes already told, one bit each.
+    told: u8,
     camera: Camera,
     found: (f32, f32, f32),
 }
@@ -52,7 +68,11 @@ thread_local! {
             block: 0,
             ramps: 0,
             picture: [0; WIDTH * HEIGHT],
-            camera: Camera { x: 0.0, y: 0.0, z: 0.0, sin: 0.0, cos: 0.0, horizon: 0.0, distance: 0.0 },
+            depths: [0; WIDTH * HEIGHT],
+            model: [0; SIZE * SIZE],
+            materials: [0; 256],
+            told: 0,
+            camera: Camera { x: 0.0, y: 0.0, moved: (0.0, 0.0), z: 0.0, sin: 0.0, cos: 0.0, horizon: 0.0, distance: 0.0 },
             found: (0.0, 0.0, 0.0),
         })
     };
@@ -70,6 +90,54 @@ fn cell(x: i32, y: i32) -> usize {
 fn floor(value: f32) -> i32 {
     let cut = value as i32;
     cut - i32::from(value < cut as f32)
+}
+
+fn packed(depth: f32) -> u16 {
+    (depth * DEPTH_UNIT) as u16
+}
+
+/// 16 levels of mist, that start at 70 % of the view.
+fn haze(depth: f32, distance: f32) -> i32 {
+    ((depth / distance - 0.7) * (16.0 / 0.3)) as i32
+}
+
+fn sin_cos(degrees: f32) -> (f32, f32) {
+    let radians = f64::from(degrees) * core::f64::consts::PI / 180.0;
+    (libm::sin(radians) as f32, libm::cos(radians) as f32)
+}
+
+/// Eight shades of a color, from dark to light.
+fn set_shades(first: i32, rgb: u32) {
+    for shade in 0..SHADES {
+        let light = 55 + shade as u32 * 9;
+        let channel = |shift: u32| (((rgb >> shift) & 255) * light / 100).min(255) << shift;
+        set_color(first + shade as i32, (channel(16) | channel(8) | channel(0)) as i32);
+    }
+}
+
+/// A message written without allocating: the memory of a library does not grow.
+struct Line {
+    bytes: [u8; 160],
+    length: usize,
+}
+
+impl Write for Line {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        let end = self.length + text.len();
+        self.bytes.get_mut(self.length..end).ok_or(fmt::Error)?.copy_from_slice(text.as_bytes());
+        self.length = end;
+        Ok(())
+    }
+}
+
+/// Where a model is, and how it stands.
+struct Pose {
+    at: [f32; 3],
+    /// Side of a cube.
+    size: f32,
+    angle: f32,
+    pitch: f32,
+    roll: f32,
 }
 
 fn mix(a: f32, b: f32, t: f32) -> f32 {
@@ -102,8 +170,8 @@ impl Engine {
 
     /// Follows each column of the screen from cube to cube, front to back.
     fn draw_cubes(&mut self) {
-        let Camera { x, y, z, sin, cos, horizon, distance } = self.camera;
-        self.picture.fill(0);
+        let Camera { x, y, z, sin, cos, horizon, distance, .. } = self.camera;
+        self.clear();
         let size = self.block as f32;
         for column in 0..WIDTH {
             let side = (column as f32 + 0.5 - (WIDTH / 2) as f32) / FOCAL;
@@ -120,7 +188,7 @@ impl Engine {
             while near < distance && covered > 0 {
                 let far = next_x.min(next_y).max(near);
                 let (height, top) = self.cube(bx, by);
-                let haze = ((near / distance - 0.7) * (16.0 / 0.3)) as i32;
+                let haze = haze(near, distance);
                 let outlined = size * FOCAL / near > OUTLINED;
                 let line = |depth: f32| ((horizon + (z - height) * FOCAL / depth) as i32).clamp(0, HEIGHT as i32);
                 let edge = |v: f32| {
@@ -136,7 +204,7 @@ impl Engine {
                     let upright = outlined && edge(along);
                     for row in limit..covered {
                         let level = z - (row as f32 + 0.5 - horizon) * near / FOCAL;
-                        self.plot(column, row, color, upright || outlined && edge(level), haze);
+                        self.plot(column, row, near, color, upright || outlined && edge(level), haze);
                     }
                     covered = limit;
                 }
@@ -144,7 +212,7 @@ impl Engine {
                 if limit < covered {
                     for row in limit..covered {
                         let depth = (z - height) * FOCAL / (row as f32 + 0.5 - horizon);
-                        self.plot(column, row, top, outlined && (edge(x + dx * depth) || edge(y + dy * depth)), haze);
+                        self.plot(column, row, depth, top, outlined && (edge(x + dx * depth) || edge(y + dy * depth)), haze);
                     }
                     covered = limit;
                 }
@@ -163,15 +231,148 @@ impl Engine {
         draw_pixels(0, 0, WIDTH as i32, HEIGHT as i32, &self.picture);
     }
 
-    fn plot(&mut self, column: usize, row: i32, color: u8, edge: bool, haze: i32) {
+    fn plot(&mut self, column: usize, row: i32, depth: f32, color: u8, edge: bool, haze: i32) {
         if i32::from(BAYER[row as usize & 3][column & 3]) >= haze {
-            self.picture[row as usize * WIDTH + column] = color.saturating_sub(u8::from(edge) * 2);
+            let index = row as usize * WIDTH + column;
+            self.picture[index] = color.saturating_sub(u8::from(edge) * 2);
+            self.depths[index] = packed(depth);
         }
     }
 
-    fn draw_smooth(&mut self) {
-        let Camera { x, y, z, sin, cos, horizon, distance } = self.camera;
+    fn clear(&mut self) {
         self.picture.fill(0);
+        self.depths.fill(NOTHING);
+    }
+
+    /// Draws the cubes of `self.model` that nothing hides: one ray per pixel, from cube to cube.
+    /// `sizes` counts the cubes to the right, to the front and up.
+    fn draw_model(&mut self, sizes: [usize; 3], pose: &Pose, flash: u8) {
+        let numbers = [pose.at[0], pose.at[1], pose.at[2], pose.size, pose.angle, pose.pitch, pose.roll];
+        if !numbers.iter().all(|n| n.abs() < 1e6) {
+            return;
+        }
+        let Camera { z: eye, sin, cos, horizon, distance, .. } = self.camera;
+        // Everything is seen from the eye: to the right, ahead, up.
+        let (dx, dy) = self.away(pose.at[0], pose.at[1]);
+        let center = [dx * cos + dy * sin, dx * sin - dy * cos, pose.at[2] - eye];
+        let (sy, cy) = sin_cos(pose.angle);
+        let ((sp, cp), (sr, cr)) = (sin_cos(pose.pitch), sin_cos(pose.roll));
+        // The three directions of the model, on the map (x, y) and up.
+        let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0f32]].map(|[right, front, up]: [f32; 3]| {
+            let (right, up) = (right * cr + up * sr, up * cr - right * sr);
+            let (front, up) = (front * cp - up * sp, front * sp + up * cp);
+            [right * cy + front * sy, right * sy - front * cy, up]
+        });
+        let seen = axes.map(|[x, y, up]| [x * cos + y * sin, x * sin - y * cos, up]);
+        let half = sizes.map(|n| n as f32 / 2.0);
+
+        // The part of the screen to look at.
+        let (mut left, mut right, mut top, mut bottom) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+        let (mut nearest, mut farthest) = (f32::MAX, f32::MIN);
+        for corner in 0..8 {
+            let along = |axis: usize| if corner >> axis & 1 == 0 { -half[axis] } else { half[axis] } * pose.size;
+            let at = |side: usize| center[side] + (0..3).map(|axis| seen[axis][side] * along(axis)).sum::<f32>();
+            (nearest, farthest) = (nearest.min(at(1)), farthest.max(at(1)));
+            let zoom = FOCAL / at(1).max(0.01);
+            let (column, row) = ((WIDTH / 2) as f32 + at(0) * zoom, horizon - at(2) * zoom);
+            (left, right) = (left.min(column), right.max(column));
+            (top, bottom) = (top.min(row), bottom.max(row));
+        }
+        if farthest < NEAREST || nearest > distance || !(pose.size > 0.0) {
+            return;
+        }
+        if nearest < NEAREST {
+            // Around the eye, corners say nothing.
+            (left, right, top, bottom) = (0.0, WIDTH as f32, 0.0, HEIGHT as f32);
+        }
+        let (left, right) = (left.max(0.0) as usize, (right + 1.0).clamp(0.0, WIDTH as f32) as usize);
+        let (top, bottom) = (top.max(0.0) as usize, (bottom + 1.0).clamp(0.0, HEIGHT as f32) as usize);
+        if left >= right || top >= bottom {
+            return;
+        }
+
+        // The eye among the cubes, and what one cell ahead means for each axis.
+        let start: [f32; 3] = core::array::from_fn(|a| half[a] - (0..3).map(|side| center[side] * seen[a][side]).sum::<f32>() / pose.size);
+        // Same light as the cubes of the ground: strong from above, then along x, then along y.
+        let levels: [[u8; 2]; 3] = core::array::from_fn(|a| {
+            let [x, y, up] = axes[a];
+            [-1.0, 1.0].map(|way: f32| (up * up * if up * way > 0.0 { 7.0 } else { 1.0 } + x * x * 4.0 + y * y * 2.0 + 0.5) as u8)
+        });
+        for row in top..bottom {
+            let rise = (horizon - row as f32 - 0.5) / FOCAL;
+            for column in left..right {
+                let side = (column as f32 + 0.5 - (WIDTH / 2) as f32) / FOCAL;
+                let index = row * WIDTH + column;
+                let ray: [f32; 3] = core::array::from_fn(|a| (seen[a][0] * side + seen[a][1] + seen[a][2] * rise) / pose.size);
+                let inverse = ray.map(|r| 1.0 / r);
+                let (mut depth, mut leave, mut axis) = (NEAREST, f32::MAX, 3);
+                for a in 0..3 {
+                    let limits = [-start[a] * inverse[a], (sizes[a] as f32 - start[a]) * inverse[a]];
+                    let enter = limits[0].min(limits[1]);
+                    if enter > depth {
+                        (depth, axis) = (enter, a);
+                    }
+                    leave = leave.min(limits[0].max(limits[1]));
+                }
+                if !(depth < leave) || packed(depth) >= self.depths[index] {
+                    continue;
+                }
+                let mut cube: [i32; 3] = core::array::from_fn(|a| {
+                    let last = sizes[a] as i32 - 1;
+                    if a == axis { if ray[a] > 0.0 { 0 } else { last } } else { floor(start[a] + ray[a] * depth).clamp(0, last) }
+                });
+                let mut next: [f32; 3] = core::array::from_fn(|a| {
+                    // A ray along a face never crosses it.
+                    if ray[a] == 0.0 { f32::MAX } else { (cube[a] as f32 + f32::from(u8::from(ray[a] > 0.0)) - start[a]) * inverse[a] }
+                });
+                let found = loop {
+                    // Layers from the top, rows from the front.
+                    let (layer, line) = (sizes[2] - 1 - cube[2] as usize, sizes[1] - 1 - cube[1] as usize);
+                    let found = self.model[(layer * sizes[1] + line) * sizes[0] + cube[0] as usize];
+                    if found != 0 {
+                        break found;
+                    }
+                    axis = if next[0] < next[1] && next[0] < next[2] { 0 } else if next[1] < next[2] { 1 } else { 2 };
+                    depth = next[axis];
+                    cube[axis] += if ray[axis] > 0.0 { 1 } else { -1 };
+                    if !(0..sizes[axis] as i32).contains(&cube[axis]) {
+                        break 0;
+                    }
+                    next[axis] += inverse[axis].abs();
+                };
+                if found == 0 || depth > distance || packed(depth) >= self.depths[index] {
+                    continue;
+                }
+                if i32::from(BAYER[row & 3][column & 3]) < haze(depth, distance) {
+                    continue;
+                }
+                let material = if flash == 0 { found } else { flash };
+                let first = self.materials[material as usize];
+                self.picture[index] = if first == 0 {
+                    material
+                } else {
+                    let level = if axis < 3 { levels[axis][usize::from(ray[axis] < 0.0)] } else { 0 };
+                    let outlined = pose.size * FOCAL / depth > OUTLINED;
+                    let edge = outlined && (0..3).filter(|a| *a != axis).any(|a| !(0.07..=0.93).contains(&(start[a] + ray[a] * depth - cube[a] as f32)));
+                    first + level.saturating_sub(u8::from(edge) * 2)
+                };
+                self.depths[index] = packed(depth);
+            }
+        }
+        draw_pixels(0, top as i32, WIDTH as i32, (bottom - top) as i32, &self.picture[top * WIDTH..bottom * WIDTH]);
+    }
+
+    /// From the camera to a point of the map. The map repeats: a point too far to be seen
+    /// stands for its nearest copy.
+    fn away(&self, x: f32, y: f32) -> (f32, f32) {
+        let camera = &self.camera;
+        let near = |delta: f32| if delta.abs() <= MAX_DISTANCE { delta } else { delta - floor(delta / SIZE as f32 + 0.5) as f32 * SIZE as f32 };
+        (near(x - camera.moved.0 - camera.x), near(y - camera.moved.1 - camera.y))
+    }
+
+    fn draw_smooth(&mut self) {
+        let Camera { x, y, z, sin, cos, horizon, distance, .. } = self.camera;
+        self.clear();
         // First line already covered, for each column. Everything is drawn front to back.
         let mut covered = [HEIGHT as i32; WIDTH];
         let mut depth = 1.0f32;
@@ -181,7 +382,7 @@ impl Engine {
             let mut u = x + sin * depth - cos * step * (WIDTH / 2) as f32;
             let mut v = y - cos * depth - sin * step * (WIDTH / 2) as f32;
             // Far away, more and more pixels let the sky through.
-            let haze = ((depth / distance - 0.7) * (16.0 / 0.3)) as i32;
+            let haze = haze(depth, distance);
             for (column, covered) in covered.iter_mut().enumerate() {
                 let index = cell(floor(u), floor(v));
                 let height = if depth < SMOOTH { self.near_height(u, v) } else { f32::from(self.heights[index]) * self.scale };
@@ -190,7 +391,10 @@ impl Engine {
                     let color = self.colors[index];
                     for row in line..*covered {
                         let hidden = i32::from(BAYER[row as usize & 3][column & 3]) < haze;
-                        self.picture[row as usize * WIDTH + column] = if hidden { 0 } else { color };
+                        if !hidden {
+                            self.picture[row as usize * WIDTH + column] = color;
+                            self.depths[row as usize * WIDTH + column] = packed(depth);
+                        }
                     }
                     *covered = line;
                 }
@@ -203,10 +407,8 @@ impl Engine {
     }
 
     fn project(&mut self, x: f32, y: f32, z: f32) -> bool {
+        let (dx, dy) = self.away(x, y);
         let camera = &self.camera;
-        // The map repeats: look at the nearest copy of the point.
-        let near = |delta: f32| delta - floor(delta / SIZE as f32 + 0.5) as f32 * SIZE as f32;
-        let (dx, dy) = (near(x - camera.x), near(y - camera.y));
         let ahead = dx * camera.sin - dy * camera.cos;
         let right = dx * camera.cos + dy * camera.sin;
         if ahead < 1.0 || ahead > camera.distance {
@@ -254,11 +456,7 @@ impl Engine {
         const MATERIALS: [(u8, u32); 7] =
             [(30, 0x2f6fc0), (36, 0xd9c48a), (80, 0x5fae45), (120, 0x3d8a3c), (160, 0x7a6a52), (195, 0x8c8a92), (255, 0xf2f5fb)];
         for (material, (_, rgb)) in MATERIALS.iter().enumerate() {
-            for shade in 0..SHADES {
-                let light = 55 + shade as u32 * 9;
-                let channel = |shift: u32| (((rgb >> shift) & 255) * light / 100).min(255) << shift;
-                set_color(first_color + (material * SHADES + shade) as i32, (channel(16) | channel(8) | channel(0)) as i32);
-            }
+            set_shades(first_color + (material * SHADES) as i32, *rgb);
         }
         for y in 0..SIZE as i32 {
             for x in 0..SIZE as i32 {
@@ -315,15 +513,76 @@ pub extern "C" fn height(x: f32, y: f32) -> f32 {
     with(|e| e.ground(x, y))
 }
 
+impl Engine {
+    /// A mistake is told once, not on every frame.
+    fn warn(&mut self, bit: u8, message: fmt::Arguments) {
+        if self.told & 1 << bit == 0 {
+            self.told |= 1 << bit;
+            let mut line = Line { bytes: [0; 160], length: 0 };
+            let _ = line.write_fmt(message);
+            log(core::str::from_utf8(&line.bytes[..line.length]).unwrap_or_default());
+        }
+    }
+
+    fn place(&mut self, x: f32, y: f32, z: f32, angle: f32, horizon: f32, distance: f32) {
+        let (sin, cos) = sin_cos(angle);
+        // Kept near 0, where numbers are the most precise.
+        let moved = [x, y].map(|v| floor(v / SIZE as f32) as f32 * SIZE as f32);
+        self.camera = Camera {
+            x: x - moved[0], y: y - moved[1], moved: (moved[0], moved[1]), z, sin, cos, horizon, distance: distance.clamp(2.0, MAX_DISTANCE),
+        };
+    }
+}
+
 #[unsafe(export_name = "draw")]
 pub extern "C" fn draw(x: f32, y: f32, z: f32, angle: f32, horizon: f32, distance: f32) {
-    let radians = f64::from(angle) * core::f64::consts::PI / 180.0;
     with(|e| {
-        let (sin, cos) = (libm::sin(radians) as f32, libm::cos(radians) as f32);
-        // Kept near 0, where numbers are the most precise.
-        let wrap = |v: f32| v - floor(v / SIZE as f32) as f32 * SIZE as f32;
-        e.camera = Camera { x: wrap(x), y: wrap(y), z, sin, cos, horizon, distance: distance.clamp(2.0, MAX_DISTANCE) };
+        e.place(x, y, z, angle, horizon, distance);
         if e.block == 0 { e.draw_smooth() } else { e.draw_cubes() }
+    });
+}
+
+#[unsafe(export_name = "look")]
+pub extern "C" fn look(x: f32, y: f32, z: f32, angle: f32, horizon: f32, distance: f32) {
+    with(|e| {
+        e.place(x, y, z, angle, horizon, distance);
+        e.clear();
+        draw_pixels(0, 0, WIDTH as i32, HEIGHT as i32, &e.picture);
+    });
+}
+
+#[unsafe(export_name = "material")]
+pub extern "C" fn material(number: i32, first_color: i32, rgb: i32) {
+    if !(1..256).contains(&number) || !(1..=248).contains(&first_color) {
+        with(|e| e.warn(0, format_args!("warning: voxel.material: the number goes from 1 to 255, and its first color from 1 to 248")));
+        return;
+    }
+    set_shades(first_color, rgb as u32);
+    with(|e| e.materials[number as usize] = first_color as u8);
+}
+
+#[unsafe(export_name = "drawModel")]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn draw_model(image: i32, layers: i32, x: f32, y: f32, z: f32, size: f32, angle: f32, pitch: f32, roll: f32, flash: i32) {
+    with(|e| {
+        let Some((width, height)) = read_image(image, &mut e.model) else {
+            e.warn(1, format_args!("warning: voxel.drawModel: image {image} was never loaded"));
+            return;
+        };
+        if layers < 1 || height % layers != 0 {
+            e.warn(2, format_args!("warning: voxel.drawModel: image {image} is {height} rows high, which does not make {layers} layers"));
+            return;
+        }
+        let sizes = [width as usize, (height / layers) as usize, layers as usize];
+        e.draw_model(sizes, &Pose { at: [x, y, z], size, angle, pitch, roll }, flash.clamp(0, 255) as u8);
+    });
+}
+
+#[unsafe(export_name = "drawCube")]
+pub extern "C" fn draw_cube(x: f32, y: f32, z: f32, size: f32, material: i32) {
+    with(|e| {
+        e.model[0] = material.clamp(0, 255) as u8;
+        e.draw_model([1, 1, 1], &Pose { at: [x, y, z], size, angle: 0.0, pitch: 0.0, roll: 0.0 }, 0);
     });
 }
 

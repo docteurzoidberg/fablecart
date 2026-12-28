@@ -13,13 +13,14 @@ A single command, in the folder of the game, with answers in JSON. Code: `protot
 | `console new FOLDER --language typescript` (or `rust`) | creates a game that already runs, with its guide for agents (`AGENTS.md`) and the functions of the console | ✓ |
 | `console build` | checks and assembles; errors with file, line and column | ✓ |
 | `console run` | assembles, plays without a window, returns a report | ✓ |
-| `console play` | assembles, then serves the game to the player on their computer | ✓ |
+| `console play` | assembles, serves the game to the player on their computer, and records what they play | ✓ |
 
 Report of `console run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
-and a sheet that gathers them with their number, sounds played, time per frame. It is returned even if the game crashes.
+and a sheet that gathers them with their number, sounds played, most sprites in a frame, time per frame. It is returned even if the
+game crashes, and has the same keys when the game does not compile. It lists 200 messages; `out/log.txt` has them all.
 
 Warnings: image never loaded, drawing on a plane that is not a picture, character missing from the font, more than 512 sprites,
-sound cut, refused or saturated, picture frozen for more than 2 seconds, slow game (✓). The first four come from the core and
+sound cut, refused or saturated, picture frozen for more than 2 seconds, slow game, messages left out of the report (✓). The first four come from the core and
 are also written in the log of the browser, once each.
 
 ## Needs covered
@@ -32,9 +33,10 @@ are also written in the log of the browser, once each.
 | See | PNG picture of a frame | ✓ |
 | Hear | report of what was played and of the defects, WAV file | ✓ |
 | Rewind | save, restore, replay | ✓ |
+| Replay the game of the player | recorded by `console play` in `out/played/N.inputs`, up to the frame where it stopped | ✓ |
 | JSON answers | on every `console` command | ✓ |
 | Sheet of pictures | a single picture to look at for up to 24 captures | ✓ |
-| Difference between two pictures, number of sprites and planes shown | | ○ |
+| Difference between two pictures, planes shown | | ○ |
 | Read the variables of the game | `watch(name, number)` in the game | ✓ |
 | Create images, sounds and music as text | maps by the program of the game | ✓ |
 | Start a project, short documentation for LLMs | `console new`, `AGENTS.md` | ✓, proven by two fresh agents, in Rust and in TypeScript |
@@ -55,6 +57,7 @@ are also written in the log of the browser, once each.
 | `--sound-report FILE` | what was played, saturation, voices cut, silences, see [sound.md](sound.md) |
 | `--wav FILE` | the sound of the game |
 | `--json FILE` | the full report of the game |
+| `--log FILE` | every message of the game, with its frame |
 | `--shots LIST`, `--shots-dir FOLDER` | pictures, for example `60,120,200-260/20`, and a sheet that gathers them |
 | `--hashes FILE` | one hash per frame, sound included, to compare two runs |
 | `--save-at N`, `--save FILE` | writes a state at frame N |

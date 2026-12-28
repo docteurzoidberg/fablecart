@@ -43,8 +43,8 @@ old game.
 
 | Library | Role | Size | State |
 |---|---|---|---|
-| `voxel` | landscape to fly over, from a 256×256 height map: smooth ground, or cubes of 2 to 16 cells (`blocks`); no caves or overhangs | 30 KB | ✓ trial |
-| 3D | triangles and small voxel objects | | ◐ |
+| `voxel` | landscape to fly over, from a 256×256 height map: smooth ground, or cubes of 2 to 16 cells (`blocks`); no caves or overhangs. Objects made of cubes (`drawModel`, `drawCube`), turned in every direction, hidden by the ground and by each other | 41 KB | ✓ trial |
+| 3D | triangles | | ◐ |
 
 The functions of `voxel` are described in `prototypes/p6-voxel/library/voxel.d.ts`.
 

@@ -9,6 +9,7 @@ const { check, checkSameFrames, checkStates, checkStops, finish, native } = awai
 const TOOLS = join(ROOT, "../p3-typescript");
 const file = (name) => join(ROOT, "build", `${name}.wasm`);
 const INPUTS = "voxel.inputs";
+const OBJECTS = "objects.inputs";
 
 try {
   const library = readFileSync(file("libraries/voxel"));
@@ -19,6 +20,10 @@ try {
     await checkSameFrames(name, file(name), `/extra/${name}.wasm`, INPUTS);
     await checkStates(name, file(name), `/extra/${name}.wasm`, INPUTS);
   }
+
+  // Models and cubes, partly hidden by the ground.
+  await checkSameFrames("objects", file("objects"), "/extra/objects.wasm", OBJECTS);
+  await checkStates("objects", file("objects"), "/extra/objects.wasm", OBJECTS);
 
   // A program that was not packed asks for a library that is not there.
   copyFileSync(join(ROOT, "target/wasm32-unknown-unknown/release/voxel_rust.wasm"), file("unpacked"));

@@ -1,7 +1,14 @@
 //! Serves the web player and the game on this computer only.
 
 use serde_json::{Value, json};
-use std::{fs, io::{BufRead, BufReader, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, time::Duration};
+use std::{collections::HashMap, fs, io::{BufRead, BufReader, Read, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
+
+/// Where the games of the player are recorded.
+const PLAYED: &str = "out/played";
+const MAX_RECORDING: usize = 8 << 20;
+
+/// Number of the file of each page that was opened.
+type Recordings = Arc<Mutex<HashMap<String, u32>>>;
 
 pub fn serve(cart: &Path, player: &Path, port: Option<&str>) -> Result<Value, String> {
     let wanted = port.map(|p| p.parse::<u16>().map_err(|_| "--port needs a number")).transpose()?;
@@ -11,21 +18,54 @@ pub fn serve(cart: &Path, player: &Path, port: Option<&str>) -> Result<Value, St
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     println!("{:#}", json!({
         "ok": true,
-        "url": format!("http://localhost:{port}/?cart=/game.wasm"),
+        "url": format!("http://localhost:{port}/?cart=/game.wasm&record=1"),
+        "recordings": format!("{PLAYED}/N.inputs, one per game of the player, the last number is the latest"),
         "note": "serving until stopped; after ./console build, reloading the page is enough",
     }));
+    let recordings = Recordings::default();
     for stream in listener.incoming().flatten() {
-        let (cart, player) = (cart.to_owned(), player.to_owned());
-        std::thread::spawn(move || answer(stream, &cart, &player));
+        let (cart, player, recordings) = (cart.to_owned(), player.to_owned(), recordings.clone());
+        std::thread::spawn(move || answer(stream, &cart, &player, port, &recordings));
     }
     Ok(json!({ "ok": true }))
 }
 
-fn answer(mut stream: TcpStream, cart: &Path, player: &Path) -> Option<()> {
+/// Keeps the buttons of a player, sent by the page. Only our own page may write here.
+fn record(query: &str, headers: &[String], port: u16, body: &mut impl Read, recordings: &Recordings) -> Option<()> {
+    let header = |name: &str| headers.iter().filter_map(|h| h.split_once(':')).find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim());
+    let ours = [format!("http://localhost:{port}"), format!("http://127.0.0.1:{port}")];
+    let length = header("content-length")?.parse::<usize>().ok().filter(|l| *l <= MAX_RECORDING)?;
+    let page = query.strip_prefix("page=").filter(|id| !id.is_empty() && id.len() <= 40)?;
+    if !ours.iter().any(|o| header("origin") == Some(o)) {
+        return None;
+    }
+    let mut text = vec![0; length];
+    body.read_exact(&mut text).ok()?;
+    if !text.iter().all(|b| *b == b'\n' || (b' '..=b'~').contains(b)) {
+        return None;
+    }
+    let mut known = recordings.lock().ok()?;
+    let number = known.get(page).copied().unwrap_or_else(|| {
+        let numbers = fs::read_dir(PLAYED).into_iter().flatten().flatten().filter_map(|f| f.path().file_stem()?.to_str()?.parse::<u32>().ok());
+        numbers.max().unwrap_or(0) + 1
+    });
+    fs::create_dir_all(PLAYED).ok()?;
+    let header = format!("# Replay with: ./console run --inputs {PLAYED}/{number}.inputs --frames ");
+    fs::write(format!("{PLAYED}/{number}.inputs"), [header.as_bytes(), &text].concat()).ok()?;
+    known.insert(page.to_owned(), number);
+    Some(())
+}
+
+fn answer(mut stream: TcpStream, cart: &Path, player: &Path, port: u16, recordings: &Recordings) -> Option<()> {
     stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
-    let mut lines = BufReader::new(stream.try_clone().ok()?).lines().map_while(Result::ok);
+    let mut reader = BufReader::new(stream.try_clone().ok()?);
+    let mut lines = reader.by_ref().lines().map_while(Result::ok);
     let request = lines.next()?;
-    lines.take_while(|l| !l.is_empty()).for_each(drop);
+    let headers: Vec<String> = lines.take_while(|l| !l.is_empty()).collect();
+    if let Some(query) = request.strip_prefix("POST /played?").and_then(|r| r.split(' ').next()) {
+        let status = if record(query, &headers, port, &mut reader, recordings).is_some() { "204 No Content" } else { "400 Bad Request" };
+        return write!(stream, "HTTP/1.1 {status}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n").ok();
+    }
     let path = request.split(' ').nth(1)?.split('?').next()?.to_owned();
     let (status, kind, body) = match file(&path, cart, player).and_then(|f| fs::read(&f).ok().map(|body| (f, body))) {
         Some((file, body)) => {
@@ -48,7 +88,7 @@ fn file(path: &str, cart: &Path, player: &Path) -> Option<PathBuf> {
     match path {
         "/game.wasm" => Some(cart.to_owned()),
         "/" => Some(player.join("web/index.html")),
-        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/speaker-worklet.js" => Some(player.join("web").join(&path[1..])),
+        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/speaker-worklet.js" => Some(player.join("web").join(&path[1..])),
         "/carts/console_core.wasm" => Some(player.join("target/wasm32-unknown-unknown/release/console_core.wasm")),
         _ => None,
     }

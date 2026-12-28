@@ -85,6 +85,7 @@ Un LLM écrit bien du code, mais il ne voit pas l'écran, n'entend pas le son et
 - **Il voit.** Une seule planche réunit les images des moments qu'il a demandés.
 - **Il entend.** Un rapport liste les notes, les bruitages, leur niveau et ce qui n'a pas marché.
 - **Il remonte le temps.** Mêmes boutons, mêmes images, partout : un bug se rejoue toujours.
+- **Il rejoue ta partie.** Elle est enregistrée pendant que tu joues : dis « ça s'est figé sur le pont », et il voit ce que tu as vu.
 - **Il comprend ses erreurs.** Chacune donne le fichier, la ligne et les valeurs admises. Les fautes muettes deviennent des avertissements.
 
 ### Est-ce que ça marche ?

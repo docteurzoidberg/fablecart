@@ -25,6 +25,8 @@ One rule per line, to replay a game without a player (✓). Rules that overlap a
 70 a
 ```
 
+`console play` writes the same rules from what the player does (✓): the game is then replayed exactly, without them.
+
 ## Contract functions
 
 | Function | Role |

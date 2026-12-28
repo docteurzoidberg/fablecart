@@ -84,6 +84,7 @@ An LLM writes code well, but it cannot see the screen, hear the sound or hold a 
 - **It sees.** One sheet gathers the pictures of the moments it asked for.
 - **It hears.** A report lists the notes, the effects, their level and what went wrong.
 - **It goes back in time.** Same buttons, same pictures, everywhere: a bug can always be replayed.
+- **It replays your game.** Yours is recorded while you play: say "it froze on the bridge", and it sees what you saw.
 - **It understands its mistakes.** Every error gives the file, the line and the accepted values. Silent mistakes become warnings.
 
 ### Does it work?

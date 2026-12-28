@@ -64,4 +64,5 @@ Run it in the background; it serves the files of the disk, so reloading the page
 `http://localhost:8640/?cart=/p7/room.wasm`. A new route in `server.mjs` requires a restart. To measure in their browser, add
 `&frames=600&inputs=planes.inputs`: the page then shows the time per frame.
 
+Start every test browser with `--mute-audio`: even headless, it plays on the speakers of the user.
 A headless browser with `--virtual-time-budget` makes the page announce a timeout that does not exist: take pictures in real time.

@@ -6,5 +6,6 @@
 - Sounds are in `game/sounds.txt`. WAV files next to it are packed too.
 - Only the language itself: no DOM, no timers, no npm. `enum`, `namespace` and constructor parameters with `private` are refused; types
   are checked with `strict`.
-- `sdk/voxel.d.ts` is an optional library for landscapes seen from above ground: `import { draw } from "voxel"` is enough to have it.
+- `sdk/voxel.d.ts` is an optional library for landscapes seen from above ground, and for objects made of cubes that stand in them (ships,
+  trees, explosions): `import { draw, drawModel } from "voxel"` is enough to have it.
 

@@ -108,13 +108,14 @@ node prototypes/p2-abi/tests/server.mjs
 
 ## p6-voxel
 
-Librairie partagée : un paysage survolé, en relief lissé ou en cubes, dans un module WebAssembly copié dans la cartouche. Le même fichier sert au même
+Librairie partagée : un paysage survolé, en relief lissé ou en cubes, et des objets en cubes, dans un module WebAssembly copié dans la cartouche. Le même fichier sert au même
 jeu écrit en Rust et en TypeScript, qui donnent les mêmes images.
 
 | Dossier | Rôle |
 |---|---|
 | `library/` | la librairie `voxel`, et `voxel.d.ts` qui la décrit |
 | `game/`, `game-rust/` | le même jeu en TypeScript et en Rust |
+| `objects/` | scène d'essai des objets : ils tournent, se cachent derrière les collines et éclatent |
 | `tests/` | comparaison des deux jeux et des deux hôtes |
 
 Compilation seule (outils de `p3-typescript` nécessaires), puis vérification complète :
