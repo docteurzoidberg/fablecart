@@ -1,0 +1,59 @@
+---
+kind: plan
+status: in-progress
+created: 2026-12-28
+updated: 2026-12-28
+---
+# Plan : Fantasy Console
+
+État des étapes : ○ à faire · ● en cours · ✓ fait · ✗ abandonné
+
+## Objectif
+
+Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'écrit, le teste et le corrige. Web d'abord, testable en local, jeux en WebAssembly écrits dans plusieurs langages (TypeScript et Rust en premier).
+
+## Décisions
+
+- 2026-12-28 — Parties du projet choisies à la création : Logiciel (appli, web, outils, serveur).
+
+## Règles
+
+- Ce plan est le chapeau : une étape par grande phase, détaillée dans son propre plan. Ses étapes sont préfixées `G`
+  pour ne pas se confondre avec celles des plans détaillés (`P1`, `P2`…).
+- Les règles de travail sont dans `CLAUDE.md` et dans chaque plan détaillé.
+
+## Étapes
+
+### ✓ G1 — Cadrage
+
+Étude `plans/study-console-architecture.md`.
+
+**Fait quand :** objectif, contraintes et premières décisions sont validés par l'utilisateur.
+
+### ● G2 — Prototypes et spécification v0
+
+Plan `plans/plan-prototypes.md`.
+
+**Fait quand :** l'utilisateur a validé la spécification v0.
+
+### ○ G3 — Première version publique
+
+Plan à écrire après G2.
+
+**Fait quand :** les critères de son plan sont remplis et l'utilisateur accepte la publication.
+
+## Suivi
+
+Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
+
+- 2026-12-28 — plan créé.
+- 2026-12-28 — G1 faite : cadrage validé, étude terminée
+
+## Reprise
+
+*Mise à jour : 2026-12-28*
+
+- **Où on en est :** cadrage terminé, phase de prototypes en cours (G2).
+- **En cours, non terminé :** voir la Reprise de `plans/plan-prototypes.md`.
+- **Prochaine action :** celle de `plans/plan-prototypes.md`.
+- **En attente de l'utilisateur :** voir `plans/plan-prototypes.md`.

@@ -1,0 +1,130 @@
+---
+kind: plan
+status: in-progress
+created: 2026-12-28
+updated: 2026-12-28
+study: study-console-architecture.md
+---
+# Plan : Prototypes de la phase d'étude
+
+État des étapes : ○ à faire · ● en cours · ✓ fait · ✗ abandonné
+
+## Objectif
+
+Prouver par du code les points incertains de l'étude, puis écrire la spécification v0 de la console. Le code des
+prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et la spécification.
+
+## Décisions
+
+- 2026-12-28 — Caractéristique principale : console orientée agents, pour un agent installé sur le PC du joueur.
+- 2026-12-28 — Premiers langages : TypeScript (QuickJS embarqué) et Rust. Ensuite C, C++, Lua, Python.
+- 2026-12-28 — Structure : petite console, librairies WASM copiées dans la cartouche, outils pour agents.
+- 2026-12-28 — Contrat par fonctions et copies en bloc ; pas de GC WASM ; déterminisme et sauvegardes d'état garantis.
+- 2026-12-28 — 4 plans qui défilent, sprites à priorité libre, 1 plan fixe au-dessus ; révisable selon les essais.
+- 2026-12-28 — Rendu logiciel, 320×240, 256 couleurs. Cœur en Rust. Licence MIT.
+- 2026-12-28 — Son : ondes simples et échantillons ; musique jouée par la console depuis un fichier texte ; FM et
+  MP3/OGG plus tard. Détail : étude, D12.
+- 2026-12-28 — Du code d'essai est écrit pendant la phase d'étude.
+
+## Règles
+
+- Code, commentaires, messages et commits en anglais ; documents en français.
+- Prototypes dans `prototypes/`, jamais repris tels quels dans la version finale.
+- Accord de l'utilisateur avant : installation d'un outil sur le PC, commit, dépôt distant, publication.
+- Chaque mesure note la machine, le navigateur et la version. Une estimation est signalée comme telle.
+- Si un essai contredit l'étude, le signaler, puis corriger la fiche et les Décisions.
+- « Identique » se vérifie par empreinte des images sur les mêmes entrées, pas à l'œil.
+
+## Étapes
+
+### ✓ P1 — Squelette du projet
+
+Dépôt git local, `CLAUDE.md`, `README`, licence MIT, `plans/PLAN.md`, dossier `prototypes/` (skill `nouveau-projet`).
+Cible WebAssembly de Rust, après accord pour l'installer.
+
+**Fait quand :** une cartouche Rust vide se compile en `.wasm` par une commande écrite dans le README.
+
+### ● P2 — Contrat minimal, en web et en natif
+
+Un cœur minimal (image, sprite, texte, entrées, journal) exécute un petit jeu Rust dans le navigateur (Web Worker) et
+sans fenêtre (wasmtime).
+
+**Fait quand :** 600 images avec les mêmes entrées donnent les mêmes empreintes dans les deux hôtes, et une boucle
+infinie s'arrête proprement dans les deux.
+
+### ○ P3 — Le même jeu en TypeScript
+
+Vérification des types, conversion, exécution par QuickJS embarqué dans la cartouche, sans Node chez le joueur.
+
+**Fait quand :** le jeu donne les mêmes empreintes en web et en natif ; une erreur de type et une erreur à l'exécution
+indiquent toutes deux le fichier `.ts` et la bonne ligne ; taille et temps par image sont mesurés sur PC et téléphone.
+
+### ○ P4 — Sauvegardes d'état
+
+Sauvegarde et restauration de tout l'état (jeu, interpréteur, console), pour les jeux de P2 et de P3.
+
+**Fait quand :** sauver à l'image 300, continuer, restaurer et rejouer donne les mêmes empreintes, en Rust et en
+TypeScript, dans les deux hôtes. Taille et durée d'une sauvegarde sont mesurées.
+
+### ○ P5 — Plans et sprites
+
+Démo : 4 plans qui défilent, défilement par ligne, priorités des sprites, plan fixe, et essai de rotation et zoom.
+
+**Fait quand :** l'utilisateur a essayé la démo dans son navigateur et validé ou corrigé le modèle des plans ; le temps
+par image est mesuré sur PC et téléphone.
+
+### ○ P6 — Une librairie partagée : terrain voxel
+
+Un module WASM copié dans la cartouche dessine dans un plan image, avec score et sprites par-dessus.
+
+**Fait quand :** le même fichier de librairie sert au jeu Rust et au jeu TypeScript, y compris après restauration d'un
+état, et le temps par image est mesuré sur PC et téléphone.
+
+### ○ P7 — Son
+
+16 voix calculées par le cœur (ondes et échantillons), écho, séquenceur lisant un morceau en texte, envoi à un
+`AudioWorklet` sans `SharedArrayBuffer`. Export WAV et rapport lisible pour l'agent (étude, D12).
+
+**Fait quand :** un même morceau avec bruitages donne un son calculé identique en web et en natif, y compris après
+restauration d'un état ; le rapport signale une saturation et une voix coupée provoquées exprès ; l'utilisateur juge le
+rendu et la latence acceptables sous Chrome et Firefox.
+
+### ○ P8 — Boucle de l'agent
+
+Commande minimale : vérifier, jouer sans fenêtre avec entrées programmées, capturer, lire l'état, rembobiner ; sprites
+et musique en texte ; documentation courte pour LLM. Puis essai réel, en TypeScript et en Rust.
+
+**Fait quand :** un agent neuf, avec cette seule documentation et une phrase de l'utilisateur, livre un jeu dans chaque
+langage ; l'utilisateur y a joué ; les blocages de l'agent sont listés.
+
+### ○ P9 — Les autres langages
+
+Le même petit jeu en C, C++, Lua et Python, pour vérifier que le contrat convient à tous avant de l'écrire.
+
+**Fait quand :** les quatre jeux tournent en web et en natif, ou l'obstacle est décrit et soumis à l'utilisateur.
+
+### ○ P10 — Bilan et spécification v0
+
+Correction de l'étude d'après les mesures, puis documents d'architecture et de spécification : contrat, cartouche,
+plans, son, limites, états, librairies, outils pour agents.
+
+**Fait quand :** l'utilisateur a validé la spécification v0, et le plan de la première version publique peut être écrit.
+
+## Suivi
+
+Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
+
+- 2026-12-28 — plan créé.
+- 2026-12-28 — P1 faite : dépôt git local, licence MIT, cartouche Rust vide compilée et chargée
+- 2026-12-28 — l'utilisateur signale que le son n'est pas spécifié ; à cadrer avant P7
+- 2026-12-28 — son spécifié dans l'étude (D12) et critères de P7 précisés
+
+## Reprise
+
+*Mise à jour : 2026-12-28*
+
+- **Où on en est :** P1 faite ; son spécifié dans l'étude (D12), à prouver en P7.
+- **En cours, non terminé :** rien n'est commité, le dépôt n'a aucun commit.
+- **Prochaine action :** P2.
+- **En attente de l'utilisateur :** go pour P2 ; accord pour le premier commit local ; accord pour la note au wiki
+  (avec envoi sur son dépôt distant).

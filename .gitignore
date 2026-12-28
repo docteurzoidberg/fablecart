@@ -1,0 +1,21 @@
+# Local material, never tracked
+reference/
+archive/
+CLAUDE.local.md
+.claude/settings.local.json
+
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+*.Zone.Identifier
+.vscode/
+*.swp
+
+# Logiciel (appli, web, outils, serveur)
+node_modules/
+.venv/
+__pycache__/
+dist/
+target/
+.env
