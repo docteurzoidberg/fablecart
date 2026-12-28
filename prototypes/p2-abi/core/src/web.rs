@@ -33,9 +33,10 @@ fn with<R>(f: impl FnOnce(&mut Host) -> R) -> R {
 }
 
 macro_rules! forward {
-    ($($name:ident($($arg:ident),*) $(-> $ret:ty)?;)*) => {$(
+    ($($name:ident($($arg:ident: $ty:ty),*) $(-> $ret:ty)?;)*) => {$(
+        #[allow(clippy::too_many_arguments)]
         #[unsafe(no_mangle)]
-        pub extern "C" fn $name($($arg: i32),*) $(-> $ret)? {
+        pub extern "C" fn $name($($arg: $ty),*) $(-> $ret)? {
             with(|h| h.console.$name($($arg),*))
         }
     )*};
@@ -43,20 +44,36 @@ macro_rules! forward {
 
 // Part of the ABI, called straight from the cartridge.
 forward! {
-    clear(color);
-    set_color(index, rgb);
-    rect(x, y, w, h, color);
-    sprite(id, x, y, flags);
-    button(button) -> i32;
-    button_pressed(button) -> i32;
+    clear(color: i32);
+    set_color(index: i32, rgb: i32);
+    rect(x: i32, y: i32, w: i32, h: i32, color: i32);
+    sprite(image: i32, x: i32, y: i32, flags: i32);
+    button(button: i32) -> i32;
+    button_pressed(button: i32) -> i32;
+    sprite_ex(image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32);
+    draw_to(plane: i32);
+    plane_off(plane: i32);
+    plane_bitmap(plane: i32);
+    plane_tiles(plane: i32, columns: i32, rows: i32, size: i32) -> i32;
+    set_tile(plane: i32, column: i32, row: i32, image: i32, flags: i32);
+    tile(plane: i32, column: i32, row: i32) -> i32;
+    scroll(plane: i32, x: i32, y: i32);
+    scroll_line(plane: i32, line: i32, offset: i32);
+    transform(plane: i32, x: f32, y: f32, angle: f32, zoom: f32);
+    floor(plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32);
     frame() -> i32;
     random() -> i32;
 }
 
 // Part of the ABI, called by the page after it filled `transfer`.
 #[unsafe(no_mangle)]
-pub extern "C" fn load_sprite_block(id: i32, w: i32, h: i32, len: usize) -> i32 {
-    with(|h_| i32::from(h_.console.load_sprite(id, w, h, &h_.transfer[..len])))
+pub extern "C" fn load_image_block(id: i32, w: i32, h: i32, len: usize) -> i32 {
+    with(|h_| i32::from(h_.console.load_image(id, w, h, &h_.transfer[..len])))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn set_map_block(plane: i32, len: usize) -> i32 {
+    with(|h| i32::from(h.console.set_map(plane, &h.transfer[..len])))
 }
 
 #[unsafe(no_mangle)]

@@ -20,12 +20,13 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-28 — Premiers langages : TypeScript (QuickJS embarqué) et Rust. Ensuite C, C++, Lua, Python.
 - 2026-12-28 — Structure : petite console, librairies WASM copiées dans la cartouche, outils pour agents.
 - 2026-12-28 — Contrat par fonctions et copies en bloc ; pas de GC WASM ; déterminisme et sauvegardes d'état garantis.
-- 2026-12-28 — 4 plans qui défilent, sprites à priorité libre, 1 plan fixe au-dessus ; révisable selon les essais.
+- 2026-12-28 — 4 plans qui défilent, sprites à priorité libre, 1 plan fixe au-dessus.
 - 2026-12-28 — Rendu logiciel, 320×240, 256 couleurs. Cœur en Rust. Licence MIT.
 - 2026-12-28 — Son : ondes simples et échantillons ; musique jouée par la console depuis un fichier texte ; FM et
   MP3/OGG plus tard. Détail : étude, D12.
 - 2026-12-28 — Mesures sur téléphone reportées et regroupées en P9b (téléphone Android de l'utilisateur, pas disponible).
 - 2026-12-28 — Du code d'essai est écrit pendant la phase d'étude.
+- 2026-12-28 — P5 : modèle des plans validé après essai ; rotation, zoom et sol en perspective restent dans la console.
 
 ## Règles
 
@@ -67,7 +68,7 @@ Sauvegarde et restauration de tout l'état (jeu, interpréteur, console), pour l
 **Fait quand :** sauver à l'image 300, continuer, restaurer et rejouer donne les mêmes empreintes, en Rust et en
 TypeScript, dans les deux hôtes. Taille et durée d'une sauvegarde sont mesurées.
 
-### ○ P5 — Plans et sprites
+### ✓ P5 — Plans et sprites
 
 Démo : 4 plans qui défilent, défilement par ligne, priorités des sprites, plan fixe, et essai de rotation et zoom.
 
@@ -130,13 +131,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — P3 presque faite : TypeScript identique partout, erreurs à la bonne ligne ; reste la mesure sur téléphone
 - 2026-12-28 — P3 close : mesure sur téléphone reportée en P9b à la demande de l'utilisateur
 - 2026-12-28 — P4 faite : retour en arrière exact en 1 à 6 ms, états échangeables entre natif et navigateur
+- 2026-12-28 — P5 faite : modèle des plans validé par l'utilisateur, 0,5 à 1,4 ms par image sur PC
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 à P4 faites. Mesures sur téléphone regroupées en P9b.
-- **En cours, non terminé :** le travail de P4 n'est pas commité. Un serveur local peut tourner sur le port 8640 ; il
-  s'arrête avec la séance (commande dans `prototypes/README.md`).
-- **Prochaine action :** P5, démo des plans et des sprites, que l'utilisateur doit essayer.
-- **En attente de l'utilisateur :** accord pour le commit de P4 ; go pour P5.
+- **Où on en est :** P1 à P5 faites et commitées. Fiches de référence dans `docs/spec/`, trois skills de projet.
+- **En cours, non terminé :** rien. Un serveur local peut tourner sur le port 8640 ; il s'arrête avec la séance (commande
+  dans `prototypes/README.md`).
+- **Prochaine action :** P6, une librairie partagée : terrain voxel, le même module pour Rust et TypeScript.
+- **En attente de l'utilisateur :** go pour P6.

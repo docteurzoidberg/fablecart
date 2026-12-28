@@ -4,6 +4,7 @@
 mod font;
 mod input;
 mod loader;
+mod planes;
 mod sections;
 pub mod state;
 #[cfg(target_arch = "wasm32")]
@@ -18,19 +19,39 @@ pub const HEIGHT: usize = 240;
 pub const PIXELS: usize = WIDTH * HEIGHT;
 /// Largest block a cartridge may hand over in one call.
 pub const MAX_TRANSFER: usize = 64 * 1024;
-const MAX_SPRITES: usize = 256;
+pub const MAX_IMAGES: usize = 1024;
+/// Sprites shown in one frame. The next ones are ignored.
+pub const MAX_SPRITES: usize = 512;
 
+use planes::{PLANES, Plane, WINDOW};
+
+/// Pixels used by sprites and tiles.
 #[derive(Clone, Default)]
-struct Sprite {
+pub(crate) struct Image {
     width: usize,
     height: usize,
     pixels: Vec<u8>,
 }
 
+/// A sprite waiting for the end of the frame.
+struct Sprite {
+    image: usize,
+    x: i32,
+    y: i32,
+    flags: i32,
+    priority: usize,
+    angle: f64,
+    zoom: f64,
+}
+
 pub struct Console {
     screen: Vec<u8>,
     palette: [u32; 256],
+    images: Vec<Image>,
+    planes: Vec<Plane>,
     sprites: Vec<Sprite>,
+    /// Plane that receives `clear`, `rect` and `text`.
+    target: usize,
     buttons: u32,
     previous_buttons: u32,
     frame: u32,
@@ -56,7 +77,10 @@ impl Console {
         Self {
             screen: vec![0; PIXELS],
             palette,
-            sprites: vec![Sprite::default(); MAX_SPRITES],
+            images: vec![Image::default(); MAX_IMAGES],
+            planes: (0..PLANES).map(|p| Plane::new(p == 0 || p == WINDOW)).collect(),
+            sprites: Vec::new(),
+            target: 0,
             buttons: 0,
             previous_buttons: 0,
             frame: 0,
@@ -71,9 +95,19 @@ impl Console {
     pub fn begin_frame(&mut self, buttons: u32) {
         self.previous_buttons = self.buttons;
         self.buttons = buttons;
+        self.target = 0;
     }
 
+    /// Builds the picture: each plane, then the sprites of the same priority.
     pub fn end_frame(&mut self) {
+        self.screen.fill(0);
+        for (priority, plane) in self.planes.iter().enumerate() {
+            plane.draw(&self.images, priority == WINDOW, &mut self.screen);
+            for sprite in self.sprites.iter().filter(|s| s.priority == priority) {
+                draw_sprite(&mut self.screen, &self.images[sprite.image], sprite);
+            }
+        }
+        self.sprites.clear();
         self.frame = self.frame.wrapping_add(1);
     }
 
@@ -102,10 +136,13 @@ impl Console {
         for value in [self.buttons, self.previous_buttons, self.frame, self.random_state] {
             out.extend(value.to_le_bytes());
         }
-        for sprite in &self.sprites {
-            out.extend((sprite.width as u32).to_le_bytes());
-            out.extend((sprite.height as u32).to_le_bytes());
-            out.extend(&sprite.pixels);
+        for image in &self.images {
+            out.extend((image.width as u32).to_le_bytes());
+            out.extend((image.height as u32).to_le_bytes());
+            out.extend(&image.pixels);
+        }
+        for plane in &self.planes {
+            plane.write(&mut out);
         }
         out
     }
@@ -121,12 +158,15 @@ impl Console {
         console.previous_buttons = reader.u32()?;
         console.frame = reader.u32()?;
         console.random_state = reader.u32()?;
-        for sprite in &mut console.sprites {
-            (sprite.width, sprite.height) = (reader.u32()? as usize, reader.u32()? as usize);
-            if sprite.width > 256 || sprite.height > 256 {
+        for image in &mut console.images {
+            (image.width, image.height) = (reader.u32()? as usize, reader.u32()? as usize);
+            if image.width > 256 || image.height > 256 {
                 return None;
             }
-            sprite.pixels = reader.take(sprite.width * sprite.height)?.to_vec();
+            image.pixels = reader.take(image.width * image.height)?.to_vec();
+        }
+        for plane in &mut console.planes {
+            *plane = Plane::read(&mut reader)?;
         }
         reader.0.is_empty().then_some(console)
     }
@@ -138,7 +178,9 @@ impl Console {
     // ---- cartridge side (the ABI) ----------------------------------------
 
     pub fn clear(&mut self, color: i32) {
-        self.screen.fill(color as u8);
+        if let Some(pixels) = self.planes[self.target].pixels() {
+            pixels.fill(color as u8);
+        }
     }
 
     pub fn set_color(&mut self, index: i32, rgb: i32) {
@@ -146,21 +188,22 @@ impl Console {
     }
 
     pub fn rect(&mut self, x: i32, y: i32, w: i32, h: i32, color: i32) {
+        let Some(pixels) = self.planes[self.target].pixels() else { return };
         let (x0, x1) = clip(x, w, WIDTH);
         let (y0, y1) = clip(y, h, HEIGHT);
         for row in y0..y1 {
-            self.screen[row * WIDTH + x0..row * WIDTH + x1].fill(color as u8);
+            pixels[row * WIDTH + x0..row * WIDTH + x1].fill(color as u8);
         }
     }
 
-    /// Returns false when the arguments do not describe a valid sprite.
-    pub fn load_sprite(&mut self, id: i32, w: i32, h: i32, pixels: &[u8]) -> bool {
-        let valid = (0..MAX_SPRITES as i32).contains(&id)
+    /// Returns false when the arguments do not describe a valid image.
+    pub fn load_image(&mut self, id: i32, w: i32, h: i32, pixels: &[u8]) -> bool {
+        let valid = (0..MAX_IMAGES as i32).contains(&id)
             && (1..=256).contains(&w)
             && (1..=256).contains(&h)
             && pixels.len() == (w * h) as usize;
         if valid {
-            self.sprites[id as usize] = Sprite {
+            self.images[id as usize] = Image {
                 width: w as usize,
                 height: h as usize,
                 pixels: pixels.to_vec(),
@@ -169,26 +212,81 @@ impl Console {
         valid
     }
 
-    /// Draws a sprite. Color 0 is transparent. Flag 1 flips horizontally, 2 vertically.
-    pub fn sprite(&mut self, id: i32, x: i32, y: i32, flags: i32) {
-        let Some(sprite) = usize::try_from(id).ok().and_then(|id| self.sprites.get(id)) else {
-            return;
-        };
-        for sy in 0..sprite.height {
-            let Some(row) = visible(y, sy, HEIGHT) else { continue };
-            let source_y = if flags & 2 != 0 { sprite.height - 1 - sy } else { sy };
-            for sx in 0..sprite.width {
-                let Some(column) = visible(x, sx, WIDTH) else { continue };
-                let source_x = if flags & 1 != 0 { sprite.width - 1 - sx } else { sx };
-                let color = sprite.pixels[source_y * sprite.width + source_x];
-                if color != 0 {
-                    self.screen[row * WIDTH + column] = color;
-                }
-            }
+    /// Shows an image in front of the scrolling planes, behind the window.
+    /// Flag 1 flips horizontally, 2 vertically.
+    pub fn sprite(&mut self, image: i32, x: i32, y: i32, flags: i32) {
+        self.sprite_ex(image, x, y, flags, 3, 0.0, 1.0);
+    }
+
+    /// `priority` is the plane just behind the sprite. Rotation (degrees, clockwise)
+    /// and zoom keep the center of the image in place.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sprite_ex(&mut self, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32) {
+        if (0..MAX_IMAGES as i32).contains(&image) && self.sprites.len() < MAX_SPRITES {
+            self.sprites.push(Sprite {
+                image: image as usize,
+                x,
+                y,
+                flags,
+                priority: priority.clamp(0, WINDOW as i32) as usize,
+                angle: planes::finite(angle),
+                zoom: planes::finite(zoom).clamp(0.0, 64.0),
+            });
         }
     }
 
+    /// Selects the bitmap plane that receives `clear`, `rect` and `text`.
+    /// Every frame starts with plane 0.
+    pub fn draw_to(&mut self, plane: i32) {
+        self.target = plane.clamp(0, WINDOW as i32) as usize;
+    }
+
+    fn plane(&mut self, plane: i32) -> &mut Plane {
+        &mut self.planes[plane.clamp(0, WINDOW as i32) as usize]
+    }
+
+    pub fn plane_off(&mut self, plane: i32) {
+        self.plane(plane).set_off();
+    }
+
+    pub fn plane_bitmap(&mut self, plane: i32) {
+        self.plane(plane).set_bitmap();
+    }
+
+    pub fn plane_tiles(&mut self, plane: i32, columns: i32, rows: i32, size: i32) -> i32 {
+        i32::from(self.plane(plane).set_tiles(columns, rows, size))
+    }
+
+    pub fn set_tile(&mut self, plane: i32, column: i32, row: i32, image: i32, flags: i32) {
+        self.plane(plane).set_tile(column, row, image, flags);
+    }
+
+    pub fn tile(&mut self, plane: i32, column: i32, row: i32) -> i32 {
+        self.plane(plane).tile(column, row)
+    }
+
+    pub fn set_map(&mut self, plane: i32, cells: &[u8]) -> bool {
+        self.plane(plane).set_map(cells)
+    }
+
+    pub fn scroll(&mut self, plane: i32, x: i32, y: i32) {
+        self.plane(plane).scroll(x, y);
+    }
+
+    pub fn scroll_line(&mut self, plane: i32, line: i32, offset: i32) {
+        self.plane(plane).scroll_line(line, offset);
+    }
+
+    pub fn transform(&mut self, plane: i32, x: f32, y: f32, angle: f32, zoom: f32) {
+        self.plane(plane).transform(x, y, angle, zoom);
+    }
+
+    pub fn floor(&mut self, plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32) {
+        self.plane(plane).floor(x, y, angle, height, horizon);
+    }
+
     pub fn text(&mut self, bytes: &[u8], x: i32, y: i32, color: i32) {
+        let Some(pixels) = self.planes[self.target].pixels() else { return };
         for (position, &byte) in bytes.iter().enumerate() {
             let left = x.saturating_add((position * font::ADVANCE) as i32);
             for (row, bits) in font::glyph(byte).into_iter().enumerate() {
@@ -197,7 +295,7 @@ impl Console {
                         && let (Some(px), Some(py)) =
                             (visible(left, column, WIDTH), visible(y, row, HEIGHT))
                     {
-                        self.screen[py * WIDTH + px] = color as u8;
+                        pixels[py * WIDTH + px] = color as u8;
                     }
                 }
             }
@@ -239,6 +337,57 @@ fn fnv(bytes: impl Iterator<Item = u8>) -> u64 {
     })
 }
 
+fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
+    let (w, h) = (image.width, image.height);
+    if w == 0 {
+        return;
+    }
+    let read = |x: usize, y: usize| {
+        let x = if sprite.flags & 1 != 0 { w - 1 - x } else { x };
+        let y = if sprite.flags & 2 != 0 { h - 1 - y } else { y };
+        image.pixels[y * w + x]
+    };
+    if sprite.angle == 0.0 && sprite.zoom == 1.0 {
+        for sy in 0..h {
+            let Some(row) = visible(sprite.y, sy, HEIGHT) else { continue };
+            for sx in 0..w {
+                let Some(column) = visible(sprite.x, sx, WIDTH) else { continue };
+                let color = read(sx, sy);
+                if color != 0 {
+                    screen[row * WIDTH + column] = color;
+                }
+            }
+        }
+        return;
+    }
+    if sprite.zoom < 1.0 / 64.0 {
+        return;
+    }
+    // Every screen pixel around the center looks up its source pixel.
+    let (sin, cos) = planes::rotation(sprite.angle);
+    let (half_w, half_h) = (w as f64 / 2.0, h as f64 / 2.0);
+    let (center_x, center_y) = (f64::from(sprite.x) + half_w, f64::from(sprite.y) + half_h);
+    let reach_x = (cos.abs() * half_w + sin.abs() * half_h) * sprite.zoom;
+    let reach_y = (sin.abs() * half_w + cos.abs() * half_h) * sprite.zoom;
+    let range = |center: f64, reach: f64, limit: usize| {
+        let clamp = |v: f64| v.clamp(0.0, limit as f64) as usize;
+        clamp(center - reach)..clamp(center + reach + 1.0)
+    };
+    for row in range(center_y, reach_y, HEIGHT) {
+        for column in range(center_x, reach_x, WIDTH) {
+            let dx = (column as f64 + 0.5 - center_x) / sprite.zoom;
+            let dy = (row as f64 + 0.5 - center_y) / sprite.zoom;
+            let (sx, sy) = (dx * cos + dy * sin + half_w, dy * cos - dx * sin + half_h);
+            if sx >= 0.0 && sy >= 0.0 && sx < w as f64 && sy < h as f64 {
+                let color = read(sx as usize, sy as usize);
+                if color != 0 {
+                    screen[row * WIDTH + column] = color;
+                }
+            }
+        }
+    }
+}
+
 fn button_mask(button: i32) -> u32 {
     u32::try_from(button).ok().and_then(|b| 1u32.checked_shl(b)).unwrap_or(0)
 }
@@ -260,27 +409,33 @@ fn visible(origin: i32, offset: usize, limit: usize) -> Option<usize> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn drawing_outside_the_screen_is_clipped() {
-        let mut console = Console::new();
-        console.rect(i32::MIN, i32::MIN, i32::MAX, i32::MAX, 5);
-        console.rect(i32::MAX, i32::MAX, i32::MAX, i32::MAX, 5);
-        assert!(console.load_sprite(0, 2, 2, &[7; 4]));
-        console.sprite(0, i32::MAX, i32::MIN, 3);
-        console.sprite(-1, 0, 0, 0);
-        console.text(b"HELLO", i32::MAX, i32::MAX, 5);
-        assert!(console.screen().iter().all(|&p| p == 0));
-        console.sprite(0, -1, -1, 0);
-        assert_eq!(console.screen()[0], 7);
-        assert_eq!(console.screen().iter().filter(|&&p| p == 7).count(), 1);
+    fn count(console: &mut Console, color: u8) -> usize {
+        console.end_frame();
+        console.screen().iter().filter(|&&p| p == color).count()
     }
 
     #[test]
-    fn bad_sprites_are_refused() {
+    fn drawing_outside_the_screen_is_clipped() {
         let mut console = Console::new();
-        assert!(!console.load_sprite(0, 2, 2, &[7; 3]));
-        assert!(!console.load_sprite(256, 1, 1, &[7]));
-        assert!(!console.load_sprite(0, -1, -4, &[7; 4]));
+        assert!(console.load_image(0, 2, 2, &[7; 4]));
+        console.rect(i32::MIN, i32::MIN, i32::MAX, i32::MAX, 7);
+        console.rect(i32::MAX, i32::MAX, i32::MAX, i32::MAX, 7);
+        console.sprite(0, i32::MAX, i32::MIN, 3);
+        console.sprite(-1, 0, 0, 0);
+        console.sprite_ex(0, i32::MAX, i32::MIN, 0, 99, f32::NAN, f32::INFINITY);
+        console.sprite_ex(0, i32::MIN, 0, 0, -5, 45.0, 1e30);
+        console.text(b"HELLO", i32::MAX, i32::MAX, 7);
+        assert_eq!(count(&mut console, 7), 0);
+        console.sprite(0, -1, -1, 0);
+        assert_eq!(count(&mut console, 7), 1);
+    }
+
+    #[test]
+    fn bad_images_are_refused() {
+        let mut console = Console::new();
+        assert!(!console.load_image(0, 2, 2, &[7; 3]));
+        assert!(!console.load_image(1024, 1, 1, &[7]));
+        assert!(!console.load_image(0, -1, -4, &[7; 4]));
     }
 
     #[test]
@@ -291,5 +446,91 @@ mod tests {
         console.begin_frame(1);
         assert_eq!((console.button(0), console.button_pressed(0)), (1, 0));
         assert_eq!(console.button(-1) + console.button(99), 0);
+    }
+
+    #[test]
+    fn priorities_order_planes_and_sprites() {
+        let mut console = Console::new();
+        for color in 1..=9 {
+            assert!(console.load_image(i32::from(color), 8, 8, &[color; 64]));
+        }
+        console.clear(9);
+        for plane in 1..4 {
+            assert_eq!(console.plane_tiles(plane, 1, 1, 8), 1);
+            console.set_tile(plane, 0, 0, plane, 0);
+        }
+        console.sprite_ex(5, 0, 0, 0, 1, 0.0, 1.0);
+        assert_eq!(count(&mut console, 3), PIXELS);
+        console.plane_off(3);
+        console.plane_off(2);
+        console.sprite_ex(5, 0, 0, 0, 1, 0.0, 1.0);
+        console.sprite_ex(6, 0, 0, 0, 0, 0.0, 1.0);
+        assert_eq!(count(&mut console, 5), 64);
+        console.draw_to(4);
+        console.rect(0, 0, 4, 4, 8);
+        console.sprite(7, 0, 0, 0);
+        assert_eq!(count(&mut console, 7), 64 - 16);
+    }
+
+    #[test]
+    fn planes_scroll_flip_and_repeat() {
+        let mut console = Console::new();
+        let image: Vec<u8> = (0..64).map(|i| (i % 8 + 1) as u8).collect();
+        console.load_image(0, 8, 8, &image);
+        console.plane_tiles(1, 2, 1, 8);
+        console.set_map(1, &[0, 0, 0xff, 0xff]);
+        assert_eq!((console.tile(1, 0, 0), console.tile(1, 1, 0), console.tile(1, 9, 0)), (0, -1, -1));
+        console.end_frame();
+        assert_eq!(console.screen()[..17], [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+        console.scroll(1, -1, 1000);
+        console.scroll_line(1, 1, 3);
+        console.end_frame();
+        assert_eq!(console.screen()[..4], [0, 1, 2, 3]);
+        assert_eq!(console.screen()[WIDTH..WIDTH + 3], [3, 4, 5]);
+        console.set_tile(1, 0, 0, 0, 1);
+        console.scroll(1, 0, 0);
+        console.end_frame();
+        assert_eq!(console.screen()[..3], [8, 7, 6]);
+    }
+
+    #[test]
+    fn cameras_turn_clockwise() {
+        let mut console = Console::new();
+        console.load_image(0, 8, 8, &[7; 64]);
+        console.plane_tiles(1, 64, 64, 8);
+        // A tile to the right of the camera, which looks to the right: it is up.
+        console.set_tile(1, 40, 32, 0, 0);
+        console.transform(1, 260.0, 260.0, 90.0, 1.0);
+        console.end_frame();
+        let at = |c: &Console, x: usize, y: usize| c.screen()[y * WIDTH + x];
+        assert_eq!((at(&console, 160, 120 - 64), at(&console, 160 + 64, 120)), (7, 0));
+        // Same tile on the floor, 64 pixels ahead: line = horizon + height * 160 / distance.
+        console.floor(1, 260.0, 260.0, 90.0, 40.0, 80);
+        console.end_frame();
+        assert_eq!((at(&console, 160, 180), at(&console, 160, 80)), (7, 0));
+        // A sprite turned by 90 degrees has its right side down.
+        console.plane_off(1);
+        console.load_image(1, 8, 8, &(0..64).map(|i| if i % 8 == 7 { 9 } else { 0 }).collect::<Vec<u8>>());
+        console.sprite_ex(1, 100, 100, 0, 3, 90.0, 1.0);
+        console.end_frame();
+        assert_eq!((at(&console, 103, 107), at(&console, 107, 103)), (9, 0));
+    }
+
+    #[test]
+    fn identity_transform_matches_scrolling() {
+        let mut console = Console::new();
+        let image: Vec<u8> = (0..256).map(|i| (i % 251 + 1) as u8).collect();
+        console.load_image(0, 16, 16, &image);
+        console.plane_tiles(1, 4, 4, 16);
+        console.set_tile(1, 2, 1, 0, 0);
+        console.scroll(1, 13, 7);
+        console.end_frame();
+        let scrolled = console.screen().to_vec();
+        console.transform(1, 173.0, 127.0, 0.0, 1.0);
+        console.end_frame();
+        assert!(console.screen() == scrolled);
+        console.floor(1, f32::NAN, 1e30, 45.0, -5.0, i32::MIN);
+        console.transform(1, 0.0, 0.0, 1e30, 0.0);
+        console.end_frame();
     }
 }

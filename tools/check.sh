@@ -1,0 +1,25 @@
+#!/bin/bash
+# Checks the whole console: sheets, core, both hosts, Rust and TypeScript cartridges.
+# Prints failures and a summary; the full output goes to the log file.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+log="${TMPDIR:-/tmp}/console-check-$$.log"
+if [ -z "${CHROME:-}" ]; then
+  CHROME="$(find "$HOME/.cache/ms-playwright" -type f \( -name chrome-headless-shell -o -name chrome \) 2>/dev/null | sort -V | tail -1)"
+  [ -n "$CHROME" ] || CHROME="$(command -v chromium google-chrome chrome | head -1)"
+fi
+[ -n "$CHROME" ] || { echo "no Chrome or Chromium found: set CHROME" >&2; exit 2; }
+export CHROME
+
+status=0
+run() {
+  echo "== $1" | tee -a "$log"
+  shift
+  "$@" >>"$log" 2>&1 || { status=1; echo "FAILED: $*"; }
+}
+run "reference sheets" python3 tools/check_spec.py
+run "core and Rust cartridges" prototypes/p2-abi/tests/check.sh
+run "TypeScript cartridges" prototypes/p3-typescript/tests/check.sh
+grep -E '^(FAIL|error|warning)|panicked' "$log" | cut -c1-200
+echo "$(grep -c '^PASS' "$log") passed, $(grep -c '^FAIL' "$log") failed, full output: $log"
+exit $status

@@ -73,7 +73,7 @@ QuickJS embarqué dans la cartouche. S'appuie sur les hôtes de `p2-abi`.
 | `runtime/` | QuickJS et les fonctions de la console, compilés une fois par les auteurs de la console |
 | `cli/` | commande `cart build` : vérifie, efface les types, assemble la cartouche |
 | `sdk/` | déclarations TypeScript des fonctions de la console |
-| `game/` | `shooter` (le jeu de P2) et `stress` (1 000 sprites) |
+| `game/` | `shooter` (le jeu de P2), `stress` (1 000 objets simulés, 512 sprites montrés) et `planes` (démo des plans, P5) |
 | `tests/` | jeux fautifs exprès, et comparaison des deux hôtes |
 
 Outils de compilation (Linux x86-64, environ 600 Mo dans `vendor/`, ignoré par git), puis vérification complète :
@@ -83,7 +83,7 @@ Outils de compilation (Linux x86-64, environ 600 Mo dans `vendor/`, ignoré par 
 CHROME=/path/to/chrome ./prototypes/p3-typescript/tests/check.sh
 ```
 
-Jouer sur `http://localhost:8640/?cart=/extra/shooter-ts.wasm`, mesurer sur `http://localhost:8640/bench.html` :
+Jouer sur `http://localhost:8640/?cart=/extra/shooter-ts.wasm` ou `/?cart=/extra/planes.wasm`, mesurer sur `http://localhost:8640/bench.html` :
 
 ```bash
 EXTRA="$PWD/prototypes/p3-typescript/build" node prototypes/p2-abi/tests/server.mjs

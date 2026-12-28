@@ -5,7 +5,10 @@ const ABI = "console_v0";
 const STATE_GLOBAL = "__state_global_";
 const PAGE = 65536;
 const MAX_TRANSFER = 64 * 1024;
-const DIRECT = ["clear", "set_color", "rect", "sprite", "button", "button_pressed", "frame", "random"];
+const DIRECT = [
+  "clear", "set_color", "rect", "sprite", "button", "button_pressed", "frame", "random",
+  "sprite_ex", "draw_to", "plane_off", "plane_bitmap", "plane_tiles", "set_tile", "tile", "scroll", "scroll_line", "transform", "floor",
+];
 export const WIDTH = 320;
 export const HEIGHT = 240;
 
@@ -24,7 +27,8 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
   };
 
   const abi = Object.fromEntries(DIRECT.map((name) => [name, core[name]]));
-  abi.load_sprite = (id, w, h, ptr, len) => core.load_sprite_block(id, w, h, push(ptr, len));
+  abi.load_image = (id, w, h, ptr, len) => core.load_image_block(id, w, h, push(ptr, len));
+  abi.set_map = (plane, ptr, len) => core.set_map_block(plane, push(ptr, len));
   abi.text = (ptr, len, x, y, color) => core.text_block(push(ptr, len), x, y, color);
   abi.log = (ptr, len) => core.log_block(push(ptr, len));
 

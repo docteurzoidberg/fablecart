@@ -1,5 +1,5 @@
 // The P2 shooter, written in TypeScript.
-import { button, buttonPressed, clear, frame, log, random, rect, sprite, text } from "cart-sdk";
+import { WINDOW, button, buttonPressed, clear, drawTo, frame, log, random, rect, sprite, text } from "cart-sdk";
 import { BLACK, ROCK, SHIP, WHITE, loadArt } from "./art.ts";
 
 interface Point {
@@ -71,9 +71,11 @@ class Game {
   draw(): void {
     clear(BLACK);
     for (const star of this.stars) rect(star.x, star.y, 1, 1, star.speed > 1.2 ? WHITE : 6);
-    for (const rock of this.rocks) sprite(ROCK, rock.x, rock.y, rock.phase & 3);
+    for (const rock of this.rocks) sprite(ROCK, rock.x, rock.y, { flipX: (rock.phase & 1) !== 0, flipY: (rock.phase & 2) !== 0 });
     for (const shot of this.shots) rect(shot.x, shot.y, 2, 6, 4);
     if (this.invincible % 8 < 4) sprite(SHIP, this.x, 208);
+    drawTo(WINDOW);
+    clear(0);
     text(`SCORE ${String(this.score).padStart(5, "0")}`, 4, 4, WHITE);
     text(`LIVES ${this.lives}`, 288, 4, WHITE);
     if (this.lives === 0) text("GAME OVER - PRESS START", 114, 116, 3);

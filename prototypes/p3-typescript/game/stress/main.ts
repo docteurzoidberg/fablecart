@@ -1,5 +1,5 @@
-// 1000 moving, bouncing sprites: far more than a typical 2D game.
-import { clear, loadSprite, random, sprite, text } from "cart-sdk";
+// 512 moving, bouncing sprites (the limit), out of 1000 simulated ones.
+import { clear, loadImage, random, sprite, text } from "cart-sdk";
 
 interface Ball {
   x: number;
@@ -16,7 +16,7 @@ const balls: Ball[] = Array.from({ length: 1000 }, () => ({
 }));
 
 export function init(): void {
-  loadSprite(0, ["..zzzz..", ".zyyyyz.", "zyyyyyyz", "zyyyyyyz", "zyyyyyyz", "zyyyyyyz", ".zyyyyz.", "..zzzz.."]);
+  loadImage(0, ["..zzzz..", ".zyyyyz.", "zyyyyyyz", "zyyyyyyz", "zyyyyyyz", "zyyyyyyz", ".zyyyyz.", "..zzzz.."]);
 }
 
 export function update(): void {

@@ -15,6 +15,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 ## Décisions
 
 - 2026-12-28 — Parties du projet choisies à la création : Logiciel (appli, web, outils, serveur).
+- 2026-12-28 — Une fiche de référence par partie importante de la console, dans `docs/spec/`, tenue à jour avec le code.
+- 2026-12-28 — Skills du projet dans `.claude/skills/`, créés et complétés au fil du travail.
 
 ## Règles
 

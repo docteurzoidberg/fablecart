@@ -4,6 +4,33 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-28 — plan-prototypes P5
+
+Démo écrite, en attente de l'essai de l'utilisateur. Cœur : `prototypes/p2-abi/core/src/planes.rs` ; démo :
+`prototypes/p3-typescript/game/planes` (trois scènes en TypeScript).
+
+**Modèle essayé.** 4 plans qui défilent et un plan fixe, chacun éteint, image ou carte de tuiles ; défilement par ligne ;
+priorité de chaque sprite ; rotation et zoom d'un plan ; sol en perspective. Les 26 fonctions sont dans `docs/spec/`.
+
+**Vérifié.** 600 images identiques en natif, Chromium et Firefox 162. Retour à l'image 300 exact, états échangés entre
+natif et Chromium. `tools/check.sh` : 63 essais réussis.
+
+| Scène | Temps moyen par image, natif (Ryzen 5 5600G) |
+|---|---|
+| Défilement | 0,52 ms |
+| Rotation et zoom | 1,35 ms |
+| Sol en perspective | 1,13 ms |
+
+Sur les trois scènes, jeu et console compris : 0,96 ms en moyenne dans Chromium, 1,45 ms dans Firefox, 5 ms au pire
+(changement de scène). Une image dure 16,7 ms. État sauvegardé : 1,1 Mo, à cause des images.
+
+**Corrigé en route.** La documentation de `transform` décrivait l'angle à l'envers : c'est celui de la caméra. Ponctuation
+manquante dans la police. **Limites vues.** `setMap` plafonné par le transfert de 64 Ko ; mémoire vidéo de 4 Mo non
+appliquée ; sprites sur un sol à projeter par le jeu.
+
+**Ajouté à la demande de l'utilisateur.** Neuf fiches `docs/spec/`, contrôle `tools/check_spec.py`, commande unique
+`tools/check.sh`, et trois skills : `console-check`, `console-contract`, `console-game`.
+
 ## 2026-12-28 — plan-prototypes P4
 
 Ajouté aux hôtes de `prototypes/p2-abi` : contrôle des cartouches, sauvegarde et restauration.

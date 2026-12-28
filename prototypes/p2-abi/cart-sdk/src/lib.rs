@@ -13,14 +13,32 @@ mod raw {
         pub safe fn button_pressed(button: i32) -> i32;
         pub safe fn frame() -> i32;
         pub safe fn random() -> i32;
-        pub fn load_sprite(id: i32, w: i32, h: i32, pixels: *const u8, len: usize) -> i32;
+        pub safe fn sprite_ex(image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32);
+        pub safe fn draw_to(plane: i32);
+        pub safe fn plane_off(plane: i32);
+        pub safe fn plane_bitmap(plane: i32);
+        pub safe fn plane_tiles(plane: i32, columns: i32, rows: i32, size: i32) -> i32;
+        pub safe fn set_tile(plane: i32, column: i32, row: i32, image: i32, flags: i32);
+        pub safe fn tile(plane: i32, column: i32, row: i32) -> i32;
+        pub safe fn scroll(plane: i32, x: i32, y: i32);
+        pub safe fn scroll_line(plane: i32, line: i32, offset: i32);
+        pub safe fn transform(plane: i32, x: f32, y: f32, angle: f32, zoom: f32);
+        pub safe fn floor(plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32);
+        pub fn set_map(plane: i32, cells: *const u8, len: usize) -> i32;
+        pub fn load_image(id: i32, w: i32, h: i32, pixels: *const u8, len: usize) -> i32;
         pub fn text(bytes: *const u8, len: usize, x: i32, y: i32, color: i32);
         pub fn log(bytes: *const u8, len: usize);
         pub fn fail(bytes: *const u8, len: usize);
     }
 }
 
-pub use raw::{clear, frame, rect, set_color, sprite};
+pub use raw::{
+    clear, draw_to, floor, frame, plane_bitmap, plane_off, rect, scroll, scroll_line, set_color, set_tile, sprite, sprite_ex, tile,
+    transform,
+};
+
+/// The fixed plane, in front of everything.
+pub const WINDOW: i32 = 4;
 
 #[derive(Clone, Copy)]
 pub enum Button {
@@ -64,14 +82,29 @@ pub fn log(message: &str) {
     unsafe { raw::log(message.as_ptr(), message.len()) }
 }
 
-/// Loads a sprite drawn as text: `.` is transparent, `0`-`9` and `a`-`z` are colors 0 to 35.
-pub fn load_sprite(id: i32, rows: &[&str]) {
+/// Turns a plane into a map of 8x8 or 16x16 tiles.
+pub fn plane_tiles(plane: i32, columns: i32, rows: i32, size: i32) {
+    assert!(raw::plane_tiles(plane, columns, rows, size) != 0, "plane_tiles: 1 to 256 columns and rows, tiles of 8 or 16");
+}
+
+/// Fills the whole map, row by row. -1 is an empty cell.
+pub fn set_map(plane: i32, cells: &[i16]) {
+    let ok = unsafe { raw::set_map(plane, cells.as_ptr().cast(), size_of_val(cells)) };
+    assert!(ok != 0, "set_map: the plane must be a tile map with exactly {} cells", cells.len());
+}
+
+/// Loads an image from palette indices, row by row.
+pub fn load_pixels(id: i32, w: i32, h: i32, pixels: &[u8]) {
+    let ok = unsafe { raw::load_image(id, w, h, pixels.as_ptr(), pixels.len()) };
+    assert!(ok != 0, "invalid image {id}");
+}
+
+/// Loads an image drawn as text: `.` is transparent, `0`-`9` and `a`-`z` are colors 0 to 35.
+pub fn load_image(id: i32, rows: &[&str]) {
     let pixels: Vec<u8> = rows
         .iter()
         .flat_map(|row| row.bytes())
         .map(|c| (c as char).to_digit(36).unwrap_or(0) as u8)
         .collect();
-    let (w, h) = (rows[0].len() as i32, rows.len() as i32);
-    let ok = unsafe { raw::load_sprite(id, w, h, pixels.as_ptr(), pixels.len()) };
-    assert!(ok != 0, "invalid sprite {id}: every row must have the same length");
+    load_pixels(id, rows[0].len() as i32, rows.len() as i32, &pixels);
 }

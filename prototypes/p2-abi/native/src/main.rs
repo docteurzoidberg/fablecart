@@ -96,9 +96,24 @@ fn abi(engine: &Engine, files: Files) -> wasmtime::Result<Linker<Console>> {
     l.func_wrap(M, "button_pressed", |c: C, button: i32| c.data().button_pressed(button))?;
     l.func_wrap(M, "frame", |c: C| c.data().frame())?;
     l.func_wrap(M, "random", |mut c: C| c.data_mut().random())?;
-    l.func_wrap(M, "load_sprite", |mut c: C, id: i32, w: i32, h: i32, ptr: i32, len: i32| {
+    l.func_wrap(M, "sprite_ex", |mut c: C, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32| c.data_mut().sprite_ex(image, x, y, flags, priority, angle, zoom))?;
+    l.func_wrap(M, "draw_to", |mut c: C, plane: i32| c.data_mut().draw_to(plane))?;
+    l.func_wrap(M, "plane_off", |mut c: C, plane: i32| c.data_mut().plane_off(plane))?;
+    l.func_wrap(M, "plane_bitmap", |mut c: C, plane: i32| c.data_mut().plane_bitmap(plane))?;
+    l.func_wrap(M, "plane_tiles", |mut c: C, plane: i32, columns: i32, rows: i32, size: i32| c.data_mut().plane_tiles(plane, columns, rows, size))?;
+    l.func_wrap(M, "set_tile", |mut c: C, plane: i32, column: i32, row: i32, image: i32, flags: i32| c.data_mut().set_tile(plane, column, row, image, flags))?;
+    l.func_wrap(M, "tile", |mut c: C, plane: i32, column: i32, row: i32| c.data_mut().tile(plane, column, row))?;
+    l.func_wrap(M, "scroll", |mut c: C, plane: i32, x: i32, y: i32| c.data_mut().scroll(plane, x, y))?;
+    l.func_wrap(M, "scroll_line", |mut c: C, plane: i32, line: i32, offset: i32| c.data_mut().scroll_line(plane, line, offset))?;
+    l.func_wrap(M, "transform", |mut c: C, plane: i32, x: f32, y: f32, angle: f32, zoom: f32| c.data_mut().transform(plane, x, y, angle, zoom))?;
+    l.func_wrap(M, "floor", |mut c: C, plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32| c.data_mut().floor(plane, x, y, angle, height, horizon))?;
+    l.func_wrap(M, "set_map", |mut c: C, plane: i32, ptr: i32, len: i32| {
+        let cells = block(&mut c, ptr, len)?;
+        wasmtime::Result::Ok(i32::from(c.data_mut().set_map(plane, &cells)))
+    })?;
+    l.func_wrap(M, "load_image", |mut c: C, id: i32, w: i32, h: i32, ptr: i32, len: i32| {
         let pixels = block(&mut c, ptr, len)?;
-        wasmtime::Result::Ok(i32::from(c.data_mut().load_sprite(id, w, h, &pixels)))
+        wasmtime::Result::Ok(i32::from(c.data_mut().load_image(id, w, h, &pixels)))
     })?;
     l.func_wrap(M, "text", |mut c: C, ptr: i32, len: i32, x: i32, y: i32, color: i32| {
         let bytes = block(&mut c, ptr, len)?;

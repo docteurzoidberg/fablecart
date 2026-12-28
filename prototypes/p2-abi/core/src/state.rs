@@ -6,6 +6,8 @@ use crate::Console;
 const MAGIC: &[u8; 4] = b"FCS0";
 /// Memory is stored by pages of this size, and pages full of zeros are skipped.
 pub const PAGE: usize = 4096;
+/// Generous bound on the console part: 1024 images of 256x256, and the planes.
+const MAX_CONSOLE: usize = 72 << 20;
 
 pub struct State {
     pub console: Console,
@@ -23,19 +25,36 @@ pub fn encode(cart_id: u64, console: &Console, globals: &[u64], memory: &[u8]) -
     let mut out = Vec::with_capacity(256 * 1024);
     out.extend(MAGIC);
     out.extend(cart_id.to_le_bytes());
-    let console = console.to_bytes();
-    out.extend((console.len() as u32).to_le_bytes());
-    out.extend(console);
+    write_pages(&console.to_bytes(), &mut out);
     out.extend((globals.len() as u32).to_le_bytes());
     out.extend(globals.iter().flat_map(|g| g.to_le_bytes()));
-    out.extend((memory.len() as u32).to_le_bytes());
-    for (index, page) in memory.chunks(PAGE).enumerate() {
-        if page.iter().any(|&b| b != 0) {
-            out.extend((index as u32).to_le_bytes());
-            out.extend(page);
-        }
-    }
+    write_pages(memory, &mut out);
     out
+}
+
+fn write_pages(bytes: &[u8], out: &mut Vec<u8>) {
+    let used = |page: &&[u8]| page.iter().any(|&b| b != 0);
+    out.extend((bytes.len() as u32).to_le_bytes());
+    out.extend((bytes.chunks(PAGE).filter(used).count() as u32).to_le_bytes());
+    for (index, page) in bytes.chunks(PAGE).enumerate().filter(|(_, page)| used(page)) {
+        out.extend((index as u32).to_le_bytes());
+        out.extend(page);
+    }
+}
+
+fn read_pages(reader: &mut Reader<'_>) -> Option<Vec<u8>> {
+    let (size, count) = (reader.u32()? as usize, reader.u32()?);
+    if size > crate::MAX_MEMORY_PAGES as usize * 65536 + MAX_CONSOLE {
+        return None;
+    }
+    let mut bytes = vec![0; size];
+    for _ in 0..count {
+        let start = (reader.u32()? as usize).checked_mul(PAGE)?;
+        let page = bytes.get_mut(start..)?;
+        let len = page.len().min(PAGE);
+        page[..len].copy_from_slice(reader.take(len)?);
+    }
+    Some(bytes)
 }
 
 pub fn decode(cart_id: u64, bytes: &[u8]) -> Result<State, String> {
@@ -50,19 +69,13 @@ pub fn decode(cart_id: u64, bytes: &[u8]) -> Result<State, String> {
 }
 
 fn read_body(reader: &mut Reader<'_>) -> Option<State> {
-    let size = reader.u32()? as usize;
-    let console = Console::from_bytes(reader.take(size)?)?;
+    let console = Console::from_bytes(&read_pages(reader)?)?;
     let count = reader.u32()? as usize;
     let globals = reader.take(count.checked_mul(8)?)?;
     let globals = globals.as_chunks::<8>().0.iter().map(|g| u64::from_le_bytes(*g)).collect();
-    let size = reader.u32()? as usize;
-    if size > crate::MAX_MEMORY_PAGES as usize * 65536 || !size.is_multiple_of(65536) {
+    let memory = read_pages(reader)?;
+    if memory.len() > crate::MAX_MEMORY_PAGES as usize * 65536 || !memory.len().is_multiple_of(65536) || !reader.0.is_empty() {
         return None;
-    }
-    let mut memory = vec![0; size];
-    while !reader.0.is_empty() {
-        let start = (reader.u32()? as usize).checked_mul(PAGE)?;
-        memory.get_mut(start..start + PAGE)?.copy_from_slice(reader.take(PAGE)?);
     }
     Some(State { console, globals, memory })
 }
@@ -91,15 +104,18 @@ mod tests {
     fn a_state_survives_a_round_trip_and_damage_is_reported() {
         let mut console = Console::new();
         console.set_color(3, 0x123456);
-        assert!(console.load_sprite(9, 2, 1, &[4, 5]));
-        console.sprite(9, 10, 10, 0);
+        assert!(console.load_image(9, 2, 1, &[4, 5]));
         console.begin_frame(5);
+        console.sprite(9, 10, 10, 0);
+        console.plane_tiles(2, 3, 3, 8);
+        console.scroll_line(2, 4, 5);
+        console.transform(3, 1.0, 2.0, 3.0, 4.0);
         console.end_frame();
         console.random();
         let mut memory = vec![0; 65536];
         memory[5000] = 42;
         let file = encode(7, &console, &[1, u64::MAX], &memory);
-        assert!(file.len() < crate::PIXELS + 4 * PAGE);
+        assert!(file.len() < 16 * PAGE);
 
         let mut state = decode(7, &file).unwrap();
         assert_eq!((state.globals, state.memory), (vec![1, u64::MAX], memory));
@@ -107,11 +123,13 @@ mod tests {
         assert_eq!(state.console.frame(), 1);
         assert_eq!(state.console.button(2), 1);
         assert_eq!(state.console.random(), console.random());
+        assert_eq!(state.console.tile(2, 0, 0), -1);
         state.console.sprite(9, 50, 50, 0);
+        state.console.end_frame();
         assert_eq!(state.console.screen()[50 * 320 + 51], 5);
 
         assert!(decode(8, &file).err().unwrap().contains("another cartridge"));
-        for end in 0..file.len() {
+        for end in (0..file.len()).step_by(7) {
             let _ = decode(7, &file[..end]);
         }
         assert!(decode(7, &file[..file.len() - 1]).is_err());

@@ -25,6 +25,18 @@ consignée avec sa date, pas seulement dans la conversation.
   chaque entrée (URL, commit) est notée dans `docs/sources/README.md`.
 - `archive/` : dossier local ignoré par git.
 
+## Fiches de référence
+
+`docs/spec/` : une fiche par partie importante de la console (vidéo, son, processeur, mémoires, cartouche, entrées, états,
+langages, outils pour agents). Demande de l'utilisateur du 2026-12-28 : **elles restent à jour**. Un changement du cœur, du
+contrat, d'une limite ou d'une décision corrige la fiche dans le même commit, et une nouvelle partie importante reçoit la
+sienne. Contrôle : `python3 tools/check_spec.py`.
+
+## Skills du projet
+
+Dans `.claude/skills/` : `console-check` (vérifier et voir), `console-contract` (changer une fonction ou une limite),
+`console-game` (écrire un jeu). Y noter au fil du travail les pièges rencontrés.
+
 ## Parties du projet et outils
 
 <!-- nouveau-projet:parts=software -->
@@ -42,6 +54,7 @@ Le dépôt est privé pour l'instant et sera publié plus tard. Les fichiers pub
 
 Une commande de vérification par sous-projet, à lancer avant de dire qu'un changement est fini :
 
+- Tout : `tools/check.sh` (fiches, cœur, deux hôtes, cartouches Rust et TypeScript).
 - `prototypes/` : commandes de compilation et d'essai dans `prototypes/README.md`. Code jetable, jamais repris tel quel
   dans `software/`.
 

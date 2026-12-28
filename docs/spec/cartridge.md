@@ -1,0 +1,32 @@
+# Cartouche
+
+Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D2).
+
+| Élément | Valeur | État |
+|---|---|---|
+| Format | module WebAssembly standard | ✓ |
+| Fichiers embarqués | une section personnalisée par fichier, nommée `res:CHEMIN` | ✓ |
+| Taille | 8 Mo au plus | ◐ non appliquée |
+| Doit exporter | `init`, `update` et `memory` | ✓ |
+| Peut importer | seulement les fonctions du module `console_v0` | ✓ |
+| Librairies partagées | copiées dans la cartouche, voir [languages.md](languages.md) | ◐ étape P6 |
+| Titre, auteur, icône | dans la cartouche | ○ |
+
+Ordre de grandeur : un jeu TypeScript pèse environ 730 Ko, presque tout étant le moteur QuickJS.
+
+## Contrôles au chargement
+
+La console vérifie chaque cartouche avant de la lancer et refuse, avec un message, celle qui (✓) :
+
+- demande plus de 16 Mo de mémoire ;
+- utilise une fonction WebAssembly refusée (voir [cpu.md](cpu.md)) ;
+- importe autre chose que des fonctions, ou une fonction inconnue de la console ;
+- modifie une table, libère un segment, ou a une variable d'un type qu'un état ne peut pas garder ;
+- exporte un nom réservé, qui commence par `__state_global_`.
+
+## Fonctions du contrat
+
+| Fonction | Rôle |
+|---|---|
+| `resource_size(name, name_len)` | taille d'un fichier embarqué, ou -1 s'il n'existe pas |
+| `resource_read(name, name_len, ptr, len)` | copie son début dans la mémoire du jeu ; rend le nombre d'octets, ou -1 |

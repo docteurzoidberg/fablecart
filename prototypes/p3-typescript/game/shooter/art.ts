@@ -1,5 +1,5 @@
 // Sprites and colors of the game, drawn as text.
-import { loadSprite, setColor } from "cart-sdk";
+import { loadImage, setColor } from "cart-sdk";
 
 export const SHIP = 0;
 export const ROCK = 1;
@@ -10,7 +10,7 @@ const PALETTE = [0x0a0a18, 0x3b5dc9, 0x73eff7, 0xb13e53, 0xffcd75, 0x5d4a45, 0x5
 
 export function loadArt(): void {
   PALETTE.forEach((rgb, index) => setColor(index, rgb));
-  loadSprite(SHIP, [
+  loadImage(SHIP, [
     ".......77.......",
     ".......77.......",
     "......7777......",
@@ -28,7 +28,7 @@ export function loadArt(): void {
     "..4433....3344..",
     "...44......44...",
   ]);
-  loadSprite(ROCK, [
+  loadImage(ROCK, [
     ".....55555......",
     "...558888855....",
     "..58888888885...",

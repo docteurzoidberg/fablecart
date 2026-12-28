@@ -16,7 +16,7 @@ const build = (source, name) => {
 };
 
 try {
-  for (const [source, name] of [["game/shooter", "shooter-ts"], ["game/stress", "stress"], ["tests/clock", "clock"], ["tests/hang", "hang"], ["tests/bad-runtime", "bad-runtime"]]) {
+  for (const [source, name] of [["game/shooter", "shooter-ts"], ["game/stress", "stress"], ["game/planes", "planes"], ["tests/clock", "clock"], ["tests/hang", "hang"], ["tests/bad-runtime", "bad-runtime"]]) {
     const result = build(source, name);
     check(`build ${name}`, result.ok, result.message.split("/").at(-1));
   }
@@ -25,9 +25,11 @@ try {
 
   await checkSameFrames("typescript shooter", file("shooter-ts"), "/extra/shooter-ts.wasm", "shooter.inputs");
   await checkSameFrames("1000 sprites", file("stress"), "/extra/stress.wasm", "shooter.inputs");
+  await checkSameFrames("planes demo", file("planes"), "/extra/planes.wasm", "planes.inputs");
   await checkSameFrames("clock and randomness", file("clock"), "/extra/clock.wasm", "shooter.inputs");
   await checkStates("typescript shooter", file("shooter-ts"), "/extra/shooter-ts.wasm", "shooter.inputs");
   await checkStates("1000 sprites", file("stress"), "/extra/stress.wasm", "shooter.inputs");
+  await checkStates("planes demo", file("planes"), "/extra/planes.wasm", "planes.inputs");
   await checkStates("clock and randomness", file("clock"), "/extra/clock.wasm", "shooter.inputs");
   await checkStops("stuck script", file("hang"), "/extra/hang.wasm", "timeout", "frame 10");
   await checkStops("runtime error", file("bad-runtime"), "/extra/bad-runtime.wasm", "cannot read property 'life'", "enemy.ts:6:26", "main.ts:10:");

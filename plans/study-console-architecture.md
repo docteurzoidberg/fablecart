@@ -130,7 +130,8 @@ jeux l'utilisent.
 
 Inspiré des consoles 8 et 16 bits, avec moins de limites : tout plan peut être une image, pas de limite de sprites par
 ligne. Une librairie 3D ou voxel dessine dans un plan image, donc score et sprites s'affichent par-dessus sans effort.
-Rotation et zoom d'un plan : à essayer.
+Rotation, zoom et sol en perspective : essayés en P5 et gardés dans la console (décision de l'utilisateur du
+2026-12-28). Détail dans `docs/spec/video.md`.
 
 ### D6. Rendu : logiciel
 

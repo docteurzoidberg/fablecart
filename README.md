@@ -14,8 +14,10 @@ README.md      → présentation
 CLAUDE.md      → consignes pour Claude
 plans/         → études et plans (PLAN.md fait autorité), journal.md (historique), history/ (plans terminés)
 docs/          → documentation et notes
+docs/spec/     → fiches de référence de la console, une par partie
 docs/sources/  → documents de référence, indexés dans son README
-tools/         → scripts utilitaires
+tools/         → scripts utilitaires : check.sh vérifie tout
+.claude/skills/ → méthodes de travail pour les agents
 reference/     → dépôts clonés et gros documents, ignoré par git
 prototypes/    → code d'essai jetable de la phase d'étude, avec ses commandes de compilation
 software/      → code du logiciel et ses tests (vide pendant la phase d'étude)

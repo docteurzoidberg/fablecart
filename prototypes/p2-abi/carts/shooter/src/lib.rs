@@ -110,6 +110,8 @@ impl Game {
         if self.invincible % 8 < 4 {
             sprite(SHIP, self.x as i32, 208, 0);
         }
+        draw_to(WINDOW);
+        clear(0);
         text(&format!("SCORE {:05}", self.score), 4, 4, WHITE);
         text(&format!("LIVES {}", self.lives), 288, 4, WHITE);
         if self.lives == 0 {
@@ -133,7 +135,7 @@ pub extern "C" fn init() {
     {
         set_color(index as i32, rgb);
     }
-    load_sprite(SHIP, &[
+    load_image(SHIP, &[
         ".......77.......",
         ".......77.......",
         "......7777......",
@@ -151,7 +153,7 @@ pub extern "C" fn init() {
         "..4433....3344..",
         "...44......44...",
     ]);
-    load_sprite(ROCK, &[
+    load_image(ROCK, &[
         ".....55555......",
         "...558888855....",
         "..58888888885...",
