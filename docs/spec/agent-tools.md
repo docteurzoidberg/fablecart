@@ -37,7 +37,7 @@ are also written in the log of the browser, once each.
 | Difference between two pictures, number of sprites and planes shown | | ○ |
 | Read the variables of the game | `watch(name, number)` in the game | ✓ |
 | Create images, sounds and music as text | maps by the program of the game | ✓ |
-| Start a project, short documentation for LLMs | `console new`, `AGENTS.md` | ✓, proven by a fresh agent in Rust; TypeScript under way |
+| Start a project, short documentation for LLMs | `console new`, `AGENTS.md` | ✓, proven by two fresh agents, in Rust and in TypeScript |
 | Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; sharing in one command by the player ◐ | ◐ |
 | MCP layer and skill for the players' agents | | ◐ |
 

@@ -37,7 +37,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Différence entre deux images, nombre de sprites et de plans affichés | | ○ |
 | Lire les variables du jeu | `watch(nom, nombre)` dans le jeu | ✓ |
 | Créer images, sons et musique en texte | cartes par le programme du jeu | ✓ |
-| Démarrer un projet, documentation courte pour LLM | `console new`, `AGENTS.md` | ✓, éprouvé par un agent neuf en Rust ; TypeScript en cours |
+| Démarrer un projet, documentation courte pour LLM | `console new`, `AGENTS.md` | ✓, éprouvé par deux agents neufs, en Rust et en TypeScript |
 | Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; partage en une commande par le joueur ◐ | ◐ |
 | Couche MCP et skill pour les agents des joueurs | | ◐ |
 

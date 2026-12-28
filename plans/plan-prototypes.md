@@ -142,17 +142,18 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — P8 : essai lancé par deux agents neufs, « un jeu à la GTA (le premier) » en TypeScript et un shoot'em up voxel en Rust
 - 2026-12-28 — P8 : l'agent neuf en Rust a livré un jeu de tir en voxels complet, vérifié ; 18 blocages relevés
 - 2026-12-28 — P8 : Voxel Strike rejoint le dépôt, le site et le README (accord de l'utilisateur), avec le prompt simplifié
+- 2026-12-28 — Publié : dépôt public docteurzoidberg/fablecart, site des démos sur GitHub Pages, 5 jeux ouverts en ligne dans Chromium.
+- 2026-12-28 — Agent neuf en TypeScript : Small Time livré, trois parties rejouées par la session, 0 avertissement ; avis du joueur attendu.
+- 2026-12-28 — Small Time rejoint le dépôt, le site et le README (demande de l'utilisateur) ; partie gagnée ajoutée aux contrôles, 141 essais réussis.
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 à P7 faites. P8 : commande `console`, guide et jeux de départ prêts ; l'agent neuf en Rust a livré Voxel
-  Strike, rangé dans `prototypes/p8-agent/games/`. Documents publics en deux langues, site des démos prêt. Première partie de P8
-  commitée en local.
-- **En cours, non terminé :** l'agent de `city` (TypeScript, dossier `console-trials` voisin du dépôt) a été coupé par un arrêt de la
-  machine et doit reprendre. **Ne pas recompiler `prototypes/` pendant qu'il travaille.**
-- **Prochaine action :** vérifier `city` à son retour ; créer le dépôt public `docteurzoidberg/fablecart` (accord donné le
-  2026-12-28), `tools/publish_site.sh --push`, puis ouvrir chaque lien « live » du README. Ensuite, corriger les blocages relevés
-  (journal), en premier un moyen de dessiner des objets en voxels.
-- **En attente de l'utilisateur :** avis sur la difficulté et le son de Voxel Strike ; jouer à `city` et dire s'il rejoint le site.
+- **Où on en est :** P1 à P7 faites. P8 : les deux agents neufs ont livré un jeu complet, Voxel Strike (Rust) et Small Time
+  (TypeScript), tous deux dans `prototypes/p8-agent/games/`, sur le site et dans le README, avec une partie gagnée dans les contrôles.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** corriger les blocages relevés (journal), en premier ceux que les deux agents ont signalés et le dessin
+  d'objets en voxels. Pour remettre le site à jour : `tools/check.sh`, `python3 tools/build_site.py`, puis
+  `tools/publish_site.sh --push`.
+- **En attente de l'utilisateur :** avis sur Small Time (conduite, difficulté, musique) et sur Voxel Strike (difficulté, son).

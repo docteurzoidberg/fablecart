@@ -89,7 +89,9 @@ Un LLM écrit bien du code, mais il ne voit pas l'écran, n'entend pas le son et
 
 ### Est-ce que ça marche ?
 
-Premier essai, avec un agent neuf et le guide du dossier pour seule documentation. Le prompt, simplifié :
+Deux essais pour l'instant, chacun avec un agent neuf et le guide du dossier pour seule documentation.
+
+**Premier essai, en Rust.** Le prompt, simplifié :
 
 ```text
 Fais-moi un petit jeu de tir complet en voxels : on suit l'avion de derrière, au-dessus d'un
@@ -103,6 +105,23 @@ Dix-sept minutes plus tard : trois niveaux, trois boss, un écran de titre, de l
 <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm"><img src="docs/images/voxel-strike.gif" alt="Voxel Strike : un boss en cubes explose devant le vaisseau" width="480"></a>
 
 **[▶ Tester Voxel Strike en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [son code](prototypes/p8-agent/games/voxel-strike/src), écrit par l'agent seul
+
+</div>
+
+**Deuxième essai, en TypeScript.** Le prompt, simplifié :
+
+```text
+Fais-moi un petit jeu complet dans l'esprit des premiers jeux de gangsters en ville ouverte,
+vu de dessus. Invente les noms et les images.
+```
+
+Une quarantaine de minutes plus tard : une ville de neuf quartiers, huit missions, huit modèles de voitures à voler, et une police qui ne lâche rien.
+
+<div align="center">
+
+<a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm"><img src="docs/images/small-time.gif" alt="Small Time : une voiture rouge volée traverse un pont et arrive au garage" width="480"></a>
+
+**[▶ Tester Small Time en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [son code](prototypes/p8-agent/games/small-time/game), écrit par l'agent seul
 
 </div>
 
@@ -213,8 +232,8 @@ chemin de l'ordinateur qui l'a compilé.
 - [x] Des jeux en TypeScript et en Rust
 - [x] Sauvegardes d'état, plans, sprites, son et musique
 - [x] Des librairies partagées, à commencer par les paysages en voxels
-- [x] Un agent neuf fait un jeu entier à partir d'une phrase, en Rust
-- [ ] La même chose en TypeScript (essai en cours)
+- [x] Un agent neuf fait un jeu entier à partir d'une phrase, en Rust et en TypeScript
+- [ ] Corriger ce qui a ralenti ces agents
 - [ ] Un installateur
 - [ ] C, C++, Lua et Python
 - [ ] Manettes, souris, téléphones

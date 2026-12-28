@@ -6,6 +6,24 @@ d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
 ## 2026-12-28 — plan-prototypes P8
 
+Essai de l'agent neuf en TypeScript : `city`, titre **Small Time**, ville vue de dessus, 8 missions, 4 vies, police, 8 modèles de
+voitures, jour puis nuit. Vérifié par la session principale : trois parties enregistrées rejouées sans erreur ni avertissement
+(gagnée à l'image 16105 puis recommencée ; perdue à 9653 et à 12408, puis recommencées) ; 2,2 ms par image en moyenne, 7,1 ms au
+pire ; écran titre, début et première mission vus dans Chromium. Pas encore joué par une personne : difficulté, conduite et
+musique non jugées.
+
+Blocages relevés par l'agent (son rapport, non vérifiés un par un) ; **en gras, ceux déjà signalés par l'agent Rust** :
+- commande : **journal coupé à 200 lignes sans le dire** ; **pas de moyen d'enregistrer une partie jouée** (il a écrit un robot, puis
+  un convertisseur) ; pas de réglage passé à un essai (`--set`) ; `out/sound.wav` écrit à chaque essai (83 Mo pour un long) ;
+  rapport trop long, pas de filtre des valeurs suivies ; **JSON différent quand la compilation échoue** ; `run --help` refusé ;
+  la durée d'un essai annoncée n'est vraie que pour les courts ;
+- documents : **ordre des images de même priorité** ; formule carte → écran avec zoom ; taille maximale d'une carte de tuiles ;
+  **repères de coût par image** ;
+- fonctions : une seule taille de texte (chaque agent refait une police pour ses titres) ; images placées par le coin mais tournées
+  autour du centre ; pas de transparence ; pas de sauvegarde du joueur.
+
+## 2026-12-28 — plan-prototypes P8
+
 Arrêt brutal de WSL à 20 h 10 pendant l'essai de `city` : erreur matérielle du processeur (Machine Check Exception, processeur
 logique 3), pas un programme du projet. Dépôt intact ; l'agent a été coupé et reprend ses fichiers. Avant le commit, sur place :
 `tools/check.sh`, 140 essais réussis ; site de 5 jeux, 4 Mo, sans chemin personnel.

@@ -64,9 +64,12 @@ try {
   }
   check("both starting games behave the same", reports[0] === reports[1], reports.join("\n"));
 
-  // A game made by an agent is won from start to finish with recorded buttons, then started again.
-  const strike = answer("../../tool/target/release/console", ["run", "--frames", "15800", "--inputs", "tests/win-and-restart.inputs"], GAMES + "voxel-strike");
+  // The games made by agents are won from start to finish with recorded buttons, then started again.
+  const replay = (name, frames) => answer("../../tool/target/release/console", ["run", "--frames", String(frames), "--inputs", "tests/win-and-restart.inputs"], GAMES + name);
+  const strike = replay("voxel-strike", 15800);
   check("voxel-strike: the recorded victory is replayed", strike.ok && strike.warnings.length === 0 && strike.watched.score.max === 97600 && strike.watched.score.last < 1000, strike.error ?? JSON.stringify(strike.warnings));
+  const city = replay("small-time", 17300);
+  check("small-time: the recorded victory is replayed", city.ok && city.warnings.length === 0 && city.watched.job.max === 8 && city.watched.job.last === 1 && city.watched.money.max === 87700, city.error ?? JSON.stringify(city.warnings));
 
   // The page that the player opens.
   const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });

@@ -88,7 +88,9 @@ An LLM writes code well, but it cannot see the screen, hear the sound or hold a 
 
 ### Does it work?
 
-First trial, with a fresh agent and the guide of the folder as its only documentation. The prompt, simplified:
+Two trials so far, each with a fresh agent and the guide of the folder as its only documentation.
+
+**First trial, in Rust.** The prompt, simplified:
 
 ```text
 Make me a complete little voxel shooter: we follow the plane from behind, above a landscape
@@ -102,6 +104,23 @@ Seventeen minutes later: three stages, three bosses, a title screen, music, and 
 <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm"><img src="docs/images/voxel-strike.gif" alt="Voxel Strike: a boss made of cubes explodes in front of the ship" width="480"></a>
 
 **[▶ Play Voxel Strike live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [its code](prototypes/p8-agent/games/voxel-strike/src), written by the agent alone
+
+</div>
+
+**Second trial, in TypeScript.** The prompt, simplified:
+
+```text
+Make me a complete little game in the spirit of the first crime games in an open city,
+seen from above. Invent the names and the pictures.
+```
+
+About forty minutes later: a city of nine districts, eight jobs, eight models of cars to steal, and police cars that hunt you down.
+
+<div align="center">
+
+<a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm"><img src="docs/images/small-time.gif" alt="Small Time: a stolen red car crosses a bridge and reaches the garage" width="480"></a>
+
+**[▶ Play Small Time live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [its code](prototypes/p8-agent/games/small-time/game), written by the agent alone
 
 </div>
 
@@ -212,8 +231,8 @@ the computer that compiled it.
 - [x] Games in TypeScript and in Rust
 - [x] Save states, planes, sprites, sound and music
 - [x] Shared libraries, starting with voxel landscapes
-- [x] A fresh agent makes a whole game from one sentence, in Rust
-- [ ] The same in TypeScript (trial under way)
+- [x] A fresh agent makes a whole game from one sentence, in Rust and in TypeScript
+- [ ] Fix what slowed these agents down
 - [ ] An installer
 - [ ] C, C++, Lua and Python
 - [ ] Gamepads, mouse, phones
