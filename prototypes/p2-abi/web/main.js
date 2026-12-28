@@ -27,7 +27,7 @@ const report = (result) => {
 try {
   const [core, cart, script] = await Promise.all([
     load("/carts/console_core.wasm").then((r) => r.arrayBuffer()),
-    load(`/carts/${cartName}.wasm`).then((r) => r.arrayBuffer()),
+    load(cartName.startsWith("/") ? cartName : `/carts/${cartName}.wasm`).then((r) => r.arrayBuffer()),
     query.has("inputs") ? load(`/tests/${query.get("inputs")}`).then((r) => r.text()) : "",
   ]);
   const worker = new Worker("worker.js", { type: "module" });
@@ -48,8 +48,9 @@ try {
     } else if (data.type === "error") {
       stop(`cartridge error: ${data.message}`);
     } else if (data.type === "done") {
-      const { hashes, total, slowest } = data;
-      report({ ok: true, hashes, total, slowest, message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
+      const { hashes, total, slowest, average } = data;
+      report({ ok: true, hashes, total, slowest, average, message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
+      status.textContent += `, update ${average.toFixed(3)} ms on average, ${slowest.toFixed(1)} ms at worst`;
     }
   };
   worker.onerror = (event) => stop(`worker error: ${event.message}`);

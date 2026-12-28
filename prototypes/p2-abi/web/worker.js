@@ -25,15 +25,18 @@ async function start({ core, cart, script, frames, canvas }) {
     console_.loadScript(script);
     const hashes = [];
     let slowest = 0;
+    let busy = 0;
     const started = performance.now();
     for (let frame = 0; frame < frames; frame++) {
       const begin = performance.now();
       await guarded(`update, frame ${frame}`, () => console_.frame(console_.scriptButtons(frame)));
-      slowest = Math.max(slowest, performance.now() - begin);
+      const spent = performance.now() - begin;
+      slowest = Math.max(slowest, spent);
+      busy += spent;
       hashes.push(console_.hash());
     }
     show();
-    postMessage({ type: "done", hashes, total: performance.now() - started, slowest });
+    postMessage({ type: "done", hashes, total: performance.now() - started, slowest, average: busy / frames });
     return;
   }
 

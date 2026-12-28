@@ -24,6 +24,7 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-28 — Rendu logiciel, 320×240, 256 couleurs. Cœur en Rust. Licence MIT.
 - 2026-12-28 — Son : ondes simples et échantillons ; musique jouée par la console depuis un fichier texte ; FM et
   MP3/OGG plus tard. Détail : étude, D12.
+- 2026-12-28 — Mesures sur téléphone reportées et regroupées en P9b (téléphone Android de l'utilisateur, pas disponible).
 - 2026-12-28 — Du code d'essai est écrit pendant la phase d'étude.
 
 ## Règles
@@ -52,12 +53,12 @@ sans fenêtre (wasmtime).
 **Fait quand :** 600 images avec les mêmes entrées donnent les mêmes empreintes dans les deux hôtes, et une boucle
 infinie s'arrête proprement dans les deux.
 
-### ○ P3 — Le même jeu en TypeScript
+### ✓ P3 — Le même jeu en TypeScript
 
 Vérification des types, conversion, exécution par QuickJS embarqué dans la cartouche, sans Node chez le joueur.
 
 **Fait quand :** le jeu donne les mêmes empreintes en web et en natif ; une erreur de type et une erreur à l'exécution
-indiquent toutes deux le fichier `.ts` et la bonne ligne ; taille et temps par image sont mesurés sur PC et téléphone.
+indiquent toutes deux le fichier `.ts` et la bonne ligne ; taille et temps par image sont mesurés sur PC.
 
 ### ○ P4 — Sauvegardes d'état
 
@@ -71,14 +72,14 @@ TypeScript, dans les deux hôtes. Taille et durée d'une sauvegarde sont mesuré
 Démo : 4 plans qui défilent, défilement par ligne, priorités des sprites, plan fixe, et essai de rotation et zoom.
 
 **Fait quand :** l'utilisateur a essayé la démo dans son navigateur et validé ou corrigé le modèle des plans ; le temps
-par image est mesuré sur PC et téléphone.
+par image est mesuré sur PC.
 
 ### ○ P6 — Une librairie partagée : terrain voxel
 
 Un module WASM copié dans la cartouche dessine dans un plan image, avec score et sprites par-dessus.
 
 **Fait quand :** le même fichier de librairie sert au jeu Rust et au jeu TypeScript, y compris après restauration d'un
-état, et le temps par image est mesuré sur PC et téléphone.
+état, et le temps par image est mesuré sur PC.
 
 ### ○ P7 — Son
 
@@ -103,6 +104,13 @@ Le même petit jeu en C, C++, Lua et Python, pour vérifier que le contrat convi
 
 **Fait quand :** les quatre jeux tournent en web et en natif, ou l'obstacle est décrit et soumis à l'utilisateur.
 
+### ○ P9b — Mesures sur téléphone
+
+Page de mesure (`bench.html`) sur le téléphone Android de l'utilisateur, par câble USB : jeux Rust et TypeScript,
+1 000 sprites, plans, terrain voxel, son.
+
+**Fait quand :** les temps par image sont notés pour chacun, et les limites de l'étude (D11) sont confirmées ou corrigées.
+
 ### ○ P10 — Bilan et spécification v0
 
 Correction de l'étude d'après les mesures, puis documents d'architecture et de spécification : contrat, cartouche,
@@ -119,12 +127,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — l'utilisateur signale que le son n'est pas spécifié ; à cadrer avant P7
 - 2026-12-28 — son spécifié dans l'étude (D12) et critères de P7 précisés
 - 2026-12-28 — P2 faite : 600 images identiques en natif, Chromium et Firefox ; jeu bloqué arrêté dans les deux hôtes
+- 2026-12-28 — P3 presque faite : TypeScript identique partout, erreurs à la bonne ligne ; reste la mesure sur téléphone
+- 2026-12-28 — P3 close : mesure sur téléphone reportée en P9b à la demande de l'utilisateur
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 et P2 faites. Son spécifié dans l'étude (D12), à prouver en P7.
-- **En cours, non terminé :** le travail de P2 n'est pas commité.
-- **Prochaine action :** P3, le même jeu en TypeScript.
-- **En attente de l'utilisateur :** accord pour le commit de P2 ; go pour P3 ; un téléphone pour les mesures de P3.
+- **Où on en est :** P1 et P2 faites. P3 en cours : tout est vérifié sauf la mesure sur téléphone.
+- **En cours, non terminé :** le travail de P3 n'est pas commité. Un serveur local peut tourner sur le port 8640 ; il
+  s'arrête avec la séance (commande dans `prototypes/README.md`).
+- **Prochaine action :** ouvrir `bench.html` sur le téléphone, noter les temps, clore P3, puis P4.
+- **En attente de l'utilisateur :** modèle du téléphone et moyen d'y accéder ; accord pour le commit de P3 ; go pour P4.

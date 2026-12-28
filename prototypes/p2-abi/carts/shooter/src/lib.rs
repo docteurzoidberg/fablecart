@@ -126,6 +126,7 @@ thread_local!(static GAME: RefCell<Option<Game>> = const { RefCell::new(None) })
 
 #[unsafe(no_mangle)]
 pub extern "C" fn init() {
+    report_panics();
     for (index, rgb) in [0x0a0a18, 0x3b5dc9, 0x73eff7, 0xb13e53, 0xffcd75, 0x5d4a45, 0x566c86, 0xf4f4f4, 0x8d7468]
         .into_iter()
         .enumerate()

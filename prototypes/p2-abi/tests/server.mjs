@@ -1,11 +1,13 @@
 // Development server, local only. `node tests/server.mjs` serves the player.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
+import { extname, normalize, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ROUTES = { "/carts/": "target/wasm32-unknown-unknown/release/", "/tests/": "tests/", "/": "web/" };
+// EXTRA=DIR serves the cartridges of another prototype under /extra/.
+if (process.env.EXTRA) ROUTES["/extra/"] = resolvePath(process.env.EXTRA);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };
 
 export function serve(port, onResult = () => {}) {
@@ -17,8 +19,8 @@ export function serve(port, onResult = () => {}) {
       onResult(JSON.parse(Buffer.concat(chunks)));
       return response.end();
     }
-    const prefix = Object.keys(ROUTES).find((p) => path.startsWith(p));
-    const file = join(ROOT, ROUTES[prefix], path === "/" ? "index.html" : path.slice(prefix.length));
+    const prefix = Object.keys(ROUTES).sort((a, b) => b.length - a.length).find((p) => path.startsWith(p));
+    const file = resolvePath(ROOT, ROUTES[prefix], path === "/" ? "index.html" : path.slice(prefix.length));
     try {
       const body = await readFile(file);
       response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "text/plain", "cache-control": "no-store" });

@@ -16,6 +16,7 @@ mod raw {
         pub fn load_sprite(id: i32, w: i32, h: i32, pixels: *const u8, len: usize) -> i32;
         pub fn text(bytes: *const u8, len: usize, x: i32, y: i32, color: i32);
         pub fn log(bytes: *const u8, len: usize);
+        pub fn fail(bytes: *const u8, len: usize);
     }
 }
 
@@ -48,6 +49,15 @@ pub fn random(limit: u32) -> u32 {
 
 pub fn text(message: &str, x: i32, y: i32, color: i32) {
     unsafe { raw::text(message.as_ptr(), message.len(), x, y, color) }
+}
+
+/// Makes panics readable: without this, a host only sees an `unreachable` trap.
+/// Call it first in `init`.
+pub fn report_panics() {
+    std::panic::set_hook(Box::new(|info| {
+        let message = info.to_string();
+        unsafe { raw::fail(message.as_ptr(), message.len()) }
+    }));
 }
 
 pub fn log(message: &str) {

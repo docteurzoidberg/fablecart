@@ -2,8 +2,8 @@
 //!
 //! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--png FILE]
 
-use console_core::{Console, HEIGHT, InputScript, MAX_TRANSFER, WIDTH};
-use std::{error::Error, fs, time::{Duration, Instant}};
+use console_core::{Console, HEIGHT, InputScript, MAX_TRANSFER, WIDTH, resources};
+use std::{collections::HashMap, error::Error, fmt, fs, sync::Arc, time::{Duration, Instant}};
 use wasmtime::{Caller, Config, Engine, Extern, Linker, Module, Store, Trap};
 
 const TICK: Duration = Duration::from_millis(50);
@@ -35,6 +35,18 @@ fn parse_args() -> Result<Args, String> {
     if args.cart.is_empty() { Err("missing cartridge path".into()) } else { Ok(args) }
 }
 
+/// Message sent by the cartridge itself through `fail`.
+#[derive(Debug)]
+struct CartridgeFailure(String);
+
+impl fmt::Display for CartridgeFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl Error for CartridgeFailure {}
+
 /// Copies a block out of cartridge memory. Out of bounds or oversized blocks stop the cartridge.
 fn block(caller: &mut Caller<'_, Console>, ptr: i32, len: i32) -> wasmtime::Result<Vec<u8>> {
     let Some(Extern::Memory(memory)) = caller.get_export("memory") else {
@@ -48,7 +60,9 @@ fn block(caller: &mut Caller<'_, Console>, ptr: i32, len: i32) -> wasmtime::Resu
     Ok(bytes.ok_or_else(|| wasmtime::Error::msg("block outside of cartridge memory"))?.to_vec())
 }
 
-fn abi(engine: &Engine) -> wasmtime::Result<Linker<Console>> {
+type Files = HashMap<String, Vec<u8>>;
+
+fn abi(engine: &Engine, files: Files) -> wasmtime::Result<Linker<Console>> {
     type C<'a> = Caller<'a, Console>;
     const M: &str = "console_v0";
     let mut l = Linker::new(engine);
@@ -74,10 +88,33 @@ fn abi(engine: &Engine) -> wasmtime::Result<Linker<Console>> {
         c.data_mut().log(&bytes);
         wasmtime::Result::Ok(())
     })?;
+    l.func_wrap(M, "fail", |mut c: C, ptr: i32, len: i32| -> wasmtime::Result<()> {
+        let message = String::from_utf8_lossy(&block(&mut c, ptr, len)?).into_owned();
+        Err(CartridgeFailure(message).into())
+    })?;
+    let files = Arc::new(files);
+    let list = files.clone();
+    l.func_wrap(M, "resource_size", move |mut c: C, name: i32, name_len: i32| {
+        let name = String::from_utf8_lossy(&block(&mut c, name, name_len)?).into_owned();
+        wasmtime::Result::Ok(list.get(&name).map_or(-1, |file| file.len() as i32))
+    })?;
+    l.func_wrap(M, "resource_read", move |mut c: C, name: i32, name_len: i32, ptr: i32, len: i32| {
+        let name = String::from_utf8_lossy(&block(&mut c, name, name_len)?).into_owned();
+        let Some(file) = files.get(&name) else { return wasmtime::Result::Ok(-1) };
+        let Some(Extern::Memory(memory)) = c.get_export("memory") else {
+            return Err(wasmtime::Error::msg("the cartridge does not export its memory"));
+        };
+        let count = file.len().min(len as u32 as usize);
+        memory.write(&mut c, ptr as u32 as usize, &file[..count])?;
+        Ok(count as i32)
+    })?;
     Ok(l)
 }
 
 fn describe(error: wasmtime::Error, place: &str) -> String {
+    if let Some(failure) = error.downcast_ref::<CartridgeFailure>() {
+        return format!("cartridge error in {place}: {failure}");
+    }
     match error.downcast_ref::<Trap>() {
         Some(Trap::Interrupt) => format!("timeout: the cartridge did not return from {place}"),
         _ => format!("cartridge error in {place}: {error:#}"),
@@ -98,16 +135,18 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         ticker.increment_epoch();
     });
 
-    let module = Module::new(&engine, fs::read(&args.cart)?)?;
+    let bytes = fs::read(&args.cart)?;
+    let module = Module::new(&engine, &bytes)?;
     let mut store = Store::new(&engine, Console::new());
     store.set_epoch_deadline(CALL_BUDGET);
-    let instance = abi(&engine)?.instantiate(&mut store, &module).map_err(|e| describe(e, "loading"))?;
+    let instance = abi(&engine, resources(&bytes))?.instantiate(&mut store, &module).map_err(|e| describe(e, "loading"))?;
     let init = instance.get_typed_func::<(), ()>(&mut store, "init")?;
     let update = instance.get_typed_func::<(), ()>(&mut store, "update")?;
 
     init.call(&mut store, ()).map_err(|e| describe(e, "init"))?;
     let mut hashes = String::new();
     let mut slowest = Duration::ZERO;
+    eprint!("{}", store.data_mut().take_log());
     let started = Instant::now();
     for frame in 0..args.frames {
         store.data_mut().begin_frame(script.buttons(frame));

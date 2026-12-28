@@ -49,3 +49,29 @@ Exécution sans fenêtre, avec capture de la dernière image :
 ```bash
 cd prototypes/p2-abi && ./target/release/headless target/wasm32-unknown-unknown/release/shooter.wasm --inputs tests/shooter.inputs --png shot.png
 ```
+
+## p3-typescript
+
+Jeux en TypeScript : types vérifiés par TypeScript 7 (programme natif), effacés sans déplacer le code, puis exécutés par
+QuickJS embarqué dans la cartouche. S'appuie sur les hôtes de `p2-abi`.
+
+| Dossier | Rôle |
+|---|---|
+| `runtime/` | QuickJS et les fonctions de la console, compilés une fois par les auteurs de la console |
+| `cli/` | commande `cart build` : vérifie, efface les types, assemble la cartouche |
+| `sdk/` | déclarations TypeScript des fonctions de la console |
+| `game/` | `shooter` (le jeu de P2) et `stress` (1 000 sprites) |
+| `tests/` | jeux fautifs exprès, et comparaison des deux hôtes |
+
+Outils de compilation (Linux x86-64, environ 600 Mo dans `vendor/`, ignoré par git), puis vérification complète :
+
+```bash
+./prototypes/p3-typescript/fetch-vendor.sh
+CHROME=/path/to/chrome ./prototypes/p3-typescript/tests/check.sh
+```
+
+Jouer sur `http://localhost:8640/?cart=/extra/shooter-ts.wasm`, mesurer sur `http://localhost:8640/bench.html` :
+
+```bash
+EXTRA="$PWD/prototypes/p3-typescript/build" node prototypes/p2-abi/tests/server.mjs
+```

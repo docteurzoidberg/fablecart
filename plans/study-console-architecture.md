@@ -97,7 +97,9 @@ Seule option qui réponde à la fois à « plusieurs langages », « web d'abord
 | Ensuite | Lua, Python | interpréteur embarqué : Lua, MicroPython (sans paquets `pip`) |
 
 - TypeScript par défaut : rien à compiler pour le joueur, et les erreurs de type sortent avant le lancement. TypeScript
-  7.1.2 est livré en exécutables natifs par système : Node ne devrait pas être nécessaire chez le joueur *(à prouver)*.
+  7.1.2 est livré en exécutables natifs par système : Node n'est pas nécessaire chez le joueur (vérifié sous Linux en P3).
+- Les types sont effacés sans déplacer le code : les erreurs d'exécution donnent la ligne et la colonne du `.ts`. En
+  échange, la syntaxe qui produit du code (`enum`, `namespace`) est refusée, avec un message clair.
 - Pas d'API du navigateur dans les jeux JavaScript (ni DOM, ni `fetch`).
 - AssemblyScript est écarté comme équivalent de TypeScript : la syntaxe se ressemble mais le langage diffère, ce qui
   risque de tromper les LLM *(jugement, non mesuré)*.

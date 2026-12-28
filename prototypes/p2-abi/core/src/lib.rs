@@ -3,10 +3,12 @@
 
 mod font;
 mod input;
+mod sections;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
 pub use input::{InputScript, button_bit};
+pub use sections::{RESOURCE_PREFIX, resources};
 
 pub const WIDTH: usize = 320;
 pub const HEIGHT: usize = 240;

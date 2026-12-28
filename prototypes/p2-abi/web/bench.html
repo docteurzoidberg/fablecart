@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Console benchmark</title>
+    <style>
+      body { margin: 16px; background: #16161d; color: #e4e4ee; font: 17px/1.6 system-ui, sans-serif; }
+      iframe { width: 100%; aspect-ratio: 4 / 3; border: 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Console benchmark</h1>
+    <p>Runs three cartridges, 600 frames each. One frame at 60 Hz lasts 16.7 ms.</p>
+    <ol id="results"></ol>
+    <div id="view"></div>
+    <script type="module">
+      // Each cartridge runs in the test page, inside a frame, one after the other.
+      const CARTS = { "Rust shooter": "shooter", "TypeScript shooter": "/extra/shooter-ts.wasm", "TypeScript, 1000 sprites": "/extra/stress.wasm" };
+      const view = document.querySelector("#view");
+      for (const [name, cart] of Object.entries(CARTS)) {
+        const line = document.createElement("li");
+        line.textContent = `${name}: running`;
+        document.querySelector("#results").append(line);
+        const frame = document.createElement("iframe");
+        frame.src = `/?cart=${cart}&frames=600&inputs=shooter.inputs`;
+        view.replaceChildren(frame);
+        const status = await new Promise((resolve) => {
+          const timer = setInterval(() => {
+            const element = frame.contentDocument?.querySelector("#status");
+            if (!element?.className) return;
+            clearInterval(timer);
+            setTimeout(() => resolve(element.textContent), 50);
+          }, 100);
+        });
+        line.textContent = `${name}: ${status}`;
+      }
+      document.querySelector("#view").textContent = "Done.";
+    </script>
+  </body>
+</html>

@@ -27,6 +27,19 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
   abi.log = (ptr, len) => core.log_block(push(ptr, len));
 
   const module = await WebAssembly.compile(cartBytes);
+  const readText = (ptr, len) => new TextDecoder().decode(new Uint8Array(cartMemory.buffer, ptr >>> 0, len >>> 0));
+  const resource = (ptr, len) => WebAssembly.Module.customSections(module, `res:${readText(ptr, len)}`)[0];
+  abi.fail = (ptr, len) => {
+    throw new Error(readText(ptr, len));
+  };
+  abi.resource_size = (name, nameLen) => resource(name, nameLen)?.byteLength ?? -1;
+  abi.resource_read = (name, nameLen, ptr, len) => {
+    const file = resource(name, nameLen);
+    if (!file) return -1;
+    const count = Math.min(file.byteLength, len >>> 0);
+    new Uint8Array(cartMemory.buffer, ptr >>> 0, count).set(new Uint8Array(file, 0, count));
+    return count;
+  };
   for (const { module: from, name, kind } of WebAssembly.Module.imports(module)) {
     if (from !== ABI || kind !== "function" || !(name in abi)) {
       throw new Error(`the cartridge needs "${from}.${name}", which this console does not provide`);
