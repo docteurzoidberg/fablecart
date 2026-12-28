@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Console prototype P2</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px;
+             background: #16161d; color: #c9c9d4; font: 14px system-ui, sans-serif; }
+      canvas { width: min(96vw, 960px); image-rendering: pixelated; background: #000; }
+      #status.error { color: #ff8080; }
+      #status.ok { color: #8fe08f; }
+      pre { margin: 0; max-height: 6em; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <canvas width="320" height="240"></canvas>
+    <div>Arrows: move, X: A, C: B, Enter: start</div>
+    <div id="status">loading</div>
+    <pre id="log"></pre>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

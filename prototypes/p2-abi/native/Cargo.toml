@@ -1,0 +1,11 @@
+[package]
+name = "headless"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+console-core = { path = "../core" }
+png = "0.18"
+wasmtime = { version = "52", default-features = false, features = ["cranelift", "runtime", "std"] }

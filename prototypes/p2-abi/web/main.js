@@ -1,0 +1,75 @@
+// Page: loads files, forwards the keyboard, and stops cartridges that hang.
+// ?cart=NAME plays; adding &frames=N&inputs=FILE replays and reports hashes.
+const WATCHDOG_MS = 2000;
+const KEYS = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, KeyX: 4, KeyC: 5, Enter: 6, ShiftRight: 7 };
+
+const query = new URLSearchParams(location.search);
+const cartName = query.get("cart") ?? "shooter";
+const frames = Number(query.get("frames") ?? 0);
+const status = document.querySelector("#status");
+const log = document.querySelector("#log");
+
+const load = async (url) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response;
+};
+
+// In test mode the result goes back to the test server.
+const report = (result) => {
+  status.textContent = result.message;
+  status.className = result.ok ? "ok" : "error";
+  if (frames > 0) {
+    fetch("/result", { method: "POST", body: JSON.stringify({ cart: cartName, agent: navigator.userAgent, ...result }) });
+  }
+};
+
+try {
+  const [core, cart, script] = await Promise.all([
+    load("/carts/console_core.wasm").then((r) => r.arrayBuffer()),
+    load(`/carts/${cartName}.wasm`).then((r) => r.arrayBuffer()),
+    query.has("inputs") ? load(`/tests/${query.get("inputs")}`).then((r) => r.text()) : "",
+  ]);
+  const worker = new Worker("worker.js", { type: "module" });
+  let watchdog;
+  const stop = (message) => {
+    clearTimeout(watchdog);
+    worker.terminate();
+    report({ ok: false, message });
+  };
+  worker.onmessage = ({ data }) => {
+    if (data.type === "busy") {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => stop(`timeout: the cartridge did not return from ${data.place}`), WATCHDOG_MS);
+    } else if (data.type === "idle") {
+      clearTimeout(watchdog);
+    } else if (data.type === "log") {
+      log.textContent += data.text;
+    } else if (data.type === "error") {
+      stop(`cartridge error: ${data.message}`);
+    } else if (data.type === "done") {
+      const { hashes, total, slowest } = data;
+      report({ ok: true, hashes, total, slowest, message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
+    }
+  };
+  worker.onerror = (event) => stop(`worker error: ${event.message}`);
+
+  const canvas = document.querySelector("canvas").transferControlToOffscreen();
+  worker.postMessage({ type: "start", core, cart, script, frames, canvas }, [canvas]);
+  status.textContent = `running ${cartName}`;
+
+  let buttons = 0;
+  const set = (next) => {
+    if (next !== buttons) worker.postMessage({ type: "buttons", buttons: (buttons = next) });
+  };
+  addEventListener("keydown", (event) => {
+    if (event.code in KEYS) {
+      event.preventDefault();
+      set(buttons | (1 << KEYS[event.code]));
+    }
+  });
+  addEventListener("keyup", (event) => event.code in KEYS && set(buttons & ~(1 << KEYS[event.code])));
+  addEventListener("blur", () => set(0));
+} catch (error) {
+  report({ ok: false, message: String(error.message ?? error) });
+}

@@ -1,0 +1,61 @@
+// Runs the core and the cartridge away from the page, so that a stuck
+// cartridge never freezes it. "busy" and "idle" surround every call into the
+// cartridge: the page uses them as a watchdog.
+import { loadConsole, WIDTH, HEIGHT } from "./console.js";
+
+const FRAME = 1000 / 60;
+let buttons = 0;
+
+const guarded = async (place, call) => {
+  postMessage({ type: "busy", place });
+  const result = await call();
+  postMessage({ type: "idle" });
+  return result;
+};
+
+async function start({ core, cart, script, frames, canvas }) {
+  const onLog = (text) => postMessage({ type: "log", text });
+  const console_ = await guarded("loading", () => loadConsole(core, cart, onLog));
+  await guarded("init", () => console_.init());
+  const context = canvas.getContext("2d");
+  const show = () => context.putImageData(new ImageData(console_.pixels(), WIDTH, HEIGHT), 0, 0);
+
+  if (frames > 0) {
+    // Test mode: scheduled inputs, no pacing, one hash per frame.
+    console_.loadScript(script);
+    const hashes = [];
+    let slowest = 0;
+    const started = performance.now();
+    for (let frame = 0; frame < frames; frame++) {
+      const begin = performance.now();
+      await guarded(`update, frame ${frame}`, () => console_.frame(console_.scriptButtons(frame)));
+      slowest = Math.max(slowest, performance.now() - begin);
+      hashes.push(console_.hash());
+    }
+    show();
+    postMessage({ type: "done", hashes, total: performance.now() - started, slowest });
+    return;
+  }
+
+  let next = performance.now();
+  const loop = async () => {
+    const now = performance.now();
+    if (now - next > 250) next = now; // the tab was hidden: do not catch up
+    let ran = false;
+    while (next <= now) {
+      await guarded("update", () => console_.frame(buttons));
+      next += FRAME;
+      ran = true;
+    }
+    if (ran) show();
+    requestAnimationFrame(() => loop().catch(fail));
+  };
+  await loop();
+}
+
+const fail = (error) => postMessage({ type: "error", message: String(error.message ?? error) });
+
+onmessage = ({ data }) => {
+  if (data.type === "start") start(data).catch(fail);
+  if (data.type === "buttons") buttons = data.buttons;
+};

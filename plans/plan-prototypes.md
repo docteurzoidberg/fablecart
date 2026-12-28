@@ -44,7 +44,7 @@ Cible WebAssembly de Rust, après accord pour l'installer.
 
 **Fait quand :** une cartouche Rust vide se compile en `.wasm` par une commande écrite dans le README.
 
-### ● P2 — Contrat minimal, en web et en natif
+### ✓ P2 — Contrat minimal, en web et en natif
 
 Un cœur minimal (image, sprite, texte, entrées, journal) exécute un petit jeu Rust dans le navigateur (Web Worker) et
 sans fenêtre (wasmtime).
@@ -118,13 +118,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — P1 faite : dépôt git local, licence MIT, cartouche Rust vide compilée et chargée
 - 2026-12-28 — l'utilisateur signale que le son n'est pas spécifié ; à cadrer avant P7
 - 2026-12-28 — son spécifié dans l'étude (D12) et critères de P7 précisés
+- 2026-12-28 — P2 faite : 600 images identiques en natif, Chromium et Firefox ; jeu bloqué arrêté dans les deux hôtes
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 faite ; son spécifié dans l'étude (D12), à prouver en P7.
-- **En cours, non terminé :** rien n'est commité, le dépôt n'a aucun commit.
-- **Prochaine action :** P2.
-- **En attente de l'utilisateur :** go pour P2 ; accord pour le premier commit local ; accord pour la note au wiki
-  (avec envoi sur son dépôt distant).
+- **Où on en est :** P1 et P2 faites. Son spécifié dans l'étude (D12), à prouver en P7.
+- **En cours, non terminé :** le travail de P2 n'est pas commité.
+- **Prochaine action :** P3, le même jeu en TypeScript.
+- **En attente de l'utilisateur :** accord pour le commit de P2 ; go pour P3 ; un téléphone pour les mesures de P3.

@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["core", "native", "cart-sdk", "carts/shooter", "carts/hang", "carts/future"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+strip = true
