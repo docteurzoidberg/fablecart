@@ -8,11 +8,12 @@ La caractéristique principale de la console : un joueur décrit son jeu, un age
 | Assembler | `cart build` pour TypeScript, `cart pack` pour un programme compilé ; librairies ajoutées d'elles-mêmes | ✓ |
 | Jouer sans joueur | console sans fenêtre et entrées programmées | ✓ |
 | Voir | capture PNG d'une image | ✓ |
+| Entendre | rapport de ce qui a été joué et des défauts, fichier WAV | ✓ |
 | Rembobiner | sauvegarder, restaurer, rejouer | ✓ |
 | Sorties JSON | sur toutes les commandes | ◐ étape P8 |
 | Planche d'images, différences | | ◐ étape P8 |
 | Lire les variables du jeu, compter sprites et plans | | ◐ étape P8 |
-| Créer images, cartes et musique en texte | images en texte seulement | ◐ étapes P7 et P8 |
+| Créer images, sons et musique en texte | cartes par le programme du jeu | ✓ |
 | Démarrer un projet, documentation courte pour LLM | | ◐ étape P8 |
 | Montrer au joueur | page web locale ; page partageable plus tard | ◐ |
 | Couche MCP et skill pour les agents des joueurs | | ◐ |
@@ -26,7 +27,9 @@ La caractéristique principale de la console : un joueur décrit son jeu, un age
 | `--frames N` | s'arrête à l'image N, 600 par défaut |
 | `--inputs FICHIER` | entrées programmées, voir [input.md](input.md) |
 | `--png FICHIER` | capture de la dernière image |
-| `--hashes FICHIER` | une empreinte par image, pour comparer deux exécutions |
+| `--sound-report FICHIER` | ce qui a été joué, saturation, voix coupées, silences, voir [sound.md](sound.md) |
+| `--wav FICHIER` | le son de la partie |
+| `--hashes FICHIER` | une empreinte par image, son compris, pour comparer deux exécutions |
 | `--save-at N`, `--save FICHIER` | écrit un état à l'image N |
 | `--load FICHIER` | part d'un état |
 | `--rewind-to N` | à la fin, revient à l'image N, rejoue et compare |

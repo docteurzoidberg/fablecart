@@ -1,0 +1,3 @@
+sound coin wave=square note=B5
+
+sound jump wave=sqare

@@ -6,12 +6,14 @@ mod input;
 mod loader;
 mod planes;
 mod sections;
+mod sound;
 pub mod state;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
 pub use input::{InputScript, button_bit};
 pub use loader::{MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
+pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name};
 pub use sections::{RESOURCE_PREFIX, resources};
 
 pub const WIDTH: usize = 320;
@@ -19,6 +21,8 @@ pub const HEIGHT: usize = 240;
 pub const PIXELS: usize = WIDTH * HEIGHT;
 /// Largest block a cartridge may hand over in one call.
 pub const MAX_TRANSFER: usize = 128 * 1024;
+/// Largest sound file: more than a full sound memory, in stereo and 24 bits.
+pub const MAX_SOUND_FILE: usize = 8 * 1024 * 1024;
 pub const MAX_IMAGES: usize = 1024;
 /// Sprites shown in one frame. The next ones are ignored.
 pub const MAX_SPRITES: usize = 512;
@@ -52,11 +56,14 @@ pub struct Console {
     sprites: Vec<Sprite>,
     /// Plane that receives `clear`, `rect` and `text`.
     target: usize,
+    pub sound: sound::Sound,
     buttons: u32,
     previous_buttons: u32,
     frame: u32,
     random_state: u32,
     log: String,
+    /// Why the last sound function failed.
+    pub last_error: String,
 }
 
 impl Default for Console {
@@ -81,11 +88,13 @@ impl Console {
             planes: (0..PLANES).map(|p| Plane::new(p == 0 || p == WINDOW)).collect(),
             sprites: Vec::new(),
             target: 0,
+            sound: sound::Sound::new(),
             buttons: 0,
             previous_buttons: 0,
             frame: 0,
             random_state: 0x2545_f491,
             log: String::new(),
+            last_error: String::new(),
         }
     }
 
@@ -108,6 +117,7 @@ impl Console {
             }
         }
         self.sprites.clear();
+        self.sound.render();
         self.frame = self.frame.wrapping_add(1);
     }
 
@@ -123,10 +133,11 @@ impl Console {
         }
     }
 
-    /// FNV-1a over the screen and the palette: identical frames, identical hash.
+    /// FNV-1a over the screen, the palette and the sound: identical frames, identical hash.
     pub fn frame_hash(&self) -> u64 {
         let palette = self.palette.iter().flat_map(|c| c.to_le_bytes());
-        fnv(self.screen.iter().copied().chain(palette))
+        let sound = self.sound.output().iter().flat_map(|v| v.to_le_bytes());
+        fnv(self.screen.iter().copied().chain(palette).chain(sound))
     }
 
     /// Everything a save state must keep. The pending log is not part of it.
@@ -144,6 +155,7 @@ impl Console {
         for plane in &self.planes {
             plane.write(&mut out);
         }
+        self.sound.write(&mut out);
         out
     }
 
@@ -168,6 +180,7 @@ impl Console {
         for plane in &mut console.planes {
             *plane = Plane::read(&mut reader)?;
         }
+        console.sound = sound::Sound::read(&mut reader)?;
         reader.0.is_empty().then_some(console)
     }
 

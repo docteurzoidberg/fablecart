@@ -1,0 +1,5 @@
+sound loud  wave=square volume=100 sustain=100 length=hold
+sound quiet volume=10 priority=1
+sound boss  wave=saw priority=9 volume=20
+song tick
+quiet: x . . .

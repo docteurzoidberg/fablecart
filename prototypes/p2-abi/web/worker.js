@@ -13,7 +13,7 @@ const guarded = async (place, call) => {
   return result;
 };
 
-async function start({ core, cart, script, frames, canvas, state, saveAt }) {
+async function start({ core, cart, script, frames, canvas, state, saveAt, speaker }) {
   const onLog = (text) => postMessage({ type: "log", text });
   const console_ = await guarded("loading", () => loadConsole(core, cart, onLog));
   await guarded("init", () => console_.init());
@@ -68,6 +68,8 @@ async function start({ core, cart, script, frames, canvas, state, saveAt }) {
     let ran = false;
     while (next <= now) {
       await guarded("update", () => console_.frame(buttons));
+      const sound = console_.sound();
+      speaker?.postMessage(sound, [sound.buffer]);
       next += FRAME;
       ran = true;
     }

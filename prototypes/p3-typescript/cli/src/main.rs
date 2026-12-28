@@ -57,8 +57,11 @@ fn parse_args() -> Result<Args, String> {
     })
 }
 
-/// Every script of the game, as a path relative to its folder.
-fn scripts(root: &Path) -> Result<Vec<String>, String> {
+/// Files that a game can read: sounds and WAV samples.
+const DATA: [&str; 2] = ["txt", "wav"];
+
+/// Every file of the game with one of these extensions, as a path relative to its folder.
+fn files(root: &Path, extensions: &[&str]) -> Result<Vec<String>, String> {
     let mut found = Vec::new();
     let mut folders = vec![root.to_path_buf()];
     while let Some(folder) = folders.pop() {
@@ -67,14 +70,14 @@ fn scripts(root: &Path) -> Result<Vec<String>, String> {
             let path = entry.map_err(|e| e.to_string())?.path();
             if path.is_dir() {
                 folders.push(path);
-            } else if path.extension().is_some_and(|e| e == "ts") {
+            } else if path.extension().is_some_and(|e| extensions.iter().any(|x| e == *x)) {
                 let relative = path.strip_prefix(root).expect("inside root");
                 found.push(relative.to_string_lossy().replace('\\', "/"));
             }
         }
     }
     found.sort();
-    if found.iter().any(|f| f == "main.ts") { Ok(found) } else { Err("main.ts is missing".into()) }
+    Ok(found)
 }
 
 /// Runs the TypeScript compiler. Returns its errors as `file:line:column: message`.
@@ -206,17 +209,25 @@ fn imports(script: &str, module: &str) -> bool {
 }
 
 fn build(args: &Args) -> Result<(), String> {
-    let files = scripts(&args.game)?;
+    let scripts = files(&args.game, &["ts"])?;
+    if !scripts.iter().any(|f| f == "main.ts") {
+        return Err("main.ts is missing".into());
+    }
+    let data = files(&args.game, &DATA)?;
     let libraries = libraries(args.libraries.as_deref())?;
-    check_types(args, &files, &libraries)?;
+    check_types(args, &scripts, &libraries)?;
     let mut cart = fs::read(&args.runtime).map_err(|e| format!("{}: {e}", args.runtime.display()))?;
     let mut sources = Vec::new();
-    for file in &files {
+    for file in &scripts {
         let source = fs::read_to_string(args.game.join(file)).map_err(|e| format!("{file}: {e}"))?;
         sources.push(strip_types(file, source)?);
         pack(&mut cart, &format!("res:{file}"), sources[sources.len() - 1].as_bytes());
     }
-    let mut packed = format!("{} files", files.len());
+    for file in &data {
+        let content = fs::read(args.game.join(file)).map_err(|e| format!("{file}: {e}"))?;
+        pack(&mut cart, &format!("res:{file}"), &content);
+    }
+    let mut packed = format!("{} files", scripts.len() + data.len());
     for library in libraries.iter().filter(|l| sources.iter().any(|s| imports(s, &l.name))) {
         pack(&mut cart, &format!("res:{}", library.name), glue(library)?.as_bytes());
         pack(&mut cart, &format!("lib:{}", library.name), &library.wasm);

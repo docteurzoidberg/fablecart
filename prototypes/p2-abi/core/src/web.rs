@@ -65,6 +65,9 @@ forward! {
     image_size(image: i32) -> i32;
     frame() -> i32;
     random() -> i32;
+    tune_sound(sound: i32, note: f32, volume: i32, pan: i32);
+    stop_sound(sound: i32);
+    stop_music();
 }
 
 // Part of the ABI, called by the page after it filled `transfer`.
@@ -105,7 +108,49 @@ pub extern "C" fn log_block(len: usize) {
     with(|h| h.console.log(&h.transfer[..len]))
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn load_sounds_block(len: usize) -> i32 {
+    with(|h| h.console.load_sounds(&h.transfer[..len]))
+}
+
+/// Sound files are large: they come in `buffer`.
+#[unsafe(no_mangle)]
+pub extern "C" fn load_wav_block(sample: i32) -> i32 {
+    with(|h| h.console.load_wav(sample, &h.buffer))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn load_sample_block(sample: i32, rate: i32) -> i32 {
+    with(|h| h.console.load_sample(sample, rate, &h.buffer))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn play_sound_block(len: usize, note: f32, volume: i32, pan: i32) -> i32 {
+    with(|h| h.console.play_sound(&h.transfer[..len], note, volume, pan))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn play_music_block(len: usize, looped: i32) -> i32 {
+    with(|h| h.console.play_music(&h.transfer[..len], looped))
+}
+
+/// Copies the last error to `transfer` and returns its length.
+#[unsafe(no_mangle)]
+pub extern "C" fn last_error_block() -> usize {
+    with(|h| {
+        let len = h.console.last_error.len().min(MAX_TRANSFER);
+        h.transfer[..len].copy_from_slice(&h.console.last_error.as_bytes()[..len]);
+        len
+    })
+}
+
 // Host only.
+/// The sound of the last frame: left and right, 16 bits, one after the other.
+#[unsafe(no_mangle)]
+pub extern "C" fn sound_ptr() -> *const i16 {
+    with(|h| h.console.sound.output().as_ptr())
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn transfer_ptr() -> *const u8 {
     with(|h| h.transfer.as_ptr())

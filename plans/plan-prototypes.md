@@ -83,7 +83,7 @@ Un module WASM copié dans la cartouche dessine dans un plan image, avec score e
 **Fait quand :** le même fichier de librairie sert au jeu Rust et au jeu TypeScript, y compris après restauration d'un
 état, et le temps par image est mesuré sur PC.
 
-### ○ P7 — Son
+### ● P7 — Son
 
 16 voix calculées par le cœur (ondes et échantillons), écho, séquenceur lisant un morceau en texte, envoi à un
 `AudioWorklet` sans `SharedArrayBuffer`. Export WAV et rapport lisible pour l'agent (étude, D12).
@@ -134,13 +134,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — P4 faite : retour en arrière exact en 1 à 6 ms, états échangeables entre natif et navigateur
 - 2026-12-28 — P5 faite : modèle des plans validé par l'utilisateur, 0,5 à 1,4 ms par image sur PC
 - 2026-12-28 — P6 faite : même librairie voxel de 28 Ko pour Rust et TypeScript, images identiques, 1,2 à 3,1 ms par image
+- 2026-12-28 — P7 construite : même son partout, 0,2 ms par image, 34 ms d'attente ; reste l'écoute par l'utilisateur
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 à P6 faites ; P1 à P5 commitées.
-- **En cours, non terminé :** P6 non commitée. Un serveur local peut tourner sur le port 8640 ; il s'arrête avec la séance
+- **Où on en est :** P1 à P6 faites. P7 construite, testée et commitée, mais pas encore validée à l'écoute.
+- **En cours, non terminé :** rien hors du dépôt. Un serveur local peut tourner sur le port 8640 ; il s'arrête avec la séance
   (commande dans `prototypes/README.md`).
-- **Prochaine action :** P7, le son : 16 voix, échantillons, écho, musique en texte.
-- **En attente de l'utilisateur :** accord pour le commit de P6 ; go pour P7, qu'il devra écouter.
+- **Prochaine action :** corriger le son selon l'écoute de l'utilisateur, puis P8, la boucle de l'agent.
+- **En attente de l'utilisateur :** écouter `/?cart=/p7/room.wasm` sous Chrome et Firefox (rendu, retard, coupures).

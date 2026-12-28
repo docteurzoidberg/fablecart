@@ -28,6 +28,12 @@ Puis lire les PNG. Les empreintes prouvent que deux hôtes sont d'accord, pas qu
 image de chaque écran changé. Une cartouche Rust se lance directement avec `headless` (options dans
 `docs/spec/agent-tools.md`).
 
+## Écouter un jeu
+
+`headless CARTOUCHE --inputs FICHIER --sound-report rapport.txt --wav son.wav`. Les empreintes comprennent le son : une
+différence sans différence à l'écran vient donc de lui. En direct, `&listen=SECONDES` dans l'adresse de la page mesure
+l'attente et les coupures. Seul l'utilisateur juge si c'est beau : lui donner l'adresse à écouter.
+
 ## Deux hôtes différents
 
 1. Écrire les empreintes avec `--hashes`, et trouver la première image qui diffère.
@@ -41,5 +47,6 @@ node prototypes/p2-abi/tests/server.mjs
 ```
 
 À lancer en tâche de fond ; il sert les fichiers du disque, donc recharger la page suffit après une compilation. Adresses :
-`http://localhost:8640/?cart=shooter`, `http://localhost:8640/?cart=/p3/planes.wasm`, `http://localhost:8640/?cart=/p6/voxel-ts.wasm`. Pour mesurer dans son
+`http://localhost:8640/?cart=shooter`, `http://localhost:8640/?cart=/p3/planes.wasm`, `http://localhost:8640/?cart=/p6/voxel-ts.wasm`,
+`http://localhost:8640/?cart=/p7/room.wasm`. Une nouvelle route dans `server.mjs` demande de le relancer. Pour mesurer dans son
 navigateur : ajouter `&frames=600&inputs=planes.inputs`, la page affiche alors le temps par image.

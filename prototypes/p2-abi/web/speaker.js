@@ -1,0 +1,24 @@
+// Opens the sound output. The worker sends the sound of each frame straight to it, through a port.
+
+/** `label` receives a short description, once per second. */
+export async function openSpeaker(label) {
+  const context = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
+  await context.audioWorklet.addModule("speaker-worklet.js");
+  const node = new AudioWorkletNode(context, "speaker", { numberOfInputs: 0, outputChannelCount: [2] });
+  node.connect(context.destination);
+  const { port1, port2 } = new MessageChannel();
+  node.port.postMessage(port2, [port2]);
+
+  // Browsers keep the sound off until the player does something.
+  const show = (text) => (label.textContent = text);
+  const wake = () => context.state === "suspended" && context.resume();
+  for (const event of ["keydown", "pointerdown"]) addEventListener(event, wake);
+  show("Press a key to hear the sound");
+  let latest = {};
+  node.port.onmessage = ({ data }) => {
+    const output = 1000 * (context.outputLatency || context.baseLatency || 0);
+    latest = { ...data, output, state: context.state };
+    show(`Sound delay: ${data.waiting.toFixed(0)} ms in the console + ${output.toFixed(0)} ms in the browser, ${data.gaps} gaps`);
+  };
+  return { port: port1, latest: () => latest };
+}

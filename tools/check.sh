@@ -21,6 +21,7 @@ run "reference sheets" python3 tools/check_spec.py
 run "core and Rust cartridges" prototypes/p2-abi/tests/check.sh
 run "TypeScript cartridges" prototypes/p3-typescript/tests/check.sh
 run "libraries" prototypes/p6-voxel/tests/check.sh
+run "sound" prototypes/p7-sound/tests/check.sh
 grep -E '^(FAIL|error|warning)|panicked' "$log" | cut -c1-200
 echo "$(grep -c '^PASS' "$log") passed, $(grep -c '^FAIL' "$log") failed, full output: $log"
 exit $status

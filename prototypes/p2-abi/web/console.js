@@ -8,8 +8,11 @@ const MAX_TRANSFER = 128 * 1024;
 const DIRECT = [
   "clear", "set_color", "rect", "sprite", "button", "button_pressed", "frame", "random",
   "sprite_ex", "draw_to", "plane_off", "plane_bitmap", "plane_tiles", "set_tile", "tile", "scroll", "scroll_line", "transform", "floor",
-  "image_size",
+  "image_size", "tune_sound", "stop_sound", "stop_music",
 ];
+const MAX_SOUND_FILE = 8 * 1024 * 1024;
+// Left and right values in the sound of one frame.
+const SOUND_VALUES = 800 * 2;
 export const WIDTH = 320;
 export const HEIGHT = 240;
 
@@ -55,10 +58,10 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
 
   // The console functions, as seen by one module: blocks are in its own memory.
   const abiFor = (part) => {
-    const block = (ptr, len) => {
+    const block = (ptr, len, limit = MAX_TRANSFER) => {
       ptr >>>= 0;
       len >>>= 0;
-      if (len > MAX_TRANSFER) throw new Error(`block of ${len} bytes, the limit is ${MAX_TRANSFER}`);
+      if (len > limit) throw new Error(`block of ${len} bytes, the limit is ${limit}`);
       const { buffer } = part.exports.memory;
       if (ptr + len > buffer.byteLength) throw new Error("block outside of cartridge memory");
       return new Uint8Array(buffer, ptr, len);
@@ -66,6 +69,12 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
     const push = (ptr, len) => {
       new Uint8Array(core.memory.buffer, core.transfer_ptr(), len >>> 0).set(block(ptr, len));
       return len;
+    };
+    // Copies at most `len` bytes of what the core left in `transfer`.
+    const pull = (size, ptr, len) => {
+      const count = Math.min(size, len >>> 0);
+      block(ptr, count).set(new Uint8Array(core.memory.buffer, core.transfer_ptr(), count));
+      return count;
     };
     const readText = (ptr, len) => new TextDecoder().decode(block(ptr, len));
     const resource = (ptr, len) => WebAssembly.Module.customSections(cart.module, `res:${readText(ptr, len)}`)[0];
@@ -81,11 +90,20 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
       },
       read_image: (image, ptr, len) => {
         const size = core.read_image_block(image);
-        if (size < 0) return -1;
-        const count = Math.min(size, len >>> 0);
-        block(ptr, count).set(new Uint8Array(core.memory.buffer, core.transfer_ptr(), count));
-        return count;
+        return size < 0 ? -1 : pull(size, ptr, len);
       },
+      load_sounds: (ptr, len) => core.load_sounds_block(push(ptr, len)),
+      load_wav: (sample, ptr, len) => {
+        fill([block(ptr, len, MAX_SOUND_FILE)]);
+        return core.load_wav_block(sample);
+      },
+      load_sample: (sample, rate, ptr, len) => {
+        fill([block(ptr, len, MAX_SOUND_FILE)]);
+        return core.load_sample_block(sample, rate);
+      },
+      play_sound: (ptr, len, note, volume, pan) => core.play_sound_block(push(ptr, len), note, volume, pan),
+      play_music: (ptr, len, looped) => core.play_music_block(push(ptr, len), looped),
+      last_error: (ptr, len) => pull(core.last_error_block(), ptr, len),
       resource_size: (name, nameLen) => resource(name, nameLen)?.byteLength ?? -1,
       resource_read: (name, nameLen, ptr, len) => {
         const file = resource(name, nameLen);
@@ -159,6 +177,8 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
     },
     hash: () => BigInt.asUintN(64, core.frame_hash()).toString(16).padStart(16, "0"),
     pixels: () => new Uint8ClampedArray(core.memory.buffer, core.render_rgba(), WIDTH * HEIGHT * 4).slice(),
+    /** The sound of the last frame: left and right, 16 bits, one after the other. */
+    sound: () => new Int16Array(core.memory.buffer, core.sound_ptr(), SOUND_VALUES).slice(),
     get frameNumber() {
       return core.frame();
     },

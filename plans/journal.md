@@ -4,6 +4,28 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-28 — plan-prototypes P7
+
+Son construit dans le cœur (`sound.rs`, `sound_text.rs`), porté dans les deux hôtes et les deux kits ; salle d'essai dans
+`prototypes/p7-sound`, musique et bruitages dans les deux jeux de tir. **L'écoute par l'utilisateur reste à faire.**
+
+**Résultat.** Mêmes images et même son sur 600 images en natif, Chromium et Firefox 162 : l'empreinte d'une image comprend
+désormais le son. Retour en arrière exact, états échangés entre hôtes. `tools/check.sh` : 108 essais réussis.
+
+**Mesures.** Salle d'essai, jeu compris : 0,2 ms par image en natif, dans Chromium et dans Firefox. État : 761 Ko.
+Écoute en direct de 8 s dans Chromium sans écran : 34 ms d'attente dans la console, aucune coupure. Le retard ajouté par le
+navigateur et la carte son n'est pas mesuré ici ; la page l'affiche.
+
+**Choix faits.** Un fichier `sounds.txt` par jeu pour les sons et les chansons. 9 fonctions, dont `last_error` qui donne la
+raison d'un échec. Musique de priorité 3, bruitages 5. File d'attente de 2 images, allongée si le jeu prend du retard,
+vitesse corrigée de 0,5 % au plus. `cart build` embarque les `.txt` et `.wav`.
+
+**Défauts trouvés par les essais.** Vibrato qui débordait sur un son tenu longtemps ; état refusé quand un long échantillon
+jouait ou qu'une voix venait de finir ; volume général doublé après lecture du rapport (4 % de volume moyen) ; échantillon
+absent resté muet, devenu une erreur.
+
+**Pas fait.** Flux libre d'échantillons, reprise d'une boucle au milieu d'un échantillon : proposés dans la fiche.
+
 ## 2026-12-28 — plan-prototypes P6
 
 Librairie `voxel` et jeu de vol en Rust et en TypeScript, dans `prototypes/p6-voxel`.

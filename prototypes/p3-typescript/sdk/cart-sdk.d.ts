@@ -75,6 +75,59 @@ declare module "cart-sdk" {
   export function button(button: Button): boolean;
   /** True only on the frame where the button goes down. */
   export function buttonPressed(button: Button): boolean;
+  /**
+   * Loads every sound and song of the game from a text file of its folder, usually "sounds.txt".
+   * One line per sound, then songs with one line per track:
+   *
+   *   echo delay=250 feedback=35 volume=50
+   *   sound lead wave=square duty=25 attack=5 decay=80 sustain=60 release=100 echo=30
+   *   sound coin wave=square notes=B5,E6 step=70 length=300
+   *   sound snare sample=0
+   *
+   *   song theme tempo=132 beats=2
+   *   lead:  C4 - E4 . G4! - - - | A4 - - - G4 - - .
+   *   snare: . . . . x . . .     | . . . . x . . x
+   *
+   * Waves: square, triangle, saw, sine, noise, shape=32 digits from 0 to f, or sample=NUMBER.
+   * Settings, with the value used when it is missing: volume=70, pan=0 (-100 to 100), duty=50; attack=2,
+   * decay=100, release=60 (ms), sustain=60 (percent); length=100 (ms, or hold); note=C4, or notes=C4,E4 with
+   * step=60 (ms each); slide=0 (semitones per second), vibrato=0 (hundredths of a semitone), speed=6 (vibrato
+   * waves per second); echo=0 (percent), priority=5 (0 to 9, songs have 3), loop=no (samples).
+   * A sample plays to its end, at its own level, unless length= or sustain= says otherwise.
+   * A step of a song is a note, "x" for the usual note of the sound, "-" to hold, "." for silence, and "!" after
+   * a note makes it louder. There are 4 steps per beat and 4 beats per bar, unless the song says steps= or beats=.
+   * Lines with the same name follow each other. "lead#2:" is a second track with the sound "lead".
+   * A shorter track repeats. "#" at the start of a word begins a comment.
+   */
+  export function loadSounds(file: string): void;
+  /** Loads a WAV file of the game as sample 0 to 63. Together, samples hold 2 MB: 21 seconds at 48000 Hz. */
+  export function loadWav(sample: number, file: string): void;
+  /** Loads a computed sample: values from -1 to 1, `rate` of them per second. */
+  export function loadSample(sample: number, rate: number, values: readonly number[]): void;
+
+  type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  export type Note = `${"A" | "B" | "C" | "D" | "E" | "F" | "G"}${"" | "#" | "b"}${Digit}`;
+  export interface SoundOptions {
+    /** "C4", "F#3", "Bb2", or a number of semitones where 60 is C4. The note of the sound by default. */
+    note?: Note | number;
+    /** 0 to 100. 100 by default. */
+    volume?: number;
+    /** -100 is left, 100 is right. */
+    pan?: number;
+  }
+  /**
+   * Plays a sound by its name. 16 sounds are heard together, notes of the song included: beyond that, the one with
+   * the lowest priority is cut. Returns a number for tuneSound and stopSound, or 0 when the sound was not played.
+   */
+  export function playSound(name: string, options?: SoundOptions): number;
+  /** Changes a sound while it plays: an engine, for example. What is not given stays as it is. */
+  export function tuneSound(sound: number, options: SoundOptions): void;
+  /** Ends a sound, with its release. Needed for the sounds with length=hold. */
+  export function stopSound(sound: number): void;
+  /** Plays a song again and again, in place of the current one. */
+  export function playMusic(name: string, options?: { loop?: boolean }): void;
+  export function stopMusic(): void;
+
   /** Number of frames since the start. */
   export function frame(): number;
   /** Random integer from 0 to `limit` - 1. Replays give the same numbers. */

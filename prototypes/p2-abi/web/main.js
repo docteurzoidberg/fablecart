@@ -1,12 +1,16 @@
 // Page: loads files, forwards the keyboard, and stops cartridges that hang.
 // ?cart=NAME plays; adding &frames=N&inputs=FILE replays and reports hashes.
+// &listen=SECONDS plays, then reports how the sound went.
 // &state=URL starts from a save state, &save=N saves at frame N, then goes back to it.
+import { openSpeaker } from "./speaker.js";
+
 const WATCHDOG_MS = 2000;
 const KEYS = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, KeyX: 4, KeyC: 5, Enter: 6, ShiftRight: 7 };
 
 const query = new URLSearchParams(location.search);
 const cartName = query.get("cart") ?? "shooter";
 const frames = Number(query.get("frames") ?? 0);
+const listen = Number(query.get("listen") ?? 0);
 const status = document.querySelector("#status");
 const log = document.querySelector("#log");
 
@@ -20,7 +24,7 @@ const load = async (url) => {
 const report = (result) => {
   status.textContent = result.message;
   status.className = result.ok ? "ok" : "error";
-  if (frames > 0) {
+  if (frames > 0 || listen > 0) {
     fetch("/result", { method: "POST", body: JSON.stringify({ cart: cartName, agent: navigator.userAgent, ...result }) });
   }
 };
@@ -58,8 +62,11 @@ try {
   };
   worker.onerror = (event) => stop(`worker error: ${event.message}`);
 
+  const audio = frames > 0 ? undefined : await openSpeaker(document.querySelector("#sound"));
+  if (listen > 0) setTimeout(() => report({ ok: true, message: `listened for ${listen} s`, sound: audio.latest() }), listen * 1000);
+
   const canvas = document.querySelector("canvas").transferControlToOffscreen();
-  worker.postMessage({ type: "start", core, cart, script, frames, canvas, state, saveAt: query.has("save") ? Number(query.get("save")) : -1 }, [canvas]);
+  worker.postMessage({ type: "start", core, cart, script, frames, canvas, state, saveAt: query.has("save") ? Number(query.get("save")) : -1, speaker: audio?.port }, [canvas, ...(audio ? [audio.port] : [])]);
   status.textContent = `running ${cartName}`;
 
   let buttons = 0;

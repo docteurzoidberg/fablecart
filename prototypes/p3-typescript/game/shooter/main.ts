@@ -1,5 +1,5 @@
 // The P2 shooter, written in TypeScript.
-import { WINDOW, button, buttonPressed, clear, drawTo, frame, log, random, rect, sprite, text } from "cart-sdk";
+import { WINDOW, button, buttonPressed, clear, drawTo, frame, loadSounds, log, playMusic, playSound, random, rect, sprite, stopMusic, text } from "cart-sdk";
 import { BLACK, ROCK, SHIP, WHITE, loadArt } from "./art.ts";
 
 interface Point {
@@ -34,7 +34,10 @@ class Game {
     const push = Number(button("right")) - Number(button("left"));
     this.velocity = (this.velocity + push * 0.4) * 0.9;
     this.x = Math.min(304, Math.max(0, this.x + this.velocity));
-    if (buttonPressed("a")) this.shots.push({ x: this.x + 7, y: 208 });
+    if (buttonPressed("a")) {
+      this.shots.push({ x: this.x + 7, y: 208 });
+      playSound("shoot", { pan: this.pan(this.x) });
+    }
     for (const shot of this.shots) shot.y -= 4.5;
     this.shots = this.shots.filter((shot) => shot.y > -6);
     if (frame() % 24 === 0) {
@@ -55,17 +58,25 @@ class Game {
     if (hit >= 0) {
       this.shots.splice(hit, 1);
       this.score += 10;
+      playSound("explosion", { pan: this.pan(rock.x) });
       return false;
     }
     if (distance({ x: this.x + 8, y: 216 }, center) < 13) {
       if (this.invincible === 0) {
         this.lives--;
         this.invincible = 60;
+        playSound("hurt");
+        if (this.lives === 0) stopMusic();
         log(`ship hit at frame ${frame()}, ${this.lives} lives left`);
       }
       return false;
     }
     return rock.y < 240;
+  }
+
+  /** Sounds come from where things are. */
+  pan(x: number): number {
+    return (x - 152) / 2.5;
   }
 
   draw(): void {
@@ -91,11 +102,16 @@ let game: Game;
 export function init(): void {
   loadArt();
   game = new Game();
+  loadSounds("sounds.txt");
+  playMusic("theme");
   log("shooter ready");
 }
 
 export function update(): void {
   if (game.lives > 0) game.update();
-  else if (buttonPressed("start")) game = new Game();
+  else if (buttonPressed("start")) {
+    game = new Game();
+    playMusic("theme");
+  }
   game.draw();
 }

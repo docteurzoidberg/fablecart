@@ -29,6 +29,15 @@ mod raw {
         pub safe fn image_size(image: i32) -> i32;
         pub fn read_image(image: i32, pixels: *mut u8, len: usize) -> i32;
         pub fn draw_pixels(x: i32, y: i32, w: i32, h: i32, pixels: *const u8, len: usize) -> i32;
+        pub fn load_sounds(text: *const u8, len: usize) -> i32;
+        pub fn load_wav(sample: i32, file: *const u8, len: usize) -> i32;
+        pub fn load_sample(sample: i32, rate: i32, values: *const u8, len: usize) -> i32;
+        pub fn play_sound(name: *const u8, len: usize, note: f32, volume: i32, pan: i32) -> i32;
+        pub safe fn tune_sound(sound: i32, note: f32, volume: i32, pan: i32);
+        pub safe fn stop_sound(sound: i32);
+        pub fn play_music(name: *const u8, len: usize, looped: i32) -> i32;
+        pub safe fn stop_music();
+        pub fn last_error(bytes: *mut u8, len: usize) -> i32;
         pub fn text(bytes: *const u8, len: usize, x: i32, y: i32, color: i32);
         pub fn log(bytes: *const u8, len: usize);
         pub fn fail(bytes: *const u8, len: usize);
@@ -36,8 +45,8 @@ mod raw {
 }
 
 pub use raw::{
-    clear, draw_to, floor, frame, plane_bitmap, plane_off, rect, scroll, scroll_line, set_color, set_tile, sprite, sprite_ex, tile,
-    transform,
+    clear, draw_to, floor, frame, plane_bitmap, plane_off, rect, scroll, scroll_line, set_color, set_tile, sprite, sprite_ex, stop_music,
+    tile, transform,
 };
 
 /// The fixed plane, in front of everything.
@@ -113,6 +122,77 @@ pub fn read_image(id: i32, pixels: &mut [u8]) -> Option<(i32, i32)> {
 pub fn draw_pixels(x: i32, y: i32, w: i32, h: i32, pixels: &[u8]) {
     let ok = unsafe { raw::draw_pixels(x, y, w, h, pixels.as_ptr(), pixels.len()) };
     assert!(ok != 0, "draw_pixels: the current plane must be a bitmap, and the size must match the pixels");
+}
+
+/// Stops the game with the message of the console when a sound function failed.
+#[track_caller]
+fn heard(answer: i32) -> i32 {
+    if answer < 0 {
+        let mut message = vec![0; 1024];
+        let len = unsafe { raw::last_error(message.as_mut_ptr(), message.len()) };
+        panic!("{}", String::from_utf8_lossy(&message[..len as usize]));
+    }
+    answer
+}
+
+/// Loads every sound and song of the game from text, usually with `include_str!`.
+#[track_caller]
+pub fn load_sounds(text: &str) {
+    heard(unsafe { raw::load_sounds(text.as_ptr(), text.len()) });
+}
+
+/// Loads a WAV file as sample 0 to 63, usually with `include_bytes!`.
+#[track_caller]
+pub fn load_wav(sample: i32, file: &[u8]) {
+    heard(unsafe { raw::load_wav(sample, file.as_ptr(), file.len()) });
+}
+
+#[track_caller]
+pub fn load_sample(sample: i32, rate: i32, values: &[i16]) {
+    heard(unsafe { raw::load_sample(sample, rate, values.as_ptr().cast(), size_of_val(values)) });
+}
+
+/// How a sound is played. What is not given keeps its usual value.
+#[derive(Clone, Copy, Default)]
+pub struct SoundOptions {
+    /// In semitones: 60 is C4.
+    pub note: Option<f32>,
+    /// 0 to 100.
+    pub volume: Option<i32>,
+    /// -100 for the left, 100 for the right.
+    pub pan: Option<i32>,
+}
+
+/// A sound that was started. Nothing happens once it is over.
+#[derive(Clone, Copy)]
+pub struct Sound(i32);
+
+#[track_caller]
+pub fn play_sound(name: &str, options: SoundOptions) -> Sound {
+    let (note, volume, pan) = (options.note.unwrap_or(-1.0), options.volume.unwrap_or(100), options.pan.unwrap_or(0));
+    Sound(heard(unsafe { raw::play_sound(name.as_ptr(), name.len(), note, volume, pan) }))
+}
+
+impl Sound {
+    /// Changes the sound while it plays.
+    pub fn tune(self, options: SoundOptions) {
+        raw::tune_sound(self.0, options.note.unwrap_or(-1.0), options.volume.unwrap_or(-1), options.pan.unwrap_or(i32::MIN));
+    }
+
+    pub fn stop(self) {
+        raw::stop_sound(self.0);
+    }
+}
+
+/// Plays a song again and again, in place of the current one.
+#[track_caller]
+pub fn play_music(name: &str) {
+    heard(unsafe { raw::play_music(name.as_ptr(), name.len(), 1) });
+}
+
+#[track_caller]
+pub fn play_music_once(name: &str) {
+    heard(unsafe { raw::play_music(name.as_ptr(), name.len(), 0) });
 }
 
 /// Loads an image drawn as text: `.` is transparent, `0`-`9` and `a`-`z` are colors 0 to 35.

@@ -6,6 +6,7 @@ Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D
 |---|---|---|
 | Format | module WebAssembly standard | ✓ |
 | Fichiers embarqués | une section personnalisée par fichier, nommée `res:CHEMIN` | ✓ |
+| Fichiers ajoutés par `cart build` | les scripts `.ts`, et tous les `.txt` et `.wav` du dossier du jeu | ✓ |
 | Taille | 8 Mo au plus | ◐ non appliquée |
 | Doit exporter | `init`, `update` et `memory` | ✓ |
 | Peut importer | les fonctions du module `console_v0` et celles de ses librairies | ✓ |

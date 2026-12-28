@@ -6,8 +6,8 @@ Un état fige toute la console, pour revenir en arrière et rejouer. À ne pas c
 | Élément | Valeur | État |
 |---|---|---|
 | Contenu | mémoire et variables WebAssembly du jeu et de chaque librairie, images, plans, palette, boutons, numéro d'image, hasard | ✓ |
-| Son | voix, musique et écho | ○ avec P7 |
-| Exactitude | rejouer les mêmes boutons redonne les mêmes images | ✓ |
+| Son | sons et chansons chargés, échantillons, voix, position de la musique, écho | ✓ |
+| Exactitude | rejouer les mêmes boutons redonne les mêmes images et le même son | ✓ |
 | Échange | un état passe du navigateur à la console sans fenêtre, et inversement | ✓ |
 | Validité | la cartouche exacte qui l'a créé : modifier le jeu invalide ses états | ✓ |
 | Taille | 57 Ko à 1,1 Mo sur les essais ; les pages vides ne sont pas écrites | ✓ |

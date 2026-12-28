@@ -46,6 +46,18 @@ export function update(): void {
 paysage sur le plan 1, sprites placés par `project`. Compiler avec `prototypes/p6-voxel/build.sh`, qui passe
 `--libraries` ; `tools/try_game.sh` le passe aussi.
 
+## Sons et musique
+
+Un fichier `sounds.txt` dans le dossier du jeu, chargé par `loadSounds("sounds.txt")` dans `init`, puis `playMusic("theme")` et
+`playSound("coin")`. Le format est décrit dans `cart-sdk.d.ts` ; modèles : `prototypes/p3-typescript/game/shooter/sounds.txt`
+et `prototypes/p7-sound/game/sounds.txt`. Un agent n'entend pas : jouer avec `headless … --sound-report FICHIER`, puis lire les
+lignes `WARNING` et vérifier que chaque son prévu apparaît à la bonne image.
+
+- Un volume de musique entre 25 et 70 laisse de la place aux bruitages. Viser un niveau maximal de 40 à 80 %.
+- Un son avec `length=hold` dure jusqu'à `stopSound` : garder son numéro.
+- `playSound` à chaque image pour un moteur ou un vent épuise les voix : un seul son, puis `tuneSound`.
+- Une musique qui boucle a des pistes dont la longueur divise la plus longue. Les barres `|` font vérifier chaque mesure.
+
 ## Boucle de travail
 
 1. Écrire des entrées programmées qui traversent le jeu (`20-60 right+a`, une règle par ligne, numéros d'image).

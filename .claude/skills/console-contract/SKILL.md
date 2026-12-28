@@ -39,6 +39,10 @@ empreintes, comme `tests/check.mjs`.
 - **Un argument absurde ne fait rien** (cœur, qui ne doit jamais paniquer) **ou donne une erreur claire** (SDK). Essayer
   `i32::MIN`, `i32::MAX`, NaN et l'infini. L'agent qui écrit un jeu se corrige grâce au message : dire l'argument fautif et
   les valeurs admises.
+- **Un compteur qui ne s'arrête jamais finit par déborder** (son tenu une heure) : prendre le reste avant de multiplier, et
+  borner ce que `read` accepte. Remettre à zéro ce qui est fini, sinon la relecture d'un état le refuse.
+- **Une fonction qui peut échouer pour plusieurs raisons** rend -1 et laisse son message dans `last_error` : le SDK le
+  relance avec la ligne du jeu.
 - **Un angle est en degrés, horaire.** Pour un plan c'est celui de la caméra, pour un sprite celui de l'image.
 - Les choix visibles des joueurs (nom, limite, comportement) reviennent à l'utilisateur : proposer, avec une
   recommandation.

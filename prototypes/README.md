@@ -108,3 +108,25 @@ CHROME=/path/to/chrome ./prototypes/p6-voxel/tests/check.sh
 ```
 
 Jouer, avec le même serveur, sur `http://localhost:8640/?cart=/p6/voxel-ts.wasm` ou `/?cart=/p6/voxel-rust.wasm`.
+
+## p7-sound
+
+Son : 16 voix, échantillons, écho et musique écrite en texte. Le calcul est dans le cœur de `p2-abi` ; ce dossier contient de
+quoi l'écouter et l'essayer. Les deux jeux de tir ont aussi leur musique et leurs bruitages.
+
+| Dossier | Rôle |
+|---|---|
+| `game/` | salle d'essai : 12 sons, 2 chansons, un éclair à chaque son pour juger le retard |
+| `make_samples.py` | calcule les trois échantillons WAV de `game/` |
+| `tests/` | jeux fautifs exprès, comparaison des deux hôtes, écoute en direct dans Chromium |
+
+```bash
+./prototypes/p7-sound/build.sh
+CHROME=/path/to/chrome ./prototypes/p7-sound/tests/check.sh
+```
+
+Écouter, avec le même serveur, sur `http://localhost:8640/?cart=/p7/room.wasm`. Sans oreilles :
+
+```bash
+./prototypes/p2-abi/target/release/headless prototypes/p7-sound/build/room.wasm --inputs prototypes/p2-abi/tests/sounds.inputs --sound-report report.txt --wav room.wav
+```

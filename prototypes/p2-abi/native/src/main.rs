@@ -2,12 +2,17 @@
 //!
 //! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--png FILE]
 //!          [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
+//!          [--wav FILE] [--sound-report FILE]
 //!
 //! --frames is the number of the last frame, also after --load.
 //! --rewind-to saves at frame N, plays to the end, goes back and checks the replay.
+//! --wav writes the sound, --sound-report tells what was played and what went wrong.
 //! --history measures what keeping every frame in memory would cost.
 
-use console_core::{Console, HEIGHT, InputScript, MAX_TRANSFER, STATE_GLOBAL, WIDTH, prepare, resources, state::{self, ModuleState}};
+mod sound_report;
+
+use console_core::{Console, HEIGHT, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, STATE_GLOBAL, WIDTH, prepare, resources, state::{self, ModuleState}};
+use sound_report::SoundReport;
 use std::{collections::HashMap, error::Error, fmt, fs, sync::Arc, time::{Duration, Instant}};
 use wasmtime::{Caller, Config, Engine, Extern, Func, Global, Instance, Linker, Memory, Module, Store, Trap, TypedFunc, Val, ValType};
 
@@ -26,6 +31,8 @@ struct Args {
     load: Option<String>,
     rewind_to: Option<u32>,
     history: bool,
+    wav: Option<String>,
+    sound_report: Option<String>,
 }
 
 fn number(option: &str, value: String) -> Result<u32, String> {
@@ -35,7 +42,7 @@ fn number(option: &str, value: String) -> Result<u32, String> {
 fn parse_args() -> Result<Args, String> {
     let mut args = Args {
         cart: String::new(), frames: 600, inputs: None, hashes: None, png: None,
-        save: None, save_at: None, load: None, rewind_to: None, history: false,
+        save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
     };
     let mut list = std::env::args().skip(1);
     while let Some(arg) = list.next() {
@@ -49,6 +56,8 @@ fn parse_args() -> Result<Args, String> {
             "--history" => args.history = true,
             "--inputs" => args.inputs = Some(value()?),
             "--hashes" => args.hashes = Some(value()?),
+            "--wav" => args.wav = Some(value()?),
+            "--sound-report" => args.sound_report = Some(value()?),
             "--png" => args.png = Some(value()?),
             _ if arg.starts_with("--") => return Err(format!("unknown option {arg}")),
             _ => args.cart = arg,
@@ -117,15 +126,29 @@ fn library_call(c: &mut Caller<'_, Host>, function: i32, args: &[u8]) -> wasmtim
 
 /// Copies a block out of cartridge memory. Out of bounds or oversized blocks stop the cartridge.
 fn block(caller: &mut Caller<'_, Host>, ptr: i32, len: i32) -> wasmtime::Result<Vec<u8>> {
+    block_up_to(MAX_TRANSFER, caller, ptr, len)
+}
+
+fn block_up_to(limit: usize, caller: &mut Caller<'_, Host>, ptr: i32, len: i32) -> wasmtime::Result<Vec<u8>> {
     let Some(Extern::Memory(memory)) = caller.get_export("memory") else {
         return Err(wasmtime::Error::msg("the cartridge does not export its memory"));
     };
     let (ptr, len) = (ptr as u32 as usize, len as u32 as usize);
-    if len > MAX_TRANSFER {
-        return Err(wasmtime::Error::msg(format!("block of {len} bytes, the limit is {MAX_TRANSFER}")));
+    if len > limit {
+        return Err(wasmtime::Error::msg(format!("block of {len} bytes, the limit is {limit}")));
     }
     let bytes = memory.data(&caller).get(ptr..ptr + len);
     Ok(bytes.ok_or_else(|| wasmtime::Error::msg("block outside of cartridge memory"))?.to_vec())
+}
+
+/// Copies as much as fits in a block of cartridge memory. Returns the number of bytes.
+fn give(caller: &mut Caller<'_, Host>, bytes: &[u8], ptr: i32, len: i32) -> wasmtime::Result<i32> {
+    let Some(Extern::Memory(memory)) = caller.get_export("memory") else {
+        return Err(wasmtime::Error::msg("the cartridge does not export its memory"));
+    };
+    let count = bytes.len().min(len as u32 as usize);
+    memory.write(caller, ptr as u32 as usize, &bytes[..count])?;
+    Ok(count as i32)
 }
 
 type Files = HashMap<String, Vec<u8>>;
@@ -182,12 +205,34 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
     })?;
     l.func_wrap(M, "read_image", |mut c: C, image: i32, ptr: i32, len: i32| {
         let Some(pixels) = c.data().console.image_pixels(image).map(<[u8]>::to_vec) else { return wasmtime::Result::Ok(-1) };
-        let Some(Extern::Memory(memory)) = c.get_export("memory") else {
-            return Err(wasmtime::Error::msg("the cartridge does not export its memory"));
-        };
-        let count = pixels.len().min(len as u32 as usize);
-        memory.write(&mut c, ptr as u32 as usize, &pixels[..count])?;
-        Ok(count as i32)
+        give(&mut c, &pixels, ptr, len)
+    })?;
+    l.func_wrap(M, "load_sounds", |mut c: C, ptr: i32, len: i32| {
+        let text = block(&mut c, ptr, len)?;
+        wasmtime::Result::Ok(c.data_mut().console.load_sounds(&text))
+    })?;
+    l.func_wrap(M, "load_wav", |mut c: C, sample: i32, ptr: i32, len: i32| {
+        let file = block_up_to(MAX_SOUND_FILE, &mut c, ptr, len)?;
+        wasmtime::Result::Ok(c.data_mut().console.load_wav(sample, &file))
+    })?;
+    l.func_wrap(M, "load_sample", |mut c: C, sample: i32, rate: i32, ptr: i32, len: i32| {
+        let data = block_up_to(MAX_SOUND_FILE, &mut c, ptr, len)?;
+        wasmtime::Result::Ok(c.data_mut().console.load_sample(sample, rate, &data))
+    })?;
+    l.func_wrap(M, "play_sound", |mut c: C, name: i32, name_len: i32, note: f32, volume: i32, pan: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.play_sound(&name, note, volume, pan))
+    })?;
+    l.func_wrap(M, "tune_sound", |mut c: C, sound: i32, note: f32, volume: i32, pan: i32| c.data_mut().console.tune_sound(sound, note, volume, pan))?;
+    l.func_wrap(M, "stop_sound", |mut c: C, sound: i32| c.data_mut().console.stop_sound(sound))?;
+    l.func_wrap(M, "play_music", |mut c: C, name: i32, name_len: i32, looped: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.play_music(&name, looped))
+    })?;
+    l.func_wrap(M, "stop_music", |mut c: C| c.data_mut().console.stop_music())?;
+    l.func_wrap(M, "last_error", |mut c: C, ptr: i32, len: i32| {
+        let message = c.data().console.last_error.clone();
+        give(&mut c, message.as_bytes(), ptr, len)
     })?;
     l.func_wrap(M, "library_function", move |mut c: C, name: i32, name_len: i32| {
         let name = block(&mut c, name, name_len)?;
@@ -206,12 +251,7 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
     l.func_wrap(M, "resource_read", move |mut c: C, name: i32, name_len: i32, ptr: i32, len: i32| {
         let name = String::from_utf8_lossy(&block(&mut c, name, name_len)?).into_owned();
         let Some(file) = files.get(&name) else { return wasmtime::Result::Ok(-1) };
-        let Some(Extern::Memory(memory)) = c.get_export("memory") else {
-            return Err(wasmtime::Error::msg("the cartridge does not export its memory"));
-        };
-        let count = file.len().min(len as u32 as usize);
-        memory.write(&mut c, ptr as u32 as usize, &file[..count])?;
-        Ok(count as i32)
+        give(&mut c, file, ptr, len)
     })?;
     Ok(l)
 }
@@ -314,6 +354,7 @@ impl Machine {
         let functions = libraries.iter().flat_map(|l| l.functions().map(|f| format!("{}.{f}", l.name))).collect();
         let linker = abi(&engine, resources(cart), functions)?;
         let mut live = Live::new(&linker, &modules).map_err(|e| describe(e, "loading"))?;
+        live.store.data_mut().console.sound.events = Some(Vec::new());
         let result = live.init.clone().call(&mut live.store, ());
         eprint!("{}", live.store.data_mut().console.take_log());
         result.map_err(|e| describe(e, "init"))?;
@@ -372,6 +413,7 @@ impl Machine {
         }
         // Last: loading the instances may have called the console.
         live.store.data_mut().console = state.console;
+        live.store.data_mut().console.sound.events = Some(Vec::new());
         self.live = live;
         Ok(())
     }
@@ -425,6 +467,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     let mut hashes = Vec::new();
     let mut slowest = Duration::ZERO;
     let mut rewind = None;
+    let mut sound = SoundReport::new(first);
     let mut history = args.history.then(History::default);
     let started = Instant::now();
     for frame in first..args.frames {
@@ -442,6 +485,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         machine.frame(&script)?;
         slowest = slowest.max(begin.elapsed());
         hashes.push(machine.console().frame_hash());
+        sound.record(&mut machine.live.store.data_mut().console.sound);
         if let Some(history) = &mut history {
             let memories: Vec<_> = machine.live.parts.iter().map(|(m, _)| m.data(&machine.live.store)).collect();
             history.record(&memories.concat());
@@ -467,6 +511,12 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
             }
         }
         eprintln!("replayed {} identical frames", hashes.len() - position);
+    }
+    if let Some(path) = &args.wav {
+        fs::write(path, sound.wav())?;
+    }
+    if let Some(path) = &args.sound_report {
+        fs::write(path, sound.text())?;
     }
     if let Some(path) = &args.hashes {
         fs::write(path, hashes.iter().map(|h| format!("{h:016x}\n")).collect::<String>())?;

@@ -36,6 +36,15 @@ ABI(log) void abi_log(const char *bytes, size_t len);
 ABI(fail) void abi_fail(const char *bytes, size_t len);
 ABI(library_function) int abi_library_function(const char *name, size_t name_len);
 ABI(library_call) double abi_library_call(int function, const double *args, int count);
+ABI(load_sounds) int abi_load_sounds(const char *text, size_t len);
+ABI(load_wav) int abi_load_wav(int sample, const void *file, size_t len);
+ABI(load_sample) int abi_load_sample(int sample, int rate, const int16_t *values, size_t len);
+ABI(play_sound) int abi_play_sound(const char *name, size_t len, float note, int volume, int pan);
+ABI(tune_sound) void abi_tune_sound(int sound, float note, int volume, int pan);
+ABI(stop_sound) void abi_stop_sound(int sound);
+ABI(play_music) int abi_play_music(const char *name, size_t len, int looped);
+ABI(stop_music) void abi_stop_music(void);
+ABI(last_error) int abi_last_error(char *bytes, size_t len);
 ABI(resource_size) int abi_resource_size(const char *name, size_t name_len);
 ABI(resource_read) int abi_resource_read(const char *name, size_t name_len, void *out, size_t len);
 
@@ -317,6 +326,143 @@ JS(loadImage) {
     return JS_UNDEFINED;
 }
 
+// ---- sound -------------------------------------------------------------------
+
+// The console explains what is wrong. `file` is NULL when the text did not come from a file.
+static JSValue sound_error(JSContext *c, const char *file) {
+    char message[1024];
+    int len = abi_last_error(message, sizeof message - 1);
+    message[len] = 0;
+    return file ? JS_ThrowTypeError(c, "%s: %s", file, message) : JS_ThrowTypeError(c, "%s", message);
+}
+
+// Reads a file of the cartridge. The caller frees both the content and the name.
+static char *read_file(JSContext *c, JSValueConst value, const char **name, int *size) {
+    size_t len;
+    *name = JS_ToCStringLen(c, &len, value);
+    if (!*name) return NULL;
+    *size = abi_resource_size(*name, len);
+    char *content = *size < 0 ? NULL : malloc((size_t)*size + 1);
+    if (content) abi_resource_read(*name, len, content, *size);
+    else if (*size < 0) JS_ThrowReferenceError(c, "file \"%s\" is not in the cartridge", *name);
+    else JS_ThrowOutOfMemory(c);
+    if (!content) JS_FreeCString(c, *name);
+    return content;
+}
+
+JS(loadSounds) {
+    const char *name;
+    int size;
+    if (argc < 1) return JS_ThrowTypeError(c, "loadSounds needs a file name");
+    char *text = read_file(c, argv[0], &name, &size);
+    if (!text) return JS_EXCEPTION;
+    JSValue result = abi_load_sounds(text, size) < 0 ? sound_error(c, name) : JS_UNDEFINED;
+    free(text);
+    JS_FreeCString(c, name);
+    return result;
+}
+
+JS(loadWav) {
+    INTS(1, 1);
+    const char *name;
+    int size;
+    if (argc < 2) return JS_ThrowTypeError(c, "loadWav needs a sample number and a file name");
+    char *file = read_file(c, argv[1], &name, &size);
+    if (!file) return JS_EXCEPTION;
+    JSValue result = abi_load_wav(a[0], file, size) < 0 ? sound_error(c, name) : JS_UNDEFINED;
+    free(file);
+    JS_FreeCString(c, name);
+    return result;
+}
+
+// loadSample(sample, rate, values): values from -1 to 1.
+JS(loadSample) {
+    INTS(2, 2);
+    int64_t count = 0;
+    if (argc < 3 || JS_GetLength(c, argv[2], &count)) return JS_ThrowTypeError(c, "loadSample needs an array of values from -1 to 1");
+    if (count > 1 << 20) return JS_ThrowRangeError(c, "loadSample: at most 1048576 values");
+    int16_t *values = malloc((size_t)count * 2 + 1);
+    if (!values) return JS_ThrowOutOfMemory(c);
+    for (int64_t i = 0; i < count; i++) {
+        JSValue item = JS_GetPropertyInt64(c, argv[2], i);
+        double value = 0;
+        int failed = JS_ToFloat64(c, &value, item);
+        JS_FreeValue(c, item);
+        if (failed) { free(values); return JS_EXCEPTION; }
+        values[i] = (int16_t)(value >= 1 ? 32767 : value > -1 ? value * 32767 : value <= -1 ? -32767 : 0);
+    }
+    int answer = abi_load_sample(a[0], a[1], values, (size_t)count * 2);
+    free(values);
+    return answer < 0 ? sound_error(c, NULL) : JS_UNDEFINED;
+}
+
+// "C4", "F#3", "Bb2" or a number of semitones, where 60 is C4.
+static int read_note(JSContext *c, JSValueConst options, float *note) {
+    JSValue property = JS_GetPropertyStr(c, options, "note");
+    if (JS_IsException(property)) return -1;
+    double value = -1;
+    int failed = 0;
+    if (JS_IsString(property)) {
+        static const int steps[] = {9, 11, 0, 2, 4, 5, 7};
+        const char *text = JS_ToCString(c, property), *p = text;
+        int step = text && *p >= 'A' && *p <= 'G' ? steps[*p++ - 'A'] : -1;
+        int shift = step < 0 ? 0 : *p == '#' ? 1 : *p == 'b' ? -1 : 0;
+        if (shift) p++;
+        if (step >= 0 && *p >= '0' && *p <= '9' && !p[1]) value = (*p - '0' + 1) * 12 + step + shift;
+        else { JS_ThrowTypeError(c, "\"%s\" is not a note: write C4, F#3 or Bb2, from C0 to B9", text ? text : ""); failed = -1; }
+        JS_FreeCString(c, text);
+    } else if (!JS_IsUndefined(property)) {
+        failed = JS_ToFloat64(c, &value, property);
+        if (!failed && !(value >= 0 && value <= 131)) { JS_ThrowRangeError(c, "option \"note\" must be from 0 to 131: 60 is C4"); failed = -1; }
+    }
+    JS_FreeValue(c, property);
+    *note = (float)value;
+    return failed;
+}
+
+static int read_sound_options(JSContext *c, int argc, JSValueConst *argv, float *note, double *volume, double *pan) {
+    if (argc < 2 || JS_IsUndefined(argv[1])) return 0;
+    return read_note(c, argv[1], note) || read_option(c, argv[1], "volume", volume) || read_option(c, argv[1], "pan", pan);
+}
+
+JS(playSound) {
+    float note = -1;
+    double volume = 100, pan = 0;
+    size_t len;
+    if (argc < 1) return JS_ThrowTypeError(c, "playSound needs the name of a sound");
+    if (read_sound_options(c, argc, argv, &note, &volume, &pan)) return JS_EXCEPTION;
+    const char *name = JS_ToCStringLen(c, &len, argv[0]);
+    if (!name) return JS_EXCEPTION;
+    int sound = abi_play_sound(name, len, note, (int)fmin(fmax(volume, 0), 100), (int)fmin(fmax(pan, -100), 100));
+    JS_FreeCString(c, name);
+    return sound < 0 ? sound_error(c, NULL) : JS_NewInt32(c, sound);
+}
+
+JS(tuneSound) {
+    INTS(1, 1);
+    float note = -1;
+    double volume = -1, pan = -101;
+    if (read_sound_options(c, argc, argv, &note, &volume, &pan)) return JS_EXCEPTION;
+    abi_tune_sound(a[0], note, (int)fmin(fmax(volume, -1), 100), (int)fmin(fmax(pan, -101), 100));
+    return JS_UNDEFINED;
+}
+
+JS(stopSound) { INTS(1, 1); abi_stop_sound(a[0]); return JS_UNDEFINED; }
+
+JS(playMusic) {
+    double looped = 1;
+    size_t len;
+    if (argc < 1) return JS_ThrowTypeError(c, "playMusic needs the name of a song");
+    if (argc > 1 && !JS_IsUndefined(argv[1]) && read_option(c, argv[1], "loop", &looped)) return JS_EXCEPTION;
+    const char *name = JS_ToCStringLen(c, &len, argv[0]);
+    if (!name) return JS_EXCEPTION;
+    int answer = abi_play_music(name, len, looped != 0);
+    JS_FreeCString(c, name);
+    return answer < 0 ? sound_error(c, NULL) : JS_UNDEFINED;
+}
+
+JS(stopMusic) { abi_stop_music(); return JS_UNDEFINED; }
+
 static const struct { const char *name; JSCFunction *function; int arity; } SDK[] = {
     {"clear", js_clear, 1}, {"setColor", js_setColor, 2}, {"rect", js_rect, 5}, {"sprite", js_sprite, 4},
     {"loadImage", js_loadImage, 2}, {"loadPixels", js_loadPixels, 4}, {"drawTo", js_drawTo, 1},
@@ -325,6 +471,9 @@ static const struct { const char *name; JSCFunction *function; int arity; } SDK[
     {"scrollLine", js_scrollLine, 3}, {"transform", js_transform, 5}, {"floor", js_floorView, 6},
     {"libraryFunction", js_libraryFunction, 1}, {"text", js_text, 4}, {"button", js_button, 1},
     {"buttonPressed", js_buttonPressed, 1}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
+    {"loadSounds", js_loadSounds, 1}, {"loadWav", js_loadWav, 2}, {"loadSample", js_loadSample, 3},
+    {"playSound", js_playSound, 2}, {"tuneSound", js_tuneSound, 2}, {"stopSound", js_stopSound, 1},
+    {"playMusic", js_playMusic, 2}, {"stopMusic", js_stopMusic, 0},
 };
 #define SDK_SIZE (sizeof SDK / sizeof *SDK)
 

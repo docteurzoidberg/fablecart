@@ -17,6 +17,11 @@ CONSTANTS = [
     ("core/src/lib.rs", "MAX_TRANSFER", "128 * 1024", "memory.md", "128 Ko au plus par"),
     ("core/src/planes.rs", "PLANES", "5", "video.md", "4 plans qui défilent et 1 plan fixe"),
     ("core/src/loader.rs", "MAX_MEMORY_PAGES", "256", "memory.md", "16 Mo au plus"),
+    ("core/src/sound.rs", "VOICES", "16", "sound.md", "16 voix"),
+    ("core/src/sound.rs", "MAX_SAMPLES", "64", "sound.md", "64 échantillons"),
+    ("core/src/sound.rs", "MAX_SOUND_BYTES", "2 * 1024 * 1024", "sound.md", "2 Mo pour tous"),
+    ("core/src/sound.rs", "RATE", "48_000", "sound.md", "48 kHz stéréo"),
+    ("core/src/lib.rs", "MAX_SOUND_FILE", "8 * 1024 * 1024", "sound.md", "8 Mo au plus"),
     ("native/src/main.rs", "CALL_BUDGET", "40", "cpu.md", "plus de 2 secondes"),
 ]
 

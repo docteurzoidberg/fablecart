@@ -31,8 +31,9 @@ export async function browser(cart, inputs, extra = "") {
     deliver = resolve;
     setTimeout(() => reject(new Error("the browser did not answer in 30 s")), 30_000).unref();
   });
-  const url = `http://localhost:${server.address().port}/?cart=${cart}&frames=${FRAMES}${inputs ? `&inputs=${inputs}` : ""}${extra}`;
-  const chrome = spawn(process.env.CHROME, ["--headless", "--no-sandbox", `--user-data-dir=${join(temp, "profile")}`, "--remote-debugging-port=0", url], { stdio: "ignore" });
+  const frames = extra.includes("&listen=") ? "" : `&frames=${FRAMES}`;
+  const url = `http://localhost:${server.address().port}/?cart=${cart}${frames}${inputs ? `&inputs=${inputs}` : ""}${extra}`;
+  const chrome = spawn(process.env.CHROME, ["--headless", "--no-sandbox", `--user-data-dir=${join(temp, "profile")}`, "--remote-debugging-port=0", "--autoplay-policy=no-user-gesture-required", url], { stdio: "ignore" });
   const exited = new Promise((resolve) => chrome.once("exit", resolve));
   try {
     return await result;
@@ -41,6 +42,9 @@ export async function browser(cart, inputs, extra = "") {
     await exited;
   }
 }
+
+/** Plays live, at normal speed, and returns what the sound output noticed. */
+export const listen = (cart, seconds) => browser(cart, undefined, `&listen=${seconds}`);
 
 let failures = 0;
 export function check(name, ok, detail) {

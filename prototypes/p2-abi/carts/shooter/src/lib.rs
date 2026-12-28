@@ -47,6 +47,7 @@ impl Game {
         if self.lives == 0 {
             if button_pressed(Button::Start) {
                 *self = Self::new();
+                play_music("theme");
             }
             return;
         }
@@ -55,6 +56,7 @@ impl Game {
         self.x = (self.x + self.velocity).clamp(0.0, 304.0);
         if button_pressed(Button::A) {
             self.shots.push((self.x + 7.0, 208.0));
+            play_sound("shoot", from(self.x));
         }
         self.shots.retain_mut(|shot| {
             shot.1 -= 4.5;
@@ -81,6 +83,7 @@ impl Game {
             if let Some(i) = shots.iter().position(|s| distance(*s, (rock.x + 8.0, rock.y + 8.0)) < 9.0) {
                 shots.swap_remove(i);
                 *score += 10;
+                play_sound("explosion", from(rock.x));
                 return false;
             }
             if distance((ship_x + 8.0, 216.0), (rock.x + 8.0, rock.y + 8.0)) < 13.0 {
@@ -92,6 +95,10 @@ impl Game {
         if hit && self.invincible == 0 {
             self.lives -= 1;
             self.invincible = 60;
+            play_sound("hurt", SoundOptions::default());
+            if self.lives == 0 {
+                stop_music();
+            }
             log(&format!("ship hit at frame {}, {} lives left", frame(), self.lives));
         }
     }
@@ -118,6 +125,11 @@ impl Game {
             text("GAME OVER - PRESS START", 114, 116, 3);
         }
     }
+}
+
+/// Sounds come from where things are.
+fn from(x: f32) -> SoundOptions {
+    SoundOptions { pan: Some(((x - 152.0) / 2.5) as i32), ..Default::default() }
 }
 
 fn distance(a: (f32, f32), b: (f32, f32)) -> f32 {
@@ -172,6 +184,8 @@ pub extern "C" fn init() {
         "................",
     ]);
     GAME.set(Some(Game::new()));
+    load_sounds(include_str!("../../../../p3-typescript/game/shooter/sounds.txt"));
+    play_music("theme");
     log("shooter ready");
 }
 
