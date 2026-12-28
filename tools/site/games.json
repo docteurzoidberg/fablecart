@@ -1,0 +1,17 @@
+[
+  { "file": "voxel-strike", "source": "prototypes/p8-agent/games/voxel-strike/out/game.wasm", "title": "Voxel Strike", "language": "Rust by an agent, from one sentence",
+    "text": "Three stages, three bosses, and enemies that burst into their own cubes.", "keys": "Arrows: fly. Hold X: fire. C: bomb. Enter: start, pause.",
+    "inputs": "prototypes/p8-agent/games/voxel-strike/tests/win-and-restart.inputs", "frame": 13500 },
+  { "file": "voxel", "source": "prototypes/p6-voxel/build/voxel-ts.wasm", "title": "Voxel flight", "language": "TypeScript",
+    "text": "Fly over a landscape of cubes and catch the 12 balloons.", "keys": "Arrows: fly. X: faster. C: cubes or smooth ground.",
+    "inputs": "prototypes/p2-abi/tests/voxel.inputs", "frame": 230 },
+  { "file": "shooter", "source": "prototypes/p3-typescript/build/shooter-ts.wasm", "title": "Rock shooter", "language": "TypeScript",
+    "text": "Keep the rocks away from your ship.", "keys": "Left and right: move. X: shoot. Enter: play again.",
+    "inputs": "prototypes/p2-abi/tests/shooter.inputs", "frame": 240 },
+  { "file": "planes", "source": "prototypes/p3-typescript/build/planes.wasm", "title": "Plane tour", "language": "TypeScript",
+    "text": "What the picture is made of: scrolling planes, rotation, zoom and a floor in perspective.", "keys": "Arrows: move. Enter: next scene.",
+    "inputs": "prototypes/p2-abi/tests/planes.inputs", "frame": 450 },
+  { "file": "sounds", "source": "prototypes/p7-sound/build/room.wasm", "title": "Sound room", "language": "TypeScript",
+    "text": "Twelve sounds and two songs, all written as text.", "keys": "Arrows: choose. X: play. C: next song.",
+    "inputs": "prototypes/p2-abi/tests/sounds.inputs", "frame": 133 }
+]

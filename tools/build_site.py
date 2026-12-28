@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Builds the static site with the playable demos in dist/site. Needs everything that tools/check.sh builds.
+
+    python3 tools/build_site.py
+    python3 -m http.server -d dist/site 8700
+
+Refuses to finish if a file tells anything about the computer that built it.
+"""
+import html
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+P2 = ROOT / "prototypes/p2-abi"
+QUICKJS = ROOT / "prototypes/p3-typescript/vendor"
+OUT = ROOT / "dist/site"
+PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "speaker-worklet.js"]
+PERSONAL = re.compile(rb"/home/|/Users/|/mnt/[a-z]/|[A-Z]:\\Users|/root/|" + re.escape(str(Path.home()).encode()))
+
+PAGE = """<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Fablecart: demos</title>
+    <meta name="description" content="A small virtual console made for agents: describe a game, an LLM writes it, tests it and fixes it." />
+    <style>
+      :root {{ color-scheme: dark; }}
+      body {{ margin: 0 auto; max-width: 1000px; padding: 32px 20px; background: #16161d; color: #d6d6e0; font: 16px/1.5 system-ui, sans-serif; }}
+      h1 {{ margin: 0; color: #fff; }}
+      a {{ color: #8fc7ff; }}
+      ul {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; margin: 32px 0; padding: 0; list-style: none; }}
+      li {{ background: #20202b; border-radius: 8px; overflow: hidden; }}
+      li img {{ display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; }}
+      li div {{ padding: 12px 16px 16px; }}
+      h2 {{ margin: 0; font-size: 18px; }}
+      p {{ margin: 6px 0; }}
+      small {{ color: #9a9aad; }}
+      .notice {{ margin: 16px 0; padding: 10px 16px; border-left: 4px solid #ffcd75; background: #20202b; }}
+    </style>
+  </head>
+  <body>
+    <h1>Fablecart</h1>
+    <p>A fantasy console made for agents: you describe a game, an LLM writes it, tests it and fixes it.</p>
+    <p class="notice"><strong>Prototype, work in progress.</strong> Nothing is stable yet: games, tools and formats can change or break at any time.</p>
+    <p><small>320x240, 256 colors, 16 voices. A keyboard is needed, and the sound starts with the first key.</small></p>
+    <ul>
+{cards}
+    </ul>
+    <p><small>MIT license. <a href="THIRD-PARTY.txt">Software used by the console and its games</a>.</small></p>
+  </body>
+</html>
+"""
+CARD = """      <li>
+        <a href="play/?cart=../games/{file}.wasm"><img src="games/{file}.png" alt="{title}" width="320" height="240" /></a>
+        <div>
+          <h2><a href="play/?cart=../games/{file}.wasm">{title}</a></h2>
+          <p>{text}</p>
+          <small>{keys} Written in {language}.</small>
+        </div>
+      </li>"""
+
+
+def notices() -> str:
+    """Names and licences of everything compiled into the published files."""
+    parts = ["This site contains compiled code from the following projects.\n"]
+    manifests = [P2 / "core/Cargo.toml", ROOT / "prototypes/p6-voxel/library/Cargo.toml"]
+    manifests += [ROOT / game["manifest"] for game in GAMES if "manifest" in game]
+    seen = set()
+    for manifest in manifests:
+        command = ["cargo", "metadata", "--format-version", "1", "--filter-platform", "wasm32-unknown-unknown", "--manifest-path", str(manifest)]
+        data = json.loads(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
+        packages = {p["id"]: p for p in data["packages"]}
+        nodes = {n["id"]: n for n in data["resolve"]["nodes"]}
+        wanted = [p["id"] for p in data["packages"] if Path(p["manifest_path"]) == manifest]
+        while wanted:
+            node = nodes[wanted.pop()]
+            wanted += [d["pkg"] for d in node["deps"] if d["pkg"] not in seen and any(k["kind"] is None for k in d["dep_kinds"])]
+            package = packages[node["id"]]
+            if node["id"] in seen or package["source"] is None:
+                continue
+            seen.add(node["id"])
+            folder = Path(package["manifest_path"]).parent
+            files = sorted(f for f in folder.iterdir() if re.match(r"(?i)(licen[sc]e|copying|notice|unlicense)", f.name) and f.is_file())
+            # With a choice, the MIT text is the shortest one that applies.
+            chosen = [f for f in files if "mit" in f.name.lower()] or files
+            texts = "\n\n".join(f.read_text(errors="replace").strip() for f in chosen)
+            parts.append(f"{package['name']} {package['version']} ({package['license']})\n{package['repository'] or ''}\n\n{texts}")
+    source = (QUICKJS / "quickjs/quickjs-amalgam.c").read_text(errors="replace")
+    header = next(c for c in re.findall(r"/\*.*?\*/", source, re.S) if "Permission is hereby granted" in c)
+    permission = "\n".join(line.strip(" */") for line in header.splitlines()).strip()
+    permission = permission[permission.index("Permission is"):]
+    # Several people wrote it, each with a line of their own.
+    authors = sorted({line.strip(" */") for line in source.splitlines() if re.match(r"[\s/*]*Copyright \(c\) \d{4}", line)})
+    parts.append("QuickJS-ng (MIT), inside the games written in TypeScript\nhttps://github.com/quickjs-ng/quickjs\n\n"
+                 + "\n".join(authors) + "\n\n" + permission)
+    parts.append("wasi-libc and compiler-rt (MIT, Apache-2.0 WITH LLVM-exception), inside the games written in TypeScript\n"
+                 "https://github.com/WebAssembly/wasi-libc\nhttps://github.com/llvm/llvm-project")
+    parts.append("Rust standard library (MIT OR Apache-2.0)\nhttps://github.com/rust-lang/rust")
+    return ("\n\n" + "=" * 78 + "\n\n").join(parts) + "\n"
+
+
+def main() -> int:
+    shutil.rmtree(OUT, ignore_errors=True)
+    (OUT / "play/carts").mkdir(parents=True)
+    (OUT / "games").mkdir()
+    for name in PLAYER:
+        shutil.copy(P2 / "web" / name, OUT / "play" / name)
+    shutil.copy(P2 / "target/wasm32-unknown-unknown/release/console_core.wasm", OUT / "play/carts")
+    for game in GAMES:
+        cart = OUT / f"games/{game['file']}.wasm"
+        shutil.copy(ROOT / game["source"], cart)
+        inputs = ["--inputs", str(ROOT / game["inputs"])] if "inputs" in game else []
+        subprocess.run([P2 / "target/release/headless", cart, *inputs, "--frames", str(game["frame"]), "--png", cart.with_suffix(".png")],
+                       check=True, capture_output=True)
+    cards = "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()}) for game in GAMES)
+    (OUT / "index.html").write_text(PAGE.format(cards=cards))
+    (OUT / "THIRD-PARTY.txt").write_text(notices())
+    # GitHub Pages must serve the files as they are.
+    (OUT / ".nojekyll").touch()
+
+    problems = 0
+    for file in sorted(f for f in OUT.rglob("*") if f.is_file()):
+        for found in sorted(set(PERSONAL.findall(file.read_bytes()))):
+            problems += 1
+            print(f"{file.relative_to(OUT)}: contains {found.decode()}")
+    if problems:
+        print("the site is not ready to be published")
+        return 1
+    size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
+    print(f"dist/site: {len(GAMES)} games, {size // 1024} KB, nothing personal inside")
+    return 0
+
+
+GAMES = json.loads((ROOT / "tools/site/games.json").read_text())
+
+if __name__ == "__main__":
+    sys.exit(main())

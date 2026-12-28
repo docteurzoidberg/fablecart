@@ -45,13 +45,16 @@ impl SoundReport {
         out
     }
 
+    pub fn peak_percent(&self) -> f64 {
+        f64::from(self.samples.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0)) * 100.0 / FULL
+    }
+
     pub fn text(&self) -> String {
         let mut out = String::new();
         let mut line = |text: String| writeln!(out, "{text}").expect("writing to a string");
         let frames = self.frame - self.first;
         line(format!("frames {} to {}: {:.1} seconds", self.first, self.frame, f64::from(frames) / 60.0));
-        let peak = self.samples.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0);
-        line(format!("peak level: {:.0}%, average loudness: {:.1}%", f64::from(peak) * 100.0 / FULL, loudness(&self.samples) * 100.0 / FULL));
+        line(format!("peak level: {:.0}%, average loudness: {:.1}%", self.peak_percent(), loudness(&self.samples) * 100.0 / FULL));
         line(format!("voices: {} of {VOICES} at most", self.voices));
 
         let clipped: Vec<_> = self.events.iter().filter_map(|(f, e)| if let SoundEvent::Clipped { count } = e { Some((*f, *count)) } else { None }).collect();

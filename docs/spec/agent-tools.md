@@ -1,42 +1,73 @@
-# Outils pour agents
+**English** · [Français](agent-tools.fr.md)
 
-La caractéristique principale de la console : un joueur décrit son jeu, un agent l'écrit, l'essaie et le corrige.
+# Tools for agents
 
-| Besoin | Outil | État |
+The main feature of the console: a player describes a game, an agent writes it, tries it and fixes it.
+
+## The `console` command
+
+A single command, in the folder of the game, with answers in JSON. Code: `prototypes/p8-agent/tool`.
+
+| Command | Effect | State |
 |---|---|---|
-| Vérifier sans lancer | `cart build` : erreurs avec fichier, ligne et colonne | ✓ TypeScript |
-| Assembler | `cart build` pour TypeScript, `cart pack` pour un programme compilé ; librairies ajoutées d'elles-mêmes | ✓ |
-| Jouer sans joueur | console sans fenêtre et entrées programmées | ✓ |
-| Voir | capture PNG d'une image | ✓ |
-| Entendre | rapport de ce qui a été joué et des défauts, fichier WAV | ✓ |
-| Rembobiner | sauvegarder, restaurer, rejouer | ✓ |
-| Sorties JSON | sur toutes les commandes | ◐ étape P8 |
-| Planche d'images, différences | | ◐ étape P8 |
-| Lire les variables du jeu, compter sprites et plans | | ◐ étape P8 |
-| Créer images, sons et musique en texte | cartes par le programme du jeu | ✓ |
-| Démarrer un projet, documentation courte pour LLM | | ◐ étape P8 |
-| Montrer au joueur | page web locale ; page partageable plus tard | ◐ |
-| Couche MCP et skill pour les agents des joueurs | | ◐ |
+| `console new FOLDER --language typescript` (or `rust`) | creates a game that already runs, with its guide for agents (`AGENTS.md`) and the functions of the console | ✓ |
+| `console build` | checks and assembles; errors with file, line and column | ✓ |
+| `console run` | assembles, plays without a window, returns a report | ✓ |
+| `console play` | assembles, then serves the game to the player on their computer | ✓ |
 
-## Options de la console sans fenêtre
+Report of `console run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
+and a sheet that gathers them with their number, sounds played, time per frame. It is returned even if the game crashes.
 
-`headless CARTOUCHE.wasm`, puis :
+Warnings: image never loaded, drawing on a plane that is not a picture, character missing from the font, more than 512 sprites,
+sound cut, refused or saturated, picture frozen for more than 2 seconds, slow game (✓). The first four come from the core and
+are also written in the log of the browser, once each.
 
-| Option | Effet |
+## Needs covered
+
+| Need | Tool | State |
+|---|---|---|
+| Check without running | errors with file, line and column | ✓ TypeScript and Rust |
+| Assemble | `cart build` for TypeScript, `cart pack` for a compiled program; libraries added by themselves | ✓ |
+| Play without a player | console without a window and scripted inputs | ✓ |
+| See | PNG picture of a frame | ✓ |
+| Hear | report of what was played and of the defects, WAV file | ✓ |
+| Rewind | save, restore, replay | ✓ |
+| JSON answers | on every `console` command | ✓ |
+| Sheet of pictures | a single picture to look at for up to 24 captures | ✓ |
+| Difference between two pictures, number of sprites and planes shown | | ○ |
+| Read the variables of the game | `watch(name, number)` in the game | ✓ |
+| Create images, sounds and music as text | maps by the program of the game | ✓ |
+| Start a project, short documentation for LLMs | `console new`, `AGENTS.md` | ✓, proven by a fresh agent in Rust; TypeScript under way |
+| Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; sharing in one command by the player ◐ | ◐ |
+| MCP layer and skill for the players' agents | | ◐ |
+
+## Options of the console without a window
+
+`console run` relies on them; an agent does not need them directly.
+
+`headless CARTRIDGE.wasm`, then:
+
+| Option | Effect |
 |---|---|
-| `--frames N` | s'arrête à l'image N, 600 par défaut |
-| `--inputs FICHIER` | entrées programmées, voir [input.md](input.md) |
-| `--png FICHIER` | capture de la dernière image |
-| `--sound-report FICHIER` | ce qui a été joué, saturation, voix coupées, silences, voir [sound.md](sound.md) |
-| `--wav FICHIER` | le son de la partie |
-| `--hashes FICHIER` | une empreinte par image, son compris, pour comparer deux exécutions |
-| `--save-at N`, `--save FICHIER` | écrit un état à l'image N |
-| `--load FICHIER` | part d'un état |
-| `--rewind-to N` | à la fin, revient à l'image N, rejoue et compare |
-| `--history` | mesure le coût d'un historique image par image |
+| `--frames N` | stops at frame N, 600 by default |
+| `--inputs FILE` | scripted inputs, see [input.md](input.md) |
+| `--png FILE` | picture of the last frame |
+| `--sound-report FILE` | what was played, saturation, voices cut, silences, see [sound.md](sound.md) |
+| `--wav FILE` | the sound of the game |
+| `--json FILE` | the full report of the game |
+| `--shots LIST`, `--shots-dir FOLDER` | pictures, for example `60,120,200-260/20`, and a sheet that gathers them |
+| `--hashes FILE` | one hash per frame, sound included, to compare two runs |
+| `--save-at N`, `--save FILE` | writes a state at frame N |
+| `--load FILE` | starts from a state |
+| `--rewind-to N` | at the end, goes back to frame N, replays and compares |
+| `--history` | measures the cost of a history frame by frame |
 
-Les messages du jeu sortent sur la sortie d'erreur. Le code de retour n'est pas nul si le jeu échoue.
+The messages of the game go to the error output. The exit code is not zero if the game fails.
 
-## Fonctions du contrat
+## Contract functions
 
-Aucune : voir `log` et `fail` dans [cpu.md](cpu.md).
+| Function | Role |
+|---|---|
+| `watch(name, len, value)` | follows a number of the game for the report; no effect for the player |
+
+See also `log` and `fail` in [cpu.md](cpu.md).

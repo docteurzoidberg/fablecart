@@ -2,16 +2,20 @@
 //!
 //! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--png FILE]
 //!          [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
-//!          [--wav FILE] [--sound-report FILE]
+//!          [--wav FILE] [--sound-report FILE] [--json FILE] [--shots LIST --shots-dir DIR]
 //!
 //! --frames is the number of the last frame, also after --load.
 //! --rewind-to saves at frame N, plays to the end, goes back and checks the replay.
 //! --wav writes the sound, --sound-report tells what was played and what went wrong.
+//! --shots writes one PNG per frame of the list, such as 60,120,200-260/20, and a sheet with all of them.
+//! --json writes everything an agent wants to know about the run, even when the cartridge fails.
 //! --history measures what keeping every frame in memory would cost.
 
+mod run_report;
 mod sound_report;
 
 use console_core::{Console, HEIGHT, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, STATE_GLOBAL, WIDTH, prepare, resources, state::{self, ModuleState}};
+use run_report::{RunReport, frame_list};
 use sound_report::SoundReport;
 use std::{collections::HashMap, error::Error, fmt, fs, sync::Arc, time::{Duration, Instant}};
 use wasmtime::{Caller, Config, Engine, Extern, Func, Global, Instance, Linker, Memory, Module, Store, Trap, TypedFunc, Val, ValType};
@@ -33,6 +37,9 @@ struct Args {
     history: bool,
     wav: Option<String>,
     sound_report: Option<String>,
+    json: Option<String>,
+    shots: Vec<u32>,
+    shots_dir: String,
 }
 
 fn number(option: &str, value: String) -> Result<u32, String> {
@@ -43,6 +50,7 @@ fn parse_args() -> Result<Args, String> {
     let mut args = Args {
         cart: String::new(), frames: 600, inputs: None, hashes: None, png: None,
         save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
+        json: None, shots: Vec::new(), shots_dir: ".".into(),
     };
     let mut list = std::env::args().skip(1);
     while let Some(arg) = list.next() {
@@ -56,6 +64,9 @@ fn parse_args() -> Result<Args, String> {
             "--history" => args.history = true,
             "--inputs" => args.inputs = Some(value()?),
             "--hashes" => args.hashes = Some(value()?),
+            "--json" => args.json = Some(value()?),
+            "--shots" => args.shots = frame_list(&value()?)?,
+            "--shots-dir" => args.shots_dir = value()?,
             "--wav" => args.wav = Some(value()?),
             "--sound-report" => args.sound_report = Some(value()?),
             "--png" => args.png = Some(value()?),
@@ -194,6 +205,11 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
         c.data_mut().console.log(&bytes);
         wasmtime::Result::Ok(())
     })?;
+    l.func_wrap(M, "watch", |mut c: C, name: i32, name_len: i32, value: f64| {
+        let name = block(&mut c, name, name_len)?;
+        c.data_mut().console.watch(&name, value);
+        wasmtime::Result::Ok(())
+    })?;
     l.func_wrap(M, "fail", |mut c: C, ptr: i32, len: i32| -> wasmtime::Result<()> {
         let message = String::from_utf8_lossy(&block(&mut c, ptr, len)?).into_owned();
         Err(CartridgeFailure(message).into())
@@ -273,6 +289,8 @@ struct Machine {
     modules: Vec<LoadedModule>,
     cart_id: u64,
     live: Live,
+    /// What the game wrote, with the frame.
+    messages: Vec<(u32, String)>,
 }
 
 struct LoadedModule {
@@ -337,7 +355,8 @@ impl Live {
 }
 
 impl Machine {
-    fn start(cart: &[u8]) -> Result<Self, Box<dyn Error>> {
+    /// Loads the cartridge. `init` comes next.
+    fn new(cart: &[u8]) -> Result<Self, Box<dyn Error>> {
         let mut config = Config::new();
         config.epoch_interruption(true);
         let engine = Engine::new(&config)?;
@@ -354,11 +373,20 @@ impl Machine {
         let functions = libraries.iter().flat_map(|l| l.functions().map(|f| format!("{}.{f}", l.name))).collect();
         let linker = abi(&engine, resources(cart), functions)?;
         let mut live = Live::new(&linker, &modules).map_err(|e| describe(e, "loading"))?;
-        live.store.data_mut().console.sound.events = Some(Vec::new());
-        let result = live.init.clone().call(&mut live.store, ());
-        eprint!("{}", live.store.data_mut().console.take_log());
-        result.map_err(|e| describe(e, "init"))?;
-        Ok(Self { linker, modules, cart_id: state::cart_id(cart), live })
+        observe(&mut live);
+        Ok(Self { linker, modules, cart_id: state::cart_id(cart), live, messages: Vec::new() })
+    }
+
+    fn init(&mut self) -> Result<(), String> {
+        let result = self.live.init.clone().call(&mut self.live.store, ());
+        self.keep_log(0);
+        result.map_err(|e| describe(e, "init"))
+    }
+
+    fn keep_log(&mut self, frame: u32) {
+        let log = self.live.store.data_mut().console.take_log();
+        eprint!("{log}");
+        self.messages.extend(log.lines().map(|line| (frame, line.to_owned())));
     }
 
     fn console(&self) -> &Console {
@@ -371,10 +399,11 @@ impl Machine {
         store.data_mut().console.begin_frame(script.buttons(frame));
         store.set_epoch_deadline(CALL_BUDGET);
         let result = update.call(&mut *store, ());
-        eprint!("{}", store.data_mut().console.take_log());
-        result.map_err(|e| describe(e, &format!("update, frame {frame}")))?;
-        store.data_mut().console.end_frame();
-        Ok(())
+        if result.is_ok() {
+            store.data_mut().console.end_frame();
+        }
+        self.keep_log(frame);
+        result.map_err(|e| describe(e, &format!("update, frame {frame}")))
     }
 
     fn save(&mut self) -> Vec<u8> {
@@ -413,10 +442,17 @@ impl Machine {
         }
         // Last: loading the instances may have called the console.
         live.store.data_mut().console = state.console;
-        live.store.data_mut().console.sound.events = Some(Vec::new());
+        observe(&mut live);
         self.live = live;
         Ok(())
     }
+}
+
+/// Asks the console for what the reports need. A restored console forgot it.
+fn observe(live: &mut Live) {
+    let console = &mut live.store.data_mut().console;
+    console.sound.events = Some(Vec::new());
+    console.watched = Some(Vec::new());
 }
 
 fn global_bits(value: Val) -> u64 {
@@ -459,7 +495,18 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         Some(path) => InputScript::parse(&fs::read_to_string(path)?)?,
         None => InputScript::default(),
     };
-    let mut machine = Machine::start(&fs::read(&args.cart)?)?;
+    let mut report = RunReport::new(&args.shots, &args.shots_dir);
+    let mut machine = Machine::new(&fs::read(&args.cart)?)?;
+    let result = play(args, &script, &mut machine, &mut report);
+    if let Some(path) = &args.json {
+        let error = result.as_ref().err().map(|e| e.to_string());
+        fs::write(path, report.json(&machine.messages, error)?)?;
+    }
+    result
+}
+
+fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut RunReport) -> Result<(), Box<dyn Error>> {
+    machine.init()?;
     if let Some(path) = &args.load {
         machine.load(&fs::read(path)?)?;
     }
@@ -467,7 +514,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     let mut hashes = Vec::new();
     let mut slowest = Duration::ZERO;
     let mut rewind = None;
-    let mut sound = SoundReport::new(first);
+    report.sound = SoundReport::new(first);
     let mut history = args.history.then(History::default);
     let started = Instant::now();
     for frame in first..args.frames {
@@ -482,10 +529,11 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
             rewind = Some((file, hashes.len()));
         }
         let begin = Instant::now();
-        machine.frame(&script)?;
-        slowest = slowest.max(begin.elapsed());
+        machine.frame(script)?;
+        let spent = begin.elapsed();
+        slowest = slowest.max(spent);
+        report.record(frame, spent, &mut machine.live.store.data_mut().console)?;
         hashes.push(machine.console().frame_hash());
-        sound.record(&mut machine.live.store.data_mut().console.sound);
         if let Some(history) = &mut history {
             let memories: Vec<_> = machine.live.parts.iter().map(|(m, _)| m.data(&machine.live.store)).collect();
             history.record(&memories.concat());
@@ -505,7 +553,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         eprintln!("restored in {:?}", begin.elapsed());
         for expected in &hashes[position..] {
             let frame = machine.console().frame();
-            machine.frame(&script)?;
+            machine.frame(script)?;
             if machine.console().frame_hash() != *expected {
                 return Err(format!("the replay differs at frame {frame}").into());
             }
@@ -513,20 +561,16 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         eprintln!("replayed {} identical frames", hashes.len() - position);
     }
     if let Some(path) = &args.wav {
-        fs::write(path, sound.wav())?;
+        fs::write(path, report.sound.wav())?;
     }
     if let Some(path) = &args.sound_report {
-        fs::write(path, sound.text())?;
+        fs::write(path, report.sound.text())?;
     }
     if let Some(path) = &args.hashes {
         fs::write(path, hashes.iter().map(|h| format!("{h:016x}\n")).collect::<String>())?;
     }
     if let Some(path) = &args.png {
-        let mut rgba = vec![0; WIDTH * HEIGHT * 4];
-        machine.console().write_rgba(&mut rgba);
-        let mut encoder = png::Encoder::new(fs::File::create(path)?, WIDTH as u32, HEIGHT as u32);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.write_header()?.write_image_data(&rgba)?;
+        run_report::write_png(path.as_ref(), &run_report::picture(machine.console()), WIDTH, HEIGHT)?;
     }
     Ok(())
 }

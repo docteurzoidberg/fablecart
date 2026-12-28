@@ -85,6 +85,8 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
       draw_pixels: (x, y, w, h, ptr, len) => core.draw_pixels_block(x, y, w, h, push(ptr, len)),
       text: (ptr, len, x, y, color) => core.text_block(push(ptr, len), x, y, color),
       log: (ptr, len) => core.log_block(push(ptr, len)),
+      // For the headless host: here, nobody reads the values.
+      watch: () => {},
       fail: (ptr, len) => {
         throw new Error(readText(ptr, len));
       },

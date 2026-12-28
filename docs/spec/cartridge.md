@@ -1,33 +1,37 @@
-# Cartouche
+**English** · [Français](cartridge.fr.md)
 
-Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D2).
+# Cartridge
 
-| Élément | Valeur | État |
+A game is **a single `.wasm` file**: the program and its files (study, D2).
+
+| Item | Value | State |
 |---|---|---|
-| Format | module WebAssembly standard | ✓ |
-| Fichiers embarqués | une section personnalisée par fichier, nommée `res:CHEMIN` | ✓ |
-| Fichiers ajoutés par `cart build` | les scripts `.ts`, et tous les `.txt` et `.wav` du dossier du jeu | ✓ |
-| Taille | 8 Mo au plus | ◐ non appliquée |
-| Doit exporter | `init`, `update` et `memory` | ✓ |
-| Peut importer | les fonctions du module `console_v0` et celles de ses librairies | ✓ |
-| Librairies partagées | une section personnalisée par librairie, nommée `lib:NOM`, voir [languages.md](languages.md) | ✓ |
-| Titre, auteur, icône | dans la cartouche | ○ |
+| Format | standard WebAssembly module | ✓ |
+| Embedded files | one custom section per file, named `res:PATH` | ✓ |
+| Files added by `cart build` | the `.ts` scripts, and every `.txt` and `.wav` of the folder of the game | ✓ |
+| Size | 8 MB at most | ◐ not enforced |
+| Must export | `init`, `update` and `memory` | ✓ |
+| Can import | the functions of the module `console_v0` and those of its libraries | ✓ |
+| Shared libraries | one custom section per library, named `lib:NAME`, see [languages.md](languages.md) | ✓ |
+| Title, author, icon | in the cartridge | ○ |
 
-Ordre de grandeur : un jeu TypeScript pèse environ 730 Ko, presque tout étant le moteur QuickJS.
+A cartridge tells nothing about the computer that compiled it: the `console` command removes the paths of the sources (✓).
 
-## Contrôles au chargement
+Order of magnitude: a TypeScript game weighs about 730 KB, almost all of it being the QuickJS engine.
 
-La console vérifie chaque cartouche, et chacune de ses librairies, avant de les lancer et refuse, avec un message, un module qui (✓) :
+## Checks when loading
 
-- demande, librairies comprises, plus de 16 Mo de mémoire ;
-- utilise une fonction WebAssembly refusée (voir [cpu.md](cpu.md)) ;
-- importe autre chose que des fonctions, ou une fonction inconnue de la console ;
-- modifie une table, libère un segment, ou a une variable d'un type qu'un état ne peut pas garder ;
-- exporte un nom réservé, qui commence par `__state_global_`.
+The console checks each cartridge, and each of its libraries, before running them, and refuses, with a message, a module that (✓):
 
-## Fonctions du contrat
+- asks for more than 16 MB of memory, libraries included;
+- uses a refused WebAssembly feature (see [cpu.md](cpu.md));
+- imports something else than functions, or a function unknown to the console;
+- changes a table, drops a segment, or has a variable of a type that a state cannot keep;
+- exports a reserved name, starting with `__state_global_`.
 
-| Fonction | Rôle |
+## Contract functions
+
+| Function | Role |
 |---|---|
-| `resource_size(name, name_len)` | taille d'un fichier embarqué, ou -1 s'il n'existe pas |
-| `resource_read(name, name_len, ptr, len)` | copie son début dans la mémoire du jeu ; rend le nombre d'octets, ou -1 |
+| `resource_size(name, name_len)` | size of an embedded file, or -1 if it does not exist |
+| `resource_read(name, name_len, ptr, len)` | copies its beginning into the memory of the game; returns the number of bytes, or -1 |

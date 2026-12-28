@@ -1,0 +1,96 @@
+# Making a game for the console
+
+You write a game for a small virtual console, test it without a window, look at the pictures, and fix it. The player
+describes the game and then plays it: they do not write code. Everything you need is in this folder.
+
+## The machine
+
+- Screen of 320x240 pixels, 60 frames per second, 256 palette colors. Color 0 is transparent everywhere.
+- Five planes, back to front: 0, 1, 2, 3, then WINDOW, which never scrolls (score, dialogs). A plane is a bitmap that keeps
+  its content, or a map of tiles that repeats endlessly. Planes scroll, turn, zoom, or lie down as a floor in perspective.
+- Sprites: any image of 1x1 to 256x256, 512 per frame, turned, zoomed or flipped. A sprite lasts one frame: ask for it again
+  on every update.
+- 16 voices of sound, samples, one echo, and songs written as text.
+- Player's keys: arrows, X for A, C for B, Enter for START, right Shift for SELECT.
+- No clock, no files, no network. The same buttons always give exactly the same game, random numbers included.
+
+{{LANGUAGE}}
+## Commands
+
+    ./console run --frames 600 --press "30 a; 60-120 right" --shots 40,90,150,300
+
+builds the game, plays 600 frames with these buttons, and prints a JSON report:
+
+- `error`: with the file and line, when the game failed. `warnings`: mistakes that only show as something missing (an image never
+  loaded, drawing on the wrong plane), sounds that are cut or too loud, pictures that never change. Fix them all, or know why.
+- `sheet`: one PNG with all the pictures of `--shots`. **Look at it**: only the pictures tell whether the game is readable
+  and good looking. `shots` has them one by one. The picture of frame 40 is the one drawn when `frame()` is 40.
+- `watched`: how every value given to `watch(name, value)` changed. In its `timeline`, `30=1 70=2` means 1 from frame 30 and 2 from frame 70.
+- `log`, `sound` (details in `out/sound.txt`, one line per note and effect), `speed`.
+
+`--press` holds buttons during frames: `30 a` for one frame, `60-120 right+a` for a range. Rules add up. A run takes well under a
+second: run often, with different buttons. As runs repeat exactly, a bug seen at frame 412 is there again at frame 412 until
+you fix it.
+
+    ./console build      only checks and builds
+    ./console play       serves the game to the player and prints its address, until stopped
+    ./console            lists every option
+
+## How to work
+
+1. Get something on the screen and run it, then add one thing at a time. The game of this folder already runs.
+2. Put `watch` on what matters: score, lives, position, state of the game. Then prove with `--press` that the game can be started,
+   won, lost and started again. A rule that no run has shown is a rule that may not work.
+3. Look at the sheet after every visual change. Check that sprites stand out from the background, that texts are not cut and
+   that nothing overlaps.
+4. Think of the player: a title screen that shows the keys, a rising difficulty, a clear reaction to every action (sound,
+   flash, movement), a quick restart. The first seconds must be easy.
+5. When it is finished, run the whole game once more without warnings, and tell the player how to play and that
+   `./console play` starts it.
+
+## Pictures
+
+- Images are written as text: each character is a pixel, `.` is transparent, `0`-`9` then `a`-`z` are palette colors 0 to 35.
+  All rows have the same length. 16x16 is a good size for a character. Color 0 is transparent too: for black, set another entry
+  to black.
+- Set your own palette first: 12 to 20 colors chosen together look better than the default ones. Give each material a dark, a
+  middle and a light shade, and keep the background darker or paler than the sprites.
+- Paint a fixed background once, when the game starts. WINDOW keeps its content: clear it with 0 before writing the score again.
+- Only capitals, digits and `. : - ! / ? , + ( ) ' %` exist in the font. A character is 4 pixels wide: 80 per line.
+- `clear`, `rect` and `text` draw on plane 0 at the start of each frame, or on the bitmap plane chosen with drawTo / draw_to.
+
+## Sounds and songs
+
+One text describes all sounds, then all songs:
+
+    echo delay=250 feedback=35 volume=50
+    sound lead  wave=square duty=25 volume=50 decay=160 sustain=55 release=90 echo=30 length=hold
+    sound bass  wave=triangle volume=70 decay=200 release=40
+    sound kick  wave=triangle note=C3 slide=-250 volume=80 attack=0 decay=110 sustain=0
+    sound hat   wave=noise note=B9 volume=25 attack=0 decay=35 sustain=0
+    sound coin  wave=square notes=B5,E6 step=70 length=280 volume=55
+    sound boom  wave=noise note=C5 slide=-60 length=250 decay=400 release=250 volume=74
+
+    song theme tempo=132
+    lead: C5 - E5 . G5! - - - A4 - - - G4 - - . | F4 - A4 - C5 - - - E5 - D5 - C5 - - -
+    bass: C3 . C3 . C3 . C3 . A2 . A2 . A2 . A2 . | F2 . F2 . F2 . F2 . G2 . G2 . G2 . G2 .
+    kick: x . . . x . . . x . . . x . . .
+    hat:  . . x . . . x . . . x . . . x x
+
+- Waves: square, triangle, saw, sine, noise, `shape=` with 32 digits from 0 to f, or `sample=NUMBER`.
+- Settings and their values when missing: volume=70, pan=0 (-100 to 100), duty=50; attack=2, decay=100, release=60 (milliseconds),
+  sustain=60 (percent); length=100 (milliseconds, or hold); note=C4, or notes=C4,E4 with step=60 (milliseconds each); slide=0
+  (semitones per second); vibrato=0 (hundredths of a semitone), speed=6; echo=0 (percent); priority=5 (0 to 9, songs have 3).
+- In a song, each word is one step: a note, `x` for the usual note of the sound, `-` to hold, `.` for silence, `!` after a note to
+  make it louder. 4 steps per beat, 4 beats per bar, unless the song line says `steps=` or `beats=`. With `|`, the length of every
+  bar is checked. Lines with the same name follow each other; a shorter track repeats; `lead#2:` is a second track of `lead`.
+- Keep the volumes of a song between 25 and 70, so that the effects are heard.
+- For a sound that lasts (an engine, the wind), start it once and tune it. Starting it on every frame takes all the voices.
+
+## Traps
+
+- `button` is true while held, `button_pressed` / `buttonPressed` only on the first frame: use the second one for menus, jumps and shots.
+- Planes made of tiles ignore clear, rect and text. Making a plane again also forgets its scroll.
+- The angle of a plane is the one of the camera; the angle of a sprite is the one of the picture. Both are in degrees, clockwise.
+- Positions may be fractions: keep them in your state, they are rounded when drawing.
+- Two fast objects can pass through each other between two frames: compare the distance they travel.

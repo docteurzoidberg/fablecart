@@ -1,29 +1,31 @@
-# Puce son
+**English** · [Français](sound.fr.md)
 
-Code : `prototypes/p2-abi/core/src/sound.rs` et `sound_text.rs`. Raisons des choix : étude, D12.
+# Sound chip
 
-| Élément | Valeur | État |
+Code: `prototypes/p2-abi/core/src/sound.rs` and `sound_text.rs`. Reasons of the choices: study, D12.
+
+| Item | Value | State |
 |---|---|---|
-| Voix | 16 voix, partagées entre musique et bruitages | ✓ |
-| Quand tout est pris | la voix la moins prioritaire est coupée, la plus ancienne d'abord ; musique : 3, bruitage : 5 sauf réglage de 0 à 9 | ✓ |
-| Ondes | carré à largeur réglable, triangle, dents de scie, sinus, bruit, onde dessinée de 32 points | ✓ |
-| Échantillons | 64 échantillons, en WAV de 8, 16 ou 24 bits ou calculés par le jeu ; ramenés à un canal ; bouclage du début à la fin | ✓ |
-| Mémoire son | 2 Mo pour tous les échantillons, soit 21 s à 48 kHz | ✓ |
-| Réglages d'un son | volume, panoramique, enveloppe, durée, glissement, vibrato, suite de notes, écho, priorité | ✓ |
-| Effet global | un écho de 10 à 500 ms, dosé son par son | ✓ |
-| Musique | jouée par la console, une chanson à la fois, en boucle ou une fois | ✓ |
-| Sortie | 48 kHz stéréo, 16 bits, soit 800 échantillons par image | ✓ |
-| Calcul | en entiers, identique partout, inclus dans les empreintes et dans les états sauvegardés | ✓ |
-| Flux libre | le jeu ou une librairie envoie ses propres échantillons en continu | ○ |
-| Reprise d'une boucle au milieu d'un échantillon | pour les sons tenus | ○ |
-| Synthèse FM, MP3 et OGG | plus tard | ◐ |
+| Voices | 16 voices, shared between music and effects | ✓ |
+| When all are taken | the voice with the lowest priority is cut, the oldest first; music: 3, effect: 5 unless set from 0 to 9 | ✓ |
+| Waves | square with adjustable width, triangle, sawtooth, sine, noise, drawn wave of 32 points | ✓ |
+| Samples | 64 samples, as 8, 16 or 24-bit WAV or computed by the game; reduced to one channel; looping from start to end | ✓ |
+| Sound memory | 2 MB for all samples, that is 21 s at 48 kHz | ✓ |
+| Settings of a sound | volume, pan, envelope, length, slide, vibrato, sequence of notes, echo, priority | ✓ |
+| Global effect | an echo of 10 to 500 ms, dosed sound by sound | ✓ |
+| Music | played by the console, one song at a time, looping or once | ✓ |
+| Output | 48 kHz stereo, 16 bits, that is 800 samples per frame | ✓ |
+| Computation | with integers, identical everywhere, included in the hashes and in the save states | ✓ |
+| Free stream | the game or a library sends its own samples continuously | ○ |
+| Loop starting in the middle of a sample | for held sounds | ○ |
+| FM synthesis, MP3 and OGG | later | ◐ |
 
-Le volume suit l'oreille : 50 donne un quart du signal. Deux voix à plein volume atteignent la limite ; au-delà, le son
-sature et le rapport le signale.
+The volume follows the ear: 50 gives a quarter of the signal. Two voices at full volume reach the limit; beyond that, the sound
+saturates and the report says so.
 
-## Le fichier des sons
+## The sounds file
 
-Un seul fichier texte, `sounds.txt`, pour tous les langages : les sons, puis les chansons. Une ligne par piste.
+A single text file, `sounds.txt`, for every language: the sounds, then the songs. One line per track.
 
 ```text
 echo delay=250 feedback=35 volume=50
@@ -36,37 +38,36 @@ lead:  C4 - E4 . G4! - - - | A4 - - - G4 - - .
 snare: . . . . x . . .     | . . . . x . . x
 ```
 
-Un temps compte 4 pas et une mesure 4 temps, sauf `steps=` ou `beats=`. Un pas est une note, `x` pour la note habituelle du
-son, `-` pour tenir, `.` pour le silence ; `!` joue plus fort. `lead#2:` est une deuxième piste du son `lead`. Une piste
-courte se répète. Une faute donne sa ligne et les valeurs admises ; jouer un son
-dont l'échantillon n'est pas chargé est aussi une erreur. Tous les réglages et leurs valeurs par défaut sont
-décrits dans `prototypes/p3-typescript/sdk/cart-sdk.d.ts`, la page que lit l'agent.
+A beat has 4 steps and a measure 4 beats, unless `steps=` or `beats=` is given. A step is a note, `x` for the usual note of the
+sound, `-` to hold, `.` for silence; `!` plays louder. `lead#2:` is a second track of the sound `lead`. A short track repeats. A
+mistake gives its line and the accepted values; playing a sound whose sample is not loaded is an error too. All the settings and
+their default values are described in `prototypes/p3-typescript/sdk/cart-sdk.d.ts`, the page that the agent reads.
 
-## Dans le navigateur
+## In the browser
 
-Le Worker envoie le son de chaque image à un `AudioWorklet`, sans `SharedArrayBuffer`. Une file d'attente de deux images
-absorbe l'écart entre l'écran et la carte son ; elle s'allonge si des images arrivent en retard. La vitesse varie de 0,5 % au
-plus pour la garder stable. Le navigateur reste muet jusqu'à la première touche.
+The Worker sends the sound of each frame to an `AudioWorklet`, without `SharedArrayBuffer`. A queue of two frames absorbs the gap
+between the screen and the sound card; it gets longer if frames arrive late. The speed varies by 0.5% at most to keep it stable.
+The browser stays silent until the first key.
 
-Attente mesurée dans Chromium sans écran : 34 ms, plus celle du navigateur, affichée sous le jeu.
+Delay measured in Chromium without a screen: 34 ms, plus that of the browser, shown under the game.
 
-## Pour un agent, qui n'entend pas
+## For an agent, which cannot hear
 
-`headless … --sound-report FICHIER` écrit un texte : niveau, voix occupées, saturation, voix coupées, sons non joués, silences,
-puis chaque note et chaque bruitage avec son numéro d'image. `--wav FICHIER` écrit le son (✓).
+`headless … --sound-report FILE` writes a text: level, voices in use, saturation, voices cut, sounds not played, silences, then
+each note and each effect with its frame number. `--wav FILE` writes the sound (✓).
 
-## Fonctions du contrat
+## Contract functions
 
-Celles qui échouent rendent -1, et `last_error` dit pourquoi. Une note est en demi-tons : 60 est C4.
+Those that fail return -1, and `last_error` says why. A note is in semitones: 60 is C4.
 
-| Fonction | Rôle |
+| Function | Role |
 |---|---|
-| `load_sounds(text, len)` | remplace tous les sons et toutes les chansons ; ce qui jouait s'arrête |
-| `load_wav(sample, ptr, len)` | lit un fichier WAV, 8 Mo au plus |
-| `load_sample(sample, rate, ptr, len)` | échantillon calculé, valeurs de 16 bits |
-| `play_sound(name, len, note, volume, pan)` | joue un son ; rend son numéro, ou 0 si toutes les voix étaient plus importantes ; note négative : celle du son |
-| `tune_sound(sound, note, volume, pan)` | le change pendant qu'il joue ; note ou volume négatif, ou panoramique sous -100 : inchangé |
-| `stop_sound(sound)` | l'arrête avec son relâchement ; sans effet s'il est fini |
-| `play_music(name, len, looped)` | remplace la chanson en cours |
-| `stop_music()` | l'arrête |
-| `last_error(ptr, len)` | copie le dernier message d'erreur du son ; rend sa longueur |
+| `load_sounds(text, len)` | replaces all the sounds and all the songs; what was playing stops |
+| `load_wav(sample, ptr, len)` | reads a WAV file, 8 MB at most |
+| `load_sample(sample, rate, ptr, len)` | computed sample, 16-bit values |
+| `play_sound(name, len, note, volume, pan)` | plays a sound; returns its number, or 0 if all voices were more important; negative note: that of the sound |
+| `tune_sound(sound, note, volume, pan)` | changes it while it plays; negative note or volume, or pan below -100: unchanged |
+| `stop_sound(sound)` | stops it with its release; no effect if it is finished |
+| `play_music(name, len, looped)` | replaces the current song |
+| `stop_music()` | stops it |
+| `last_error(ptr, len)` | copies the last error message of the sound; returns its length |

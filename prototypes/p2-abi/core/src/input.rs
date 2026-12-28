@@ -1,6 +1,6 @@
 //! Scheduled input, shared by both hosts so that they replay the same buttons.
 //!
-//! One rule per line: `first-last button+button`. `#` starts a comment.
+//! One rule per line: `first-last button+button`, or `frame button` for a single frame. `#` starts a comment.
 
 const NAMES: [&str; 8] = ["left", "right", "up", "down", "a", "b", "start", "select"];
 
@@ -20,8 +20,9 @@ impl InputScript {
                 continue;
             }
             let rule = parse_rule(line).ok_or(format!(
-                "input line {}: expected `first-last button+button`, got `{line}`",
-                index + 1
+                "input line {}: expected `first-last button+button` or `frame button`, with the buttons {}, got `{line}`",
+                index + 1,
+                NAMES.join(", ")
             ))?;
             rules.push(rule);
         }
@@ -38,7 +39,7 @@ impl InputScript {
 
 fn parse_rule(line: &str) -> Option<(u32, u32, u32)> {
     let (range, buttons) = line.split_once(' ')?;
-    let (first, last) = range.split_once('-')?;
+    let (first, last) = range.split_once('-').unwrap_or((range, range));
     let mask = buttons
         .trim()
         .split('+')
@@ -52,10 +53,10 @@ mod tests {
 
     #[test]
     fn rules_combine_and_errors_name_the_line() {
-        let script = InputScript::parse("0-5 left # move\n\n3-9 a+up").unwrap();
+        let script = InputScript::parse("0-5 left # move\n\n3-9 a+up\n20 b").unwrap();
         assert_eq!(script.buttons(4), 0b10101);
         assert_eq!(script.buttons(9), 0b10100);
-        assert_eq!(script.buttons(10), 0);
+        assert_eq!([10, 19, 20, 21].map(|f| script.buttons(f)), [0, 0, 0b100000, 0]);
         assert!(InputScript::parse("0-5 left\n6-7 jump").err().unwrap().contains("line 2"));
     }
 }

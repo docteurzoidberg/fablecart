@@ -1,52 +1,67 @@
 ---
 name: console-check
-description: Vérifier la fantasy console et voir ce qu'elle affiche — toutes les vérifications en une commande, captures d'un jeu sans fenêtre, comparaison navigateur et natif, essai dans Firefox, mesure du temps par image. À charger avant de dire qu'un changement du cœur, des hôtes, du SDK, du moteur TypeScript ou d'une cartouche est fini, quand un essai échoue ou que deux hôtes donnent des images différentes, et pour montrer un jeu à l'utilisateur.
+description: Check the Fablecart fantasy console and see what it shows — every check in one command, pictures of a game without a window, browser and native compared, trial in Firefox, time per frame, demo site. Load it before saying that a change of the core, the hosts, the SDK, the TypeScript engine or a cartridge is finished, when a check fails or two hosts give different pictures, and to show or publish a game.
 ---
 
-# Vérifier la console
+# Check the console
 
-## Tout vérifier
+## Check everything
 
 ```bash
 tools/check.sh
 ```
 
-Il trouve Chromium seul (sinon, `CHROME=/chemin`), compare les fiches au code, compile, puis rejoue chaque cartouche dans
-les deux hôtes. Il lui faut `prototypes/p3-typescript/vendor/` ; s'il manque, `fetch-vendor.sh` le télécharge (600 Mo :
-demander avant). La recompilation de l'hôte natif prend une à deux minutes : donner un délai de 10 minutes.
+It finds Chromium by itself (otherwise, `CHROME=/path`), compares the sheets with the code, compiles, then plays every cartridge
+in both hosts. It needs `prototypes/p3-typescript/vendor/`; if it is missing, `fetch-vendor.sh` downloads it (600 MB: ask
+first). Compiling the native host again takes one to two minutes: give the command 10 minutes.
 
-Après un changement de `runtime/runtime.c`, lancer d'abord `prototypes/p3-typescript/build-runtime.sh` : `check.sh` ne le
-recompile que s'il est absent, et essaierait donc l'ancien moteur.
+After a change of `runtime/runtime.c`, run `prototypes/p3-typescript/build-runtime.sh` first: `check.sh` only compiles it when it
+is absent, and would therefore test the old engine.
 
-## Voir un jeu
+While agents use the `console` command, do not compile in `prototypes/`: copy the repository elsewhere and check the copy.
+
+## See a game
 
 ```bash
 tools/try_game.sh prototypes/p3-typescript/game/planes "$SCRATCH" prototypes/p2-abi/tests/planes.inputs 110 290 450
 ```
 
-Puis lire les PNG. Les empreintes prouvent que deux hôtes sont d'accord, pas que l'image est bonne : regarder au moins une
-image de chaque écran changé. Une cartouche Rust se lance directement avec `headless` (options dans
-`docs/spec/agent-tools.md`).
+Then read the PNG files. Hashes prove that two hosts agree, not that the picture is good: look at one picture at least of
+every screen that changed. A Rust cartridge runs directly with `headless` (options in `docs/spec/agent-tools.md`).
 
-## Écouter un jeu
+## Hear a game
 
-`headless CARTOUCHE --inputs FICHIER --sound-report rapport.txt --wav son.wav`. Les empreintes comprennent le son : une
-différence sans différence à l'écran vient donc de lui. En direct, `&listen=SECONDES` dans l'adresse de la page mesure
-l'attente et les coupures. Seul l'utilisateur juge si c'est beau : lui donner l'adresse à écouter.
+`headless CARTRIDGE --inputs FILE --sound-report report.txt --wav sound.wav`. Hashes include the sound: a difference without a
+difference on the screen comes from it. Live, `&listen=SECONDS` in the address of the page measures the delay and the gaps. Only
+the user can tell if it sounds good: give them the address.
 
-## Deux hôtes différents
+## Two hosts disagree
 
-1. Écrire les empreintes avec `--hashes`, et trouver la première image qui diffère.
-2. Causes à chercher d'abord : fonction mathématique du système au lieu de `libm`, état du jeu ou de la console absent de
-   `Console::to_bytes`, fonction reliée dans un seul des deux hôtes.
+1. Write the hashes with `--hashes`, and find the first frame that differs.
+2. Look first for: a mathematical function of the system instead of `libm`, a state of the game or the console missing from
+   `Console::to_bytes`, a function connected in only one of the hosts.
 
-## Montrer à l'utilisateur
+## Share a cartridge or publish the demos
+
+```bash
+python3 tools/build_site.py      # makes dist/site, fails if a personal path is left in a file
+tools/publish_site.sh            # shows what would be sent; --push sends it, with the agreement of the user
+```
+
+A demo is added in `tools/site/games.json`; a game written by an agent goes to `prototypes/p8-agent/games/`, without its `sdk/`
+and its launcher, which contains a personal path. The site is served from a subfolder: only relative addresses in `web/`. The Rust
+compiler writes the paths of the sources in the `.wasm`: compile with the scripts, which load `prototypes/wasm-env.sh`, never
+with `cargo` alone for a file to share.
+
+## Show it to the user
 
 ```bash
 node prototypes/p2-abi/tests/server.mjs
 ```
 
-À lancer en tâche de fond ; il sert les fichiers du disque, donc recharger la page suffit après une compilation. Adresses :
+Run it in the background; it serves the files of the disk, so reloading the page is enough after compiling. Addresses:
 `http://localhost:8640/?cart=shooter`, `http://localhost:8640/?cart=/p3/planes.wasm`, `http://localhost:8640/?cart=/p6/voxel-ts.wasm`,
-`http://localhost:8640/?cart=/p7/room.wasm`. Une nouvelle route dans `server.mjs` demande de le relancer. Pour mesurer dans son
-navigateur : ajouter `&frames=600&inputs=planes.inputs`, la page affiche alors le temps par image.
+`http://localhost:8640/?cart=/p7/room.wasm`. A new route in `server.mjs` requires a restart. To measure in their browser, add
+`&frames=600&inputs=planes.inputs`: the page then shows the time per frame.
+
+A headless browser with `--virtual-time-budget` makes the page announce a timeout that does not exist: take pictures in real time.

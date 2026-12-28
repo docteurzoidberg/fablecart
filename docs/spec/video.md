@@ -1,91 +1,93 @@
-# Puce graphique
+**English** · [Français](video.fr.md)
 
-Code : `prototypes/p2-abi/core/src/lib.rs` et `planes.rs`.
+# Graphics chip
 
-## Écran et couleurs
+Code: `prototypes/p2-abi/core/src/lib.rs` and `planes.rs`.
 
-| Élément | Valeur | État |
+## Screen and colors
+
+| Item | Value | State |
 |---|---|---|
-| Définition | 320×240, 60 images par seconde | ✓ |
-| Pixel | 8 bits : un numéro de couleur | ✓ |
-| Palette | 256 couleurs parmi 16,7 millions, une seule pour tout l'écran, modifiable à tout moment | ✓ |
-| Palette de départ | RVB 3-3-2 | ✓ |
-| Couleur 0 | transparente partout ; derrière tout, l'entrée 0 de la palette sert de fond | ✓ |
-| Changement de palette en cours d'image | non prévu | ○ |
+| Resolution | 320×240, 60 frames per second | ✓ |
+| Pixel | 8 bits: a color number | ✓ |
+| Palette | 256 colors among 16.7 million, a single one for the whole screen, changeable at any time | ✓ |
+| Starting palette | RGB 3-3-2 | ✓ |
+| Color 0 | transparent everywhere; behind everything, entry 0 of the palette is the background | ✓ |
+| Palette change in the middle of a frame | not planned | ○ |
 
 ## Images
 
-| Élément | Valeur | État |
+| Item | Value | State |
 |---|---|---|
-| Nombre | 1024 images, communes aux sprites et aux tuiles | ✓ |
-| Taille | de 1×1 à 256×256 | ✓ |
-| Mémoire vidéo totale | 4 Mo | ◐ non appliquée : aujourd'hui, seuls le nombre et la taille des images sont limités |
+| Number | 1024 images, shared by sprites and tiles | ✓ |
+| Size | from 1×1 to 256×256 | ✓ |
+| Total video memory | 4 MB | ◐ not enforced: today, only the number and the size of the images are limited |
 
-## Plans
+## Planes
 
 ```text
- devant   4 WINDOW : fixe, ne défile jamais (score, dialogues)
-          3  \
-          2   |  chacun : éteint, image ou carte de tuiles
-          1   |  défilement, défilement par ligne, rotation et zoom, sol
-          0  /
- fond     entrée 0 de la palette
+ front       4 WINDOW: fixed, never scrolls (score, dialogs)
+             3  \
+             2   |  each one: off, picture or tile map
+             1   |  scrolling, scrolling per line, rotation and zoom, floor
+             0  /
+ background  entry 0 of the palette
 ```
 
-| Élément | Valeur | État |
+| Item | Value | State |
 |---|---|---|
-| Nombre | 4 plans qui défilent et 1 plan fixe | ✓ |
-| Au démarrage | 0 et WINDOW en image, les autres éteints | ✓ |
-| Plan image | 320×240, garde son contenu d'une image à l'autre, se répète sans fin | ✓ |
-| Plan de tuiles | de 1 à 256 colonnes et lignes, tuiles de 8 ou 16 pixels, se répète sans fin | ✓ |
-| Tuile | une image, retournable horizontalement et verticalement | ✓ |
-| Défilement | horizontal et vertical, au pixel | ✓ |
-| Défilement par ligne | un décalage horizontal pour chacune des 240 lignes, gardé jusqu'au prochain changement | ✓ |
-| Rotation et zoom | tout plan qui défile, zoom de 1/64 à 64 | ✓ |
-| Sol en perspective | tout plan qui défile, avec position, direction, hauteur et ligne d'horizon | ✓ |
+| Number | 4 scrolling planes and 1 fixed plane | ✓ |
+| At the start | 0 and WINDOW as pictures, the others off | ✓ |
+| Picture plane | 320×240, keeps its content from one frame to the next, repeats forever | ✓ |
+| Tile plane | from 1 to 256 columns and rows, tiles of 8 or 16 pixels, repeats forever | ✓ |
+| Tile | an image, can be flipped horizontally and vertically | ✓ |
+| Scrolling | horizontal and vertical, by the pixel | ✓ |
+| Scrolling per line | a horizontal offset for each of the 240 lines, kept until the next change | ✓ |
+| Rotation and zoom | any scrolling plane, zoom from 1/64 to 64 | ✓ |
+| Floor in perspective | any scrolling plane, with position, direction, height and horizon line | ✓ |
 
-Angles : en degrés, dans le sens horaire. Pour un plan, l'angle est celui de la **caméra** (90 : la droite de la carte
-est en haut). Pour un sprite, c'est l'image qui tourne.
+Angles: in degrees, clockwise. For a plane, the angle is that of the **camera** (90: the right of the map is at the top). For a
+sprite, the image itself turns.
 
-Sol : un point situé à `d` pixels devant la caméra est à la ligne `horizon + hauteur × 160 / d`, à l'échelle `160 / d`.
-Le jeu place lui-même ses sprites avec cette formule.
+Floor: a point located `d` pixels ahead of the camera is on the line `horizon + height × 160 / d`, at the scale `160 / d`. The game
+places its sprites itself with this formula.
 
 ## Sprites
 
-| Élément | Valeur | État |
+| Item | Value | State |
 |---|---|---|
-| Nombre | 512 par image, les suivants sont ignorés ; pas de limite par ligne | ✓ |
-| Durée | une image : le jeu les redemande à chaque `update` | ✓ |
-| Priorité | le numéro du plan juste derrière le sprite, 3 par défaut | ✓ |
-| Ordre | à priorité égale, le dernier demandé est devant | ✓ |
-| Effets | retournements, rotation et zoom autour du centre | ✓ |
-| Collisions | non fournies par la puce, à la charge du jeu | ○ |
+| Number | 512 per frame, the next ones are ignored; no limit per line | ✓ |
+| Duration | one frame: the game asks for them again at every `update` | ✓ |
+| Priority | the number of the plane just behind the sprite, 3 by default | ✓ |
+| Order | with the same priority, the last one requested is in front | ✓ |
+| Effects | flips, rotation and zoom around the center | ✓ |
+| Collisions | not provided by the chip, left to the game | ○ |
 
-## Dessin
+## Drawing
 
-`clear`, `rect` et `text` écrivent dans un plan image, choisi par `draw_to` ; chaque `update` commence sur le plan 0.
-Sur un plan de tuiles ou éteint, ils ne font rien. Police de 3×5 pixels, majuscules seulement, sans accents (✓). ○ : une
-police avec accents et minuscules.
+`clear`, `rect` and `text` write in a picture plane, chosen by `draw_to`; each `update` starts on plane 0. On a tile plane, or one
+that is off, they do nothing, and the console says so once in the log. Font of 3×5 pixels, uppercase only, without accents (✓). ○: a
+font with accents and lowercase.
 
-## Fonctions du contrat
+## Contract functions
 
-| Fonction | Rôle |
+| Function | Role |
 |---|---|
-| `set_color(index, rgb)` | change une couleur |
-| `load_image(image, w, h, ptr, len)` | charge une image, un octet par pixel ; rend 0 si elle est refusée |
-| `sprite(image, x, y, flags)` | montre une image ; 1 retourne horizontalement, 2 verticalement |
-| `sprite_ex(image, x, y, flags, priority, angle, zoom)` | la même avec tous les réglages |
-| `image_size(image)` | largeur dans les 16 bits du bas, hauteur au-dessus ; 0 si l'image n'existe pas |
-| `read_image(image, ptr, len)` | recopie les pixels d'une image dans la mémoire du module ; rend leur nombre, ou -1 |
-| `draw_pixels(x, y, w, h, ptr, len)` | copie un bloc dans le plan choisi, couleur 0 comprise ; rend 0 s'il est refusé |
-| `plane_off(plane)`, `plane_bitmap(plane)` | éteint un plan, ou en fait une image |
-| `plane_tiles(plane, columns, rows, size)` | en fait une carte de tuiles ; rend 0 si elle est refusée |
-| `set_map(plane, ptr, len)` | remplit la carte, 16 bits par case, -1 pour une case vide |
-| `set_tile(plane, column, row, image, flags)`, `tile(plane, column, row)` | écrit ou lit une case |
-| `scroll(plane, x, y)`, `scroll_line(plane, line, offset)` | défilement du plan, ou d'une seule ligne |
-| `transform(plane, x, y, angle, zoom)` | rotation et zoom, le point (x, y) au centre de l'écran |
-| `floor(plane, x, y, angle, height, horizon)` | sol en perspective |
-| `draw_to(plane)`, `clear(color)`, `rect(x, y, w, h, color)`, `text(ptr, len, x, y, color)` | dessin |
+| `set_color(index, rgb)` | changes a color |
+| `load_image(image, w, h, ptr, len)` | loads an image, one byte per pixel; returns 0 if it is refused |
+| `sprite(image, x, y, flags)` | shows an image; 1 flips it horizontally, 2 vertically |
+| `sprite_ex(image, x, y, flags, priority, angle, zoom)` | the same with every setting |
+| `image_size(image)` | width in the low 16 bits, height above; 0 if the image does not exist |
+| `read_image(image, ptr, len)` | copies the pixels of an image into the memory of the module; returns their number, or -1 |
+| `draw_pixels(x, y, w, h, ptr, len)` | copies a block into the chosen plane, color 0 included; returns 0 if it is refused |
+| `plane_off(plane)`, `plane_bitmap(plane)` | turns a plane off, or makes it a picture |
+| `plane_tiles(plane, columns, rows, size)` | makes it a tile map; returns 0 if it is refused |
+| `set_map(plane, ptr, len)` | fills the map, 16 bits per cell, -1 for an empty cell |
+| `set_tile(plane, column, row, image, flags)`, `tile(plane, column, row)` | writes or reads a cell |
+| `scroll(plane, x, y)`, `scroll_line(plane, line, offset)` | scrolling of the plane, or of a single line |
+| `transform(plane, x, y, angle, zoom)` | rotation and zoom, the point (x, y) at the center of the screen |
+| `floor(plane, x, y, angle, height, horizon)` | floor in perspective |
+| `draw_to(plane)`, `clear(color)`, `rect(x, y, w, h, color)`, `text(ptr, len, x, y, color)` | drawing |
 
-Les trois fonctions sur les pixels (`image_size`, `read_image`, `draw_pixels`) servent surtout aux librairies. Elles
-existent en Rust ; en TypeScript, elles ne sont pas proposées, car trop lentes pixel par pixel (○).
+The three functions on pixels (`image_size`, `read_image`, `draw_pixels`) are mostly for libraries. They exist in Rust; in
+TypeScript they are not offered, being too slow pixel by pixel (○).

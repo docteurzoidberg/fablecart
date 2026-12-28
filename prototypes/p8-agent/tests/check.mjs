@@ -1,0 +1,81 @@
+// The command of the agents: a new game runs at once, reports are complete, and mistakes are explained.
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const TOOL = fileURLToPath(new URL("../tool/target/release/console", import.meta.url));
+const GAMES = fileURLToPath(new URL("../games/", import.meta.url));
+const temp = mkdtempSync(join(tmpdir(), "agent-"));
+let failures = 0;
+const check = (name, ok, detail) => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `: ${detail}`}`);
+  if (!ok) failures++;
+};
+const answer = (program, args, cwd = temp) => {
+  const run = spawnSync(program, args, { cwd, encoding: "utf8" });
+  try {
+    return { code: run.status, ...JSON.parse(run.stdout) };
+  } catch {
+    return { code: run.status, ok: false, error: run.stdout + run.stderr };
+  }
+};
+
+try {
+  const reports = [];
+  for (const [language, source] of [["typescript", "game/main.ts"], ["rust", "src/lib.rs"]]) {
+    const folder = join(temp, language);
+    const game = (...args) => answer("./console", args, folder);
+    check(`${language}: new game`, answer(TOOL, ["new", folder, "--language", language]).ok);
+    const guide = readFileSync(join(folder, "AGENTS.md"), "utf8");
+    check(`${language}: the guide is complete`, !guide.includes("{{") && guide.includes(source) && existsSync(join(folder, "CLAUDE.md")));
+    check(`${language}: a used folder is refused`, !answer(TOOL, ["new", folder, "--language", language]).ok);
+
+    const run = game("run", "--frames", "200", "--press", "30 a; 60-100 right; 70 a", "--shots", "0,45,180-199/19");
+    reports.push(JSON.stringify([run.watched, run.sound, run.warnings]));
+    check(`${language}: the first game runs without warnings`, run.ok && run.frames === 200 && run.warnings.length === 0, run.error ?? run.warnings);
+    check(`${language}: watched values`, run.watched?.jumps.timeline === "0=0 30=1 70=2" && run.watched.x.timeline_is_complete === false, JSON.stringify(run.watched));
+    check(`${language}: pictures and sheet`, run.shots?.length === 4 && [...run.shots, run.sheet].every((f) => existsSync(join(folder, f))));
+
+    const cart = readFileSync(join(folder, "out/game.wasm"), "latin1");
+    check(`${language}: the game does not tell where it was built`, !cart.includes(homedir()) && !cart.includes(temp));
+
+    // Mistakes that compile.
+    const original = readFileSync(join(folder, source), "utf8");
+    const end = language === "rust" ? "        watch(\"x\", self.x);" : "  watch(\"x\", x);";
+    const mistakes = language === "rust"
+      ? "sprite(9, 0, 0, 0); draw_to(2); clear(1); if frame() == 20 { play_sound(\"jmp\", SoundOptions::default()); }"
+      : "sprite(9, 0, 0); drawTo(2); clear(1); if (frame() === 20) playSound(\"jmp\");";
+    const broken = original.replace(end, `${mistakes}\n${end}`).replace("import { WINDOW,", "import { WINDOW, frame,");
+    writeFileSync(join(folder, source), broken);
+    const failed = game("run", "--shots", "5,50");
+    const line = broken.split("\n").findIndex((l) => l.includes("jmp")) + 1;
+    check(`${language}: a failure keeps its report`, failed.code === 1 && failed.frames === 20 && failed.shots.length === 1, JSON.stringify(failed));
+    check(`${language}: a failure names its line`, failed.error.includes(`no sound is named "jmp"`) && failed.error.includes(`${source.split("/").at(-1)}:${line}`), failed.error);
+    for (const text of ["image 9 was never loaded", "clear does nothing: plane 2", "no picture for frames [50]"])
+      check(`${language}: warning "${text}"`, failed.warnings.some((w) => w.includes(text)), failed.warnings);
+
+    writeFileSync(join(folder, source), original.replace("jumps", "jmups"));
+    const refused = game("build");
+    check(`${language}: a compile error names its file and line`, refused.code === 1 && new RegExp(`${source}:\\d+:\\d+: error`).test(refused.error), refused.error);
+    writeFileSync(join(folder, source), original);
+    check(`${language}: wrong buttons are explained`, game("run", "--press", "3 jump").error.includes("left, right, up, down, a, b, start, select"));
+  }
+  check("both starting games behave the same", reports[0] === reports[1], reports.join("\n"));
+
+  // A game made by an agent is won from start to finish with recorded buttons, then started again.
+  const strike = answer("../../tool/target/release/console", ["run", "--frames", "15800", "--inputs", "tests/win-and-restart.inputs"], GAMES + "voxel-strike");
+  check("voxel-strike: the recorded victory is replayed", strike.ok && strike.warnings.length === 0 && strike.watched.score.max === 97600 && strike.watched.score.last < 1000, strike.error ?? JSON.stringify(strike.warnings));
+
+  // The page that the player opens.
+  const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
+  const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
+  const status = async (path) => (await fetch(new URL(path, url))).status;
+  check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200);
+  check("play serves nothing else", (await status("/AGENTS.md")) === 404 && (await status("/%2e%2e/Cargo.toml")) === 404);
+  server.kill();
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}
+process.exit(failures ? 1 : 0);

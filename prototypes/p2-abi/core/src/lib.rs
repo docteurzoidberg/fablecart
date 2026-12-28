@@ -1,7 +1,7 @@
 //! Platform independent console core: the same code runs in the browser
 //! (compiled to WebAssembly) and in the native headless host.
 
-mod font;
+pub mod font;
 mod input;
 mod loader;
 mod planes;
@@ -26,6 +26,8 @@ pub const MAX_SOUND_FILE: usize = 8 * 1024 * 1024;
 pub const MAX_IMAGES: usize = 1024;
 /// Sprites shown in one frame. The next ones are ignored.
 pub const MAX_SPRITES: usize = 512;
+
+use std::collections::HashSet;
 
 use planes::{PLANES, Plane, WINDOW};
 
@@ -64,6 +66,10 @@ pub struct Console {
     log: String,
     /// Why the last sound function failed.
     pub last_error: String,
+    /// Mistakes that would otherwise only show as something missing. Each is logged once.
+    warned: HashSet<String>,
+    /// Values given by the game to `watch`, when the host wants them.
+    pub watched: Option<Vec<(String, f64)>>,
 }
 
 impl Default for Console {
@@ -95,6 +101,8 @@ impl Console {
             random_state: 0x2545_f491,
             log: String::new(),
             last_error: String::new(),
+            warned: HashSet::new(),
+            watched: None,
         }
     }
 
@@ -115,6 +123,10 @@ impl Console {
             for sprite in self.sprites.iter().filter(|s| s.priority == priority) {
                 draw_sprite(&mut self.screen, &self.images[sprite.image], sprite);
             }
+        }
+        let missing: Vec<usize> = self.sprites.iter().map(|s| s.image).filter(|i| self.images[*i].width == 0).collect();
+        for image in missing {
+            self.warn(&format!("sprite: image {image} was never loaded"));
         }
         self.sprites.clear();
         self.sound.render();
@@ -184,6 +196,22 @@ impl Console {
         reader.0.is_empty().then_some(console)
     }
 
+    /// Different mistakes are few: the limit is for messages that hold changing numbers.
+    fn warn(&mut self, message: &str) {
+        if self.warned.len() < 50 && self.warned.insert(message.to_owned()) {
+            self.log(format!("warning: {message}").as_bytes());
+        }
+    }
+
+    /// The pixels that receive `clear`, `rect` and `text`.
+    fn canvas(&mut self, function: &str) -> Option<&mut [u8]> {
+        if self.planes[self.target].pixels().is_none() {
+            let target = self.target;
+            self.warn(&format!("{function} does nothing: plane {target} is not a bitmap"));
+        }
+        self.planes[self.target].pixels()
+    }
+
     pub fn take_log(&mut self) -> String {
         std::mem::take(&mut self.log)
     }
@@ -191,7 +219,7 @@ impl Console {
     // ---- cartridge side (the ABI) ----------------------------------------
 
     pub fn clear(&mut self, color: i32) {
-        if let Some(pixels) = self.planes[self.target].pixels() {
+        if let Some(pixels) = self.canvas("clear") {
             pixels.fill(color as u8);
         }
     }
@@ -201,7 +229,7 @@ impl Console {
     }
 
     pub fn rect(&mut self, x: i32, y: i32, w: i32, h: i32, color: i32) {
-        let Some(pixels) = self.planes[self.target].pixels() else { return };
+        let Some(pixels) = self.canvas("rect") else { return };
         let (x0, x1) = clip(x, w, WIDTH);
         let (y0, y1) = clip(y, h, HEIGHT);
         for row in y0..y1 {
@@ -266,7 +294,11 @@ impl Console {
     /// and zoom keep the center of the image in place.
     #[allow(clippy::too_many_arguments)]
     pub fn sprite_ex(&mut self, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32) {
-        if (0..MAX_IMAGES as i32).contains(&image) && self.sprites.len() < MAX_SPRITES {
+        if !(0..MAX_IMAGES as i32).contains(&image) {
+            self.warn(&format!("sprite: image {image} does not exist, use 0 to {}", MAX_IMAGES - 1));
+        } else if self.sprites.len() == MAX_SPRITES {
+            self.warn(&format!("sprite: only the first {MAX_SPRITES} of a frame are shown"));
+        } else {
             self.sprites.push(Sprite {
                 image: image as usize,
                 x,
@@ -330,7 +362,10 @@ impl Console {
     }
 
     pub fn text(&mut self, bytes: &[u8], x: i32, y: i32, color: i32) {
-        let Some(pixels) = self.planes[self.target].pixels() else { return };
+        if let Some(byte) = bytes.iter().find(|b| !font::has(**b)) {
+            self.warn(&format!("text \"{}\": the font has no character for byte {byte}", String::from_utf8_lossy(bytes)));
+        }
+        let Some(pixels) = self.canvas("text") else { return };
         for (position, &byte) in bytes.iter().enumerate() {
             let left = x.saturating_add((position * font::ADVANCE) as i32);
             for (row, bits) in font::glyph(byte).into_iter().enumerate() {
@@ -367,6 +402,13 @@ impl Console {
         x ^= x << 5;
         self.random_state = x;
         x as i32
+    }
+
+    /// Follows a value of the game, for whoever tests it. Changes nothing else.
+    pub fn watch(&mut self, name: &[u8], value: f64) {
+        if let Some(watched) = &mut self.watched {
+            watched.push((String::from_utf8_lossy(name).into_owned(), value));
+        }
     }
 
     pub fn log(&mut self, bytes: &[u8]) {
@@ -456,6 +498,25 @@ mod tests {
     fn count(console: &mut Console, color: u8) -> usize {
         console.end_frame();
         console.screen().iter().filter(|&&p| p == color).count()
+    }
+
+    #[test]
+    fn silent_mistakes_are_logged_once() {
+        let mut console = Console::new();
+        for _ in 0..3 {
+            console.sprite(5, 0, 0, 0);
+            console.sprite(-1, 0, 0, 0);
+            console.draw_to(2);
+            console.rect(0, 0, 1, 1, 1);
+            console.draw_to(0);
+            console.text("é".as_bytes(), 0, 0, 1);
+            console.end_frame();
+        }
+        let log = console.take_log();
+        assert_eq!(log.lines().count(), 4, "{log}");
+        for part in ["image 5 was never loaded", "image -1 does not exist", "rect does nothing: plane 2", "no character"] {
+            assert!(log.contains(part), "{log}");
+        }
     }
 
     #[test]

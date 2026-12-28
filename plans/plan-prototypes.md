@@ -28,6 +28,8 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-28 — Du code d'essai est écrit pendant la phase d'étude.
 - 2026-12-28 — P6 : la librairie `voxel` garde les deux rendus, relief lissé et cubes.
 - 2026-12-28 — P5 : modèle des plans validé après essai ; rotation, zoom et sol en perspective restent dans la console.
+- 2026-12-28 — Dépôt public avec les démos sur GitHub Pages, sans attendre G3, une fois les chemins personnels retirés des
+  fichiers compilés et le contrôle refait. Commit local après cette correction.
 
 ## Règles
 
@@ -83,7 +85,7 @@ Un module WASM copié dans la cartouche dessine dans un plan image, avec score e
 **Fait quand :** le même fichier de librairie sert au jeu Rust et au jeu TypeScript, y compris après restauration d'un
 état, et le temps par image est mesuré sur PC.
 
-### ● P7 — Son
+### ✓ P7 — Son
 
 16 voix calculées par le cœur (ondes et échantillons), écho, séquenceur lisant un morceau en texte, envoi à un
 `AudioWorklet` sans `SharedArrayBuffer`. Export WAV et rapport lisible pour l'agent (étude, D12).
@@ -92,7 +94,7 @@ Un module WASM copié dans la cartouche dessine dans un plan image, avec score e
 restauration d'un état ; le rapport signale une saturation et une voix coupée provoquées exprès ; l'utilisateur juge le
 rendu et la latence acceptables sous Chrome et Firefox.
 
-### ○ P8 — Boucle de l'agent
+### ● P8 — Boucle de l'agent
 
 Commande minimale : vérifier, jouer sans fenêtre avec entrées programmées, capturer, lire l'état, rembobiner ; sprites
 et musique en texte ; documentation courte pour LLM. Puis essai réel, en TypeScript et en Rust.
@@ -135,13 +137,22 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — P5 faite : modèle des plans validé par l'utilisateur, 0,5 à 1,4 ms par image sur PC
 - 2026-12-28 — P6 faite : même librairie voxel de 28 Ko pour Rust et TypeScript, images identiques, 1,2 à 3,1 ms par image
 - 2026-12-28 — P7 construite : même son partout, 0,2 ms par image, 34 ms d'attente ; reste l'écoute par l'utilisateur
+- 2026-12-28 — P7 validée à l'écoute par l'utilisateur sous Firefox : rendu et retard bons, aucune coupure ; Chrome mesuré seulement sans écran
+- 2026-12-28 — P8 : commande console, guide pour agents et jeux de départ prêts ; reste l'essai par un agent neuf
+- 2026-12-28 — P8 : essai lancé par deux agents neufs, « un jeu à la GTA (le premier) » en TypeScript et un shoot'em up voxel en Rust
+- 2026-12-28 — P8 : l'agent neuf en Rust a livré un jeu de tir en voxels complet, vérifié ; 18 blocages relevés
+- 2026-12-28 — P8 : Voxel Strike rejoint le dépôt, le site et le README (accord de l'utilisateur), avec le prompt simplifié
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 à P6 faites. P7 construite, testée et commitée, mais pas encore validée à l'écoute.
-- **En cours, non terminé :** rien hors du dépôt. Un serveur local peut tourner sur le port 8640 ; il s'arrête avec la séance
-  (commande dans `prototypes/README.md`).
-- **Prochaine action :** corriger le son selon l'écoute de l'utilisateur, puis P8, la boucle de l'agent.
-- **En attente de l'utilisateur :** écouter `/?cart=/p7/room.wasm` sous Chrome et Firefox (rendu, retard, coupures).
+- **Où on en est :** P1 à P7 faites. P8 : commande `console`, guide et jeux de départ prêts ; l'agent neuf en Rust a livré Voxel
+  Strike, rangé dans `prototypes/p8-agent/games/`. Documents publics en deux langues, site des démos prêt. Première partie de P8
+  commitée en local.
+- **En cours, non terminé :** l'agent de `city` (TypeScript, dossier `console-trials` voisin du dépôt) a été coupé par un arrêt de la
+  machine et doit reprendre. **Ne pas recompiler `prototypes/` pendant qu'il travaille.**
+- **Prochaine action :** vérifier `city` à son retour ; créer le dépôt public `docteurzoidberg/fablecart` (accord donné le
+  2026-12-28), `tools/publish_site.sh --push`, puis ouvrir chaque lien « live » du README. Ensuite, corriger les blocages relevés
+  (journal), en premier un moyen de dessiner des objets en voxels.
+- **En attente de l'utilisateur :** avis sur la difficulté et le son de Voxel Strike ; jouer à `city` et dire s'il rejoint le site.

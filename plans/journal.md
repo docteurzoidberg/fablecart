@@ -4,6 +4,75 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-28 — plan-prototypes P8
+
+Arrêt brutal de WSL à 20 h 10 pendant l'essai de `city` : erreur matérielle du processeur (Machine Check Exception, processeur
+logique 3), pas un programme du projet. Dépôt intact ; l'agent a été coupé et reprend ses fichiers. Avant le commit, sur place :
+`tools/check.sh`, 140 essais réussis ; site de 5 jeux, 4 Mo, sans chemin personnel.
+
+## 2026-12-28 — plan-prototypes P8
+
+Essai de l'agent neuf en Rust : `voxel-shooter`, un jeu de tir en voxels vu de derrière l'avion, où les ennemis
+explosent en cubes.
+
+**Résultat.** Un jeu complet, « Voxel Strike » : 3 niveaux, 3 boss, explosions en cubes, écran de titre, victoire et défaite.
+Environ 2 600 lignes, 17 minutes de travail, 24 exécutions, une seule compilation refusée. Partie gagnante rejouée par la session
+principale : 15 800 images, aucun avertissement, 1,3 ms par image en moyenne, 8,4 ms au pire ; jeu vu dans Chromium. La victoire
+vient d'un pilote automatique, pas d'un humain.
+
+**Blocages relevés par l'agent**, non encore vérifiés un par un :
+
+- Librairie `voxel` : `load` absent des déclarations Rust ; `project` faux au-delà de 128 cases environ ; perspective non décrite ;
+  rien pour dessiner un objet en voxels ou un cube (300 lignes écrites par l'agent, le plus gros coût) ; un sprite ne peut pas être
+  caché en partie par le relief.
+- Console : ordre des sprites non dit dans le guide ; pas de budget de temps indiqué ; nombre de sprites absent du rapport ; une seule
+  police, trop petite sur un paysage.
+- Commande : journal coupé à 200 lignes sans le dire ; aucun moyen d'enregistrer une vraie partie en entrées programmées ; réponse
+  d'une compilation refusée de forme différente ; erreur « Broken pipe » avec `| head` ; rapport long ; planche trop petite pour
+  juger les détails.
+
+## 2026-12-28 — plan-prototypes P8
+
+Documents publics en deux langues, à la demande de l'utilisateur : README refait (bannière et extraits de parties par
+`tools/build_images.py`, exemple de jeu et rapport réels), fiches et `prototypes/README.md` en anglais avec un jumeau `.fr.md`.
+`CLAUDE.md` et les skills sont passés en anglais. `tools/check_spec.py` contrôle les deux langues : fonctions, constantes et
+options dans chacune, et même structure (titres, lignes de tableau, marques d'état, blocs de code). Essayé avec quatre
+fautes volontaires, toutes trouvées. Il ne voit pas une traduction fausse.
+
+## 2026-12-28 — plan-prototypes P8
+
+Préparation de la publication, demandée par l'utilisateur pendant l'essai des agents.
+
+**Problème trouvé.** Le lecteur web, la librairie `voxel` et les jeux qui l'embarquent contenaient des chemins de l'ordinateur,
+donc le nom de l'utilisateur : le compilateur Rust les écrit dans les messages d'erreur. L'option `trim-paths` de cargo n'est pas
+encore stable (1.100.1).
+
+**Correction.** `--remap-path-prefix`, dans `prototypes/wasm-env.sh` pour les prototypes et dans la commande `console` pour les
+jeux des joueurs. Un essai par langage et `tools/build_site.py` contrôlent les fichiers compilés.
+
+**Site.** Page statique de 4 démos, 3,8 Mo. Un lien ne peut pas faire charger un jeu d'un autre site. Vol en voxels vu dans
+Chromium depuis un sous-dossier, comme sur GitHub Pages.
+
+**Contrôles**, sur une copie du dépôt pour ne pas gêner les agents : 139 essais réussis.
+
+## 2026-12-28 — plan-prototypes P8
+
+Première partie : les outils et la documentation. **L'essai par un agent neuf reste à faire.**
+
+**Construit.** Commande `console` (`new`, `build`, `run`, `play`) dans `prototypes/p8-agent/tool`, à réponses JSON ; guide
+`AGENTS.md` et jeu de départ pour TypeScript et pour Rust. `console run` assemble, joue 600 images et rend son rapport en
+moins d'une seconde : 0,9 s en TypeScript, 0,7 s en Rust, cartouche déjà compilée une fois.
+
+**Ajouté à la console.** `watch(nom, nombre)` pour suivre les variables du jeu ; avertissements écrits une fois pour les
+fautes sans effet visible (image jamais chargée, dessin sur un plan qui n'est pas une image, caractère absent) ; captures
+multiples et planche. Kit Rust documenté, avec un trait `Game`, une macro `game!` et `sprite_with`.
+
+**Contrôles.** `tools/check.sh` : 137 essais réussis, dont 29 pour la commande. Les deux jeux de départ donnent le même
+rapport. Page du joueur vue dans Chromium, touches comprises.
+
+**Écart à l'étude (D10).** Pas de condition d'arrêt, de différence entre deux images ni de compte des sprites : à ajouter si
+l'agent en a besoin. La couche MCP viendra après l'essai.
+
 ## 2026-12-28 — plan-prototypes P7
 
 Son construit dans le cœur (`sound.rs`, `sound_text.rs`), porté dans les deux hôtes et les deux kits ; salle d'essai dans

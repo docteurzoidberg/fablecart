@@ -1,34 +1,37 @@
-# Fiches de référence de la console
+**English** · [Français](README.fr.md)
 
-Une fiche par partie importante. Le matériel est virtuel : tout est calculé par le cœur de la console (étude, D6). Les
-fiches disent ce qu'est la console ; l'étude garde les raisons des choix, le journal garde les mesures.
+# Reference sheets of the console
 
-| Fiche | Contenu |
+One sheet per important part. The hardware is virtual: everything is computed by the core of the console (study, D6). The
+sheets say what the console is; the study keeps the reasons of the choices, and the journal keeps the measurements.
+
+| Sheet | Content |
 |---|---|
-| [video.md](video.md) | Puce graphique : écran, palette, images, plans, sprites |
-| [sound.md](sound.md) | Puce son : voix, échantillons, musique, sortie |
-| [cpu.md](cpu.md) | Processeur : exécution, rythme, instructions admises, déterminisme |
-| [memory.md](memory.md) | RAM : mémoires du jeu, de la vidéo et du son, sauvegarde du joueur |
-| [cartridge.md](cartridge.md) | ROM : format de la cartouche, fichiers embarqués, contrôles au chargement |
-| [input.md](input.md) | Entrées : boutons, manettes, souris, clavier |
-| [save-states.md](save-states.md) | États sauvegardés : revenir en arrière et rejouer |
-| [languages.md](languages.md) | Langages des jeux et librairies partagées |
-| [agent-tools.md](agent-tools.md) | Outils pour agents : lancer, voir, rembobiner |
+| [video.md](video.md) | Graphics chip: screen, palette, images, planes, sprites |
+| [sound.md](sound.md) | Sound chip: voices, samples, music, output |
+| [cpu.md](cpu.md) | Processor: execution, pace, accepted instructions, determinism |
+| [memory.md](memory.md) | RAM: memories of the game, the video and the sound, player save |
+| [cartridge.md](cartridge.md) | ROM: format of the cartridge, embedded files, checks when loading |
+| [input.md](input.md) | Input: buttons, gamepads, mouse, keyboard |
+| [save-states.md](save-states.md) | Save states: go back in time and replay |
+| [languages.md](languages.md) | Languages of the games and shared libraries |
+| [agent-tools.md](agent-tools.md) | Tools for agents: run, see, rewind |
 
-## État de chaque ligne
+## State of each line
 
-| Marque | Sens |
+| Mark | Meaning |
 |---|---|
-| ✓ | construit dans les prototypes et testé |
-| ◐ | décidé, pas encore construit ou pas encore appliqué |
-| ○ | proposé, à confirmer par l'utilisateur ou par un essai |
+| ✓ | built in the prototypes and tested |
+| ◐ | decided, not built or not enforced yet |
+| ○ | proposed, to be confirmed by the user or by a trial |
 
-Tout est en version 0 : une valeur peut encore changer jusqu'à la spécification v0 (étape P10).
+Everything is at version 0: a value can still change until the v0 specification (step P10).
 
-## Tenue à jour
+## Kept up to date
 
-Un changement du cœur, du contrat ou d'une limite n'est fini que si la fiche est corrigée dans le même commit. Le
-contrôle compare les fiches au code (fonctions du contrat, constantes, options de la console sans fenêtre) :
+A change of the core, of the contract or of a limit is only finished when the sheet is corrected in the same commit, in English
+and in French. The check compares the sheets with the code (functions of the contract, constants, options of the console
+without a window) and the two languages with each other:
 
 ```bash
 python3 tools/check_spec.py

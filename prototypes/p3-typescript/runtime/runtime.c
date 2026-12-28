@@ -33,6 +33,7 @@ ABI(set_map) int abi_set_map(int plane, const int16_t *cells, size_t len);
 ABI(load_image) int abi_load_image(int id, int w, int h, const uint8_t *pixels, size_t len);
 ABI(text) void abi_text(const char *bytes, size_t len, int x, int y, int color);
 ABI(log) void abi_log(const char *bytes, size_t len);
+ABI(watch) void abi_watch(const char *name, size_t len, double value);
 ABI(fail) void abi_fail(const char *bytes, size_t len);
 ABI(library_function) int abi_library_function(const char *name, size_t name_len);
 ABI(library_call) double abi_library_call(int function, const double *args, int count);
@@ -297,6 +298,18 @@ JS(log) {
     return JS_UNDEFINED;
 }
 
+JS(watch) {
+    double value;
+    size_t len;
+    if (argc < 2) return JS_ThrowTypeError(c, "watch needs a name and a number");
+    if (JS_ToFloat64(c, &value, argv[1])) return JS_EXCEPTION;
+    const char *name = JS_ToCStringLen(c, &len, argv[0]);
+    if (!name) return JS_EXCEPTION;
+    abi_watch(name, len, value);
+    JS_FreeCString(c, name);
+    return JS_UNDEFINED;
+}
+
 // loadImage(id, rows): "." is transparent, 0-9 and a-z are colors 0 to 35.
 JS(loadImage) {
     INTS(1, 1);
@@ -471,6 +484,7 @@ static const struct { const char *name; JSCFunction *function; int arity; } SDK[
     {"scrollLine", js_scrollLine, 3}, {"transform", js_transform, 5}, {"floor", js_floorView, 6},
     {"libraryFunction", js_libraryFunction, 1}, {"text", js_text, 4}, {"button", js_button, 1},
     {"buttonPressed", js_buttonPressed, 1}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
+    {"watch", js_watch, 2},
     {"loadSounds", js_loadSounds, 1}, {"loadWav", js_loadWav, 2}, {"loadSample", js_loadSample, 3},
     {"playSound", js_playSound, 2}, {"tuneSound", js_tuneSound, 2}, {"stopSound", js_stopSound, 1},
     {"playMusic", js_playMusic, 2}, {"stopMusic", js_stopMusic, 0},

@@ -3,6 +3,11 @@
 pub const WIDTH: usize = 3;
 pub const ADVANCE: usize = 4;
 
+/// Whether the font has a picture for this character.
+pub fn has(byte: u8) -> bool {
+    glyph(byte) != [7; 5]
+}
+
 pub fn glyph(byte: u8) -> [u8; 5] {
     match byte.to_ascii_uppercase() {
         b'A' => [2, 5, 7, 5, 5],

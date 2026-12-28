@@ -1,24 +1,26 @@
-# États sauvegardés
+**English** · [Français](save-states.fr.md)
 
-Un état fige toute la console, pour revenir en arrière et rejouer. À ne pas confondre avec la sauvegarde du joueur
-([memory.md](memory.md)). Code : `prototypes/p2-abi/core/src/state.rs`.
+# Save states
 
-| Élément | Valeur | État |
+A state freezes the whole console, to go back in time and replay. Not to be confused with the player save
+([memory.md](memory.md)). Code: `prototypes/p2-abi/core/src/state.rs`.
+
+| Item | Value | State |
 |---|---|---|
-| Contenu | mémoire et variables WebAssembly du jeu et de chaque librairie, images, plans, palette, boutons, numéro d'image, hasard | ✓ |
-| Son | sons et chansons chargés, échantillons, voix, position de la musique, écho | ✓ |
-| Exactitude | rejouer les mêmes boutons redonne les mêmes images et le même son | ✓ |
-| Échange | un état passe du navigateur à la console sans fenêtre, et inversement | ✓ |
-| Validité | la cartouche exacte qui l'a créé : modifier le jeu invalide ses états | ✓ |
-| Taille | 57 Ko à 1,1 Mo sur les essais ; les pages vides ne sont pas écrites | ✓ |
-| Durée sur PC | sauver 0,6 à 7 ms, restaurer 0,7 à 5 ms | ✓ |
+| Content | WebAssembly memory and variables of the game and of each library, images, planes, palette, buttons, frame number, randomness | ✓ |
+| Sound | loaded sounds and songs, samples, voices, position of the music, echo | ✓ |
+| Exactness | replaying the same buttons gives the same pictures and the same sound again | ✓ |
+| Exchange | a state goes from the browser to the console without a window, and back | ✓ |
+| Validity | the exact cartridge that created it: changing the game invalidates its states | ✓ |
+| Size | 57 KB to 1.1 MB in the trials; empty pages are not written | ✓ |
+| Time on a PC | saving 0.6 to 7 ms, restoring 0.7 to 5 ms | ✓ |
 
-## Format du fichier
+## File format
 
-Entiers petit-boutistes. Signature `FCS0`, empreinte de la cartouche, puis la console et le nombre de modules. Pour chaque
-module, librairies d'abord : ses variables (64 bits chacune) et sa mémoire. Console et mémoires sont découpées en pages de 4 Ko, et seules les pages non vides sont écrites,
-avec leur numéro. Un fichier abîmé ou d'une autre cartouche est refusé.
+Little-endian integers. Signature `FCS0`, hash of the cartridge, then the console and the number of modules. For each module,
+libraries first: its variables (64 bits each) and its memory. Console and memories are cut into pages of 4 KB, and only the pages
+that are not empty are written, with their number. A damaged file, or one from another cartridge, is refused.
 
-## Fonctions du contrat
+## Contract functions
 
-Aucune : le jeu ne sait pas qu'on le fige.
+None: the game does not know that it is being frozen.

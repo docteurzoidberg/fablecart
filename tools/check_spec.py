@@ -1,73 +1,115 @@
 #!/usr/bin/env python3
-"""Checks that docs/spec matches the prototype: ABI functions, constants and headless options."""
+"""Checks that docs/spec matches the prototype (ABI functions, constants, headless options), and that both languages match."""
 import re
 import sys
+from itertools import zip_longest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PROTOTYPE = ROOT / "prototypes/p2-abi"
 SPEC = ROOT / "docs/spec"
 
-# (source file, constant, value in the code, sheet, text that states it)
+# (source file, constant, value in the code, sheet, text that states it in English, in French)
 CONSTANTS = [
-    ("core/src/lib.rs", "WIDTH", "320", "video.md", "320×240"),
-    ("core/src/lib.rs", "HEIGHT", "240", "video.md", "320×240"),
-    ("core/src/lib.rs", "MAX_IMAGES", "1024", "video.md", "1024 images"),
-    ("core/src/lib.rs", "MAX_SPRITES", "512", "video.md", "512 par image"),
-    ("core/src/lib.rs", "MAX_TRANSFER", "128 * 1024", "memory.md", "128 Ko au plus par"),
-    ("core/src/planes.rs", "PLANES", "5", "video.md", "4 plans qui défilent et 1 plan fixe"),
-    ("core/src/loader.rs", "MAX_MEMORY_PAGES", "256", "memory.md", "16 Mo au plus"),
-    ("core/src/sound.rs", "VOICES", "16", "sound.md", "16 voix"),
-    ("core/src/sound.rs", "MAX_SAMPLES", "64", "sound.md", "64 échantillons"),
-    ("core/src/sound.rs", "MAX_SOUND_BYTES", "2 * 1024 * 1024", "sound.md", "2 Mo pour tous"),
-    ("core/src/sound.rs", "RATE", "48_000", "sound.md", "48 kHz stéréo"),
-    ("core/src/lib.rs", "MAX_SOUND_FILE", "8 * 1024 * 1024", "sound.md", "8 Mo au plus"),
-    ("native/src/main.rs", "CALL_BUDGET", "40", "cpu.md", "plus de 2 secondes"),
+    ("core/src/lib.rs", "WIDTH", "320", "video", "320×240", "320×240"),
+    ("core/src/lib.rs", "HEIGHT", "240", "video", "320×240", "320×240"),
+    ("core/src/lib.rs", "MAX_IMAGES", "1024", "video", "1024 images", "1024 images"),
+    ("core/src/lib.rs", "MAX_SPRITES", "512", "video", "512 per frame", "512 par image"),
+    ("core/src/lib.rs", "MAX_TRANSFER", "128 * 1024", "memory", "128 KB at most", "128 Ko au plus par"),
+    ("core/src/planes.rs", "PLANES", "5", "video", "4 scrolling planes and 1 fixed plane", "4 plans qui défilent et 1 plan fixe"),
+    ("core/src/loader.rs", "MAX_MEMORY_PAGES", "256", "memory", "16 MB at most", "16 Mo au plus"),
+    ("core/src/sound.rs", "VOICES", "16", "sound", "16 voices", "16 voix"),
+    ("core/src/sound.rs", "MAX_SAMPLES", "64", "sound", "64 samples", "64 échantillons"),
+    ("core/src/sound.rs", "MAX_SOUND_BYTES", "2 * 1024 * 1024", "sound", "2 MB for all", "2 Mo pour tous"),
+    ("core/src/sound.rs", "RATE", "48_000", "sound", "48 kHz stereo", "48 kHz stéréo"),
+    ("core/src/lib.rs", "MAX_SOUND_FILE", "8 * 1024 * 1024", "sound", "8 MB at most", "8 Mo au plus"),
+    ("native/src/main.rs", "CALL_BUDGET", "40", "cpu", "more than 2 seconds", "plus de 2 secondes"),
 ]
+# (end of the file name, title of the contract section)
+LANGUAGES = [(".md", "## Contract functions"), (".fr.md", "## Fonctions du contrat")]
 
 
-def documented_functions(text: str) -> dict[str, int]:
+def outline(text: str) -> list[tuple[str, str]]:
+    """What must be the same in both languages: titles, table rows, state marks, items, code blocks and images."""
+    found = []
+    code = False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            code = not code
+            found.append(("code block", line))
+        elif not code:
+            if kind := re.match(r"#+ |\||- |<img|> \[!\w+\]", line):
+                images = " ".join(re.findall(r'src="([^"]+)"', line))
+                found.append(("line", f"{kind[0]} {images}".strip()))
+            found += [("mark", mark) for mark in re.findall("[✓◐○]", line)]
+    return found
+
+
+def compare_languages() -> list[str]:
+    problems = []
+    for english in [ROOT / "README.md", ROOT / "prototypes/README.md", *sorted(p for p in SPEC.glob("*.md") if not p.name.endswith(".fr.md"))]:
+        french = english.with_suffix(".fr.md")
+        name = english.relative_to(ROOT)
+        if not french.exists():
+            problems.append(f"{name}: no French version")
+            continue
+        texts = english.read_text(), french.read_text()
+        if not texts[0].startswith(f"**English** · [Français]({french.name})\n") or not texts[1].startswith(f"[English]({english.name}) · **Français**\n"):
+            problems.append(f"{name}: both versions must start with the links to choose the language")
+        pairs = list(zip_longest(*map(outline, texts)))
+        for number, (first, second) in enumerate(pairs):
+            if first != second:
+                problems.append(f"{name}: the two languages differ at element {number + 1}: {first} in English, {second} in French")
+                break
+    for french in SPEC.glob("*.fr.md"):
+        if not french.with_name(french.name.replace(".fr.md", ".md")).exists():
+            problems.append(f"{french.name}: no English version")
+    return problems
+
+
+def documented_functions(text: str, title: str) -> dict[str, int]:
     """Name and argument count of the functions listed in the contract section of a sheet."""
-    section = text.partition("## Fonctions du contrat")[2]
+    section = text.partition(title)[2]
     rows = [line.split("|")[1] for line in section.splitlines() if line.startswith("|")]
     calls = re.findall(r"`(\w+)\(([^)]*)\)`", " ".join(rows))
     return {name: len([a for a in args.split(",") if a.strip()]) for name, args in calls}
 
 
 def main() -> int:
-    problems = []
-    documented: dict[str, int] = {}
-    for sheet in sorted(SPEC.glob("*.md")):
-        for name, count in documented_functions(sheet.read_text()).items():
-            if name in documented:
-                problems.append(f"{name}: documented twice")
-            documented[name] = count
-
+    problems = compare_languages()
     host = (PROTOTYPE / "native/src/main.rs").read_text()
     provided = {}
     for name, args in re.findall(r'func_wrap\(M, "(\w+)", (?:move )?\|([^|]*)\|', host):
         provided[name] = len(args.split(",")) - 1  # without the caller
-    for name in sorted(provided.keys() | documented.keys()):
-        if name not in documented:
-            problems.append(f"{name}: in the console, missing from docs/spec")
-        elif name not in provided:
-            problems.append(f"{name}: in docs/spec, missing from the console")
-        elif documented[name] != provided[name]:
-            problems.append(f"{name}: {provided[name]} arguments in the console, {documented[name]} in docs/spec")
-
     options = set(re.findall(r'"(--[a-z-]+)"', host))
-    listed = set(re.findall(r"`(--[a-z-]+)", (SPEC / "agent-tools.md").read_text()))
-    for option in sorted(options ^ listed):
-        problems.append(f"{option}: only in {'the console' if option in options else 'agent-tools.md'}")
 
-    for file, constant, value, sheet, statement in CONSTANTS:
+    for suffix, title in LANGUAGES:
+        documented: dict[str, int] = {}
+        for sheet in sorted(p for p in SPEC.glob("*.md") if p.name.endswith(".fr.md") == (suffix == ".fr.md")):
+            for name, count in documented_functions(sheet.read_text(), title).items():
+                if name in documented:
+                    problems.append(f"{name}: documented twice in *{suffix}")
+                documented[name] = count
+        for name in sorted(provided.keys() | documented.keys()):
+            if name not in documented:
+                problems.append(f"{name}: in the console, missing from docs/spec/*{suffix}")
+            elif name not in provided:
+                problems.append(f"{name}: in docs/spec/*{suffix}, missing from the console")
+            elif documented[name] != provided[name]:
+                problems.append(f"{name}: {provided[name]} arguments in the console, {documented[name]} in docs/spec/*{suffix}")
+        listed = set(re.findall(r"`(--[a-z-]+)", (SPEC / f"agent-tools{suffix}").read_text().partition("`headless ")[2]))
+        for option in sorted(options ^ listed):
+            problems.append(f"{option}: only in {'the console' if option in options else f'agent-tools{suffix}'}")
+
+    for file, constant, value, sheet, *statements in CONSTANTS:
         found = re.search(rf"const {constant}: \w+ = ([^;]+);", (PROTOTYPE / file).read_text())
         if not found or found[1] != value:
-            problems.append(f"{constant}: {found[1] if found else 'not found'} in the code, {value} expected by {sheet}")
-        if statement not in (SPEC / sheet).read_text():
-            problems.append(f"{sheet}: does not state \"{statement}\" ({constant})")
+            problems.append(f"{constant}: {found[1] if found else 'not found'} in the code, {value} expected by {sheet}.md")
+        for (suffix, _), statement in zip(LANGUAGES, statements, strict=True):
+            if statement not in (SPEC / (sheet + suffix)).read_text():
+                problems.append(f"{sheet}{suffix}: does not state \"{statement}\" ({constant})")
 
-    print("\n".join(problems) or f"docs/spec: OK, {len(provided)} functions, {len(CONSTANTS)} constants, {len(options)} options")
+    print("\n".join(problems) or f"docs/spec: OK, {len(provided)} functions, {len(CONSTANTS)} constants, {len(options)} options, 2 languages")
     return 1 if problems else 0
 
 

@@ -1,0 +1,26 @@
+[English](save-states.md) · **Français**
+
+# États sauvegardés
+
+Un état fige toute la console, pour revenir en arrière et rejouer. À ne pas confondre avec la sauvegarde du joueur
+([memory.md](memory.fr.md)). Code : `prototypes/p2-abi/core/src/state.rs`.
+
+| Élément | Valeur | État |
+|---|---|---|
+| Contenu | mémoire et variables WebAssembly du jeu et de chaque librairie, images, plans, palette, boutons, numéro d'image, hasard | ✓ |
+| Son | sons et chansons chargés, échantillons, voix, position de la musique, écho | ✓ |
+| Exactitude | rejouer les mêmes boutons redonne les mêmes images et le même son | ✓ |
+| Échange | un état passe du navigateur à la console sans fenêtre, et inversement | ✓ |
+| Validité | la cartouche exacte qui l'a créé : modifier le jeu invalide ses états | ✓ |
+| Taille | 57 Ko à 1,1 Mo sur les essais ; les pages vides ne sont pas écrites | ✓ |
+| Durée sur PC | sauver 0,6 à 7 ms, restaurer 0,7 à 5 ms | ✓ |
+
+## Format du fichier
+
+Entiers petit-boutistes. Signature `FCS0`, empreinte de la cartouche, puis la console et le nombre de modules. Pour chaque
+module, librairies d'abord : ses variables (64 bits chacune) et sa mémoire. Console et mémoires sont découpées en pages de 4 Ko, et seules les pages non vides sont écrites,
+avec leur numéro. Un fichier abîmé ou d'une autre cartouche est refusé.
+
+## Fonctions du contrat
+
+Aucune : le jeu ne sait pas qu'on le fige.

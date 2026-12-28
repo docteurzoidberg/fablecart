@@ -1,32 +1,224 @@
-# Fantasy Console
+**English** · [Français](README.fr.md)
 
-Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'écrit, le teste et le corrige. Web d'abord, testable en local, jeux en WebAssembly écrits dans plusieurs langages (TypeScript et Rust en premier).
+<div align="center">
 
-## État
+<a href="https://docteurzoidberg.github.io/fablecart/"><img src="docs/images/banner.png" alt="Fablecart" width="100%"></a>
 
-Démarrage le 28 décembre 2026. Phase d'étude : des prototypes testent les choix d'architecture.
-Étapes : `plans/PLAN.md` ; étude : `plans/study-console-architecture.md`.
+### Tell a game. Play it.
 
-## Organisation du dépôt
+**Fablecart is a fantasy console made for agents.**<br>
+You describe the game you want, your LLM writes it, plays it, looks at it and fixes it.<br>
+You never have to write a line of code.
 
+![Status: prototype](https://img.shields.io/badge/status-prototype-ef7d57)
+![Games in TypeScript and Rust](https://img.shields.io/badge/games-TypeScript%20%7C%20Rust-3178c6)
+![Runs on WebAssembly](https://img.shields.io/badge/runs%20on-WebAssembly-654ff0)
+[![License: MIT](https://img.shields.io/badge/license-MIT-38b764)](LICENSE)
+
+**[Play the demos](https://docteurzoidberg.github.io/fablecart/)** ·
+[Make a game with your agent](#make-a-game-with-your-agent) ·
+[Without an agent](#without-an-agent) ·
+[The machine](docs/spec/README.md) ·
+[Roadmap](#roadmap)
+
+</div>
+
+> [!WARNING]
+> **Prototype, work in progress.** Nothing is stable: the contract between the games and the console, the tools and the formats
+> change without notice, and a game written today may not run tomorrow. The code in `prototypes/` is throwaway code.
+
+## See it move
+
+| [Voxel flight](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel.wasm) | [Plane tour](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/planes.wasm) | [Rock shooter](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/shooter.wasm) |
+|:---:|:---:|:---:|
+| <img src="docs/images/voxel.gif" alt="A plane flies over a landscape of cubes" width="280"> | <img src="docs/images/planes.gif" alt="A red car drives on a road in perspective" width="280"> | <img src="docs/images/shooter.gif" alt="A ship shoots at falling rocks" width="280"> |
+| A landscape library, smooth or made of cubes | Scrolling planes, rotation, a floor in perspective | A small complete game, with its music |
+| **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel.wasm)** | **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/planes.wasm)** | **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/shooter.wasm)** |
+
+These clips are real games, recorded by the console without a window.
+
+## Make a game with your agent
+
+**1. Have the console installed.** There is no installer yet: it is compiled from this repository. Your agent can do it. Tell it:
+
+```text
+Clone https://github.com/docteurzoidberg/fablecart
+and compile it by following prototypes/README.md.
+Then create a TypeScript game in ~/my-game with "console new".
 ```
-README.md      → présentation
-CLAUDE.md      → consignes pour Claude
-plans/         → études et plans (PLAN.md fait autorité), journal.md (historique), history/ (plans terminés)
-docs/          → documentation et notes
-docs/spec/     → fiches de référence de la console, une par partie
-docs/sources/  → documents de référence, indexés dans son README
-tools/         → scripts utilitaires : check.sh vérifie tout
-.claude/skills/ → méthodes de travail pour les agents
-reference/     → dépôts clonés et gros documents, ignoré par git
-prototypes/    → code d'essai jetable de la phase d'étude, avec ses commandes de compilation
-software/      → code du logiciel et ses tests (vide pendant la phase d'étude)
+
+> [!NOTE]
+> Only tried on Linux x86-64 (WSL). Your agent will download about 600 MB of tools, and must be able to run commands on your computer.
+
+**2. Open your agent in `~/my-game` and tell it your game**, the way you would tell a friend:
+
+```text
+Make a game where a cat steals fish on a market without being seen by the merchants.
 ```
 
-## Langue
+That is all it needs. The folder holds a game that already runs, a guide written for it (`AGENTS.md`, also read by Claude Code), and
+a single command to check, play and look at the game.
 
-Documentation en français ; code, noms de fichiers et messages de commit en anglais.
+**3. Play, then ask for more:**
 
-## Licence
+```text
+Let me play.
+The merchants are too fast. And add a dog that wakes up when I run.
+Put some music, something sneaky.
+```
 
-MIT, voir `LICENSE`.
+### What happens in between
+
+```mermaid
+flowchart LR
+    You([You]) -->|a sentence| Agent[Your agent]
+    Agent -->|writes| Game[Game files]
+    Game --> Run["console run"]
+    Run -->|"pictures, sounds, values, errors"| Agent
+    Run -->|it works| Play([You play])
+```
+
+An LLM writes code well, but it cannot see the screen, hear the sound or hold a gamepad. Fablecart gives it all three:
+
+- **It plays without a window.** Ten seconds of game run in less than one, with scripted buttons.
+- **It sees.** One sheet gathers the pictures of the moments it asked for.
+- **It hears.** A report lists the notes, the effects, their level and what went wrong.
+- **It goes back in time.** Same buttons, same pictures, everywhere: a bug can always be replayed.
+- **It understands its mistakes.** Every error gives the file, the line and the accepted values. Silent mistakes become warnings.
+
+### Does it work?
+
+First trial, with a fresh agent and the guide of the folder as its only documentation. The prompt, simplified:
+
+```text
+Make me a complete little voxel shooter: we follow the plane from behind, above a landscape
+of cubes, and enemies come from the front. When they explode, their cubes fly everywhere.
+```
+
+Seventeen minutes later: three stages, three bosses, a title screen, music, and a game that can be won and lost.
+
+<div align="center">
+
+<a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm"><img src="docs/images/voxel-strike.gif" alt="Voxel Strike: a boss made of cubes explodes in front of the ship" width="480"></a>
+
+**[▶ Play Voxel Strike live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [its code](prototypes/p8-agent/games/voxel-strike/src), written by the agent alone
+
+</div>
+
+So far, only Claude has been tried. Any agent that reads files, runs commands and looks at pictures should do.
+
+## Without an agent
+
+You can also write a game yourself: it is the same folder and the same command.
+
+```bash
+prototypes/p8-agent/tool/target/release/console new ~/my-game --language typescript
+```
+
+A whole game, in `game/main.ts`:
+
+```ts
+import { button, buttonPressed, clear, loadImage, loadSounds, playSound, sprite, watch } from "cart-sdk";
+
+let x = 152;
+let jumps = 0;
+
+export function init(): void {
+  loadImage(0, [
+    "..5555..",
+    ".555555.",
+    ".516615.",
+    ".555555.",
+    "..4444..",
+    ".444444.",
+    "..3..3..",
+    ".33..33.",
+  ]);
+  loadSounds("sounds.txt");
+}
+
+export function update(): void {
+  if (button("right")) x += 2;
+  if (buttonPressed("a")) {
+    jumps++;
+    playSound("jump");
+  }
+  clear(1);
+  sprite(0, x, 116, { zoom: 2 });
+  watch("x", x);
+  watch("jumps", jumps);
+}
+```
+
+Play it without a window with `./console run --frames 120 --press "30 a; 60-80 right; 70 a"`, and read the answer (excerpt):
+
+```json
+{
+  "ok": true,
+  "frames": 120,
+  "warnings": [],
+  "watched": { "jumps": { "first": 0, "last": 2, "timeline": "0=0 30=1 70=2" } },
+  "sheet": "out/shots/sheet.png",
+  "sound": { "peak_percent": 13.0, "played": ["sound \"jump\": 2 times"] },
+  "speed": { "average_ms": 0.073 }
+}
+```
+
+And with a mistake in the name of the sound:
+
+```text
+cartridge error in update, frame 30: TypeError: no sound is named "jmp", known sounds: jump
+    at update (main.ts:24:5)
+```
+
+| Command | Effect |
+|---|---|
+| `./console build` | checks the game, and gives the line of every mistake |
+| `./console run` | plays it without a window, and returns the report |
+| `./console play` | opens it to you, in your browser |
+
+## The machine
+
+| Part | What it offers |
+|---|---|
+| **Screen** | 320×240, 256 colors among 16.7 million, 60 frames per second |
+| **Planes** | 4 scrolling planes, pictures or tile maps, with rotation, zoom and floor in perspective, and 1 fixed plane for the score |
+| **Sprites** | 512 per frame, with rotation and zoom, in front of any plane |
+| **Sound** | 16 voices, drawn or computed waves, samples, echo, music written as text |
+| **Memory** | 16 MB for the game |
+| **Cartridge** | a single `.wasm` file, with its images, its sounds and its libraries |
+| **Languages** | TypeScript and Rust today; C, C++, Lua and Python next |
+| **Libraries** | shared by every language; the first one draws voxel landscapes |
+
+Every detail, with what is built and what is only planned: [reference sheets](docs/spec/README.md).
+
+## Find your way
+
+| Folder | Content |
+|---|---|
+| [`docs/spec/`](docs/spec/README.md) | what the console is today, one sheet per part |
+| [`prototypes/`](prototypes/README.md) | trial code of the study phase, with its commands |
+| `plans/` | working notebook, in French: decisions, steps, journal |
+| `tools/` | `check.sh` checks everything, `build_site.py` makes the demo site, `build_images.py` the pictures of this page |
+| `.claude/skills/` | working methods for the agents that develop the console |
+| `software/` | the real software, empty during the study phase |
+
+The demo site is made with `python3 tools/build_site.py`, after `tools/check.sh`. It refuses to finish if a file reveals a path of
+the computer that compiled it.
+
+## Roadmap
+
+- [x] Same console in the browser and without a window
+- [x] Games in TypeScript and in Rust
+- [x] Save states, planes, sprites, sound and music
+- [x] Shared libraries, starting with voxel landscapes
+- [x] A fresh agent makes a whole game from one sentence, in Rust
+- [ ] The same in TypeScript (trial under way)
+- [ ] An installer
+- [ ] C, C++, Lua and Python
+- [ ] Gamepads, mouse, phones
+- [ ] Specification v0, then a first real version
+
+## License
+
+[MIT](LICENSE). The software embedded in the demos is listed on the site, with its licenses.

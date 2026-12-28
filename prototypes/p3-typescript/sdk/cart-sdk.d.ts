@@ -132,6 +132,11 @@ declare module "cart-sdk" {
   export function frame(): number;
   /** Random integer from 0 to `limit` - 1. Replays give the same numbers. */
   export function random(limit: number): number;
+  /**
+   * Follows a number of the game: "./console run" then tells how it changed, frame by frame.
+   * Call it on every update, with the score, the lives, a position... It changes nothing for the player.
+   */
+  export function watch(name: string, value: number | boolean): void;
   /** Writes a line to the log. */
   export function log(...values: unknown[]): void;
 }

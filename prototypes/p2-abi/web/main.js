@@ -14,9 +14,12 @@ const listen = Number(query.get("listen") ?? 0);
 const status = document.querySelector("#status");
 const log = document.querySelector("#log");
 
-const load = async (url) => {
+// Links are shared: a page never loads a game from somewhere else.
+const load = async (path) => {
+  const url = new URL(path, location.href);
+  if (url.origin !== location.origin) throw new Error(`${url.host}: games come from this site only`);
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  if (!response.ok) throw new Error(`${url.pathname}: ${response.status}`);
   return response;
 };
 
@@ -31,8 +34,8 @@ const report = (result) => {
 
 try {
   const [core, cart, script, state] = await Promise.all([
-    load("/carts/console_core.wasm").then((r) => r.arrayBuffer()),
-    load(cartName.startsWith("/") ? cartName : `/carts/${cartName}.wasm`).then((r) => r.arrayBuffer()),
+    load("carts/console_core.wasm").then((r) => r.arrayBuffer()),
+    load(cartName.endsWith(".wasm") ? cartName : `carts/${cartName}.wasm`).then((r) => r.arrayBuffer()),
     query.has("inputs") ? load(`/tests/${query.get("inputs")}`).then((r) => r.text()) : "",
     query.has("state") ? load(query.get("state")).then((r) => r.arrayBuffer()) : undefined,
   ]);

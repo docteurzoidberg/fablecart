@@ -1,64 +1,78 @@
-# Fantasy Console : consignes pour Claude
+# Fablecart: instructions for Claude
 
-Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'écrit, le teste et le corrige. Web d'abord, testable en local, jeux en WebAssembly écrits dans plusieurs langages (TypeScript et Rust en premier).
+Fablecart is a fantasy console made for agents: a player describes a game to an LLM, which writes it, tests it and fixes it. Web first, testable locally, games in WebAssembly written in several languages (TypeScript and Rust first).
 
-**`plans/PLAN.md` fait autorité** : études et plans au format commun (skill `etude-plan`), état des étapes et point
-de reprise tenus à jour au fil du travail (skill `reprise` en début et en fin de séance). Toute décision y est
-consignée avec sa date, pas seulement dans la conversation.
+**`plans/PLAN.md` is the authority**: studies and plans in the common format (skill `etude-plan`), state of the steps and
+resume point kept up to date along the way (skill `reprise` at the start and at the end of a session). Every decision is
+recorded there with its date, not only in the conversation.
 
-## Langue
+## Languages
 
-- Code, identifiants, commentaires, messages affichés, noms de fichiers et de dossiers, scripts, clés des fichiers de
-  données, messages de commit : **anglais**.
-- Documents (`README.md`, `plans/`, `docs/`, README des dossiers) et échanges : **français**.
-- Le rappeler dans chaque brief de sous-agent.
+| What | Language |
+|---|---|
+| Code, identifiers, comments, displayed messages, file and folder names, data keys, scripts, commit messages | English |
+| `CLAUDE.md`, `.claude/skills/`, agent guides in `templates/` | English |
+| `README.md`, `prototypes/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
+| `plans/` (working notebook) and conversations with the user | French |
 
-## Méthode
+- **Both twins change in the same commit**, and each one starts with the links to choose the language. `tools/check_spec.py`
+  compares their structure: titles, table rows, state marks, code blocks. It cannot see a wrong translation.
+- Repeat these rules in every sub-agent brief.
 
-- **Projet au stade du cadrage** (à retirer quand ce n'est plus le cas) : pas d'achat, de commande, de flash ni
-  d'impression sans demande explicite.
-- Les choix de conception reviennent à l'utilisateur : présenter les options avec une recommandation, ne pas trancher
-  seul. Une décision consignée dans le plan ne se rediscute pas sans élément nouveau.
-- **Sources** : les faits techniques viennent de documents rangés dans `docs/sources/` et indexés dans son
-  `README.md`, ou de liens notés avec leur date. Citer la source, signaler ce qui est déduit ou estimé.
-- `reference/` : dépôts clonés et documents volumineux, ignoré par git, en lecture seule. La commande qui recrée
-  chaque entrée (URL, commit) est notée dans `docs/sources/README.md`.
-- `archive/` : dossier local ignoré par git.
+## Method
 
-## Fiches de référence
+- **Prototype phase** (step G2 of the plan): no purchase, order, flashing or printing without an explicit request.
+- Design choices belong to the user: present the options with a recommendation, do not decide alone. A decision recorded in
+  the plan is not discussed again without something new.
+- **Sources**: technical facts come from documents stored in `docs/sources/` and indexed in its `README.md`, or from links
+  noted with their date. Quote the source, and say what is deduced or estimated.
+- `reference/`: cloned repositories and large documents, ignored by git, read only. The command that recreates each entry
+  (URL, commit) is noted in `docs/sources/README.md`.
+- `archive/`: local folder ignored by git.
 
-`docs/spec/` : une fiche par partie importante de la console (vidéo, son, processeur, mémoires, cartouche, entrées, états,
-langages, outils pour agents). Demande de l'utilisateur du 2026-12-28 : **elles restent à jour**. Un changement du cœur, du
-contrat, d'une limite ou d'une décision corrige la fiche dans le même commit, et une nouvelle partie importante reçoit la
-sienne. Contrôle : `python3 tools/check_spec.py`.
+## Reference sheets
 
-## Skills du projet
+`docs/spec/`: one sheet per important part of the console (video, sound, processor, memories, cartridge, input, states,
+languages, tools for agents). Request of the user, 2026-12-28: **they stay up to date**. A change of the core, of the contract,
+of a limit or of a decision corrects the sheet in the same commit, in both languages, and a new important part gets its own.
+Check: `python3 tools/check_spec.py`.
 
-Dans `.claude/skills/` : `console-check` (vérifier et voir), `console-contract` (changer une fonction ou une limite),
-`console-game` (écrire un jeu). Y noter au fil du travail les pièges rencontrés.
+## Project skills
 
-## Parties du projet et outils
+In `.claude/skills/`: `console-check` (check and see), `console-contract` (change a function or a limit), `console-game`
+(write a game). Note there the traps met along the way.
+
+## Parts of the project and tools
 
 <!-- nouveau-projet:parts=software -->
-### Logiciel (appli, web, outils, serveur)
+### Software (application, web, tools, server)
 
-- **Logiciel** : commande de test notée dans « Vérifications » dès le premier code, lancée avant de dire qu'un changement est fini. Python : venv `.venv/` à la racine, ignoré par git.
+- **Software**: test command noted in "Checks" as soon as there is code, run before saying that a change is finished. Python: venv `.venv/` at the root, ignored by git.
 
 <!-- nouveau-projet:end -->
 
-## Publication
+## Publishing
 
-Le dépôt est privé pour l'instant et sera publié plus tard. Les fichiers publiés ne renvoient à aucun fichier privé ni chemin personnel : ces renvois vont dans `CLAUDE.local.md` (ignoré par git). Avant une publication, vérifier qu'aucune adresse, clé, chemin `/mnt/c/Users/…` ni donnée personnelle ne sort.
+Public repository `docteurzoidberg/fablecart` and demos on GitHub Pages: decision of 2026-12-28, see `plans/PLAN.md` for the
+state. Everything that is committed is meant to be read by everyone. Published files never point to a private file or a personal
+path: those go to `CLAUDE.local.md` (ignored by git). Before publishing, check that no address, key, `/mnt/c/Users/…` path or
+personal data gets out.
 
-## Vérifications
+Compiled files count too: the compiler writes the paths of the sources in them. Compile with the scripts of the repository, which
+load `prototypes/wasm-env.sh`. `tools/publish_site.sh` checks, shows what would be sent, and only sends with `--push`.
 
-Une commande de vérification par sous-projet, à lancer avant de dire qu'un changement est fini :
+The pictures of the README come from `tools/build_images.py`.
 
-- Tout : `tools/check.sh` (fiches, cœur, deux hôtes, cartouches Rust et TypeScript).
-- `prototypes/` : commandes de compilation et d'essai dans `prototypes/README.md`. Code jetable, jamais repris tel quel
-  dans `software/`.
+## Checks
+
+One command per part, to run before saying that a change is finished:
+
+- Everything: `tools/check.sh` (documents, core, both hosts, Rust and TypeScript cartridges, libraries, sound, `console`
+  command).
+- Demo site: `python3 tools/build_site.py`, after `tools/check.sh`; fails if a file contains a personal path.
+- `prototypes/`: commands to build and try in `prototypes/README.md`. Throwaway code, never reused as is in `software/`.
 
 ## Git
 
-- Branche `main`. Commit seulement à la demande de l'utilisateur, message en anglais.
-- Un fichier produit par un script ne se modifie pas à la main : modifier le script et le relancer.
+- Branch `main`. Commit only when the user asks, with a message in English.
+- A file made by a script is not edited by hand: change the script and run it again.

@@ -1,21 +1,25 @@
 ---
 name: console-game
-description: Écrire, essayer ou corriger un jeu ou une démo pour la fantasy console, en TypeScript (ou en Rust) — structure, boucle écrire, vérifier, jouer sans fenêtre, regarder, rejouer, et pièges connus. À charger dès que l'utilisateur demande un jeu, une démo, un niveau, un effet graphique ou un essai qui tourne sur la console, même sans nommer le langage.
+description: Write, try or fix a game or a demo for the Fablecart fantasy console, in TypeScript (or Rust) — structure, loop of writing, checking, playing without a window, looking and replaying, and known traps. Load it as soon as the user asks for a game, a demo, a level, a graphic effect or a trial that runs on the console, even if no language is named.
 ---
 
-# Écrire un jeu pour la console
+# Write a game for the console
 
-Ce skill est aussi le brouillon de la documentation des agents des joueurs (étape P8) : quand un jeu bute sur un manque
-ou une surprise, le noter dans « Pièges ».
+The documentation of the players' agents is `prototypes/p8-agent/templates/common/AGENTS.md`, with one guide per language beside
+it. **When a game runs into something missing or surprising, correct that guide first**, or better, have the console report the
+mistake.
 
-## Avant d'écrire
+For a game outside of the repository: `prototypes/p8-agent/tool/target/release/console new FOLDER --language typescript` (or
+`rust`), then follow its `AGENTS.md`. What follows is about the demos kept in `prototypes/`.
 
-Lire `prototypes/p3-typescript/sdk/cart-sdk.d.ts` : toutes les fonctions y sont, en une page. Le détail et les limites sont
-dans `docs/spec/video.md`. Exemples : `game/shooter` (petit jeu complet), `game/planes` (plans, rotation, sol, tuiles).
+## Before writing
+
+Read `prototypes/p3-typescript/sdk/cart-sdk.d.ts`: every function is there, in one page. Details and limits are in
+`docs/spec/video.md`. Examples: `game/shooter` (small complete game), `game/planes` (planes, rotation, floor, tiles).
 
 ## Structure
 
-Un dossier dans `prototypes/p3-typescript/game/`, avec un `main.ts` qui exporte `init` et `update` :
+A folder in `prototypes/p3-typescript/game/`, with a `main.ts` that exports `init` and `update`:
 
 ```ts
 import { WINDOW, button, clear, drawTo, loadImage, sprite, text } from "cart-sdk";
@@ -36,47 +40,46 @@ export function update(): void {
 }
 ```
 
-`update` tourne 60 fois par seconde : il fait avancer le jeu, puis dessine. Les imports locaux portent leur extension
-(`"./art.ts"`).
+`update` runs 60 times per second: it moves the game forward, then draws. Local imports carry their extension (`"./art.ts"`).
 
-## Librairies
+## Libraries
 
-`import { draw } from "voxel"` suffit : l'outil ajoute la librairie à la cartouche. Elle est décrite dans
-`prototypes/p6-voxel/library/voxel.d.ts`, et `prototypes/p6-voxel/game` montre le schéma habituel : ciel fixe sur le plan 0,
-paysage sur le plan 1, sprites placés par `project`. Compiler avec `prototypes/p6-voxel/build.sh`, qui passe
-`--libraries` ; `tools/try_game.sh` le passe aussi.
+`import { draw } from "voxel"` is enough: the tool adds the library to the cartridge. It is described in
+`prototypes/p6-voxel/library/voxel.d.ts`, and `prototypes/p6-voxel/game` shows the usual layout: still sky on plane 0, landscape on
+plane 1, sprites placed by `project`. Compile with `prototypes/p6-voxel/build.sh`, which passes `--libraries`;
+`tools/try_game.sh` passes it too.
 
-## Sons et musique
+## Sounds and music
 
-Un fichier `sounds.txt` dans le dossier du jeu, chargé par `loadSounds("sounds.txt")` dans `init`, puis `playMusic("theme")` et
-`playSound("coin")`. Le format est décrit dans `cart-sdk.d.ts` ; modèles : `prototypes/p3-typescript/game/shooter/sounds.txt`
-et `prototypes/p7-sound/game/sounds.txt`. Un agent n'entend pas : jouer avec `headless … --sound-report FICHIER`, puis lire les
-lignes `WARNING` et vérifier que chaque son prévu apparaît à la bonne image.
+A `sounds.txt` file in the folder of the game, loaded by `loadSounds("sounds.txt")` in `init`, then `playMusic("theme")` and
+`playSound("coin")`. The format is described in `cart-sdk.d.ts`; models: `prototypes/p3-typescript/game/shooter/sounds.txt` and
+`prototypes/p7-sound/game/sounds.txt`. An agent cannot hear: play with `headless … --sound-report FILE`, then read the `WARNING`
+lines and check that every expected sound appears at the right frame.
 
-- Un volume de musique entre 25 et 70 laisse de la place aux bruitages. Viser un niveau maximal de 40 à 80 %.
-- Un son avec `length=hold` dure jusqu'à `stopSound` : garder son numéro.
-- `playSound` à chaque image pour un moteur ou un vent épuise les voix : un seul son, puis `tuneSound`.
-- Une musique qui boucle a des pistes dont la longueur divise la plus longue. Les barres `|` font vérifier chaque mesure.
+- A music volume between 25 and 70 leaves room for the effects. Aim at a peak level of 40 to 80%.
+- A sound with `length=hold` lasts until `stopSound`: keep its number.
+- `playSound` at every frame for an engine or the wind uses up the voices: one sound, then `tuneSound`.
+- A song that loops has tracks whose length divides the longest one. The `|` bars have every measure checked.
 
-## Boucle de travail
+## Working loop
 
-1. Écrire des entrées programmées qui traversent le jeu (`20-60 right+a`, une règle par ligne, numéros d'image).
-2. `tools/try_game.sh DOSSIER SORTIE ENTRÉES IMAGE…` vérifie les types, joue et capture les images demandées.
-3. **Regarder les PNG** : c'est là que se voient les couleurs, les superpositions et les textes coupés.
-4. Pour un bug, `log(...)` écrit dans la sortie, et la même partie se rejoue à l'identique.
-5. Un jeu gardé s'ajoute à `tests/check.mjs` (empreintes et états sauvegardés).
+1. Write scripted inputs that go through the game (`20-60 right+a`, one rule per line, frame numbers).
+2. `tools/try_game.sh FOLDER OUTPUT INPUTS FRAME…` checks the types, plays, and captures the requested frames.
+3. **Look at the PNG files**: that is where colors, overlaps and cut texts show.
+4. For a bug, `log(...)` writes to the output, and the same game replays identically.
+5. A game that is kept is added to `tests/check.mjs` (hashes and save states).
 
-## Pièges
+## Traps
 
-- **Couleur 0 : transparente**, dans les images comme dans les plans. Pour du noir opaque, prendre une autre entrée de la
-  palette et la mettre à noir.
-- **Un sprite ne dure qu'une image**, un plan garde son contenu. Donc `clear(0)` sur `WINDOW` avant de réécrire le score,
-  mais inutile de redessiner un ciel fixe.
-- Au départ, seuls les plans 0 et `WINDOW` sont des images : `clear`, `rect` et `text` ne font rien sur les autres.
-- `planeTiles`, `planeBitmap` et `planeOff` effacent aussi le défilement et la rotation du plan.
-- Une carte se répète sans fin, mais `getTile` rend -1 au dehors : ramener soi-même la position dans la carte.
-- Police en majuscules, sans accents, 4 pixels par lettre : 80 caractères par ligne.
-- Rotation et sol : l'angle d'un plan est celui de la caméra. Un sprite posé sur la carte prend donc l'angle opposé.
-- Sprites sur un sol : `seenFrom` dans `game/planes/world.ts` et la formule de `docs/spec/video.md`.
-- Pas de DOM, de `fetch`, de minuterie ni de paquet npm. `enum` et `namespace` sont refusés.
-- Calculer les images dans `init`, pas à chaque `update`. Le temps par image se mesure avec `headless`.
+- **Color 0 is transparent**, in images and in planes. For an opaque black, take another entry of the palette and set it to
+  black.
+- **A sprite lasts one frame**, a plane keeps its content. So `clear(0)` on `WINDOW` before writing the score again, but no need
+  to redraw a still sky.
+- At the start, only plane 0 and `WINDOW` are pictures: `clear`, `rect` and `text` do nothing on the others.
+- `planeTiles`, `planeBitmap` and `planeOff` also reset the scrolling and the rotation of the plane.
+- A map repeats forever, but `getTile` returns -1 outside: bring the position back into the map yourself.
+- The font is uppercase only, without accents, 4 pixels per letter: 80 characters per line.
+- Rotation and floor: the angle of a plane is the angle of the camera. A sprite lying on the map therefore takes the opposite.
+- Sprites on a floor: `seenFrom` in `game/planes/world.ts` and the formula of `docs/spec/video.md`.
+- No DOM, `fetch`, timer or npm package. `enum` and `namespace` are refused.
+- Compute images in `init`, not at every `update`. The time per frame is measured with `headless`.

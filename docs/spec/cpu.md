@@ -1,36 +1,37 @@
-# Processeur
+**English** · [Français](cpu.fr.md)
 
-Le « processeur » est une machine WebAssembly : la même cartouche tourne dans le navigateur et sans fenêtre, avec le même
-résultat. Un assembleur propre à la console sera étudié plus tard (décision du 2026-12-28).
+# Processor
 
-## Exécution
+The "processor" is a WebAssembly machine: the same cartridge runs in the browser and without a window, with the same result. An
+assembler specific to the console will be studied later (decision of 2026-12-28).
 
-| Élément | Valeur | État |
+## Execution
+
+| Item | Value | State |
 |---|---|---|
-| Langage machine | WebAssembly 2.0, entiers et flottants 32 et 64 bits, SIMD 128 bits | ✓ |
-| Ajouts admis | appels terminaux, constantes étendues, exceptions | ✓ |
-| Refusés | threads, SIMD relâché, GC, memory64, plusieurs mémoires | ✓ |
-| Points d'entrée | `init` une fois, puis `update` à chaque image | ✓ |
-| Rythme | 60 appels à `update` par seconde, soit 16,7 ms par image, console comprise | ✓ |
-| Fréquence, cycles | aucune : la vitesse est celle de l'appareil du joueur | ◐ |
-| Budget conseillé par image | à fixer après les mesures sur téléphone (P9b) | ○ |
-| Blocage | un appel qui dure plus de 2 secondes arrête la cartouche | ✓ |
+| Machine language | WebAssembly 2.0, 32 and 64-bit integers and floats, 128-bit SIMD | ✓ |
+| Accepted additions | tail calls, extended constants, exceptions | ✓ |
+| Refused | threads, relaxed SIMD, GC, memory64, several memories | ✓ |
+| Entry points | `init` once, then `update` at every frame | ✓ |
+| Pace | 60 calls of `update` per second, that is 16.7 ms per frame, console included | ✓ |
+| Frequency, cycles | none: the speed is that of the player's device | ◐ |
+| Recommended budget per frame | to be set after the measurements on a phone (P9b) | ○ |
+| Freeze | a call that lasts more than 2 seconds stops the cartridge | ✓ |
 
-Conséquence de l'absence de fréquence : un jeu trop lourd ralentit sur un petit appareil, et reste identique image par
-image.
+Consequence of having no frequency: a game that is too heavy slows down on a small device, and stays identical frame by frame.
 
-## Déterminisme
+## Determinism
 
-Mêmes boutons, mêmes images, partout. Le jeu n'a accès ni à l'heure ni au réseau ; le hasard vient de la console et part
-toujours de la même valeur (✓). Exception à surveiller : les bits d'un NaN peuvent différer d'une machine à l'autre.
+Same buttons, same pictures, everywhere. The game has no access to the time or the network; randomness comes from the console and
+always starts from the same value (✓). Exception to watch: the bits of a NaN can differ from one machine to another.
 
-## Fonctions du contrat
+## Contract functions
 
-Elles s'importent du module `console_v0` : la version est dans le nom, et une version inconnue est refusée.
+They are imported from the module `console_v0`: the version is in the name, and an unknown version is refused.
 
-| Fonction | Rôle |
+| Function | Role |
 |---|---|
-| `frame()` | numéro de l'image, à partir de 0 |
-| `random()` | 32 bits au hasard, toujours la même suite |
-| `log(ptr, len)` | écrit un message pour le développeur |
-| `fail(ptr, len)` | arrête la cartouche avec un message d'erreur |
+| `frame()` | number of the frame, from 0 |
+| `random()` | 32 random bits, always the same sequence |
+| `log(ptr, len)` | writes a message for the developer |
+| `fail(ptr, len)` | stops the cartridge with an error message |

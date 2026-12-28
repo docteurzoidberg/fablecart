@@ -1,21 +1,23 @@
-# Mémoires vives
+**English** · [Français](memory.fr.md)
 
-| Mémoire | Taille | Contenu | État |
+# Memories
+
+| Memory | Size | Content | State |
 |---|---|---|---|
-| Jeu | 16 Mo au plus, par pages de 64 Ko, librairies comprises | variables, pile et tas du jeu, moteur du langage | ✓ |
-| Vidéo | 4 Mo | images, plans, palette | ◐ non appliquée |
-| Son | 2 Mo | échantillons | ✓ |
-| Sauvegarde du joueur | 64 Ko | progression, scores, gardés entre deux parties | ◐ rien de construit |
+| Game | 16 MB at most, in pages of 64 KB, libraries included | variables, stack and heap of the game, engine of the language | ✓ |
+| Video | 4 MB | images, planes, palette | ◐ not enforced |
+| Sound | 2 MB | samples | ✓ |
+| Player save | 64 KB | progress, scores, kept between two games | ◐ nothing built |
 
-- La mémoire du jeu peut grandir jusqu'à 16 Mo, jamais rétrécir. Au-delà, l'agrandissement échoue (✓).
-- Le jeu ne voit pas les mémoires vidéo et son : il y copie des données par les fonctions du contrat, 128 Ko au plus par
-  appel, ou 8 Mo pour un fichier son (✓).
-- Chaque librairie a sa propre mémoire, prise sur ces 16 Mo. Elle ne dépasse pas le maximum que la
-  librairie déclare, et le jeu reçoit le reste (✓).
-- Un jeu TypeScript dispose de 12 Mo sur les 16 : le reste sert au moteur (✓).
+- The memory of the game can grow up to 16 MB, never shrink. Beyond that, growing fails (✓).
+- The game does not see the video and sound memories: it copies data into them with the functions of the contract, 128 KB at most
+  per call, or 8 MB for a sound file (✓).
+- Each library has its own memory, taken from these 16 MB. It does not exceed the maximum that the library declares, and the game
+  receives the rest (✓).
+- A TypeScript game has 12 MB out of the 16: the rest is used by the engine (✓).
 
-Revenir en arrière est autre chose : voir [save-states.md](save-states.md).
+Going back in time is something else: see [save-states.md](save-states.md).
 
-## Fonctions du contrat
+## Contract functions
 
-Aucune. La sauvegarde du joueur en demandera deux ou trois.
+None. The player save will need two or three.
