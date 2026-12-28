@@ -1,7 +1,9 @@
 // Draws everything that could leak real time or real randomness into a game.
 import { clear, frame, rect, text } from "cart-sdk";
 
-export function init(): void {}
+export function init(): void {
+  console.log("log", 1, true);
+}
 
 export function update(): void {
   clear(0);

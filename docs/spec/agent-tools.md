@@ -5,6 +5,7 @@ La caractéristique principale de la console : un joueur décrit son jeu, un age
 | Besoin | Outil | État |
 |---|---|---|
 | Vérifier sans lancer | `cart build` : erreurs avec fichier, ligne et colonne | ✓ TypeScript |
+| Assembler | `cart build` pour TypeScript, `cart pack` pour un programme compilé ; librairies ajoutées d'elles-mêmes | ✓ |
 | Jouer sans joueur | console sans fenêtre et entrées programmées | ✓ |
 | Voir | capture PNG d'une image | ✓ |
 | Rembobiner | sauvegarder, restaurer, rejouer | ✓ |

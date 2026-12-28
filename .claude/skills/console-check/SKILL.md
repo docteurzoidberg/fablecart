@@ -37,9 +37,9 @@ image de chaque écran changé. Une cartouche Rust se lance directement avec `he
 ## Montrer à l'utilisateur
 
 ```bash
-EXTRA="$PWD/prototypes/p3-typescript/build" node prototypes/p2-abi/tests/server.mjs
+node prototypes/p2-abi/tests/server.mjs
 ```
 
 À lancer en tâche de fond ; il sert les fichiers du disque, donc recharger la page suffit après une compilation. Adresses :
-`http://localhost:8640/?cart=shooter`, `http://localhost:8640/?cart=/extra/planes.wasm`. Pour mesurer dans son
+`http://localhost:8640/?cart=shooter`, `http://localhost:8640/?cart=/p3/planes.wasm`, `http://localhost:8640/?cart=/p6/voxel-ts.wasm`. Pour mesurer dans son
 navigateur : ajouter `&frames=600&inputs=planes.inputs`, la page affiche alors le temps par image.

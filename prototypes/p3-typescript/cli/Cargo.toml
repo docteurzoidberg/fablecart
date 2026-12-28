@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 swc_common = "28"
 swc_ts_fast_strip = "62"
+wasmparser = "0.264"
 
 [profile.release]
 strip = true

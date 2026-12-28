@@ -39,6 +39,13 @@ export function update(): void {
 `update` tourne 60 fois par seconde : il fait avancer le jeu, puis dessine. Les imports locaux portent leur extension
 (`"./art.ts"`).
 
+## Librairies
+
+`import { draw } from "voxel"` suffit : l'outil ajoute la librairie à la cartouche. Elle est décrite dans
+`prototypes/p6-voxel/library/voxel.d.ts`, et `prototypes/p6-voxel/game` montre le schéma habituel : ciel fixe sur le plan 0,
+paysage sur le plan 1, sprites placés par `project`. Compiler avec `prototypes/p6-voxel/build.sh`, qui passe
+`--libraries` ; `tools/try_game.sh` le passe aussi.
+
 ## Boucle de travail
 
 1. Écrire des entrées programmées qui traversent le jeu (`20-60 right+a`, une règle par ligne, numéros d'image).
@@ -56,7 +63,6 @@ export function update(): void {
 - Au départ, seuls les plans 0 et `WINDOW` sont des images : `clear`, `rect` et `text` ne font rien sur les autres.
 - `planeTiles`, `planeBitmap` et `planeOff` effacent aussi le défilement et la rotation du plan.
 - Une carte se répète sans fin, mais `getTile` rend -1 au dehors : ramener soi-même la position dans la carte.
-- `setMap` accepte 32 767 cases en TypeScript ; au-delà, `setTile`.
 - Police en majuscules, sans accents, 4 pixels par lettre : 80 caractères par ligne.
 - Rotation et sol : l'angle d'un plan est celui de la caméra. Un sprite posé sur la carte prend donc l'angle opposé.
 - Sprites sur un sol : `seenFrom` dans `game/planes/world.ts` et la formule de `docs/spec/video.md`.

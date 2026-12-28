@@ -5,7 +5,11 @@ import { extname, normalize, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const ROUTES = { "/carts/": "target/wasm32-unknown-unknown/release/", "/tests/": "tests/", "/": "web/" };
+const ROUTES = {
+  "/carts/": "target/wasm32-unknown-unknown/release/", "/tests/": "tests/", "/": "web/",
+  // Cartridges of the other prototypes.
+  "/p3/": "../p3-typescript/build/", "/p6/": "../p6-voxel/build/",
+};
 // EXTRA=DIR serves the cartridges of another prototype under /extra/.
 if (process.env.EXTRA) ROUTES["/extra/"] = resolvePath(process.env.EXTRA);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };

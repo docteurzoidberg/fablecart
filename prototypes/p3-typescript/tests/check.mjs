@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 process.env.EXTRA = join(ROOT, "build");
-const { check, checkSameFrames, checkStates, checkStops, finish } = await import("../../p2-abi/tests/hosts.mjs");
+const { check, checkSameFrames, checkStates, checkStops, finish, native } = await import("../../p2-abi/tests/hosts.mjs");
 
 const file = (name) => join(ROOT, "build", `${name}.wasm`);
 const build = (source, name) => {
@@ -27,6 +27,7 @@ try {
   await checkSameFrames("1000 sprites", file("stress"), "/extra/stress.wasm", "shooter.inputs");
   await checkSameFrames("planes demo", file("planes"), "/extra/planes.wasm", "planes.inputs");
   await checkSameFrames("clock and randomness", file("clock"), "/extra/clock.wasm", "shooter.inputs");
+  check("log writes one line", native(file("clock")).message.includes("log 1 true"));
   await checkStates("typescript shooter", file("shooter-ts"), "/extra/shooter-ts.wasm", "shooter.inputs");
   await checkStates("1000 sprites", file("stress"), "/extra/stress.wasm", "shooter.inputs");
   await checkStates("planes demo", file("planes"), "/extra/planes.wasm", "planes.inputs");

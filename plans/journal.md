@@ -4,6 +4,34 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-28 — plan-prototypes P6
+
+Librairie `voxel` et jeu de vol en Rust et en TypeScript, dans `prototypes/p6-voxel`.
+
+**Résultat.** Le même fichier de 28 Ko, copié dans les deux cartouches, donne 600 images identiques entre le jeu Rust et le
+jeu TypeScript, en natif, dans Chromium et dans Firefox 162. Retour à l'image 300 exact et états échangés entre natif et
+Chromium. `tools/check.sh` : 85 essais réussis.
+
+| Jeu | Natif | Chromium | Firefox | État sauvegardé |
+|---|---|---|---|---|
+| Rust | 1,5 ms par image | 3,1 ms | 1,2 ms | 431 Ko |
+| TypeScript | 1,5 ms par image | 3,1 ms | 1,4 ms | 718 Ko |
+
+**Choix faits.** Une mémoire par librairie, prise sur les 16 Mo ; fonctions à nombres seuls ; données par les images de la
+console (`read_image`, `draw_pixels`). Un jeu compilé importe la librairie directement ; un script passe par
+`library_function` et `library_call`, car son moteur est compilé d'avance. `cart build` et `cart pack` ajoutent d'eux-mêmes
+les librairies importées. Format des états étendu à plusieurs modules.
+
+**Changé en route.** Transfert porté de 64 à 128 Ko : une carte de 256×256 cases se remplit maintenant en une fois.
+`console.log` écrivait une ligne par valeur ; il en écrit une seule.
+
+**Cubes.** L'utilisateur a trouvé le premier rendu trop peu cubique, puis a demandé de garder les deux : `blocks(taille)`
+choisit entre relief lissé (1,5 ms par image) et cubes (1,2 ms), touche C dans la démo. Les mesures du tableau datent du
+relief lissé seul.
+
+**Limites.** Ni grotte ni surplomb. Une librairie n'en appelle pas une autre. Une mauvaise valeur donnée à `load` est seulement signalée dans le
+journal. La carte fait 256×256 et se répète.
+
 ## 2026-12-28 — plan-prototypes P5
 
 Démo écrite, en attente de l'essai de l'utilisateur. Cœur : `prototypes/p2-abi/core/src/planes.rs` ; démo :

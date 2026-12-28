@@ -18,7 +18,7 @@ pub const WIDTH: usize = 320;
 pub const HEIGHT: usize = 240;
 pub const PIXELS: usize = WIDTH * HEIGHT;
 /// Largest block a cartridge may hand over in one call.
-pub const MAX_TRANSFER: usize = 64 * 1024;
+pub const MAX_TRANSFER: usize = 128 * 1024;
 pub const MAX_IMAGES: usize = 1024;
 /// Sprites shown in one frame. The next ones are ignored.
 pub const MAX_SPRITES: usize = 512;
@@ -210,6 +210,37 @@ impl Console {
             };
         }
         valid
+    }
+
+    /// Width of an image in the low 16 bits, height in the high ones. 0 when there is none.
+    pub fn image_size(&self, image: i32) -> i32 {
+        self.image(image).map_or(0, |i| (i.width | i.height << 16) as i32)
+    }
+
+    pub fn image_pixels(&self, image: i32) -> Option<&[u8]> {
+        self.image(image).map(|i| i.pixels.as_slice())
+    }
+
+    fn image(&self, image: i32) -> Option<&Image> {
+        usize::try_from(image).ok().and_then(|i| self.images.get(i)).filter(|i| i.width > 0)
+    }
+
+    /// Copies a block to the current bitmap plane, transparent pixels included.
+    pub fn draw_pixels(&mut self, x: i32, y: i32, w: i32, h: i32, pixels: &[u8]) -> bool {
+        if !(1..=WIDTH as i32).contains(&w) || !(1..=HEIGHT as i32).contains(&h) || pixels.len() != (w * h) as usize {
+            return false;
+        }
+        let Some(target) = self.planes[self.target].pixels() else { return false };
+        let (x0, x1) = clip(x, w, WIDTH);
+        for (row, line) in pixels.chunks_exact(w as usize).enumerate() {
+            if let Some(row) = visible(y, row, HEIGHT)
+                && x0 < x1
+            {
+                let from = (x0 as i32 - x) as usize;
+                target[row * WIDTH + x0..row * WIDTH + x1].copy_from_slice(&line[from..from + x1 - x0]);
+            }
+        }
+        true
     }
 
     /// Shows an image in front of the scrolling planes, behind the window.
@@ -428,6 +459,23 @@ mod tests {
         assert_eq!(count(&mut console, 7), 0);
         console.sprite(0, -1, -1, 0);
         assert_eq!(count(&mut console, 7), 1);
+    }
+
+    #[test]
+    fn pixels_go_to_the_current_plane_and_images_come_back() {
+        let mut console = Console::new();
+        console.clear(9);
+        assert!(console.draw_pixels(-1, 239, 2, 2, &[1, 0, 3, 4]));
+        assert!(console.draw_pixels(i32::MIN, i32::MAX, 1, 1, &[5]));
+        assert!(!console.draw_pixels(0, 0, 2, 2, &[1; 3]));
+        console.draw_to(1);
+        assert!(!console.draw_pixels(0, 0, 1, 1, &[1]));
+        console.end_frame();
+        // Transparent pixels replace what was there, unlike sprites.
+        assert_eq!(console.screen()[239 * WIDTH..][..2], [0, 9]);
+        console.load_image(7, 2, 3, &[8; 6]);
+        assert_eq!((console.image_size(7), console.image_size(8), console.image_size(-1)), (2 | 3 << 16, 0, 0));
+        assert_eq!(console.image_pixels(7), Some(&[8; 6][..]));
     }
 
     #[test]

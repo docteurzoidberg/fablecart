@@ -24,12 +24,34 @@
 
 ## Librairies partagées
 
+Une librairie est un module WebAssembly copié dans la cartouche. Le même fichier sert à tous les langages, et une nouvelle
+version ne change aucun ancien jeu.
+
 | Élément | Valeur | État |
 |---|---|---|
-| Forme | module WebAssembly copié dans la cartouche, utilisable depuis tous les langages | ◐ étape P6 |
-| Première | terrain voxel | ◐ étape P6 |
-| Ensuite | 3D : triangles et petits objets voxel | ◐ |
+| Mémoire | la sienne, séparée de celle du jeu | ✓ |
+| Fonctions | nombres seulement (32 bits entiers, 32 et 64 bits flottants), un résultat au plus | ✓ |
+| Données | échangées par les images de la console, jamais par adresse | ✓ |
+| Dessin | dans le plan image choisi par `draw_to` | ✓ |
+| Accès | les fonctions de la console, mais pas une autre librairie | ✓ |
+| Depuis Rust, C, C++ | importée directement, sous son nom | ✓ Rust |
+| Depuis TypeScript | `import { draw } from "voxel"`, types vérifiés | ✓ |
+| Copie dans la cartouche | automatique, si le jeu l'importe | ✓ |
+| Livraison | `NOM.wasm`, et `NOM.d.ts` qui sert aussi de documentation | ✓ |
+
+| Librairie | Rôle | Taille | État |
+|---|---|---|---|
+| `voxel` | paysage que l'on survole, d'après une carte de hauteurs de 256×256 : relief lissé, ou cubes de 2 à 16 cases (`blocks`) ; ni grotte ni surplomb | 30 Ko | ✓ essai |
+| 3D | triangles et petits objets voxel | | ◐ |
+
+Les fonctions de `voxel` sont décrites dans `prototypes/p6-voxel/library/voxel.d.ts`.
 
 ## Fonctions du contrat
 
-Aucune : chaque langage habille celles des autres fiches.
+Un script ne peut pas importer une librairie lui-même, car son moteur est compilé d'avance. Il l'appelle par ces fonctions,
+que l'outil d'assemblage cache derrière les vrais noms.
+
+| Fonction | Rôle |
+|---|---|
+| `library_function(name, name_len)` | numéro d'une fonction, `"voxel.draw"` par exemple, ou -1 |
+| `library_call(function, args, count)` | l'appelle avec des nombres de 64 bits, et rend son résultat |

@@ -1,24 +1,29 @@
-//! Files packed in a cartridge: one custom section per file, named `res:PATH`.
+//! What a cartridge packs besides its program, one custom section each:
+//! files named `res:PATH`, and libraries named `lib:NAME`.
 
 use std::collections::HashMap;
 
 pub const RESOURCE_PREFIX: &str = "res:";
+pub const LIBRARY_PREFIX: &str = "lib:";
 
-/// Lists the files of a cartridge. Malformed sections end the list: the
-/// WebAssembly engine has already validated the module at this point.
 pub fn resources(wasm: &[u8]) -> HashMap<String, Vec<u8>> {
-    let mut files = HashMap::new();
+    packed(wasm, RESOURCE_PREFIX).map(|(path, content)| (path.to_owned(), content.to_vec())).collect()
+}
+
+/// Lists the custom sections with this prefix. Malformed sections end the list: the
+/// WebAssembly engine has already validated the module at this point.
+pub fn packed<'a>(wasm: &'a [u8], prefix: &str) -> impl Iterator<Item = (&'a str, &'a [u8])> {
     let mut rest = wasm.get(8..).unwrap_or_default();
-    while let Some((id, body, next)) = section(rest) {
+    std::iter::from_fn(move || {
+        let (id, body, next) = section(rest)?;
         rest = next;
-        if id == 0
-            && let Some((name, content)) = named(body)
-            && let Some(path) = name.strip_prefix(RESOURCE_PREFIX)
-        {
-            files.insert(path.to_owned(), content.to_vec());
-        }
-    }
-    files
+        Some((id, body))
+    })
+    .filter(|(id, _)| *id == 0)
+    .filter_map(move |(_, body)| {
+        let (name, content) = named(body)?;
+        Some((name.strip_prefix(prefix)?, content))
+    })
 }
 
 fn section(bytes: &[u8]) -> Option<(u8, &[u8], &[u8])> {

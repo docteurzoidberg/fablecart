@@ -34,6 +34,8 @@ ABI(load_image) int abi_load_image(int id, int w, int h, const uint8_t *pixels, 
 ABI(text) void abi_text(const char *bytes, size_t len, int x, int y, int color);
 ABI(log) void abi_log(const char *bytes, size_t len);
 ABI(fail) void abi_fail(const char *bytes, size_t len);
+ABI(library_function) int abi_library_function(const char *name, size_t name_len);
+ABI(library_call) double abi_library_call(int function, const double *args, int count);
 ABI(resource_size) int abi_resource_size(const char *name, size_t name_len);
 ABI(resource_read) int abi_resource_read(const char *name, size_t name_len, void *out, size_t len);
 
@@ -168,10 +170,10 @@ JS(floorView) {
 // setMap(plane, cells): image numbers row by row, -1 for an empty cell.
 JS(setMap) {
     INTS(1, 1); PLANE();
-    static int16_t cells[32768];
+    static int16_t cells[65536];
     int64_t count = 0;
     if (argc < 2 || JS_GetLength(c, argv[1], &count)) return JS_ThrowTypeError(c, "setMap needs an array of image numbers");
-    if (count > 32767) return JS_ThrowRangeError(c, "setMap: at most 32767 cells, use setTile for larger maps");
+    if (count > 65536) return JS_ThrowRangeError(c, "setMap: at most 65536 cells");
     for (int64_t i = 0; i < count; i++) {
         JSValue item = JS_GetPropertyInt64(c, argv[1], i);
         int value = -1;
@@ -182,6 +184,29 @@ JS(setMap) {
     }
     if (!abi_set_map(a[0], cells, (size_t)count * 2)) return JS_ThrowRangeError(c, "setMap: plane %d is not a tile map with %d cells", a[0], (int)count);
     return JS_UNDEFINED;
+}
+
+#define MAX_LIBRARY_ARGUMENTS 16
+static JSValue call_library(JSContext *c, JSValueConst self, int argc, JSValueConst *argv, int function, JSValueConst *data) {
+    double args[MAX_LIBRARY_ARGUMENTS];
+    if (argc > MAX_LIBRARY_ARGUMENTS) return JS_ThrowTypeError(c, "too many arguments");
+    for (int i = 0; i < argc; i++) {
+        if (JS_ToFloat64(c, &args[i], argv[i])) return JS_EXCEPTION;
+        if (!isfinite(args[i])) return JS_ThrowTypeError(c, "argument %d must be a finite number", i + 1);
+    }
+    return JS_NewFloat64(c, abi_library_call(function, args, argc));
+}
+
+// libraryFunction("voxel.draw"): used by the modules that the build tool writes for each library.
+JS(libraryFunction) {
+    size_t len;
+    const char *name = argc > 0 ? JS_ToCStringLen(c, &len, argv[0]) : NULL;
+    if (!name) return JS_ThrowTypeError(c, "libraryFunction needs a name");
+    int function = abi_library_function(name, len);
+    JSValue result = function < 0 ? JS_ThrowReferenceError(c, "library function \"%s\" is not in the cartridge", name)
+                                  : JS_NewCFunctionData(c, call_library, 0, function, 0, NULL);
+    JS_FreeCString(c, name);
+    return result;
 }
 
 // loadPixels(id, width, height, pixels): palette indices, row by row.
@@ -239,14 +264,27 @@ JS(text) {
     return JS_UNDEFINED;
 }
 
+// Writes its values on one line, separated by spaces.
 JS(log) {
+    char *line = NULL;
+    size_t length = 0;
     for (int i = 0; i < argc; i++) {
         size_t len;
-        const char *message = JS_ToCStringLen(c, &len, argv[i]);
-        if (!message) return JS_EXCEPTION;
-        abi_log(message, len);
-        JS_FreeCString(c, message);
+        const char *text = JS_ToCStringLen(c, &len, argv[i]);
+        char *longer = text ? realloc(line, length + len + 1) : NULL;
+        if (!longer) {
+            free(line);
+            JS_FreeCString(c, text);
+            return text ? JS_ThrowOutOfMemory(c) : JS_EXCEPTION;
+        }
+        line = longer;
+        if (i > 0) line[length++] = ' ';
+        memcpy(line + length, text, len);
+        length += len;
+        JS_FreeCString(c, text);
     }
+    abi_log(line ? line : "", length);
+    free(line);
     return JS_UNDEFINED;
 }
 
@@ -284,7 +322,8 @@ static const struct { const char *name; JSCFunction *function; int arity; } SDK[
     {"loadImage", js_loadImage, 2}, {"loadPixels", js_loadPixels, 4}, {"drawTo", js_drawTo, 1},
     {"planeOff", js_planeOff, 1}, {"planeBitmap", js_planeBitmap, 1}, {"planeTiles", js_planeTiles, 4},
     {"setMap", js_setMap, 2}, {"setTile", js_setTile, 5}, {"getTile", js_getTile, 3}, {"scroll", js_scroll, 3},
-    {"scrollLine", js_scrollLine, 3}, {"transform", js_transform, 5}, {"floor", js_floorView, 6}, {"text", js_text, 4}, {"button", js_button, 1},
+    {"scrollLine", js_scrollLine, 3}, {"transform", js_transform, 5}, {"floor", js_floorView, 6},
+    {"libraryFunction", js_libraryFunction, 1}, {"text", js_text, 4}, {"button", js_button, 1},
     {"buttonPressed", js_buttonPressed, 1}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
 };
 #define SDK_SIZE (sizeof SDK / sizeof *SDK)

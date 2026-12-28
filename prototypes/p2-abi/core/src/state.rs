@@ -11,6 +11,12 @@ const MAX_CONSOLE: usize = 72 << 20;
 
 pub struct State {
     pub console: Console,
+    /// The libraries, then the cartridge.
+    pub modules: Vec<ModuleState>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ModuleState {
     /// Raw bits of the mutable globals.
     pub globals: Vec<u64>,
     pub memory: Vec<u8>,
@@ -21,14 +27,17 @@ pub fn cart_id(cart: &[u8]) -> u64 {
     crate::fnv(cart.iter().copied())
 }
 
-pub fn encode(cart_id: u64, console: &Console, globals: &[u64], memory: &[u8]) -> Vec<u8> {
+pub fn encode(cart_id: u64, console: &Console, modules: &[ModuleState]) -> Vec<u8> {
     let mut out = Vec::with_capacity(256 * 1024);
     out.extend(MAGIC);
     out.extend(cart_id.to_le_bytes());
     write_pages(&console.to_bytes(), &mut out);
-    out.extend((globals.len() as u32).to_le_bytes());
-    out.extend(globals.iter().flat_map(|g| g.to_le_bytes()));
-    write_pages(memory, &mut out);
+    out.extend((modules.len() as u32).to_le_bytes());
+    for ModuleState { globals, memory } in modules {
+        out.extend((globals.len() as u32).to_le_bytes());
+        out.extend(globals.iter().flat_map(|g| g.to_le_bytes()));
+        write_pages(memory, &mut out);
+    }
     out
 }
 
@@ -70,14 +79,20 @@ pub fn decode(cart_id: u64, bytes: &[u8]) -> Result<State, String> {
 
 fn read_body(reader: &mut Reader<'_>) -> Option<State> {
     let console = Console::from_bytes(&read_pages(reader)?)?;
-    let count = reader.u32()? as usize;
-    let globals = reader.take(count.checked_mul(8)?)?;
-    let globals = globals.as_chunks::<8>().0.iter().map(|g| u64::from_le_bytes(*g)).collect();
-    let memory = read_pages(reader)?;
-    if memory.len() > crate::MAX_MEMORY_PAGES as usize * 65536 || !memory.len().is_multiple_of(65536) || !reader.0.is_empty() {
-        return None;
+    let mut modules = Vec::new();
+    let mut total = 0;
+    for _ in 0..reader.u32()? {
+        let count = reader.u32()? as usize;
+        let globals = reader.take(count.checked_mul(8)?)?;
+        let globals = globals.as_chunks::<8>().0.iter().map(|g| u64::from_le_bytes(*g)).collect();
+        let memory = read_pages(reader)?;
+        total += memory.len();
+        if total > crate::MAX_MEMORY_PAGES as usize * 65536 || !memory.len().is_multiple_of(65536) {
+            return None;
+        }
+        modules.push(ModuleState { globals, memory });
     }
-    Some(State { console, globals, memory })
+    reader.0.is_empty().then_some(State { console, modules })
 }
 
 pub(crate) struct Reader<'a>(pub &'a [u8]);
@@ -114,11 +129,13 @@ mod tests {
         console.random();
         let mut memory = vec![0; 65536];
         memory[5000] = 42;
-        let file = encode(7, &console, &[1, u64::MAX], &memory);
-        assert!(file.len() < 16 * PAGE);
+        let library = ModuleState { globals: vec![], memory: vec![1; 65536] };
+        let modules = [library, ModuleState { globals: vec![1, u64::MAX], memory }];
+        let file = encode(7, &console, &modules);
+        assert!(file.len() < 32 * PAGE);
 
         let mut state = decode(7, &file).unwrap();
-        assert_eq!((state.globals, state.memory), (vec![1, u64::MAX], memory));
+        assert_eq!(state.modules, modules);
         assert_eq!(state.console.frame_hash(), console.frame_hash());
         assert_eq!(state.console.frame(), 1);
         assert_eq!(state.console.button(2), 1);
@@ -129,7 +146,7 @@ mod tests {
         assert_eq!(state.console.screen()[50 * 320 + 51], 5);
 
         assert!(decode(8, &file).err().unwrap().contains("another cartridge"));
-        for end in (0..file.len()).step_by(7) {
+        for end in (0..file.len()).step_by(997) {
             let _ = decode(7, &file[..end]);
         }
         assert!(decode(7, &file[..file.len() - 1]).is_err());

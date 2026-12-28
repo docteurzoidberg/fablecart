@@ -75,6 +75,9 @@ police avec accents et minuscules.
 | `load_image(image, w, h, ptr, len)` | charge une image, un octet par pixel ; rend 0 si elle est refusée |
 | `sprite(image, x, y, flags)` | montre une image ; 1 retourne horizontalement, 2 verticalement |
 | `sprite_ex(image, x, y, flags, priority, angle, zoom)` | la même avec tous les réglages |
+| `image_size(image)` | largeur dans les 16 bits du bas, hauteur au-dessus ; 0 si l'image n'existe pas |
+| `read_image(image, ptr, len)` | recopie les pixels d'une image dans la mémoire du module ; rend leur nombre, ou -1 |
+| `draw_pixels(x, y, w, h, ptr, len)` | copie un bloc dans le plan choisi, couleur 0 comprise ; rend 0 s'il est refusé |
 | `plane_off(plane)`, `plane_bitmap(plane)` | éteint un plan, ou en fait une image |
 | `plane_tiles(plane, columns, rows, size)` | en fait une carte de tuiles ; rend 0 si elle est refusée |
 | `set_map(plane, ptr, len)` | remplit la carte, 16 bits par case, -1 pour une case vide |
@@ -84,5 +87,5 @@ police avec accents et minuscules.
 | `floor(plane, x, y, angle, height, horizon)` | sol en perspective |
 | `draw_to(plane)`, `clear(color)`, `rect(x, y, w, h, color)`, `text(ptr, len, x, y, color)` | dessin |
 
-Limite connue : un transfert est plafonné à 64 Ko, donc `set_map` ne remplit pas une carte de plus de 32 768 cases. Il
-faut `set_tile` au-delà.
+Les trois fonctions sur les pixels (`image_size`, `read_image`, `draw_pixels`) servent surtout aux librairies. Elles
+existent en Rust ; en TypeScript, elles ne sont pas proposées, car trop lentes pixel par pixel (○).

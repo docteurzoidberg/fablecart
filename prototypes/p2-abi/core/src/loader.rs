@@ -3,6 +3,7 @@
 //! The rules exist for two promises: identical results everywhere, and save
 //! states that contain everything. A cartridge that could break them is refused.
 
+use crate::sections::{LIBRARY_PREFIX, packed};
 use wasm_encoder::{ExportKind, ExportSection, Module, RawSection};
 use wasmparser::{ExternalKind, Operator, Parser, Payload, TypeRef, ValType, Validator, WasmFeatures};
 
@@ -11,8 +12,13 @@ pub const MAX_MEMORY_PAGES: u64 = 256;
 /// Mutable globals are exported under this prefix, so that hosts can save them.
 pub const STATE_GLOBAL: &str = "__state_global_";
 
+/// A module ready to run: a library, or the cartridge itself.
 pub struct Prepared {
+    /// Empty for the cartridge.
+    pub name: String,
     pub wasm: Vec<u8>,
+    /// Largest memory, in pages.
+    pages: u64,
     /// Types of the mutable globals, in export order.
     pub globals: Vec<ValType>,
 }
@@ -22,7 +28,26 @@ fn features() -> WasmFeatures {
     WasmFeatures::WASM2 | WasmFeatures::TAIL_CALL | WasmFeatures::EXTENDED_CONST | WasmFeatures::EXCEPTIONS
 }
 
-pub fn prepare(cart: &[u8]) -> Result<Prepared, String> {
+/// Prepares the libraries packed in the cartridge, then the cartridge itself, which comes last.
+/// All of them share the memory limit.
+pub fn prepare(cart: &[u8]) -> Result<Vec<Prepared>, String> {
+    let mut modules: Vec<Prepared> = Vec::new();
+    let mut free = MAX_MEMORY_PAGES;
+    for (name, wasm) in packed(cart, LIBRARY_PREFIX) {
+        if modules.iter().any(|m| m.name == name) {
+            return Err(format!("library \"{name}\" is packed twice"));
+        }
+        let library = prepare_module(wasm, name, free).map_err(|e| format!("library \"{name}\": {e}"))?;
+        free -= library.pages;
+        modules.push(library);
+    }
+    modules.push(prepare_module(cart, "", free)?);
+    Ok(modules)
+}
+
+/// A library memory only grows up to the maximum that it declares. The cartridge gets the rest.
+fn prepare_module(cart: &[u8], name: &str, limit: u64) -> Result<Prepared, String> {
+    let mut pages = 0;
     Validator::new_with_features(features())
         .validate_all(cart)
         .map_err(|e| format!("this cartridge is not supported: {}", e.message()))?;
@@ -44,14 +69,16 @@ pub fn prepare(cart: &[u8]) -> Result<Prepared, String> {
             Payload::MemorySection(memories) => {
                 for memory in memories.clone() {
                     let memory = memory.map_err(|e| e.to_string())?;
-                    if memory.initial > MAX_MEMORY_PAGES {
-                        return Err(format!("the cartridge needs {} KB of memory, the limit is {} KB", memory.initial * 64, MAX_MEMORY_PAGES * 64));
+                    let wanted = if name.is_empty() { limit } else { memory.initial };
+                    pages = memory.maximum.unwrap_or(wanted).min(limit);
+                    if memory.initial > limit {
+                        return Err(format!("{} KB of memory needed, the limit is {} KB", memory.initial * 64, limit * 64));
                     }
                     // The engine then enforces the limit by itself.
                     let mut section = wasm_encoder::MemorySection::new();
                     section.memory(wasm_encoder::MemoryType {
                         minimum: memory.initial,
-                        maximum: Some(memory.maximum.unwrap_or(MAX_MEMORY_PAGES).min(MAX_MEMORY_PAGES)),
+                        maximum: Some(pages),
                         memory64: false,
                         shared: false,
                         page_size_log2: None,
@@ -117,9 +144,9 @@ pub fn prepare(cart: &[u8]) -> Result<Prepared, String> {
         }
     }
     if !exported {
-        return Err("the cartridge does not export \"init\" and \"update\"".into());
+        return Err("nothing is exported: a cartridge exports \"init\", \"update\" and \"memory\"".into());
     }
-    Ok(Prepared { wasm: module.finish(), globals })
+    Ok(Prepared { name: name.to_owned(), wasm: module.finish(), globals, pages })
 }
 
 #[cfg(test)]
@@ -141,6 +168,10 @@ mod tests {
     }
 
     fn check(cart: Cart) -> Result<Prepared, String> {
+        prepare(&encode(cart)).map(|mut modules| modules.remove(0))
+    }
+
+    fn encode(cart: Cart) -> Vec<u8> {
         let mut module = Module::new();
         let mut types = TypeSection::new();
         types.ty().function([], []);
@@ -166,7 +197,7 @@ mod tests {
         }
         function.instruction(&Instruction::End);
         module.section(CodeSection::new().function(&function));
-        prepare(&module.finish())
+        module.finish()
     }
 
     fn refusal(cart: Cart) -> String {
@@ -179,6 +210,25 @@ mod tests {
         assert_eq!(prepared.globals, [ValType::I32]);
         // The result is itself refused, because the reserved names are taken.
         assert!(prepare(&prepared.wasm).err().unwrap().contains("reserved"));
+    }
+
+    #[test]
+    fn libraries_come_first_and_share_the_memory_limit() {
+        let with = |pages, library: Cart| {
+            let mut cart = encode(Cart { pages, ..Default::default() });
+            let data = encode(library);
+            let mut module = Vec::from(&cart[..8]);
+            let mut section = Vec::new();
+            wasm_encoder::Encode::encode(&wasm_encoder::CustomSection { name: "lib:voxel".into(), data: (&data).into() }, &mut section);
+            module.push(0);
+            module.append(&mut section);
+            module.extend(cart.drain(8..));
+            prepare(&module)
+        };
+        let modules = with(100, Cart { pages: 6, ..Default::default() }).unwrap();
+        assert_eq!(modules.iter().map(|m| (m.name.as_str(), m.pages)).collect::<Vec<_>>(), [("voxel", 6), ("", 250)]);
+        assert!(with(251, Cart { pages: 6, ..Default::default() }).err().unwrap().contains("the limit is 16000 KB"));
+        assert!(with(1, Cart { pages: 1, shared: true, ..Default::default() }).err().unwrap().starts_with("library \"voxel\": "));
     }
 
     #[test]

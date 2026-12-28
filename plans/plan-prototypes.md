@@ -26,6 +26,7 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
   MP3/OGG plus tard. Détail : étude, D12.
 - 2026-12-28 — Mesures sur téléphone reportées et regroupées en P9b (téléphone Android de l'utilisateur, pas disponible).
 - 2026-12-28 — Du code d'essai est écrit pendant la phase d'étude.
+- 2026-12-28 — P6 : la librairie `voxel` garde les deux rendus, relief lissé et cubes.
 - 2026-12-28 — P5 : modèle des plans validé après essai ; rotation, zoom et sol en perspective restent dans la console.
 
 ## Règles
@@ -75,7 +76,7 @@ Démo : 4 plans qui défilent, défilement par ligne, priorités des sprites, pl
 **Fait quand :** l'utilisateur a essayé la démo dans son navigateur et validé ou corrigé le modèle des plans ; le temps
 par image est mesuré sur PC.
 
-### ○ P6 — Une librairie partagée : terrain voxel
+### ✓ P6 — Une librairie partagée : terrain voxel
 
 Un module WASM copié dans la cartouche dessine dans un plan image, avec score et sprites par-dessus.
 
@@ -132,13 +133,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — P3 close : mesure sur téléphone reportée en P9b à la demande de l'utilisateur
 - 2026-12-28 — P4 faite : retour en arrière exact en 1 à 6 ms, états échangeables entre natif et navigateur
 - 2026-12-28 — P5 faite : modèle des plans validé par l'utilisateur, 0,5 à 1,4 ms par image sur PC
+- 2026-12-28 — P6 faite : même librairie voxel de 28 Ko pour Rust et TypeScript, images identiques, 1,2 à 3,1 ms par image
 
 ## Reprise
 
 *Mise à jour : 2026-12-28*
 
-- **Où on en est :** P1 à P5 faites et commitées. Fiches de référence dans `docs/spec/`, trois skills de projet.
-- **En cours, non terminé :** rien. Un serveur local peut tourner sur le port 8640 ; il s'arrête avec la séance (commande
-  dans `prototypes/README.md`).
-- **Prochaine action :** P6, une librairie partagée : terrain voxel, le même module pour Rust et TypeScript.
-- **En attente de l'utilisateur :** go pour P6.
+- **Où on en est :** P1 à P6 faites ; P1 à P5 commitées.
+- **En cours, non terminé :** P6 non commitée. Un serveur local peut tourner sur le port 8640 ; il s'arrête avec la séance
+  (commande dans `prototypes/README.md`).
+- **Prochaine action :** P7, le son : 16 voix, échantillons, écho, musique en texte.
+- **En attente de l'utilisateur :** accord pour le commit de P6 ; go pour P7, qu'il devra écouter.

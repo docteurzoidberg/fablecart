@@ -5,7 +5,7 @@ Un état fige toute la console, pour revenir en arrière et rejouer. À ne pas c
 
 | Élément | Valeur | État |
 |---|---|---|
-| Contenu | mémoire du jeu, variables WebAssembly, images, plans, palette, boutons, numéro d'image, hasard | ✓ |
+| Contenu | mémoire et variables WebAssembly du jeu et de chaque librairie, images, plans, palette, boutons, numéro d'image, hasard | ✓ |
 | Son | voix, musique et écho | ○ avec P7 |
 | Exactitude | rejouer les mêmes boutons redonne les mêmes images | ✓ |
 | Échange | un état passe du navigateur à la console sans fenêtre, et inversement | ✓ |
@@ -15,8 +15,8 @@ Un état fige toute la console, pour revenir en arrière et rejouer. À ne pas c
 
 ## Format du fichier
 
-Entiers petit-boutistes. Signature `FCS0`, empreinte de la cartouche, puis la console, les variables (64 bits chacune)
-et la mémoire du jeu. Console et mémoire sont découpées en pages de 4 Ko, et seules les pages non vides sont écrites,
+Entiers petit-boutistes. Signature `FCS0`, empreinte de la cartouche, puis la console et le nombre de modules. Pour chaque
+module, librairies d'abord : ses variables (64 bits chacune) et sa mémoire. Console et mémoires sont découpées en pages de 4 Ko, et seules les pages non vides sont écrites,
 avec leur numéro. Un fichier abîmé ou d'une autre cartouche est refusé.
 
 ## Fonctions du contrat

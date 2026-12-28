@@ -83,8 +83,28 @@ Outils de compilation (Linux x86-64, environ 600 Mo dans `vendor/`, ignoré par 
 CHROME=/path/to/chrome ./prototypes/p3-typescript/tests/check.sh
 ```
 
-Jouer sur `http://localhost:8640/?cart=/extra/shooter-ts.wasm` ou `/?cart=/extra/planes.wasm`, mesurer sur `http://localhost:8640/bench.html` :
+Jouer sur `http://localhost:8640/?cart=/p3/shooter-ts.wasm` ou `/?cart=/p3/planes.wasm`, mesurer sur `http://localhost:8640/bench.html` :
 
 ```bash
-EXTRA="$PWD/prototypes/p3-typescript/build" node prototypes/p2-abi/tests/server.mjs
+node prototypes/p2-abi/tests/server.mjs
 ```
+
+## p6-voxel
+
+Librairie partagée : un paysage survolé, en relief lissé ou en cubes, dans un module WebAssembly copié dans la cartouche. Le même fichier sert au même
+jeu écrit en Rust et en TypeScript, qui donnent les mêmes images.
+
+| Dossier | Rôle |
+|---|---|
+| `library/` | la librairie `voxel`, et `voxel.d.ts` qui la décrit |
+| `game/`, `game-rust/` | le même jeu en TypeScript et en Rust |
+| `tests/` | comparaison des deux jeux et des deux hôtes |
+
+Compilation seule (outils de `p3-typescript` nécessaires), puis vérification complète :
+
+```bash
+./prototypes/p6-voxel/build.sh
+CHROME=/path/to/chrome ./prototypes/p6-voxel/tests/check.sh
+```
+
+Jouer, avec le même serveur, sur `http://localhost:8640/?cart=/p6/voxel-ts.wasm` ou `/?cart=/p6/voxel-rust.wasm`.

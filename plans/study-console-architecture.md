@@ -164,8 +164,12 @@ Les scripts suffisent pour la logique ; la console et les librairies dessinent. 
 | Moteurs dans la console | rapide | gonfle l'ABI, à figer pour toujours |
 | **Module WASM embarqué dans la cartouche** | écrit une fois, sert à tous les langages ; une mise à jour ne casse aucun ancien jeu | assemblage de plusieurs modules à mettre au point |
 
-L'interpréteur d'un langage de script suit le même mécanisme. Ordre : **terrain voxel**, puis 3D (triangles et petits
-objets voxel). Le monde voxel façon *Minecraft* est écarté pour l'instant (71 ms mesurés).
+**Prouvé en P6** : le même fichier `voxel.wasm` sert au même jeu en Rust et en TypeScript, avec les mêmes images. Chaque
+librairie garde sa mémoire et échange ses données par les images de la console. Détail dans `docs/spec/languages.md`.
+
+L'interpréteur d'un langage de script reste, lui, le programme principal de la cartouche. Ordre : **terrain voxel**, puis 3D (triangles et petits
+objets voxel). Un terrain de **cubes** sans grotte ni
+surplomb est fait en P6 (1,2 ms par image) ; un vrai monde de cubes façon *Minecraft* reste écarté (71 ms mesurés).
 
 ### D8. Cœur et exécution locale
 
@@ -253,8 +257,8 @@ lisible** : notes jouées, volume, saturation, silences, voix coupées.
 | Librairie 3D | élevée | moyen |
 | Six langages | faible chacun, entretien continu | moyen |
 
-**Faisabilité : bonne.** Prouvé : images identiques en web et en natif (P2), TypeScript (P3), états avec QuickJS (P4).
-Reste à prouver : librairies partagées, son, vitesse sur téléphone, et un agent qui réussit un jeu avec la seule
+**Faisabilité : bonne.** Prouvé : images identiques en web et en natif (P2), TypeScript (P3), états avec QuickJS (P4),
+librairies partagées (P6). Reste à prouver : son, vitesse sur téléphone, et un agent qui réussit un jeu avec la seule
 documentation fournie.
 
 ## Questions

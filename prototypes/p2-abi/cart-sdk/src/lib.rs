@@ -26,6 +26,9 @@ mod raw {
         pub safe fn floor(plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32);
         pub fn set_map(plane: i32, cells: *const u8, len: usize) -> i32;
         pub fn load_image(id: i32, w: i32, h: i32, pixels: *const u8, len: usize) -> i32;
+        pub safe fn image_size(image: i32) -> i32;
+        pub fn read_image(image: i32, pixels: *mut u8, len: usize) -> i32;
+        pub fn draw_pixels(x: i32, y: i32, w: i32, h: i32, pixels: *const u8, len: usize) -> i32;
         pub fn text(bytes: *const u8, len: usize, x: i32, y: i32, color: i32);
         pub fn log(bytes: *const u8, len: usize);
         pub fn fail(bytes: *const u8, len: usize);
@@ -97,6 +100,19 @@ pub fn set_map(plane: i32, cells: &[i16]) {
 pub fn load_pixels(id: i32, w: i32, h: i32, pixels: &[u8]) {
     let ok = unsafe { raw::load_image(id, w, h, pixels.as_ptr(), pixels.len()) };
     assert!(ok != 0, "invalid image {id}");
+}
+
+/// Copies an image to `pixels`. Returns its width and height, or nothing when it does not exist.
+pub fn read_image(id: i32, pixels: &mut [u8]) -> Option<(i32, i32)> {
+    let size = raw::image_size(id);
+    unsafe { raw::read_image(id, pixels.as_mut_ptr(), pixels.len()) };
+    (size != 0).then_some((size & 0xffff, size >> 16))
+}
+
+/// Copies a block to the current bitmap plane, transparent pixels included.
+pub fn draw_pixels(x: i32, y: i32, w: i32, h: i32, pixels: &[u8]) {
+    let ok = unsafe { raw::draw_pixels(x, y, w, h, pixels.as_ptr(), pixels.len()) };
+    assert!(ok != 0, "draw_pixels: the current plane must be a bitmap, and the size must match the pixels");
 }
 
 /// Loads an image drawn as text: `.` is transparent, `0`-`9` and `a`-`z` are colors 0 to 35.

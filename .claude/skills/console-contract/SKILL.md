@@ -20,6 +20,16 @@ Une fonction existe en sept endroits. En oublier un donne une console qui marche
 Puis la fiche de `docs/spec/` concernée, dans le même commit : `tools/check_spec.py` refuse une fonction absente, en trop,
 ou dont le nombre d'arguments diffère. Une nouvelle constante s'ajoute à sa liste `CONSTANTS`.
 
+Dans la page, les fonctions qui prennent un bloc sont dans `abiFor` : chaque module lit et écrit sa propre mémoire. La même
+fonction sert donc au jeu et à ses librairies.
+
+## Écrire une librairie
+
+Modèle : `prototypes/p6-voxel/library`. Fonctions à nombres seuls, exportées en camelCase comme dans le `.d.ts`. Données par
+les images de la console (`read_image`, `draw_pixels`). Pas d'allocation : sa mémoire ne grandit que si elle déclare un
+maximum. Tables de départ à zéro, sinon elles gonflent le fichier. Prouver qu'elle sert à deux langages en comparant leurs
+empreintes, comme `tests/check.mjs`.
+
 ## Règles
 
 - **Même résultat partout.** Pas de fonction mathématique du système : `libm` pour sinus et cosinus. Pas d'heure, ni de

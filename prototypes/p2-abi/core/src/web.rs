@@ -2,7 +2,7 @@
 //! imported by the cartridge directly. Block transfers go through `transfer`:
 //! the page copies cartridge memory there, then calls the matching function.
 
-use crate::{Console, InputScript, MAX_TRANSFER, PIXELS, prepare, state};
+use crate::{Console, InputScript, MAX_TRANSFER, PIXELS, Prepared, prepare, state::{self, ModuleState, Reader}};
 use std::cell::RefCell;
 
 struct Host {
@@ -13,7 +13,8 @@ struct Host {
     /// Large blocks exchanged with the page: cartridges and save states.
     buffer: Vec<u8>,
     cart_id: u64,
-    global_types: Vec<wasmparser::ValType>,
+    /// The libraries, then the cartridge.
+    modules: Vec<Prepared>,
 }
 
 thread_local! {
@@ -24,7 +25,7 @@ thread_local! {
         script: InputScript::default(),
         buffer: Vec::new(),
         cart_id: 0,
-        global_types: Vec::new(),
+        modules: Vec::new(),
     });
 }
 
@@ -61,6 +62,7 @@ forward! {
     scroll_line(plane: i32, line: i32, offset: i32);
     transform(plane: i32, x: f32, y: f32, angle: f32, zoom: f32);
     floor(plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32);
+    image_size(image: i32) -> i32;
     frame() -> i32;
     random() -> i32;
 }
@@ -69,6 +71,23 @@ forward! {
 #[unsafe(no_mangle)]
 pub extern "C" fn load_image_block(id: i32, w: i32, h: i32, len: usize) -> i32 {
     with(|h_| i32::from(h_.console.load_image(id, w, h, &h_.transfer[..len])))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn draw_pixels_block(x: i32, y: i32, w: i32, h: i32, len: usize) -> i32 {
+    with(|host| i32::from(host.console.draw_pixels(x, y, w, h, &host.transfer[..len])))
+}
+
+/// Copies an image to `transfer`. Returns its number of pixels, or -1 when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn read_image_block(image: i32) -> i32 {
+    with(|h| match h.console.image_pixels(image) {
+        Some(pixels) => {
+            h.transfer[..pixels.len()].copy_from_slice(pixels);
+            pixels.len() as i32
+        }
+        None => -1,
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -170,24 +189,43 @@ fn answer(h: &mut Host, result: Result<Vec<u8>, String>) -> i32 {
     h.buffer.len() as i32 * sign
 }
 
-/// Replaces the cartridge in the buffer by its checked and prepared version.
+/// Checks the cartridge in the buffer. Returns its number of modules: the libraries, then itself.
 #[unsafe(no_mangle)]
 pub extern "C" fn prepare_cart() -> i32 {
     with(|h| {
         h.cart_id = state::cart_id(&h.buffer);
-        let result = prepare(&h.buffer).map(|prepared| {
-            h.global_types = prepared.globals;
-            prepared.wasm
-        });
-        answer(h, result)
+        match prepare(&h.buffer) {
+            Ok(modules) => {
+                h.modules = modules;
+                h.modules.len() as i32
+            }
+            Err(message) => answer(h, Err(message)),
+        }
+    })
+}
+
+/// Moves the program of a module to the buffer.
+#[unsafe(no_mangle)]
+pub extern "C" fn module_wasm(module: usize) -> i32 {
+    with(|h| {
+        let wasm = std::mem::take(&mut h.modules[module].wasm);
+        answer(h, Ok(wasm))
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn module_name(module: usize) -> i32 {
+    with(|h| {
+        let name = h.modules[module].name.clone().into_bytes();
+        answer(h, Ok(name))
     })
 }
 
 /// Type of a saved global: 0 for i32, 1 for i64, 2 for f32, 3 for f64.
 #[unsafe(no_mangle)]
-pub extern "C" fn global_type(index: usize) -> i32 {
+pub extern "C" fn global_type(module: usize, index: usize) -> i32 {
     use wasmparser::ValType;
-    with(|h| match h.global_types.get(index) {
+    with(|h| match h.modules[module].globals.get(index) {
         Some(ValType::I32) => 0,
         Some(ValType::I64) => 1,
         Some(ValType::F32) => 2,
@@ -195,14 +233,20 @@ pub extern "C" fn global_type(index: usize) -> i32 {
     })
 }
 
-/// Buffer in: globals (8 bytes each), then memory. Buffer out: the state file.
+/// Buffer in, for each module: memory size (4 bytes), globals (8 bytes each), memory.
+/// Buffer out: the state file.
 #[unsafe(no_mangle)]
-pub extern "C" fn save_state(globals: usize) -> i32 {
+pub extern "C" fn save_state() -> i32 {
     with(|h| {
-        let (head, memory) = h.buffer.split_at(globals * 8);
-        let globals: Vec<u64> = head.as_chunks::<8>().0.iter().map(|g| u64::from_le_bytes(*g)).collect();
-        let file = state::encode(h.cart_id, &h.console, &globals, memory);
-        answer(h, Ok(file))
+        let mut reader = Reader(&h.buffer);
+        let mut read = |globals: usize| {
+            let size = reader.u32()? as usize;
+            let globals = (0..globals).map(|_| reader.u64()).collect::<Option<_>>()?;
+            Some(ModuleState { globals, memory: reader.take(size)?.to_vec() })
+        };
+        let modules: Option<Vec<_>> = h.modules.iter().map(|m| read(m.globals.len())).collect();
+        let result = modules.map(|m| state::encode(h.cart_id, &h.console, &m)).ok_or("incomplete state".into());
+        answer(h, result)
     })
 }
 
@@ -210,11 +254,18 @@ pub extern "C" fn save_state(globals: usize) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn load_state() -> i32 {
     with(|h| {
-        let result = state::decode(h.cart_id, &h.buffer).map(|state| {
+        let result = state::decode(h.cart_id, &h.buffer).and_then(|state| {
+            if !state.modules.iter().map(|m| m.globals.len()).eq(h.modules.iter().map(|m| m.globals.len())) {
+                return Err("this save state is damaged".into());
+            }
             h.console = state.console;
-            let mut out: Vec<u8> = state.globals.iter().flat_map(|g| g.to_le_bytes()).collect();
-            out.extend(state.memory);
-            out
+            let mut out = Vec::new();
+            for module in state.modules {
+                out.extend((module.memory.len() as u32).to_le_bytes());
+                out.extend(module.globals.iter().flat_map(|g| g.to_le_bytes()));
+                out.extend(module.memory);
+            }
+            Ok(out)
         });
         answer(h, result)
     })

@@ -14,7 +14,7 @@ CONSTANTS = [
     ("core/src/lib.rs", "HEIGHT", "240", "video.md", "320×240"),
     ("core/src/lib.rs", "MAX_IMAGES", "1024", "video.md", "1024 images"),
     ("core/src/lib.rs", "MAX_SPRITES", "512", "video.md", "512 par image"),
-    ("core/src/lib.rs", "MAX_TRANSFER", "64 * 1024", "memory.md", "64 Ko au plus par"),
+    ("core/src/lib.rs", "MAX_TRANSFER", "128 * 1024", "memory.md", "128 Ko au plus par"),
     ("core/src/planes.rs", "PLANES", "5", "video.md", "4 plans qui défilent et 1 plan fixe"),
     ("core/src/loader.rs", "MAX_MEMORY_PAGES", "256", "memory.md", "16 Mo au plus"),
     ("native/src/main.rs", "CALL_BUDGET", "40", "cpu.md", "plus de 2 secondes"),
