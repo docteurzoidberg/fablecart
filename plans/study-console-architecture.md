@@ -206,7 +206,7 @@ Une commande à sorties JSON, utilisable par tout agent, avec une fine couche MC
 ### D11. Limites et entrées
 
 - Mémoire 16 Mo, VRAM 4 Mo, mémoire son 2 Mo, cartouche 8 Mo, sauvegarde 64 Ko, 512 sprites : valeurs de départ, à caler par les essais.
-- Pas de limite de processeur imposée ; temps par image visible en développement.
+- Pas de limite de processeur imposée ; temps par image visible en développement. *(remis en cause le 2026-12-29 : `study-virtual-speed.md`)*
 - Entrées : manette (croix + 8 boutons, 4 joueurs), souris, clavier. Tactile et sticks plus tard.
 
 ### D12. Son

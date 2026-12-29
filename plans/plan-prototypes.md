@@ -345,6 +345,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
   Voxel Strike dans `games/`, identiques aux originaux ; textures sur les sols ; 269 essais réussis (`tools/check.sh`).
 - **Commité sur ce poste, pas encore envoyé :** tout, textures comprises.
 - **Prochaine action :** choix des démos avec l'utilisateur, puis dossier `demos/` ;
-  nouveau jeu de zéro par un agent neuf ; puis P9 (spécification v0).
+  nouveau jeu de zéro par un agent neuf ; puis V1 et V2 de
+  `plan-virtual-speed.md`, avant de valider P9 (spécification v0).
 - **En attente de l'utilisateur :** accord pour envoyer (dépôt et site) ; choix des démos et de la bannière ; choix à confirmer (journal,
   P8b, P8c et P8d) ; essai avec une vraie manette ; avis sur Small Time et sur le retard du son.

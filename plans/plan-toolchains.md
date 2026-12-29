@@ -19,6 +19,14 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
 - 2026-12-29 — Rust demande son compilateur ; une image Docker prête à l'emploi est proposée, la plus petite possible (décision de l'utilisateur).
 - 2026-12-29 — `emsdk` n'est pas nécessaire pour Rust : la cible `wasm32-unknown-unknown` et l'éditeur de liens `rust-lld` viennent avec Rust. Un kit C
   (`wasi-sdk` ou `emsdk`) ne sert qu'à C et C++.
+- 2026-12-29 — La console se télécharge en archive, avec ses outils déjà compilés pour chaque système (accord de l'utilisateur). Organisation du dossier à
+  décider à l'étape T5.
+- 2026-12-29 — Les outils sont compilés et essayés par GitHub Actions pour chaque système (accord de l'utilisateur).
+- 2026-12-29 — Sans Rust sur la machine, la console propose l'image Docker si Docker est présent, sinon d'installer Rust (accord de l'utilisateur). Elle
+  n'installe rien d'elle-même, et ne conseille pas d'installer Docker exprès.
+- 2026-12-29 — Un second dépôt, léger, pour les joueurs : skills, guide et exemples. Le dépôt actuel reste celui de la console (accord de l'utilisateur).
+- 2026-12-29 — Le skill `fablecart-setup` (idée de l'utilisateur) installe la console et, au choix, d'autres langages. Les binaires se téléchargent, ou se
+  compilent depuis le dépôt actuel pour qui ne veut pas exécuter un binaire venu d'ailleurs (demande de l'utilisateur).
 
 ## Règles
 
@@ -37,10 +45,16 @@ README et fiche des langages : TypeScript conseillé, outils nécessaires pour c
 
 ### ○ T2 — Message quand Rust manque
 
-`console build` sur un jeu Rust, sans `cargo` ou sans la cible WebAssembly, dit quoi installer et propose l'image. `console new --language rust` prévient
-dès le départ.
+`console build` sur un jeu Rust, sans `cargo` ou sans la cible WebAssembly, dit quoi faire selon la machine :
 
-**Fait quand :** les deux cas sont couverts par un essai de `tests/check.mjs`.
+- Docker présent : `console build --docker` d'abord, puis l'installation de Rust. Tant que l'image n'existe pas (T3), seule l'installation est proposée ;
+- ni Rust ni Docker : installer Rust (`https://rustup.rs`, puis `rustup target add wasm32-unknown-unknown`) ;
+- Rust présent, cible absente : la seule commande `rustup target add`.
+
+`console new --language rust` prévient dès le départ, et rappelle que TypeScript ne demande rien à installer. Le guide de l'agent lui dit de demander à
+l'utilisateur avant d'installer quoi que ce soit.
+
+**Fait quand :** chaque cas est couvert par un essai de `tests/check.mjs`, et le guide de l'agent est à jour.
 
 ### ○ T3 — Image Docker pour Rust
 
@@ -50,6 +64,7 @@ WebAssembly (100 Mo), `cargo` (36 Mo), `rust-lld` (19 Mo). À essayer pour rédu
 - base la plus petite qui convient (Alpine, distroless) et construction en plusieurs étapes ;
 - ni documentation, ni `clippy`, ni `rustfmt` ; bibliothèque standard de la machine (161 Mo) retirée si aucune dépendance n'en a besoin ;
 - la commande `console` dans l'image, avec ses propres outils (environ 50 Mo), ou montée depuis l'ordinateur : à trancher avec l'utilisateur ;
+- `console build --docker` lance l'image elle-même, sans commande Docker à apprendre, et retient ce choix pour les fois suivantes ;
 - fichiers créés dans le dossier du jeu au nom de l'utilisateur, et non de `root` ; port de `console play` ouvert.
 
 **Fait quand :** un jeu Rust neuf et Voxel Strike se compilent sans réseau dans l'image, avec les mêmes empreintes que hors de l'image ; taille mesurée et
@@ -69,19 +84,55 @@ notée ; commande d'une ligne dans le README ; utilisateur d'accord avec la tail
 Aujourd'hui, la console se compile depuis le dépôt, avec Rust et un compilateur C, quel que soit le langage du jeu : l'avantage de TypeScript n'existera
 qu'avec des outils déjà compilés pour Windows, Mac et Linux. À faire avec la première version publique (G3).
 
+- Une archive par système (`.zip` ou `.tar.gz`), à décompresser n'importe où. Son organisation se décide au moment venu.
+- À compiler pour chaque système : `console`, `cart`, `headless`. `tsc` est repris de la version native de TypeScript, à vérifier pour chaque système.
+  Systèmes : Windows, Mac, Linux, et Linux ARM 64 bits pour l'uConsole.
+- Où compiler (étudié le 2026-12-29, pas essayé) : GitHub Actions, gratuit pour un dépôt public avec ses machines standard, dont Mac ARM et Intel ;
+  les essais y tournent aussi sur le vrai système. En secours, Mac depuis Linux avec `cargo-zigbuild` : nos outils n'ont pas de bibliothèque Apple à lier (déduit des
+  dépendances). `tsc` existe déjà pour chaque système dans les paquets `@typescript/typescript-*`, version 7.1.2.
+- Mac bloque un programme téléchargé qui n'est pas signé et validé par Apple : compte développeur payant, à trancher avec l'utilisateur.
+- Communs à tous : moteur TypeScript, librairie `voxel`, page de jeu, modèles de projet.
+- Taille mesurée sous Linux, sans la page de jeu ni les modèles : 46 Mo, 15 Mo compressés (`zstd`), 18 Mo (`gzip`). `tsc` en fait 27.
+- À changer : `console` cherche aujourd'hui ses outils dans le dossier où elle a été compilée ; elle devra les chercher à côté d'elle.
+
 **Fait quand :** sur un ordinateur sans Rust ni Node, un jeu TypeScript se crée, s'essaie et se publie.
+
+### ○ T6 — Dépôt des joueurs et skill `fablecart-setup`
+
+Après T5, dont elle utilise les archives.
+
+- **Dépôt des joueurs** : `AGENTS.md`, `CLAUDE.md`, skills pour joueurs, exemples, dossier `games/` vide. Rempli par un script depuis le dépôt
+  actuel, jamais modifié à la main. Raison : dans le dépôt actuel, un agent lirait nos règles de développement. Nom à choisir avec l'utilisateur.
+- **Plusieurs jeux**, un dossier chacun dans `games/`, avec une seule console pour tous. Aucun dépôt git par jeu n'est demandé ni créé d'office : seulement si
+  l'utilisateur le souhaite (sa décision, 2026-12-29). Proposé : `games/` n'est pas ignoré par git, pour qu'il puisse enregistrer tous ses jeux
+  ensemble dans sa copie du dépôt ; nous n'y mettons jamais rien, donc `git pull` n'y crée pas de conflit.
+- **Binaires** dans les « Releases » de GitHub, jamais dans l'historique de git.
+- **`console setup`** fait le travail (regarder la machine, installer, vérifier), sans agent si on veut. **Le skill** pose les questions et l'appelle. Avant
+  que la console soit là, le skill ne fait que la télécharger ou la compiler.
+- **Télécharger** : archive de la machine, empreinte vérifiée, preuve d'origine de GitHub (« attestation ») contrôlable en une commande.
+- **Compiler soi-même** : le skill clone le dépôt actuel à la version voulue, hors du dossier des jeux, et lance une seule commande, à écrire. Demande Rust et
+  `wasi-sdk` (560 Mo) ; les scripts ne prennent aujourd'hui que Linux x86-64. `tsc` vient tout compilé de `npm` : le dire ; le compiler demanderait Go.
+- **Langages en plus** : Rust (T2, T3), puis ceux de T4, un par entrée dans `console setup`. Rien n'est installé sans accord.
+- Relancé, le skill ajoute un langage, met à jour ou cherche une panne.
+- À vérifier sur un vrai Mac : un téléchargement en ligne de commande échappe-t-il au blocage d'Apple ?
+
+**Fait quand :** sur un ordinateur neuf, un agent ouvert dans le dépôt des joueurs installe la console par chacun des deux chemins, puis compile et lance un jeu ;
+l'utilisateur a choisi le nom du dépôt et accepté sa publication.
 
 ## Suivi
 
 Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-29 — plan créé ; T1 faite : README et fiche des langages à jour dans les deux langues.
+- 2026-12-29 — T5 précisée : une archive par système, outils à compiler, tailles mesurées sous Linux.
+- 2026-12-29 — T2 et T3 précisées : Docker si présent, sinon installer Rust ; option `--docker`.
+- 2026-12-29 — T6 ajoutée : dépôt des joueurs, skill fablecart-setup, binaires à télécharger ou à compiler soi-même.
 
 ## Reprise
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** documents à jour (T1).
+- **Où on en est :** documents à jour (T1) ; T2 à T6 précisées avec l'utilisateur le 2026-12-29.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** T2, puis T3 quand l'utilisateur le demandera.
-- **En attente de l'utilisateur :** rien.
+- **Prochaine action :** T2, puis T3 quand l'utilisateur le demandera ; T5 et T6 avec la première version publique (G3).
+- **En attente de l'utilisateur :** plus tard, nom du dépôt des joueurs et signature pour Mac.

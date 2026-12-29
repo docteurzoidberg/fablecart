@@ -64,6 +64,8 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — `plans/plan-toolchains.md` créé : outils nécessaires selon le langage, image Docker pour Rust (demande de l'utilisateur).
 - 2026-12-29 — `plans/plan-desktop-app.md` créé : application Linux, Windows et Mac, plein écran et visualisateur (demande de l'utilisateur).
 - 2026-12-29 — G3 : à étudier, un auteur ne doit pas pouvoir prendre le nom d'un autre sur le futur site.
+- 2026-12-29 — `plans/study-virtual-speed.md` créée : même charge permise sur toutes les machines, uConsole comme minimum (demande de l'utilisateur).
+- 2026-12-29 — `plans/plan-virtual-speed.md` créé : V1 et V2 avant la validation de P9, réglage sur l'uConsole avec P10a.
 
 ## Reprise
 

@@ -1,0 +1,93 @@
+---
+kind: plan
+status: planned
+created: 2026-12-29
+updated: 2026-12-29
+study: study-virtual-speed.md
+---
+# Plan : Vitesse virtuelle, la même charge permise sur toutes les machines
+
+État des étapes : ○ à faire · ● en cours · ✓ fait · ✗ abandonné
+
+## Objectif
+
+Un jeu fluide sur le PC de son auteur l'est aussi sur une uConsole et sur toute machine au moins aussi rapide. La console compte le travail de chaque image,
+en points, et permet le même total partout.
+
+## Décisions
+
+Réponses de l'utilisateur du 2026-12-29 aux questions de l'étude.
+
+- 2026-12-29 — Q1 : une image trop lourde dure deux tours ou plus ; le jeu ralentit de la même façon partout.
+- 2026-12-29 — Q2 : un jeu peut choisir 30 images par seconde, avec deux fois plus de points par image.
+- 2026-12-29 — Q3 : les limites s'établissent par des essais sur l'uConsole, en fonction d'elle.
+- 2026-12-29 — Q4 : marge, les 100 % valent trois quarts de ce que l'uConsole sait faire, à ajuster après les mesures.
+- 2026-12-29 — Q5 : un jeu qui dépasse souvent la limite se publie quand même, avec un avertissement à l'auteur.
+- 2026-12-29 — Q6 : le jeu ne connaît pas sa charge. C'est à l'agent d'essayer le jeu et de l'adapter. Tout au plus, le jeu pourrait lire ses images par
+  seconde : à trancher en V5.
+- 2026-12-29 — Q7 : compter et montrer la charge (V1, V2) avant que la spécification v0 (P9) soit validée ; limite appliquée après les mesures de P10a.
+
+## Règles
+
+- Le compte ne dépend que du jeu et des boutons : jamais d'un temps mesuré, ni de la machine, ni du navigateur.
+- Tant que V5 n'est pas faite, rien ne ralentit : mêmes images et mêmes sons qu'avant, à vérifier à chaque étape.
+- Rien n'est écrit ni installé sur l'uConsole sans l'accord de l'utilisateur.
+- Vérification : `tools/check.sh`. Fiche `docs/spec/cpu.md` à jour dans les deux langues à chaque étape.
+
+## Étapes
+
+### ○ V1 — Compteur, et son coût
+
+`loader.rs` ajoute au chargement un compteur par bloc d'instructions, dans le jeu et dans ses librairies. Mesurer le ralentissement sur Voxel Strike, Small Time
+et Lantern Keep, en natif, dans Chromium et dans Firefox.
+
+**Fait quand :** même compte, image par image, en natif et dans les deux navigateurs ; images et sons inchangés ; coût noté. Au-delà de 15 % de temps en plus
+sur un jeu complet, retour devant l'utilisateur avant V2.
+
+### ○ V2 — Charge visible par l'agent
+
+Table de coûts provisoire pour les fonctions de la console, selon la taille dessinée. Charge moyenne, image la plus lourde et fonctions les plus chères dans le
+rapport de `console run` ; affichage au choix dans `console play`. Les 100 % viennent d'une estimation et le rapport le dit. Le guide de l'agent explique comment
+alléger un jeu.
+
+**Fait quand :** les trois jeux complets ont une charge dans leur rapport, identique dans le navigateur et sans fenêtre ; un essai le vérifie.
+
+### ○ V3 — Réglage sur l'uConsole
+
+Avec P10a de `plans/plan-prototypes.md`. Mesurer les trois jeux et de petits essais (calcul, mémoire, sprites, plans, voxels), sans fenêtre et dans le navigateur ;
+régler sur le plus lent des deux. En déduire la table de coûts et le total permis, avec la marge de Q4.
+
+**Fait quand :** pour chaque essai, écart noté entre les points et le temps réel ; aucun essai sous 100 % ne dépasse 16,7 ms sur l'uConsole.
+
+### ○ V4 — Les jeux complets dans la limite
+
+Charge des trois jeux avec la table définitive ; alléger ceux qui dépassent, ou revoir le total.
+
+**Fait quand :** les trois jeux restent sous 100 % hors chargement, ou l'utilisateur a accepté l'écart.
+
+### ○ V5 — Limite appliquée
+
+- Image trop lourde : attendre 1 tour de plus, ou davantage ; décider ce que deviennent le son et la musique pendant l'attente.
+- 30 images par seconde au choix dans `cart.txt`.
+- Lecture par le jeu de ses images par seconde : à trancher avec l'utilisateur.
+- Arrêt d'un jeu bloqué selon les points, et non selon le temps réel.
+- Avertissement de `console publish` pour un jeu qui dépasse souvent.
+- Machine plus lente que l'uConsole : ne pas construire les images qui ne seront pas montrées.
+
+**Fait quand :** un jeu trop lourd ralentit au même endroit en natif et dans le navigateur ; les trois jeux complets sont inchangés ; fiches, guide et table de
+coûts dans la spécification.
+
+## Suivi
+
+Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
+
+- 2026-12-29 — plan créé, après les réponses de l'utilisateur à l'étude.
+
+## Reprise
+
+*Mise à jour : 2026-12-29*
+
+- **Où on en est :** étude terminée, plan écrit, rien de codé.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** V1, quand l'utilisateur le demandera ; V1 et V2 avant la validation de P9.
+- **En attente de l'utilisateur :** rien.
