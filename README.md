@@ -30,13 +30,20 @@ You never have to write a line of code.
 
 ## See it move
 
-| [Voxel flight](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel.wasm) | [Plane tour](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/planes.wasm) | [Rock shooter](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/shooter.wasm) |
+| [Voxel Flight](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-flight.wasm) | [Airship](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/airship.wasm) | [Living Colors](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/living-colors.wasm) |
 |:---:|:---:|:---:|
-| <img src="docs/images/voxel.gif" alt="A plane flies over a landscape of cubes" width="280"> | <img src="docs/images/planes.gif" alt="A red car drives on a road in perspective" width="280"> | <img src="docs/images/shooter.gif" alt="A ship shoots at falling rocks" width="280"> |
-| A landscape library, smooth or made of cubes | Scrolling planes, rotation, a floor in perspective | A small complete game, with its music |
-| **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel.wasm)** | **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/planes.wasm)** | **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/shooter.wasm)** |
+| <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-flight.wasm"><img src="docs/images/voxel-flight.gif" alt="A plane flies over a valley of textured cubes" width="280"></a> | <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/airship.wasm"><img src="docs/images/airship.gif" alt="An airship seen from the side, from above, then from behind" width="280"></a> | <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/living-colors.wasm"><img src="docs/images/living-colors.gif" alt="A village by a waterfall, from the evening to the morning" width="280"></a> |
+| Landscapes: cubes, textures, or smooth ground | Planes that scroll, turn, grow, and become the ground | One picture: only its 256 colors change |
+| **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-flight.wasm)** | **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/airship.wasm)** | **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/living-colors.wasm)** |
 
-These clips are real games, recorded by the console without a window.
+| [Swarm](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm) | [Rock Shooter](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm) | [Sound Room](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm) |
+|:---:|:---:|:---:|
+| <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm"><img src="docs/images/swarm.gif" alt="A galaxy of colored darts becomes a ball" width="280"></a> | <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm"><img src="docs/images/rock-shooter.gif" alt="A ship shoots at falling rocks" width="280"></a> | <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm"><img src="docs/images/sound-room.gif" alt="The notes of a song go by under twelve pads" width="280"></a> |
+| The 512 sprites of a frame, turned and enlarged | A small complete game, the easiest code to read | 16 voices: sounds and songs written as text |
+| **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm)** | **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm)** | **[▶ Play it live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm)** |
+
+These clips are real demos, recorded by the console without a window. Their code is in [`demos/`](demos), one folder each. The
+complete games are [further down](#does-it-work).
 
 ## Make a game with your agent
 
@@ -243,6 +250,7 @@ Every detail, with what is built and what is only planned: [reference sheets](do
 |---|---|
 | [`docs/spec/`](docs/spec/README.md) | what the console is today, one sheet per part |
 | `games/` | the complete games written by agents: their source, their pictures, their sounds and their tests |
+| `demos/` | the six demos of this page, one per ability of the console, with the same structure |
 | [`prototypes/`](prototypes/README.md) | trial code of the study phase, with its commands |
 | `plans/` | working notebook, in French: decisions, steps, journal |
 | `tools/` | `check.sh` checks everything, `build_site.py` makes the demo site, `build_images.py` the pictures of this page |

@@ -70,7 +70,7 @@ One command per part, to run before saying that a change is finished:
 - Everything: `tools/check.sh` (documents, core, both hosts, Rust and TypeScript cartridges, libraries, sound, `console`
   command).
 - Demo site: `python3 tools/build_site.py`, after `tools/check.sh`; fails if a file contains a personal path.
-- `games/`: `games/build.sh --test`, included in `tools/check.sh`. One folder per complete game, as a player would have it; `sdk/`, `console`, `out/`
+- `games/` and `demos/`: `games/build.sh --test` and `demos/build.sh --test`, included in `tools/check.sh`. One folder per complete game or demo, as a player would have it; `sdk/`, `console`, `out/`
   and `dist/` are made by the script, never committed.
 - `prototypes/`: commands to build and try in `prototypes/README.md`. Throwaway code, never reused as is in `software/`, which will be created for the first public version.
 

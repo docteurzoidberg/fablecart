@@ -18,7 +18,9 @@ const server = await serve(0, (result) => deliver(result), { "/temp/": temp });
 /** Runs a cartridge file headless. `hashes` is only set when `inputs` is given. */
 export function native(file, inputs, ...extra) {
   const out = join(temp, "hashes.txt");
-  const options = inputs ? ["--inputs", join(ROOT, "tests", inputs), "--hashes", out] : [];
+  // "../extra/FILE" is in the folder EXTRA, as for the browser.
+  const path = inputs?.startsWith("../extra/") ? join(process.env.EXTRA, inputs.slice(9)) : inputs && join(ROOT, "tests", inputs);
+  const options = inputs ? ["--inputs", path, "--hashes", out] : [];
   const run = spawnSync(join(ROOT, "target/release/headless"), [file, "--frames", FRAMES, ...options, ...extra], { encoding: "utf8" });
   const ok = run.status === 0;
   const message = run.stderr.trim();

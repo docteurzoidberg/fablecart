@@ -30,13 +30,20 @@ Tu n'as jamais à écrire une ligne de code.
 
 ## En mouvement
 
-| [Vol en voxels](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel.wasm) | [Visite des plans](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/planes.wasm) | [Tir sur rochers](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/shooter.wasm) |
+| [Voxel Flight](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-flight.wasm) | [Airship](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/airship.wasm) | [Living Colors](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/living-colors.wasm) |
 |:---:|:---:|:---:|
-| <img src="docs/images/voxel.gif" alt="Un avion survole un paysage de cubes" width="280"> | <img src="docs/images/planes.gif" alt="Une voiture rouge roule sur une route en perspective" width="280"> | <img src="docs/images/shooter.gif" alt="Un vaisseau tire sur des rochers qui tombent" width="280"> |
-| Une librairie de paysages, lisses ou en cubes | Des plans qui défilent, une rotation, un sol en perspective | Un petit jeu complet, avec sa musique |
-| **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel.wasm)** | **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/planes.wasm)** | **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/shooter.wasm)** |
+| <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-flight.wasm"><img src="docs/images/voxel-flight.gif" alt="Un avion survole une vallée de cubes texturés" width="280"></a> | <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/airship.wasm"><img src="docs/images/airship.gif" alt="Un dirigeable vu de côté, d'en haut, puis de derrière" width="280"></a> | <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/living-colors.wasm"><img src="docs/images/living-colors.gif" alt="Un village près d'une cascade, du soir au matin" width="280"></a> |
+| Des paysages en cubes, avec textures, ou lisses | Des plans qui défilent, tournent, grandissent et deviennent le sol | Une seule image : seules ses 256 couleurs changent |
+| **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-flight.wasm)** | **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/airship.wasm)** | **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/living-colors.wasm)** |
 
-Ces extraits sont de vraies parties, filmées par la console sans fenêtre.
+| [Swarm](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm) | [Rock Shooter](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm) | [Sound Room](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm) |
+|:---:|:---:|:---:|
+| <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm"><img src="docs/images/swarm.gif" alt="Une galaxie de flèches colorées devient une boule" width="280"></a> | <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm"><img src="docs/images/rock-shooter.gif" alt="Un vaisseau tire sur des rochers qui tombent" width="280"></a> | <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm"><img src="docs/images/sound-room.gif" alt="Les notes d'une musique défilent sous douze touches" width="280"></a> |
+| Les 512 sprites d'une image, tournés et agrandis | Un petit jeu complet, le code le plus simple à lire | 16 voix : des sons et des musiques écrits en texte |
+| **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm)** | **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm)** | **[▶ Tester en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm)** |
+
+Ces extraits sont de vraies démos, filmées par la console sans fenêtre. Leur code est dans [`demos/`](demos), un dossier chacune.
+Les jeux complets sont [plus bas](#est-ce-que-ça-marche-).
 
 ## Faire un jeu avec ton agent
 
@@ -244,6 +251,7 @@ Tous les détails, avec ce qui est construit et ce qui est seulement prévu : [f
 |---|---|
 | [`docs/spec/`](docs/spec/README.fr.md) | ce qu'est la console aujourd'hui, une fiche par partie |
 | `games/` | les jeux complets écrits par des agents : leur code, leurs images, leurs sons et leurs tests |
+| `demos/` | les six démos de cette page, une par capacité de la console, avec la même structure |
 | [`prototypes/`](prototypes/README.fr.md) | code d'essai de la phase d'étude, avec ses commandes |
 | `plans/` | carnet de travail, en français : décisions, étapes, journal |
 | `tools/` | `check.sh` vérifie tout, `build_site.py` assemble le site des démos, `build_images.py` les images de cette page |

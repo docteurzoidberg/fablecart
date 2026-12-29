@@ -4,6 +4,22 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-29 — plan-prototypes P8d
+
+**Les six démos, la bannière et le README (validés par l'utilisateur le 2026-12-29).**
+
+- `demos/`, un dossier par démo, même structure qu'un jeu (`demos/build.sh --test`) : `voxel-flight` (textures, cubes, lisse),
+  `airship` (défilement, rotation et zoom, sol en perspective), `living-colors` (une image peinte une fois, 221 couleurs qui
+  vivent), `swarm` (512 sprites, quatre formes), `rock-shooter` (le code le plus simple), `sound-room` (les notes défilent).
+- Dessins faits par un script Python par démo (`make_art.py`, `make_blocks.py`, `make_score.py`).
+- `demos/check.mjs` : chaque démo donne les mêmes images et les mêmes sauvegardes dans le navigateur et sans fenêtre (600 images).
+- Temps de calcul moyen sur ce poste : de 0,25 ms (`rock-shooter`) à 4 ms (`swarm`, maximum 8,6 ms), pour 16,7 ms par image.
+- Limites rencontrées : un jeu n'a pas d'horloge, donc `swarm` ne peut pas afficher son temps de calcul (il est dans le rapport de
+  `console run`) ; un jeu ne peut pas lire les notes de ses musiques, `sound-room` en a une copie faite par `make_score.py` ;
+  1024 images en tout, donc `airship` charge et décharge ses planches entre deux vues.
+- Bannière : fond de Voxel Strike (image 4500), trois cartouches avec les couvertures des trois jeux. Site : les trois jeux et les
+  six démos ; les anciennes démos restent comme essais dans `prototypes/`.
+
 ## 2026-12-29 — P8d : essai des textures sur les cubes du sol
 
 Une texture par couleur du sol : une image pour le dessus, une pour les côtés, deux

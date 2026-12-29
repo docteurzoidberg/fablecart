@@ -12,6 +12,8 @@ mistake.
 For a game outside of the repository: `prototypes/p8-agent/tool/target/release/console new FOLDER --language typescript` (or
 `rust`), then follow its `AGENTS.md`. What follows is about the demos kept in `prototypes/`. Three complete games
 to look at: `games/lantern-keep`, `games/small-time` (TypeScript), `games/voxel-strike` (Rust, with models made of cubes).
+One demo per ability in `demos/`: `rock-shooter` (the simplest code), `airship` (planes), `living-colors` (palettes), `swarm` (sprites),
+`sound-room` (sounds), `voxel-flight` (landscape). `demos/build.sh --test` compiles them and plays their tests.
 
 ## Before writing
 
@@ -53,7 +55,7 @@ save). `loadImage` stays for images computed by the game. Do not cut sheets or p
 ## Libraries
 
 `import { draw } from "voxel"` is enough: the tool adds the library to the cartridge. It is described in
-`prototypes/p6-voxel/library/voxel.d.ts`, `prototypes/p6-voxel/objects` shows models of `sprites.txt`, `prototypes/p6-voxel/textures` textures on the ground, and `prototypes/p6-voxel/game` shows the usual layout: still sky on plane 0, landscape on
+`prototypes/p6-voxel/library/voxel.d.ts`, `prototypes/p6-voxel/objects` shows models of `sprites.txt`, `demos/voxel-flight` textures on the ground, and `prototypes/p6-voxel/game` shows the usual layout: still sky on plane 0, landscape on
 plane 1, sprites placed by `project`. Compile with `prototypes/p6-voxel/build.sh`, which passes `--libraries`;
 `tools/try_game.sh` passes it too.
 

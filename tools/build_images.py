@@ -14,16 +14,22 @@ P2 = ROOT / "prototypes/p2-abi"
 OUT = ROOT / "docs/images"
 STRIKE = "games/voxel-strike"
 CITY = "games/small-time"
-VOXEL = "prototypes/p6-voxel/build/voxel-ts.wasm"
+GAMES = [STRIKE, "games/lantern-keep", CITY]
+# The frame of Voxel Strike behind the title.
+SCENE = 4500
 
-# (name, cartridge, inputs, first frame, last frame, step): one frame out of 4 is 15 pictures per second.
+# (folder of the game, inputs, [(first frame, last frame)...]): one frame out of 4 is 15 pictures per second.
 CLIPS = [
-    ("voxel", VOXEL, "prototypes/p2-abi/tests/voxel.inputs", 200, 420, 4),
-    ("voxel-strike", STRIKE + "/dist/voxel-strike.wasm", STRIKE + "/tests/win-and-restart.inputs", 4400, 4576, 4),
-    ("small-time", CITY + "/dist/small-time.wasm", CITY + "/tests/win-and-restart.inputs", 4212, 4460, 4),
-    ("planes", "prototypes/p3-typescript/build/planes.wasm", "prototypes/p2-abi/tests/planes.inputs", 410, 590, 4),
-    ("shooter", "prototypes/p3-typescript/build/shooter-ts.wasm", "prototypes/p2-abi/tests/shooter.inputs", 20, 240, 4),
+    (STRIKE, "win-and-restart", [(4400, 4576)]),
+    (CITY, "win-and-restart", [(4212, 4460)]),
+    ("demos/voxel-flight", "flight", [(20, 240)]),
+    ("demos/airship", None, [(630, 710), (1350, 1430), (1900, 1980)]),
+    ("demos/living-colors", "one-day", [(690, 900)]),
+    ("demos/swarm", "shapes", [(190, 410)]),
+    ("demos/rock-shooter", "one-game", [(400, 620)]),
+    ("demos/sound-room", "every-sound", [(120, 340)]),
 ]
+STEP = 4
 # The command takes at most this many pictures per run.
 BATCH = 24
 
@@ -41,32 +47,34 @@ INK = (26, 28, 44)
 FIRE = [(255, 244, 200), (255, 226, 140), (255, 205, 117), (250, 170, 96), (239, 125, 87), (214, 86, 84), (177, 62, 83)]
 
 
-def shots(cart: str, inputs: str, frames: list[int]) -> list[Image.Image]:
+def shots(game: str, inputs: str | None, frames: list[int]) -> list[Image.Image]:
     pictures = []
-    rules = (ROOT / inputs).read_text().splitlines()
-    if cart == VOXEL:
-        # Button B switches to the smooth ground: these pictures only show the cubes.
-        rules = [rule for rule in rules if not rule.endswith(" b")]
+    script = ["--inputs", ROOT / game / f"tests/{inputs}.inputs"] if inputs else []
     for start in range(0, len(frames), BATCH):
         part = frames[start:start + BATCH]
         with tempfile.TemporaryDirectory() as folder:
-            script = Path(folder) / "script.inputs"
-            script.write_text("\n".join(rules) + "\n")
-            subprocess.run([P2 / "target/release/headless", ROOT / cart, "--inputs", script, "--frames", str(part[-1] + 1),
+            subprocess.run([P2 / "target/release/headless", ROOT / game / f"dist/{Path(game).name}.wasm", *script, "--frames", str(part[-1] + 1),
                             "--shots", ",".join(map(str, part)), "--shots-dir", folder], check=True, capture_output=True)
             pictures += [Image.open(Path(folder) / f"frame-{frame:05}.png").convert("RGB") for frame in part]
     return pictures
 
 
-def clip(name: str, cart: str, inputs: str, first: int, last: int, step: int) -> None:
-    pictures = shots(cart, inputs, list(range(first, last, step)))
-    # A game has 256 colors, like a GIF: one palette for the whole clip keeps the exact ones.
+def palette_of(pictures: list[Image.Image]) -> Image.Image:
     colors = sorted({color for picture in pictures for _, color in picture.getcolors(1 << 17)})
     palette = Image.new("P", (1, 1))
-    palette.putpalette([channel for color in colors[:256] for channel in color])
-    frames = [picture.quantize(palette=palette, dither=Image.Dither.NONE) for picture in pictures]
-    path = OUT / f"{name}.gif"
-    frames[0].save(path, save_all=True, append_images=frames[1:], duration=step * 1000 // 60, loop=0, optimize=False, disposal=1)
+    palette.putpalette([channel for color in colors for channel in color])
+    return palette
+
+
+def clip(game: str, inputs: str | None, parts: list[tuple[int, int]]) -> None:
+    pictures = shots(game, inputs, [frame for first, last in parts for frame in range(first, last, STEP)])
+    # A game has 256 colors, like a GIF: one palette for the whole clip keeps the exact ones. When the game changes its
+    # colors, each picture has its own palette.
+    colors = {color for picture in pictures for _, color in picture.getcolors(1 << 17)}
+    whole = palette_of(pictures) if len(colors) <= 256 else None
+    frames = [picture.quantize(palette=whole or palette_of([picture]), dither=Image.Dither.NONE) for picture in pictures]
+    path = OUT / f"{Path(game).name}.gif"
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=STEP * 1000 // 60, loop=0, optimize=False, disposal=1)
     print(f"{path.relative_to(ROOT)}: {len(frames)} pictures, {len(colors)} colors, {path.stat().st_size // 1024} KB")
 
 
@@ -82,7 +90,7 @@ def word(draw: ImageDraw.ImageDraw, text: str, x: int, y: int, size: int) -> Non
         draw.rectangle([px, py, px + size - 1, py + size - 1], fill=FIRE[row])
 
 
-def cartridge(picture: Image.Image, label: Image.Image, x: int, y: int) -> None:
+def cartridge(picture: Image.Image, x: int, y: int) -> None:
     draw = ImageDraw.Draw(picture)
     draw.rectangle([x - 1, y + 3, x + 56, y + 64], fill=INK)
     draw.rectangle([x + 3, y - 1, x + 52, y + 64], fill=INK)
@@ -92,7 +100,6 @@ def cartridge(picture: Image.Image, label: Image.Image, x: int, y: int) -> None:
     for line in range(3):
         draw.rectangle([x + 14, y + 4 + line * 3, x + 41, y + 4 + line * 3], fill=(51, 60, 87))
     draw.rectangle([x + 5, y + 14, x + 50, y + 49], fill=INK)
-    picture.paste(label.resize((44, 33), Image.Resampling.LANCZOS), (x + 6, y + 15))
     for pin in range(8):
         draw.rectangle([x + 9 + pin * 5, y + 55, x + 11 + pin * 5, y + 63], fill=(255, 205, 117))
 
@@ -102,22 +109,29 @@ def bubble(draw: ImageDraw.ImageDraw, x: int, y: int) -> None:
     white = (244, 244, 244)
     draw.rectangle([x - 1, y + 1, x + 34, y + 18], fill=INK)
     draw.rectangle([x + 1, y - 1, x + 32, y + 20], fill=INK)
-    draw.polygon([(x + 5, y + 19), (x + 5, y + 28), (x + 15, y + 19)], fill=INK)
+    draw.polygon([(x + 18, y + 19), (x + 34, y + 28), (x + 28, y + 19)], fill=INK)
     draw.rectangle([x, y + 2, x + 33, y + 17], fill=white)
     draw.rectangle([x + 2, y, x + 31, y + 19], fill=white)
-    draw.polygon([(x + 7, y + 19), (x + 7, y + 25), (x + 13, y + 19)], fill=white)
+    draw.polygon([(x + 20, y + 19), (x + 31, y + 25), (x + 26, y + 19)], fill=white)
     for dot in range(3):
         draw.rectangle([x + 7 + dot * 8, y + 8, x + 10 + dot * 8, y + 11], fill=(177, 62, 83))
 
 
 def banner() -> None:
-    scene, label = shots(VOXEL, "prototypes/p2-abi/tests/voxel.inputs", [204, 230])
-    picture = scene.crop((0, 60, 320, 168))
-    cartridge(picture, label, 20, 34)
+    """The three complete games in front of a fight of Voxel Strike."""
+    scene = shots(STRIKE, "win-and-restart", [SCENE])[0]
+    picture = scene.crop((0, 40, 320, 200))
+    places = [(66 + i * 68, 82) for i in range(len(GAMES))]
+    for x, y in places:
+        cartridge(picture, x, y)
     draw = ImageDraw.Draw(picture)
-    bubble(draw, 52, 7)
-    word(draw, "FABLECART", 92, 30, 4)
-    picture = picture.resize((1280, 432), Image.Resampling.NEAREST)
+    bubble(draw, 28, 58)
+    word(draw, "FABLECART", 53, 18, 4)
+    picture = picture.resize((1280, 640), Image.Resampling.NEAREST)
+    # The labels keep the details of the covers.
+    for game, (x, y) in zip(GAMES, places):
+        cover = Image.open(ROOT / game / "game/cover.png").convert("RGB")
+        picture.paste(cover.resize((44 * 4, 33 * 4), Image.Resampling.LANCZOS), ((x + 6) * 4, (y + 15) * 4))
     picture.quantize(256, dither=Image.Dither.NONE).save(OUT / "banner.png", optimize=True)
     print(f"docs/images/banner.png: {(OUT / 'banner.png').stat().st_size // 1024} KB")
 

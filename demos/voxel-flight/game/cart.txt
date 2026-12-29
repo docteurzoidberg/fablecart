@@ -1,0 +1,8 @@
+# Saves of the players belong to this id: never change it, but remove it from a copy that becomes another game.
+id=j5eng85d9xvsqede
+title=Voxel Flight
+author=Fablecart
+players=1
+# An image of sprites.txt.
+icon=things.balloon
+source=open

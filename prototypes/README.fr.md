@@ -116,7 +116,6 @@ jeu écrit en Rust et en TypeScript, qui donnent les mêmes images.
 | `library/` | la librairie `voxel`, `voxel.d.ts` qui la décrit, et `voxel.js` avec ses fonctions pour les scripts |
 | `game/`, `game-rust/` | le même jeu en TypeScript et en Rust |
 | `objects/` | scène d'essai des objets : ils tournent, se cachent derrière les collines et éclatent ; modèles décrits dans `sprites.txt` |
-| `textures/` | le vol au-dessus de cubes couverts de textures ; `make_blocks.py` les dessine |
 | `tests/` | comparaison des deux jeux et des deux hôtes |
 
 Compilation seule (outils de `p3-typescript` nécessaires), puis vérification complète :
@@ -174,8 +173,10 @@ Vérification complète :
 ./prototypes/p8-agent/tests/check.sh
 ```
 
-Les jeux complets sont dans `games/`, à la racine du dépôt. Ceci les compile et rejoue leurs tests enregistrés :
+Les jeux complets sont dans `games/`, à la racine du dépôt, et les démos dans `demos/`. Ceci les compile et rejoue leurs
+tests enregistrés :
 
 ```bash
 ./games/build.sh --test
+./demos/build.sh --test
 ```

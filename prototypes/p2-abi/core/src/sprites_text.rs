@@ -878,7 +878,7 @@ pub fn check_texture<'a>(texture: &Texture, find: &dyn Fn(&str) -> Option<&'a Ce
         let picture = picture.as_ref().ok_or_else(|| format!("{place}: the image \"{name}\" is empty"))?;
         // The sides use the colors 3 and 5 places before.
         if let Some(color) = picture.pixels.iter().find(|c| **c < 6) {
-            return Err(format!("{place}: the image \"{name}\" has a pixel of color {color}: a texture has no hole, and is drawn with the lightest of the 8 colors of its materials"));
+            return Err(format!("{place}: the image \"{name}\" has a pixel of color {color}: a texture has no hole, and is drawn with the lightest of the 8 colors of its materials. In a PNG, a color given to two entries is the first one"));
         }
         Ok((picture.width, picture.height))
     };

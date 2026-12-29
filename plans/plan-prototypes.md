@@ -220,15 +220,11 @@ Demande de l'utilisateur du 2026-12-29. Lancée le même jour par la réécritur
 - ✓ Corrections et ajouts du socle, format des modèles en cubes (journal, P8d).
 - ✓ Textures sur les sols en cubes (journal, P8d).
 - Ensuite, un agent neuf écrit un nouveau jeu de zéro, pour un essai complet du guide et des outils (demande de l'utilisateur). Jeu à choisir avec lui.
-- Démos techniques demandées : le son (la salle des sons actuelle), les voxels (simple, à faire), la 2D simple (le jeu de tir actuel, à confirmer),
-  les plans (à refaire : la démo actuelle avec la voiture ne plaît pas à l'utilisateur).
-- Démos techniques proposées par Claude, à choisir par l'utilisateur :
-  - couleurs : un paysage dont le jour, la nuit, l'eau et le feu ne changent que par la palette ;
-  - nuée de sprites : 512 sprites tournés et agrandis, avec leur nombre et le temps de calcul ;
-  - deux joueurs : le duel déjà fait (`prototypes/p8-agent/duel`), manettes et sauvegarde ;
-  - planches et cartes : la démo des formats déjà faite (`prototypes/p8-agent/pictures`), même jeu en Rust et en TypeScript ;
-  - calcul pur : un labyrinthe en 3D dessiné pixel par pixel, sans librairie.
-- Bannière du README à régénérer avec `tools/build_images.py` : l'utilisateur choisira les jeux à y montrer.
+- Démos techniques choisies par l'utilisateur (2026-12-29), une par capacité, dans `demos/` : son (la salle actuelle, avec les voix qui bougent), voxels (le
+  vol, avec ou sans textures), 2D simple (le tir, avec explosions et sons), couleurs (le village : jour, nuit, eau et feu par la palette seule), plans (à
+  refaire, sans voiture : un dirigeable, de côté, puis d'en haut avec rotation et zoom, puis en perspective), nuée (512 sprites tournés et agrandis, avec le
+  temps de calcul). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.
+- Bannière avec `tools/build_images.py` : fond tiré de Voxel Strike, trois cartouches illustrées par les trois jeux complets (choix de l'utilisateur).
 
 **Fait quand :** l'utilisateur a choisi la liste et validé chaque démo ; Small Time et Voxel Strike réécrits se gagnent encore ; les manques du socle relevés sont soumis à l'utilisateur ; README (deux langues) et site ne montrent que celles-là ; bannière
 régénérée avec les jeux choisis.
@@ -336,16 +332,17 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8d lancée : deux agents neufs réécrivent Voxel Strike et Small Time à l'identique, comparés image par image à l'original
 - 2026-12-29 — P8d : corrections et six ajouts du socle, modèles en cubes, trois jeux dans games/, images identiques ; 261 essais réussis
 - 2026-12-29 — P8d : textures sur les sols en cubes construites ; sans texture, mêmes images et même vitesse ; 269 essais réussis
+- 2026-12-29 — P8d : six démos dans demos/, bannière, README et site refaits ; mêmes images dans les deux hôtes ; à valider par l'utilisateur
+- 2026-12-29 — P8d : démos, bannière et README validés par l'utilisateur ; page du site séparée en jeux et démos techniques
 
 ## Reprise
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** P1 à P8c construites. P8d en cours : corrections, six ajouts et format des modèles en cubes faits ; Lantern Keep, Small Time et
-  Voxel Strike dans `games/`, identiques aux originaux ; textures sur les sols ; 269 essais réussis (`tools/check.sh`).
-- **Commité sur ce poste, pas encore envoyé :** tout, textures comprises.
-- **Prochaine action :** choix des démos avec l'utilisateur, puis dossier `demos/` ;
-  nouveau jeu de zéro par un agent neuf ; puis V1 et V2 de
+- **Où on en est :** P1 à P8c construites. P8d : trois jeux dans `games/`, six démos dans `demos/`, bannière, README et site refaits et validés
+  par l'utilisateur ; `tools/check.sh` réussi.
+- **Commité sur ce poste, pas encore envoyé :** tout, démos comprises.
+- **Prochaine action :** envoi si l'utilisateur est d'accord ; nouveau jeu de zéro par un agent neuf ; puis V1 et V2 de
   `plan-virtual-speed.md`, avant de valider P9 (spécification v0).
-- **En attente de l'utilisateur :** accord pour envoyer (dépôt et site) ; choix des démos et de la bannière ; choix à confirmer (journal,
+- **En attente de l'utilisateur :** accord pour envoyer (dépôt et site) ; choix du nouveau jeu ; choix à confirmer (journal,
   P8b, P8c et P8d) ; essai avec une vraie manette ; avis sur Small Time et sur le retard du son.

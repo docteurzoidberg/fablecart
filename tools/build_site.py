@@ -33,11 +33,13 @@ PAGE = """<!doctype html>
       body {{ margin: 0 auto; max-width: 1000px; padding: 32px 20px; background: #16161d; color: #d6d6e0; font: 16px/1.5 system-ui, sans-serif; }}
       h1 {{ margin: 0; color: #fff; }}
       a {{ color: #8fc7ff; }}
-      ul {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; margin: 32px 0; padding: 0; list-style: none; }}
+      ul {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; margin: 20px 0; padding: 0; list-style: none; }}
       li {{ background: #20202b; border-radius: 8px; overflow: hidden; }}
-      li img {{ display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; }}
+      li img {{ display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; image-rendering: pixelated; }}
       li div {{ padding: 12px 16px 16px; }}
-      h2 {{ margin: 0; font-size: 18px; }}
+      h2 {{ margin: 48px 0 0; padding-top: 20px; border-top: 1px solid #3a3a4a; color: #fff; font-size: 26px; }}
+      h3 {{ margin: 0; font-size: 18px; }}
+      .demos li {{ background: none; border: 1px solid #3a3a4a; }}
       p {{ margin: 6px 0; }}
       small {{ color: #9a9aad; }}
       .notice {{ margin: 16px 0; padding: 10px 16px; border-left: 4px solid #ffcd75; background: #20202b; }}
@@ -48,8 +50,15 @@ PAGE = """<!doctype html>
     <p>A fantasy console made for agents: you describe a game, an LLM writes it, tests it and fixes it.</p>
     <p class="notice"><strong>Prototype, work in progress.</strong> Nothing is stable yet: games, tools and formats can change or break at any time.</p>
     <p><small>320x240, 256 colors, 16 voices. A keyboard is needed, and the sound starts with the first key.</small></p>
-    <ul>
-{cards}
+    <h2>Games</h2>
+    <p>Complete games, written by agents: they can be won and lost.</p>
+    <ul class="games">
+{games}
+    </ul>
+    <h2>Technical demos</h2>
+    <p>Small programs, not games to finish: each one shows one ability of the console.</p>
+    <ul class="demos">
+{demos}
     </ul>
     <p><small>MIT license. <a href="THIRD-PARTY.txt">Software used by the console and its games</a>.</small></p>
   </body>
@@ -58,7 +67,7 @@ PAGE = """<!doctype html>
 CARD = """      <li>
         <a href="play/?cart=../games/{file}.wasm"><img src="games/{file}.png" alt="{title}" width="320" height="240" /></a>
         <div>
-          <h2><a href="play/?cart=../games/{file}.wasm">{title}</a></h2>
+          <h3><a href="play/?cart=../games/{file}.wasm">{title}</a></h3>
           <p>{text}</p>
           <small>{keys} Written in {language}.</small>
         </div>
@@ -156,8 +165,9 @@ def main() -> int:
         inputs = ["--inputs", str(ROOT / game["inputs"])] if "inputs" in game else []
         subprocess.run([P2 / "target/release/headless", cart, *inputs, "--frames", str(game["frame"]), "--png", cart.with_suffix(".png")],
                        check=True, capture_output=True)
-    cards = "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()}) for game in GAMES)
-    (OUT / "index.html").write_text(PAGE.format(cards=cards))
+    cards = {kind: "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()}) for game in GAMES if game["kind"] == kind)
+             for kind in ("game", "demo")}
+    (OUT / "index.html").write_text(PAGE.format(games=cards["game"], demos=cards["demo"]))
     (OUT / "THIRD-PARTY.txt").write_text(notices())
     # GitHub Pages must serve the files as they are.
     (OUT / ".nojekyll").touch()
@@ -171,7 +181,7 @@ def main() -> int:
         print("the site is not ready to be published")
         return 1
     size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
-    print(f"dist/site: {len(GAMES)} games, {size // 1024} KB, nothing personal inside")
+    print(f"dist/site: {len(GAMES)} games and demos, {size // 1024} KB, nothing personal inside")
     return 0
 
 

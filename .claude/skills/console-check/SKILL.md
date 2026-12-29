@@ -48,7 +48,7 @@ python3 tools/build_site.py      # makes dist/site, fails if a personal path is 
 tools/publish_site.sh            # shows what would be sent; --push sends it, with the agreement of the user
 ```
 
-A demo is added in `tools/site/games.json`; a complete game goes to `games/`, with the structure of the project of a player, without its `sdk/`
+A demo is added in `tools/site/games.json`; a complete game goes to `games/`, a demo of one ability to `demos/`, with the structure of the project of a player, without its `sdk/`
 and its launcher, which contains a personal path: `games/build.sh` makes both again, and `games/build.sh --test` plays its `tests/TESTS.md`. The site is served from a subfolder: only relative addresses in `web/`. The Rust
 compiler writes the paths of the sources in the `.wasm`: compile with the scripts, which load `prototypes/wasm-env.sh`, never
 with `cargo` alone for a file to share.

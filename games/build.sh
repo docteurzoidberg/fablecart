@@ -1,9 +1,10 @@
 #!/bin/sh
 # Builds the complete games with the current functions of the console: GAME/dist/GAME.wasm. With --test, also runs their tests.
+# FOLDER=PATH builds the games of another folder: demos/build.sh does it.
 # Each folder is the project of a player, without what "console new" makes: sdk/ and the command ./console are put back here.
 set -e
-cd "$(dirname "$0")"
-PROTOTYPES=$(cd ../prototypes && pwd)
+PROTOTYPES=$(cd "$(dirname "$0")/../prototypes" && pwd)
+cd "${FOLDER:-$(dirname "$0")}"
 CONSOLE="$PROTOTYPES/p8-agent/tool/target/release/console"
 status=0
 for game in */; do

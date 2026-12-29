@@ -1,0 +1,8 @@
+# Saves of the players belong to this id: never change it, but remove it from a copy that becomes another game.
+id=byei428q32ndb427
+title=Sound Room
+author=Fablecart
+players=1
+# An image of sprites.txt.
+icon=note
+source=open

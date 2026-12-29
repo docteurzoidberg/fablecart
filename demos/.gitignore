@@ -1,0 +1,6 @@
+# Copied or made by build.sh
+/*/sdk/
+/*/out/
+/*/dist/
+/*/target/
+/*/console
