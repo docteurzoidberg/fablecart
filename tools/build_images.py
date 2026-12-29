@@ -32,6 +32,7 @@ SHELF = [
 CLIPS = [
     (STRIKE, "win-and-restart", [(4400, 4576)]),
     (CITY, "win-and-restart", [(4212, 4460)]),
+    ("games/lantern-keep", "friend_victory", [(1560, 1800)]),
     ("demos/voxel-flight", "flight", [(20, 240)]),
     ("demos/airship", None, [(630, 710), (1350, 1430), (1900, 1980)]),
     ("demos/living-colors", "one-day", [(690, 900)]),

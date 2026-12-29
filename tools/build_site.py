@@ -31,7 +31,8 @@ PAGE = """<!doctype html>
     <style>
       :root {{ color-scheme: dark; }}
       body {{ margin: 0 auto; max-width: 1000px; padding: 32px 20px; background: #16161d; color: #d6d6e0; font: 16px/1.5 system-ui, sans-serif; }}
-      h1 {{ margin: 0; color: #fff; }}
+      h1 {{ margin: 0 0 20px; }}
+      h1 img {{ display: block; width: 100%; height: auto; border-radius: 8px; }}
       a {{ color: #8fc7ff; }}
       ul {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; margin: 20px 0; padding: 0; list-style: none; }}
       li {{ background: #20202b; border-radius: 8px; overflow: hidden; }}
@@ -47,7 +48,7 @@ PAGE = """<!doctype html>
     </style>
   </head>
   <body>
-    <h1>Fablecart</h1>
+    <h1><img src="banner.png" alt="Fablecart" width="1280" height="460" /></h1>
     <p>A fantasy console made for agents: you describe a game, an LLM writes it, tests it and fixes it.</p>
     <p class="notice"><strong>Prototype, work in progress.</strong> Nothing is stable yet: games, tools and formats can change or break at any time.</p>
     <p><small>320x240, 256 colors, 16 voices. A keyboard is needed, and the sound starts with the first key.</small></p>
@@ -177,6 +178,7 @@ def main() -> int:
     cards = {kind: "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()} | {"shows": shows(game)}) for game in GAMES if game["kind"] == kind)
              for kind in ("game", "demo")}
     (OUT / "index.html").write_text(PAGE.format(games=cards["game"], demos=cards["demo"]))
+    shutil.copy(ROOT / "docs/images/banner.png", OUT)
     (OUT / "THIRD-PARTY.txt").write_text(notices())
     # GitHub Pages must serve the files as they are.
     (OUT / ".nojekyll").touch()
