@@ -4,7 +4,7 @@ You write a game for a small virtual console, test it without a window, look at 
 describes the game and then plays it: they do not write code. Everything you need is in this folder.
 
     game/            everything that makes the game
-      cart.txt       title, author, players, icon, cover
+      cart.txt       title, author, players, mouse, icon, cover
       sprites.txt    describes the pictures: palettes, sheets, animations, maps, models made of cubes, textures
       sounds.txt     sounds and songs
       assets/sheets/ the drawings: characters, objects, tiles, letters
@@ -29,6 +29,7 @@ Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of t
 - 16 voices of sound, samples, one echo, and songs written as text.
 - 12 buttons, those of a Super Nintendo gamepad, for 1 to 4 players. Player 1 can use the keyboard: arrows, X for A, C for B, S for X, D for Y,
   E for L, R for R, Enter for START, right Shift for SELECT. On the screen, name the button and its key.
+- A mouse for player 1, in games that announce it: see "The mouse" below.
 - A save of 64 KB, which stays with the player from one game to the next.
 - No clock, no files, no network. The same buttons always give exactly the same game, random numbers included.
 
@@ -246,10 +247,34 @@ Its angle on the screen is its angle on the map minus the one of the camera. Do 
 
 - For two players or more, write `players=2`, and read the buttons of each player. With one gamepad, player 1 has the keyboard and player 2
   the gamepad: the page says who plays with what.
+- `mouse=yes`: the game reads the mouse. Without this line, it has none.
 - `save` replaces everything that the game kept, `load` gives it back, or nothing the first time. Keep what the player would hate to lose
   (best score, open levels), and save when it changes, not on every frame. Your next version will read the saves of this one.
 - `run` starts without a save. `--end-save out/a.save` writes the one left by the game, and `--start-save out/a.save` starts from it: prove
   that the game finds its save again. A recording of the player holds the save that they had.
+
+## The mouse
+
+Only when the game needs it: with `mouse=yes` in `game/cart.txt`. Say on the screen what a click does, and keep the gamepad usable when it makes sense: some players
+have no mouse.
+
+- `mouse()` gives its place `x`, `y` in pixels of the screen, and its movement `dx`, `dy` since the last frame. As long as it has not moved, x and y are -1.
+- Its buttons are `"click"` and `"rightclick"` (`Button::Click`, `Button::RightClick`), read like the others: held, or just pressed.
+- The console draws the cursor above everything, and it is in your pictures. It is an arrow; `cursor` replaces it with an image or an animation of `sprites.txt`, such
+  as a hand over a button or a sight, hides it, or gives the arrow back.
+- To look around in first person, `captureMouse(true)` / `capture_mouse(true)`: no cursor and no border, only `dx` and `dy`. In a browser, the player must click first, and
+  Escape takes the mouse back at any time. So when `mouse().captured` is false, pause and draw "PAUSED": the page tells the player to click, and this click is
+  not given to the game. Free the mouse for a menu.
+
+In `--press` and in the files of `--inputs`:
+
+    20 mouse 46,37                 place, kept until the next one
+    20-25 click                    a button like the others
+    40-80 mouse 46,37 to 200,90    moves in a straight line
+    100-130 move 3,-1              movement of each frame, when the game holds the mouse
+    140-160 uncaptured             the player pressed Escape: prove that the game pauses
+
+Without a window, the mouse is given as soon as the game asks for it. `click` has no place: put the mouse first.
 
 ## Speed
 

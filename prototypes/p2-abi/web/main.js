@@ -4,7 +4,9 @@
 // &record=1 sends the buttons of the player to the server of `console play`.
 // &persist=1 keeps the save of the player in a replay too: it otherwise starts from nothing.
 // &state=URL starts from a save state, &save=N saves at frame N, then goes back to it.
+import { openFullscreen } from "./fullscreen.js";
 import { KEYS, allButtons, describe } from "./gamepads.js";
+import { openMouse } from "./mouse.js";
 import { openRecorder } from "./recorder.js";
 import { openSpeaker } from "./speaker.js";
 
@@ -16,6 +18,7 @@ const frames = Number(query.get("frames") ?? 0);
 const listen = Number(query.get("listen") ?? 0);
 const status = document.querySelector("#status");
 const log = document.querySelector("#log");
+const picture = document.querySelector("canvas");
 
 // Links are shared: a page never loads a game from somewhere else.
 const load = async (path) => {
@@ -46,6 +49,7 @@ try {
   const recorder = query.has("record") ? openRecorder() : undefined;
   let watchdog;
   let players = 1;
+  let mouse;
   // Replays give the same result everywhere: they ignore the save of this browser.
   const persistent = (frames === 0 && listen === 0) || query.has("persist");
   let place;
@@ -62,6 +66,7 @@ try {
   const base64 = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
   const welcome = (card) => {
     players = card.players;
+    if (card.mouse) mouse = openMouse(picture, { onMove, onButtons: (mask) => ((clicks = mask), update()), onWaiting });
     if (card.title) document.title = card.author ? `${card.title}, by ${card.author}` : card.title;
     if (card.icon) document.querySelector("link[rel=icon]").href = URL.createObjectURL(new Blob([card.icon], { type: "image/png" }));
     if (persistent && card.id) place = `fablecart:${card.id}`;
@@ -78,17 +83,19 @@ try {
   };
   const showControls = () => {
     const count = (navigator.getGamepads?.() ?? []).filter((pad) => pad?.connected).length;
-    document.querySelector("#controls").textContent = describe(count, players);
+    document.querySelector("#controls").textContent = describe(count, players, mouse !== undefined);
   };
   worker.onmessage = ({ data }) => {
     if (data.type === "busy") {
-      if (data.held) recorder?.hold(data.held.frame, data.held.buttons);
+      if (data.held) recorder?.hold(data.held.frame, data.held.buttons, data.held.mouse, data.held.wanted);
       clearTimeout(watchdog);
       watchdog = setTimeout(() => stop(`timeout: the cartridge did not return from ${data.place}`), WATCHDOG_MS);
     } else if (data.type === "idle") {
       clearTimeout(watchdog);
     } else if (data.type === "card") {
       welcome(data.card);
+    } else if (data.type === "capture") {
+      mouse?.want(data.wanted);
     } else if (data.type === "save") {
       playerSave = base64(data.bytes);
       if (place) store(() => localStorage.setItem(place, playerSave));
@@ -108,15 +115,19 @@ try {
   const audio = frames > 0 ? undefined : await openSpeaker(document.querySelector("#sound"));
   if (listen > 0) setTimeout(() => report({ ok: true, message: `listened for ${listen} s`, sound: audio.latest() }), listen * 1000);
 
-  const canvas = document.querySelector("canvas").transferControlToOffscreen();
+  const canvas = picture.transferControlToOffscreen();
   worker.postMessage({ type: "start", core, cart, script, frames, canvas, state, saveAt: query.has("save") ? Number(query.get("save")) : -1, speaker: audio?.port }, [canvas, ...(audio ? [audio.port] : [])]);
   status.textContent = `running ${cartName}`;
+  openFullscreen(document.querySelector("#fullscreen"), document.querySelector("#frame"), picture);
 
   let keyboard = 0;
+  let clicks = 0;
   let sent = "0,0";
   const pads = () => (navigator.getGamepads?.() ?? []).filter((pad) => pad?.connected);
+  const onMove = (mouse) => worker.postMessage({ type: "mouse", mouse });
+  const onWaiting = (waiting) => (document.querySelector("#hint").hidden = !waiting);
   const update = () => {
-    const buttons = allButtons(keyboard, pads(), players);
+    const buttons = allButtons(keyboard | clicks, pads(), players);
     if (String(buttons) !== sent) worker.postMessage({ type: "buttons", buttons });
     sent = String(buttons);
   };

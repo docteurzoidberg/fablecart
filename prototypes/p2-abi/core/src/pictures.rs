@@ -34,7 +34,7 @@ struct Loaded {
 /// What `load_sprites` keeps. Pixels of sheets are in the images of the console.
 #[derive(Default)]
 pub(crate) struct Library {
-    files: Arc<Files>,
+    pub(crate) files: Arc<Files>,
     loaded: Vec<Loaded>,
 }
 
@@ -60,7 +60,7 @@ impl Library {
     }
 
     /// Animations are `SHEET.NAME`, a sheet alone is its first image.
-    fn animated(&self, name: &str, elapsed: i64) -> Result<i32, String> {
+    pub(crate) fn animated(&self, name: &str, elapsed: i64) -> Result<i32, String> {
         if !name.contains('.') {
             return self.sheet(name).map(|(_, images)| images[0]);
         }
@@ -219,6 +219,7 @@ impl Console {
             self.palette[usize::from(entry)] = color;
         }
         self.players = players(&files);
+        self.mouse.refused = refuses_mouse(&files);
         self.library.files = files;
     }
 
@@ -519,9 +520,18 @@ fn free_images(taken: &[bool], wanted: usize) -> Option<Vec<usize>> {
     (free.len() == wanted).then_some(free)
 }
 
+fn card(files: &Files) -> Option<card::Card> {
+    files.get(CARD).and_then(|text| card::parse(&utf8(text)).ok())
+}
+
 /// Players that `cart.txt` announces, or 0 without this file.
 pub(crate) fn players(files: &Files) -> u32 {
-    files.get(CARD).and_then(|text| card::parse(&utf8(text)).ok()).map_or(0, |card| card.players)
+    card(files).map_or(0, |card| card.players)
+}
+
+/// `cart.txt` exists, and does not say `mouse=yes`.
+pub(crate) fn refuses_mouse(files: &Files) -> bool {
+    card(files).is_some_and(|card| !card.mouse)
 }
 
 /// Colors that the PNG files add to every palette.

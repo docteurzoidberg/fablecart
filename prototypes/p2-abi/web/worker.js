@@ -6,10 +6,14 @@ import { loadConsole, WIDTH, HEIGHT } from "./console.js";
 const FRAME = 1000 / 60;
 // Players 1 and 2, then 3 and 4.
 let buttons = [0, 0];
+// Buttons that went down since the last frame: a click can begin and end between two of them.
+let tapped = [0, 0];
+// Movements add up until a frame takes them.
+let mouse = { x: -1, y: -1, dx: 0, dy: 0, held: false };
 let giveSave;
 const playerSave = new Promise((resolve) => (giveSave = resolve));
 
-/** `held` is given in a real game: the frame, and its buttons. */
+/** `held` is given in a real game: the frame, and what the player does. */
 const guarded = async (place, call, held) => {
   postMessage({ type: "busy", place, held });
   const result = await call();
@@ -47,7 +51,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
         timing.save = performance.now() - begin;
       }
       const begin = performance.now();
-      await guarded(`update, frame ${frame}`, () => console_.frame(console_.scriptButtons(frame)));
+      await guarded(`update, frame ${frame}`, () => console_.scriptFrame());
       const spent = performance.now() - begin;
       slowest = Math.max(slowest, spent);
       busy += spent;
@@ -60,7 +64,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       await guarded("loading the state", () => console_.load(saved));
       timing.load = performance.now() - begin;
       for (let frame = saveAt; frame < frames; frame++) {
-        await guarded(`replay, frame ${frame}`, () => console_.frame(console_.scriptButtons(frame)));
+        await guarded(`replay, frame ${frame}`, () => console_.scriptFrame());
         replayed.push(console_.hash());
       }
     }
@@ -69,14 +73,29 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
     return;
   }
 
+  /** What the player does for one frame. Parts of a pixel wait for the next one. */
+  const takeInputs = () => {
+    const wanted = console_.wantsMouse();
+    const [dx, dy] = wanted ? [Math.trunc(mouse.dx), Math.trunc(mouse.dy)] : [0, 0];
+    const inputs = { frame: console_.frameNumber, buttons: buttons.map((mask, i) => (mask | tapped[i]) >>> 0), mouse: { ...mouse, dx, dy }, wanted };
+    tapped = [0, 0];
+    mouse = { ...mouse, dx: wanted ? mouse.dx - dx : 0, dy: wanted ? mouse.dy - dy : 0 };
+    return inputs;
+  };
+  let wanted = false;
+  tapped = [0, 0];
   let next = performance.now();
   const loop = async () => {
     const now = performance.now();
     if (now - next > 250) next = now; // the tab was hidden: do not catch up
     let ran = false;
     while (next <= now) {
-      const held = { frame: console_.frameNumber, buttons };
-      await guarded(`update, frame ${held.frame}`, () => console_.frame(held.buttons), held);
+      const held = takeInputs();
+      await guarded(`update, frame ${held.frame}`, () => console_.frame(held.buttons, held.mouse), held);
+      if (console_.wantsMouse() !== wanted) {
+        wanted = !wanted;
+        postMessage({ type: "capture", wanted });
+      }
       const sound = console_.sound();
       speaker?.postMessage(sound, [sound.buffer]);
       next += FRAME;
@@ -93,5 +112,9 @@ const fail = (error) => postMessage({ type: "error", message: String(error.messa
 onmessage = ({ data }) => {
   if (data.type === "start") start(data).catch(fail);
   if (data.type === "saved") giveSave(data.bytes);
-  if (data.type === "buttons") buttons = data.buttons;
+  if (data.type === "buttons") {
+    buttons = data.buttons;
+    tapped = tapped.map((mask, i) => mask | buttons[i]);
+  }
+  if (data.type === "mouse") mouse = { ...data.mouse, dx: mouse.dx + data.mouse.dx, dy: mouse.dy + data.mouse.dy };
 };

@@ -1,4 +1,5 @@
-// A real game in the page: player 1 on the keyboard, player 2 on a pretended gamepad. The recording is then replayed.
+// Real games in the page: player 1 on the keyboard and player 2 on a pretended gamepad, then the mouse, free and held by the game.
+// The recordings are then replayed.
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -66,6 +67,82 @@ async function openPage(url) {
   return { run, key, send, close };
 }
 
+/** Runs the command that begins a recording. */
+const replayed = async (folder, recording) => JSON.parse(await new Promise((resolve) => {
+  let text = "";
+  const run = spawn(TOOL, recording.split("\n")[0].split("./console ")[1].split(" "), { cwd: folder });
+  run.stdout.on("data", (part) => (text += part));
+  run.on("close", () => resolve(text));
+}));
+
+/** Plays the game that holds the mouse, with the mouse of the browser. */
+async function playWithMouse() {
+  const look = join(temp, "look");
+  cpSync(join(HERE, "look"), look, { recursive: true });
+  cpSync(join(HERE, "../p3-typescript/sdk"), join(look, "sdk"), { recursive: true });
+  const server = spawn(TOOL, ["play", "--port", "8697"], { cwd: look });
+  try {
+    const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
+    const page = await openPage(url);
+    const [left, top, width] = JSON.parse(await page.run("(({ left, top, width }) => JSON.stringify([left, top, width]))(document.querySelector('canvas').getBoundingClientRect())"));
+    // Pixels of the console.
+    const mouse = (type, x, y, more = {}) => page.send("Input.dispatchMouseEvent", { type, x: left + ((x + 0.5) * width) / 320, y: top + ((y + 0.5) * width) / 320, ...more });
+    const click = async (x, y) => {
+      // Shorter than a frame: the game must see it all the same.
+      await mouse("mousePressed", x, y, { button: "left", buttons: 1, clickCount: 1 });
+      await mouse("mouseReleased", x, y, { button: "left", buttons: 0, clickCount: 1 });
+    };
+    const held = () => page.run("document.pointerLockElement === document.querySelector('canvas')");
+    const hint = () => page.run("!document.querySelector('#hint').hidden");
+    await until(hint);
+    check("the page asks for a click before the game holds the mouse", !(await held()));
+    await mouse("mouseMoved", 100, 50);
+    await wait(100);
+    await click(100, 50);
+    await until(held);
+    await wait(100);
+    check("then the game holds it", !(await hint()));
+    // Without a screen, the browser invents movements for a mouse that is held: these events are those of a real one.
+    const event = (type, more) => page.run(`document.querySelector("canvas").dispatchEvent(new PointerEvent("${type}", { bubbles: true, pointerType: "mouse", ...${JSON.stringify(more)} }))`);
+    for (let step = 1; step <= 10; step++) await event("pointermove", { movementX: 20.25, movementY: 0 });
+    await wait(200);
+    await event("pointerdown", { buttons: 1 });
+    await event("pointerup", { buttons: 0 });
+    await wait(200);
+    // What Escape does.
+    await page.run("document.exitPointerLock()");
+    await until(hint);
+    await wait(200);
+    await mouse("mouseMoved", 30, 40);
+    await wait(100);
+    if (process.env.SHOT_MOUSE) writeFileSync(process.env.SHOT_MOUSE, Buffer.from((await page.send("Page.captureScreenshot")).data, "base64"));
+    await click(30, 40);
+    await until(held);
+    await wait(200);
+    await page.key("keydown", "Enter");
+    await wait(100);
+    await page.key("keyup", "Enter");
+    await until(async () => !(await held()));
+    check("its menu gives the mouse back, without a message", !(await hint()));
+    check("the picture can fill the screen", await page.run("!document.querySelector('#fullscreen').hidden"));
+    await wait(1500);
+    await page.close();
+    await wait(300);
+
+    const recording = readFileSync(join(look, "out/played/1.inputs"), "utf8");
+    check("the recording holds the mouse", / mouse 100,50\n/.test(recording) && / mouse 30,40\n/.test(recording) && / move \d+,0\n/.test(recording), recording);
+    const clicks = recording.match(/ click\n/g)?.length;
+    check("the clicks that give the mouse are not those of the game", clicks === 1, `${clicks} clicks\n${recording}`);
+    const replay = await replayed(look, recording);
+    const { captured, angle } = replay.watched ?? {};
+    check("the replay holds the mouse at the same moments", replay.ok && replay.warnings.length === 0 && captured.changes === 5 && captured.last === 0, `${replay.error} ${JSON.stringify(captured)}`);
+    // Ten movements of 20.25, and 0.15 degrees each: the quarters add up.
+    check("and turns as much", angle.last === Math.round(202 * 0.15), JSON.stringify(angle));
+  } finally {
+    server.kill();
+  }
+}
+
 let server;
 try {
   cpSync(join(HERE, "duel"), game, { recursive: true });
@@ -101,13 +178,11 @@ try {
   for (const [name, part] of [["the keyboard", "a\n"], ["both players together", "up+2:down+2:x"], ["the stick", "2:up"], ["the save", `save ${btoa('{"best":7}')}`]]) {
     check(`the recording holds ${name}`, recording.includes(part), recording);
   }
-  const replay = JSON.parse(await new Promise((resolve) => {
-    let text = "";
-    const run = spawn(TOOL, recording.split("\n")[0].split("./console ")[1].split(" "), { cwd: game });
-    run.stdout.on("data", (part) => (text += part));
-    run.on("close", () => resolve(text));
-  }));
+  const replay = await replayed(game, recording);
   check("the recording is replayed, with the save of the player", replay.ok && replay.warnings.length === 0 && replay.watched.best.first === 7, replay.error ?? JSON.stringify(replay.warnings));
+  await playWithMouse();
+} catch (error) {
+  check("the games are played to the end", false, error.message);
 } finally {
   server?.kill();
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });

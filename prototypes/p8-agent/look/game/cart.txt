@@ -1,0 +1,8 @@
+# Saves of the players belong to this id: never change it, but remove it from a copy that becomes another game.
+id=look4mouse2held9
+title=Look Around
+author=Fablecart
+players=1
+mouse=yes
+icon=
+source=open

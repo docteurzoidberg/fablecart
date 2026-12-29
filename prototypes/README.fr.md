@@ -159,7 +159,8 @@ La commande `console`, seul outil d'un agent qui écrit un jeu, et ce que `conso
 | `templates/` | guide pour agents (commun et par langage) et jeux de départ |
 | `pictures/` | tout ce que décrit `sprites.txt`, en TypeScript et en Rust à partir des mêmes fichiers |
 | `duel/` | deux joueurs, au clavier et à la manette, et une sauvegarde |
-| `tests/` | un nouveau jeu dans chaque langage, fautes comprises, les deux démos dans les deux hôtes, et une vraie partie dans la page avec une manette simulée |
+| `look/` | première personne : le jeu tient la souris, et la rend pour son menu |
+| `tests/` | un nouveau jeu dans chaque langage, fautes comprises, les deux démos dans les deux hôtes, et de vraies parties dans la page, avec une manette simulée et avec la souris |
 
 ```bash
 cd prototypes/p8-agent/tool && cargo build --release

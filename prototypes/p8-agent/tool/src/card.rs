@@ -37,7 +37,7 @@ pub fn file_name(title: &str) -> String {
 }
 
 pub fn new(folder: &str) -> String {
-    let rest = "author=\n# 1 to 4.\nplayers=1\n\
+    let rest = "author=\n# 1 to 4.\nplayers=1\n# yes when the game reads the mouse.\nmouse=no\n\
         # An image of sprites.txt, such as hero:4 or hero.jump, or a PNG file.\nicon=\n\
         # A PNG file of 320x240 for the page of the game, such as cover.png.\ncover=\n\
         # hidden, or open to let anyone read the TypeScript of the published game.\nsource=hidden\n";

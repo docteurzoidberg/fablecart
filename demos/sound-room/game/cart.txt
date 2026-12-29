@@ -3,6 +3,8 @@ id=byei428q32ndb427
 title=Sound Room
 author=Fablecart
 players=1
+# yes when the game reads the mouse.
+mouse=yes
 # An image of sprites.txt.
 icon=note
 source=open

@@ -1,5 +1,5 @@
 // Who holds what: the keyboard and the gamepads of the browser, as the buttons of the console.
-// Each player has 16 bits: left, right, up, down, A, B, START, SELECT, X, Y, L, R.
+// Each player has 16 bits: left, right, up, down, A, B, START, SELECT, X, Y, L, R, then the buttons of the mouse.
 
 /** Keys with the same place and the same letter on most keyboards, for player 1. */
 export const KEYS = {
@@ -32,7 +32,7 @@ export function padPlayers(count, players) {
   return Array.from({ length: Math.min(count, players) }, (_, index) => index + first);
 }
 
-/** Buttons of players 1 and 2, then of players 3 and 4. */
+/** Buttons of players 1 and 2, then of players 3 and 4. `keyboard` holds those of the mouse too. */
 export function allButtons(keyboard, pads, players) {
   const masks = [keyboard, 0, 0, 0];
   padPlayers(pads.length, players).forEach((player, index) => (masks[player] |= padButtons(pads[index])));
@@ -40,11 +40,11 @@ export function allButtons(keyboard, pads, players) {
 }
 
 /** One line for the players. */
-export function describe(count, players) {
+export function describe(count, players, mouse = false) {
   const keys = "arrows, X: A, C: B, S: X, D: Y, E: L, R: R, Enter: START, right Shift: SELECT";
   const pads = padPlayers(count, players);
   const keyboard = `${players > 1 ? "Player 1" : "Keyboard"}: ${keys}`;
   const others = pads.map((player) => `Player ${player + 1}: gamepad`);
   const missing = players - Math.max(1, pads.length + (pads[0] === 1 ? 1 : 0));
-  return [keyboard, ...others, ...(missing > 0 ? [`plug a gamepad and press one of its buttons for player ${players - missing + 1}`] : [])].join(" · ");
+  return [...(mouse ? [`${players > 1 ? "Player 1" : "Mouse"}: move${players > 1 ? " the mouse" : ""} and click`] : []), keyboard, ...others, ...(missing > 0 ? [`plug a gamepad and press one of its buttons for player ${players - missing + 1}`] : [])].join(" · ");
 }

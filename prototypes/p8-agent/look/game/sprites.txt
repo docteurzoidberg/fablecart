@@ -1,0 +1,5 @@
+palette day  black=1:101018 white=f4f4f4 red=d83a4a yellow=ffd24a
+palette day  lamp=100:shades(ff8a3a)
+
+sheet aim       file=assets/sheets/aim.txt  size=9x9
+anim  aim.idle  frames=0,1  speed=2

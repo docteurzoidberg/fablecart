@@ -301,7 +301,8 @@ the computer that compiled it.
 - [x] A fresh agent makes a whole game from one sentence, in Rust and in TypeScript
 - [ ] Fix what slowed these agents down
 - [ ] An installer
-- [ ] Gamepads, mouse, phones
+- [x] Gamepads and mouse
+- [ ] Phones
 - [ ] Specification v0, then a first real version
 - [ ] C, C++, Lua and Python
 

@@ -29,6 +29,7 @@ Order of magnitude: a TypeScript game weighs about 730 KB, almost all of it bein
 | `id` | random, given by `console new`, or by `console build` when it is missing; the save of the player belongs to it | ✓ |
 | `title`, `author` | shown by the page | ✓ |
 | `players` | 1 to 4, for the gamepads | ✓ |
+| `mouse` | `yes` when the game reads the mouse, `no` otherwise and when it is missing | ✓ |
 | `icon` | an image of the game, `SHEET`, `SHEET:NUMBER` or `SHEET.NAME`, or a PNG file of 256×256 at most | ✓ |
 | `cover` | a PNG file of 320×240, for the page of the game; made on request, never by itself | ✓ |
 | `source` | `hidden`, the usual value, or `open`: see below | ✓ |

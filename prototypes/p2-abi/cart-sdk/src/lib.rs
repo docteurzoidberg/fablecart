@@ -23,6 +23,10 @@ mod raw {
         pub safe fn sprite(id: i32, x: i32, y: i32, flags: i32);
         pub safe fn button(button: i32) -> i32;
         pub safe fn button_pressed(button: i32) -> i32;
+        pub safe fn mouse(part: i32) -> i32;
+        pub safe fn capture_mouse(on: i32);
+        pub safe fn show_cursor(shown: i32);
+        pub fn cursor(name: *const u8, len: usize, origin: i32, origin_x: i32, origin_y: i32) -> i32;
         /// Number of frames since the start.
         pub safe fn frame() -> i32;
         pub safe fn random() -> i32;
@@ -203,22 +207,28 @@ impl Default for SpriteOptions {
 #[track_caller]
 pub fn sprite_with(picture: impl Picture, x: i32, y: i32, options: SpriteOptions) {
     let flags = i32::from(options.flip_x) | i32::from(options.flip_y) << 1;
-    let (origin, left, top) = match options.origin {
-        None => (0, 0, 0),
-        Some(Origin::TopLeft) => (1, 0, 0),
-        Some(Origin::Top) => (2, 0, 0),
-        Some(Origin::TopRight) => (3, 0, 0),
-        Some(Origin::Left) => (4, 0, 0),
-        Some(Origin::Center) => (5, 0, 0),
-        Some(Origin::Right) => (6, 0, 0),
-        Some(Origin::BottomLeft) => (7, 0, 0),
-        Some(Origin::Bottom) => (8, 0, 0),
-        Some(Origin::BottomRight) => (9, 0, 0),
-        Some(Origin::At(x, y)) => (10, x, y),
-    };
+    let (origin, left, top) = options.origin.map_or((0, 0, 0), Origin::numbers);
     let colors = options.colors.map_or(-1, find_colors);
     if let Some(image) = picture.number(options.since) {
         raw::sprite_full(image, x, y, flags, options.priority, options.angle, options.zoom, origin, left, top, colors);
+    }
+}
+
+impl Origin {
+    /// Its number for the console, then a pixel.
+    fn numbers(self) -> (i32, i32, i32) {
+        match self {
+            Origin::TopLeft => (1, 0, 0),
+            Origin::Top => (2, 0, 0),
+            Origin::TopRight => (3, 0, 0),
+            Origin::Left => (4, 0, 0),
+            Origin::Center => (5, 0, 0),
+            Origin::Right => (6, 0, 0),
+            Origin::BottomLeft => (7, 0, 0),
+            Origin::Bottom => (8, 0, 0),
+            Origin::BottomRight => (9, 0, 0),
+            Origin::At(x, y) => (10, x, y),
+        }
     }
 }
 
@@ -402,6 +412,10 @@ pub enum Button {
     Y,
     L,
     R,
+    /// Left button of the mouse. It needs `mouse=yes` in cart.txt, and only player 1 has it.
+    Click,
+    /// Right button of the mouse.
+    RightClick,
 }
 
 /// True while the button is held.
@@ -429,7 +443,58 @@ pub fn button_pressed_of(player: i32, button: Button) -> bool {
 #[track_caller]
 fn numbered(player: i32, button: Button) -> i32 {
     assert!((1..=4).contains(&player), "player {player} does not exist: use 1 to 4");
+    assert!(player == 1 || (button as i32) < Button::Click as i32, "only player 1 has a mouse");
     button as i32 + (player - 1) * 16
+}
+
+/// The mouse, for a game with the line `mouse=yes` in cart.txt. See [`mouse`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mouse {
+    /// Position in pixels of the screen, which it never leaves. -1 for both as long as the mouse has not moved.
+    pub x: i32,
+    pub y: i32,
+    /// Movement since the last frame. While the game holds the mouse it has no limit, and (x, y) does not change.
+    pub dx: i32,
+    pub dy: i32,
+    /// The game holds the mouse: see [`capture_mouse`].
+    pub captured: bool,
+}
+
+/// Where the mouse is, and how it moves. Its buttons are `Button::Click` and `Button::RightClick`.
+pub fn mouse() -> Mouse {
+    let [x, y, dx, dy, captured] = [0, 1, 2, 3, 4].map(|part| raw::mouse(part));
+    Mouse { x, y, dx, dy, captured: captured != 0 }
+}
+
+/// Asks to hold the mouse, to look around in first person: no cursor, no border, only `dx` and `dy`. In a browser it begins
+/// with a click of the player, which the page explains, and Escape or another window ends it: pause while `mouse().captured` is
+/// false, a click gives it back. `capture_mouse(false)` frees it, for a menu.
+pub fn capture_mouse(on: bool) {
+    raw::capture_mouse(i32::from(on));
+}
+
+/// What shows the position of the mouse.
+#[derive(Clone, Copy)]
+pub enum Cursor<'a> {
+    /// The arrow of the console, which every game has at the start.
+    Arrow,
+    Hidden,
+    /// An image or an animation of a sprite file, and the point of the image that is at the position of the mouse.
+    Picture(&'a str, Origin),
+}
+
+/// Chooses the cursor, until the next change: `cursor(Cursor::Picture("aim.turn", Origin::Center))`. The console draws it above
+/// everything. Asking again for the same one does not start its animation again.
+#[track_caller]
+pub fn cursor(cursor: Cursor) {
+    match cursor {
+        Cursor::Arrow => raw::show_cursor(1),
+        Cursor::Hidden => raw::show_cursor(0),
+        Cursor::Picture(name, origin) => {
+            let (origin, x, y) = origin.numbers();
+            checked(unsafe { raw::cursor(name.as_ptr(), name.len(), origin, x, y) });
+        }
+    }
 }
 
 /// Keeps a text for the player (scores, progress), found again by [`load`] the next time they play, on the same

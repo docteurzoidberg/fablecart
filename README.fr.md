@@ -303,7 +303,8 @@ chemin de l'ordinateur qui l'a compilé.
 - [x] Un agent neuf fait un jeu entier à partir d'une phrase, en Rust et en TypeScript
 - [ ] Corriger ce qui a ralenti ces agents
 - [ ] Un installateur
-- [ ] Manettes, souris, téléphones
+- [x] Manettes et souris
+- [ ] Téléphones
 - [ ] Spécification v0, puis une première vraie version
 - [ ] C, C++, Lua et Python
 

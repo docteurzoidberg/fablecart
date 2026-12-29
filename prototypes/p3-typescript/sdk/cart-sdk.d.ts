@@ -3,7 +3,9 @@
 
 declare module "cart-sdk" {
   /** The gamepad of the console: a cross, four buttons on the right (A, B, X, Y), two on the shoulders (L, R), START and SELECT. */
-  export type Button = "left" | "right" | "up" | "down" | "a" | "b" | "x" | "y" | "l" | "r" | "start" | "select";
+  export type Button = "left" | "right" | "up" | "down" | "a" | "b" | "x" | "y" | "l" | "r" | "start" | "select" | MouseButton;
+  /** Left and right buttons of the mouse. They need `mouse=yes` in cart.txt, and only player 1 has them. */
+  export type MouseButton = "click" | "rightclick";
   /** Players beyond the first need `players=` in cart.txt. */
   export type Player = 1 | 2 | 3 | 4;
 
@@ -186,6 +188,34 @@ declare module "cart-sdk" {
   export function button(button: Button, player?: Player): boolean;
   /** True only on the frame where the button goes down. */
   export function buttonPressed(button: Button, player?: Player): boolean;
+
+  /** The mouse, for a game with the line `mouse=yes` in cart.txt. */
+  export interface Mouse {
+    /** Position in pixels of the screen, which it never leaves. -1 for both as long as the mouse has not moved. */
+    x: number;
+    y: number;
+    /** Movement since the last frame. While the game holds the mouse it has no limit, and (x, y) does not change. */
+    dx: number;
+    dy: number;
+    /** The game holds the mouse: see captureMouse. */
+    captured: boolean;
+  }
+  /** Where the mouse is, and how it moves. Its buttons are read with `button("click")` and `buttonPressed("rightclick")`. */
+  export function mouse(): Mouse;
+  /**
+   * Asks to hold the mouse, to look around in first person: no cursor, no border, only `dx` and `dy`. In a browser it
+   * begins with a click of the player, which the page explains, and Escape or another window ends it: pause while
+   * `mouse().captured` is false, a click gives it back. `captureMouse(false)` frees it, for a menu.
+   */
+  export function captureMouse(on: boolean): void;
+  /**
+   * Chooses the cursor, until the next change: an image or an animation of a sprite file. `origin` is the point of the
+   * image that is at the position of the mouse, its top left corner by default. The console draws it above everything.
+   * Asking again for the same one does not start its animation again.
+   */
+  export function cursor(image: string, options?: { origin?: Origin }): void;
+  /** `cursor(false)` hides it, `cursor()` gives the arrow of the console again. */
+  export function cursor(shown?: boolean): void;
 
   /**
    * Keeps a value for the player (scores, progress), found again by load() the next time they play, on the same device.

@@ -6,7 +6,7 @@ process.env.EXTRA = DEMOS;
 const { checkSameFrames, checkStates, finish } = await import("../prototypes/p2-abi/tests/hosts.mjs");
 
 const INPUTS = {
-  "airship": "player", "living-colors": "one-day", "rock-shooter": "one-game", "sound-room": "every-sound", "swarm": "shapes", "voxel-flight": "flight",
+  "airship": "player", "living-colors": "one-day", "rock-shooter": "one-game", "sound-room": "mouse", "swarm": "shapes", "voxel-flight": "flight",
 };
 
 try {

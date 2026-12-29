@@ -18,8 +18,23 @@ ROOT = Path(__file__).resolve().parent.parent
 P2 = ROOT / "prototypes/p2-abi"
 QUICKJS = ROOT / "prototypes/p3-typescript/vendor"
 OUT = ROOT / "dist/site"
-PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "speaker-worklet.js"]
+PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "mouse.js", "fullscreen.js", "speaker-worklet.js"]
 PERSONAL = re.compile(rb"/home/|/Users/|/mnt/[a-z]/|[A-Z]:\\Users|/root/|" + re.escape(str(Path.home()).encode()))
+
+SITE = "https://docteurzoidberg.github.io/fablecart/"
+ABOUT = "A small virtual console made for agents: describe a game, an LLM writes it, tests it and fixes it."
+# What chats and social networks show for a link: they need whole addresses, and do not run scripts.
+SHARE = f"""<meta name="description" content="{ABOUT}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Fablecart" />
+    <meta property="og:title" content="Fablecart, a fantasy console made for agents" />
+    <meta property="og:description" content="{ABOUT}" />
+    <meta property="og:image" content="{SITE}banner.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="460" />
+    <meta property="og:image:alt" content="A shelf of game cartridges under the name Fablecart" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ffcd75" />"""
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -27,7 +42,8 @@ PAGE = """<!doctype html>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <title>Fablecart: demos</title>
-    <meta name="description" content="A small virtual console made for agents: describe a game, an LLM writes it, tests it and fixes it." />
+    <meta property="og:url" content="{site}" />
+    {share}
     <style>
       :root {{ color-scheme: dark; }}
       body {{ margin: 0 auto; max-width: 1000px; padding: 32px 20px; background: #16161d; color: #d6d6e0; font: 16px/1.5 system-ui, sans-serif; }}
@@ -51,7 +67,7 @@ PAGE = """<!doctype html>
     <h1><img src="banner.png" alt="Fablecart" width="1280" height="460" /></h1>
     <p>A fantasy console made for agents: you describe a game, an LLM writes it, tests it and fixes it.</p>
     <p class="notice"><strong>Prototype, work in progress.</strong> Nothing is stable yet: games, tools and formats can change or break at any time.</p>
-    <p><small>320x240, 256 colors, 16 voices. A keyboard is needed, and the sound starts with the first key.</small></p>
+    <p><small>320x240, 256 colors, 16 voices. A keyboard is needed, and the sound starts with the first key or click.</small></p>
     <h2>Games</h2>
     <p>Complete games, written by agents: they can be won and lost.</p>
     <ul class="games">
@@ -159,6 +175,9 @@ def main() -> int:
     (OUT / "games").mkdir()
     for name in PLAYER:
         shutil.copy(P2 / "web" / name, OUT / "play" / name)
+    player = OUT / "play/index.html"
+    title = "<title>Fablecart</title>"
+    player.write_text(player.read_text().replace(title, f"{title}\n    {SHARE}"))
     shutil.copy(P2 / "target/wasm32-unknown-unknown/release/console_core.wasm", OUT / "play/carts")
     for game in GAMES:
         cart = OUT / f"games/{game['file']}.wasm"
@@ -177,7 +196,7 @@ def main() -> int:
                        check=True, capture_output=True)
     cards = {kind: "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()} | {"shows": shows(game)}) for game in GAMES if game["kind"] == kind)
              for kind in ("game", "demo")}
-    (OUT / "index.html").write_text(PAGE.format(games=cards["game"], demos=cards["demo"]))
+    (OUT / "index.html").write_text(PAGE.format(site=SITE, share=SHARE, games=cards["game"], demos=cards["demo"]))
     shutil.copy(ROOT / "docs/images/banner.png", OUT)
     (OUT / "THIRD-PARTY.txt").write_text(notices())
     # GitHub Pages must serve the files as they are.

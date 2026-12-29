@@ -14,7 +14,7 @@ console new DIR --language typescript|rust   creates a game that already runs, i
 console build                                checks the game and makes dist/TITLE.wasm, the only file to publish
 console run [options]                        checks, plays without a window, prints a JSON report
     --frames N         stops after N frames (600, ten seconds, when missing)
-    --press LIST       buttons to hold, such as \"30 a; 60-120 right; 90-95 right+a\"
+    --press LIST       buttons to hold, such as \"30 a; 60-120 right; 90-95 right+a\", and the mouse: \"20 mouse 46,37; 25 click\"
     --inputs FILE      the same, one rule per line, or a game recorded by play
     --shots LIST       pictures to keep, such as 60,120,200-260/20 (24 at most)
     --wav FILE         keeps the sound

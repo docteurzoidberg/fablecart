@@ -10,8 +10,13 @@
 | Lecture | une seule fois, au début de l'image : l'état ne change pas pendant `update` | ✓ |
 | Manettes | celles du navigateur, boutons aux mêmes places que sur la console ; le stick gauche sert aussi de croix | ✓ |
 | Qui joue avec quoi | avec moins de manettes que de joueurs, le clavier est le joueur 1 et les manettes les suivants ; sinon la première manette est le joueur 1 | ✓ |
-| Souris et clavier lus par le jeu | prévus | ◐ |
-| Tactile et sticks | plus tard | ◐ |
+| Souris | pour le joueur 1, dans un jeu dont le [cart.txt](cartridge.fr.md) dit `mouse=yes` : sa place en pixels de la console, son mouvement, bouton gauche 12 et bouton droit 13 | ✓ |
+| Bords | la place reste dans l'écran ; un mouvement commencé dans l'image avec un bouton tenu continue dehors | ✓ |
+| Curseur | dessiné par la console au-dessus de tout : une flèche, ou une image ou animation choisie par le jeu ; il est dans les images des agents | ✓ |
+| Souris tenue par le jeu | mouvement sans aucun bord et pas de curseur, pour regarder autour de soi à la première personne ; une page a besoin d'un clic du joueur, et Échap y met fin | ✓ |
+| Clic plus court qu'une image | vu quand même par le jeu, pendant une image | ✓ |
+| Molette, bouton du milieu, clavier lu par le jeu | plus tard | ◐ |
+| Contrôles sur un écran tactile | à étudier : une manette dessinée à l'écran | ◐ |
 
 ## Entrées programmées
 
@@ -25,6 +30,18 @@ Une règle par ligne, pour rejouer une partie sans joueur (✓). Les règles qui
 90-120 right+2:left+2:a   # 2: est le joueur 2
 ```
 
+Celles de la souris (✓). Elle reste où la dernière règle l'a mise :
+
+```text
+20 mouse 46,37
+20-25 click
+40-80 mouse 46,37 to 200,90   # en ligne droite
+100-130 move 3,-1             # mouvement de chaque image, pour un jeu qui tient la souris
+140-160 uncaptured            # le jeu demande la souris sans l'obtenir, comme après Échap
+```
+
+Sans fenêtre, un jeu qui demande la souris l'obtient à l'image suivante, sauf pendant `uncaptured`.
+
 `console play` écrit les mêmes règles d'après ce que fait le joueur (✓) : sa partie se rejoue alors exactement, sans lui. Une
 ligne `save BASE64` contient la sauvegarde qu'avait le joueur au départ.
 
@@ -34,3 +51,7 @@ ligne `save BASE64` contient la sauvegarde qu'avait le joueur au départ.
 |---|---|
 | `button(button)` | 1 tant que le bouton est tenu ; 16 de plus au numéro du bouton pour le joueur 2, 32 pour le joueur 3, 48 pour le joueur 4 |
 | `button_pressed(button)` | 1 sur la seule image où il est enfoncé |
+| `mouse(part)` | 0 : x, 1 : y, tous deux à -1 tant que la souris n'a pas bougé ; 2 et 3 : mouvement depuis l'image précédente ; 4 : 1 quand le jeu tient la souris |
+| `capture_mouse(on)` | demande à tenir la souris, ou la rend avec 0 |
+| `cursor(name, name_len, origin, origin_x, origin_y)` | une image ou une animation comme curseur, jusqu'au prochain changement ; `origin` comme dans `sprite_full` ; -1 quand le nom est inconnu |
+| `show_cursor(shown)` | 0 cache le curseur, 1 redonne la flèche de la console |

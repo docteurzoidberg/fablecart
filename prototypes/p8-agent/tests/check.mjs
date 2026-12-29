@@ -105,6 +105,30 @@ try {
     writeFileSync(join(folder, "game/cart.txt"), "players=9\n");
     check(`${language}: a wrong card names its line`, game("build").error.startsWith("game/cart.txt:1: players must be"));
     writeFileSync(join(folder, "game/cart.txt"), card);
+
+    // The mouse, its cursor and its capture.
+    const pointing = language === "rust"
+      ? `        let place = mouse();
+        if button_pressed(Button::Click) { cursor(Cursor::Picture("hero.jump", Origin::Center)); }
+        if button_pressed(Button::RightClick) { capture_mouse(true); }
+        watch("place", place.x * 1000 + place.y);
+        watch("turn", place.dx);
+        watch("held", i32::from(place.captured));`
+      : `  const place = mouse();
+  if (buttonPressed("click")) cursor("hero.jump", { origin: "center" });
+  if (buttonPressed("rightclick")) captureMouse(true);
+  watch("place", place.x * 1000 + place.y);
+  watch("turn", place.dx);
+  watch("held", Number(place.captured));`;
+    writeFileSync(join(folder, source), original.replace(end, `${pointing}\n${end}`).replace("import { WINDOW,", "import { WINDOW, captureMouse, cursor, mouse,"));
+    const gestures = ["run", "--frames", "40", "--press", "5 mouse 30,40; 10 click; 20 rightclick; 25-26 move 7,0; 30-34 uncaptured"];
+    const forbidden = game(...gestures);
+    check(`${language}: a mouse must be in cart.txt`, forbidden.warnings.some((w) => w.includes("cart.txt needs the line mouse=yes")) && forbidden.watched.place.last === -1001, forbidden.error ?? forbidden.warnings);
+    writeFileSync(join(folder, "game/cart.txt"), card.replace("mouse=no", "mouse=yes"));
+    const pointed = game(...gestures);
+    const timelines = ["place", "turn", "held"].map((name) => pointed.watched?.[name].timeline).join(" | ");
+    check(`${language}: the mouse is placed, held and lost`, timelines === "0=-1001 5=30040 | 0=0 25=7 27=0 | 0=0 21=1 30=0 35=1" && pointed.warnings.length === 0, `${pointed.error} ${pointed.warnings} ${timelines}`);
+    writeFileSync(join(folder, "game/cart.txt"), card);
     writeFileSync(join(folder, source), original);
 
     // Tests described by the agent or by the player.
@@ -188,7 +212,7 @@ try {
   const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
   const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
   const status = async (path) => (await fetch(new URL(path, url))).status;
-  check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200 && (await status("/gamepads.js")) === 200);
+  check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200 && (await Promise.all(["gamepads", "mouse", "fullscreen"].map((name) => status(`/${name}.js`)))).every((code) => code === 200));
   check("play serves nothing else", (await status("/AGENTS.md")) === 404 && (await status("/%2e%2e/Cargo.toml")) === 404);
   const post = async (origin, body) => (await fetch(new URL("/played?page=one", url), { method: "POST", headers: { origin }, body })).status;
   const home = new URL(url).origin;

@@ -1,0 +1,15 @@
+# Looks around in first person: the mouse is held, lost, and given back for the menu.
+0-4 uncaptured
+20 click
+30-59 move 10,0
+61 click
+80-109 move 10,0
+111 click
+120-149 up
+130-140 move -3,2
+160-190 uncaptured
+165-170 move 50,50
+200 start
+210-230 mouse 0,0 to 200,120
+235 click
+240-250 move 0,-9

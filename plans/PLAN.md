@@ -45,6 +45,8 @@ Plan `plans/plan-prototypes.md`.
 
 Plan à écrire après G2.
 
+Site web complet : étude ouverte, `study-website.md`, qui rassemble les demandes (un lien et une image de partage par jeu, 2026-12-29).
+
 À étudier alors : sur le futur site, garantir qu'un auteur ne puisse prendre ni le nom ni l'`id` d'un autre (demande de l'utilisateur,
 2026-12-29). L'`id` de `cart.txt`, tiré au hasard, relie un jeu à sa sauvegarde, mais il se lit dans la cartouche, donc se copie.
 Souhait de

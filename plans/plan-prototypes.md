@@ -213,21 +213,25 @@ sauvegarde se relit après fermeture de la page et après une nouvelle version d
 
 ### ● P8d — Démos du README et du site
 
-Demande de l'utilisateur du 2026-12-29. Lancée le même jour par la réécriture des deux jeux ; le reste attend ses choix.
+Demande de l'utilisateur du 2026-12-29. Reste le jeu écrit par un agent neuf.
 
-- Jeux complets : Lantern Keep (à ajouter au dépôt et au site), Voxel Strike, Small Time.
-- ✓ Small Time et Voxel Strike réécrits pour les formats actuels, identiques aux originaux ; les trois jeux complets sont dans `games/` (journal, P8d).
-- ✓ Corrections et ajouts du socle, format des modèles en cubes (journal, P8d).
-- ✓ Textures sur les sols en cubes (journal, P8d).
+- ✓ Jeux complets : Lantern Keep, Voxel Strike, Small Time.
+- ✓ Small Time et Voxel Strike réécrits à l'identique, trois jeux dans `games/`, ajouts du socle, modèles et sols en cubes (journal, P8d).
 - Ensuite, un agent neuf écrit un nouveau jeu de zéro, pour un essai complet du guide et des outils (demande de l'utilisateur). Jeu à choisir avec lui.
-- Démos techniques choisies par l'utilisateur (2026-12-29), une par capacité, dans `demos/` : son (la salle actuelle, avec les voix qui bougent), voxels (le
-  vol, avec ou sans textures), 2D simple (le tir, avec explosions et sons), couleurs (le village : jour, nuit, eau et feu par la palette seule), plans (à
-  refaire, sans voiture : un dirigeable, de côté, puis d'en haut avec rotation et zoom, puis en perspective), nuée (512 sprites tournés et agrandis, avec le
-  temps de calcul). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.
+  Idées gardées le 2026-12-29 : chat voleur de poissons vu de dessus (l'exemple du README, conseillé) ; course de karts à deux ; jeu de rythme.
+- ✓ Démos techniques choisies par l'utilisateur, une par capacité, dans `demos/` : son, voxels, 2D simple, couleurs, plans, nuée (liste détaillée : journal,
+  P8d). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.
 - Bannière avec `tools/build_images.py` : l'étagère, sept cartouches (trois jeux, quatre démos), choisie par l'utilisateur parmi six (2026-12-29).
 
-**Fait quand :** l'utilisateur a choisi la liste et validé chaque démo ; Small Time et Voxel Strike réécrits se gagnent encore ; les manques du socle relevés sont soumis à l'utilisateur ; README (deux langues) et site ne montrent que celles-là ; bannière
-régénérée avec les jeux choisis.
+**Fait quand :** chaque démo est validée par l'utilisateur ; les jeux réécrits se gagnent encore ; README, site et bannière ne montrent que celles-là.
+
+### ✓ P8e — Souris
+
+Demande de l'utilisateur du 2026-12-29, étude dans `study-mouse.md`. Clics lus comme des boutons, curseur dessiné par la console et remplaçable par un
+sprite, `mouse=yes` dans `cart.txt`, souris tenue par le jeu (capture). Essais : Sound Room, et `look/` à la première personne. Bouton plein écran de la page.
+
+**Fait quand :** Sound Room se joue à la souris, une partie enregistrée se rejoue à l'identique dans les deux hôtes, et l'utilisateur a jugé le retard du
+curseur, la capture et le plein écran dans son navigateur.
 
 ### ○ P9 — Bilan et spécification v0
 
@@ -277,6 +281,8 @@ Ensuite, `console run` prévient l'agent quand un jeu dépasse le budget de cett
 
 ### ○ P10b — Téléphone Android
 
+Avant : étude des contrôles tactiles (idée de l'utilisateur, 2026-12-29) : une manette dessinée à l'écran, pour jouer sans clavier ni souris.
+
 Téléphone de l'utilisateur, par câble USB : `bench.html` et les vrais jeux.
 
 **Fait quand :** les temps par image sont notés pour chacun, et les trois jeux complets tiennent 60 images par seconde, ou l'obstacle est décrit et soumis à
@@ -297,8 +303,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-28 — plan créé.
 - 2026-12-28 — P1 faite : dépôt git local, licence MIT, cartouche Rust vide compilée et chargée
-- 2026-12-28 — l'utilisateur signale que le son n'est pas spécifié ; à cadrer avant P7
-- 2026-12-28 — son spécifié dans l'étude (D12) et critères de P7 précisés
+- 2026-12-28 — son absent de la spécification, signalé par l'utilisateur ; spécifié dans l'étude (D12), critères de P7 précisés
 - 2026-12-28 — P2 faite : 600 images identiques en natif, Chromium et Firefox ; jeu bloqué arrêté dans les deux hôtes
 - 2026-12-28 — P3 presque faite : TypeScript identique partout, erreurs à la bonne ligne ; reste la mesure sur téléphone
 - 2026-12-28 — P3 close : mesure sur téléphone reportée en P10 à la demande de l'utilisateur
@@ -334,15 +339,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8d : textures sur les sols en cubes construites ; sans texture, mêmes images et même vitesse ; 269 essais réussis
 - 2026-12-29 — P8d : six démos dans demos/, bannière, README et site refaits ; mêmes images dans les deux hôtes ; à valider par l'utilisateur
 - 2026-12-29 — P8d : démos validées par l'utilisateur, bannière « étagère » choisie parmi six ; site séparé en jeux et démos, avec ce que chacune montre
+- 2026-12-29 — P8e : souris, curseur, capture et plein écran construits, validés par l'utilisateur ; Sound Room à la souris ; 348 essais réussis
 
 ## Reprise
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** P1 à P8c construites. P8d : trois jeux dans `games/`, six démos dans `demos/`, bannière « étagère », README et site refaits
-  et validés par l'utilisateur ; `tools/check.sh` réussi. Dépôt et site envoyés le 2026-12-29.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** nouveau jeu de zéro par un agent neuf, pour un essai complet du guide et des outils ; puis V1 et V2 de
-  `plan-virtual-speed.md`, avant de valider P9 (spécification v0).
-- **En attente de l'utilisateur :** choix du nouveau jeu ; choix à confirmer (journal, P8b, P8c et P8d) ; essai avec une vraie manette ;
-  avis sur Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.
+- **Où on en est :** P1 à P8c construites, P8d validée et envoyée le 2026-12-29, P8e (souris) validée et commitée, `tools/check.sh` réussi.
+- **En cours, non terminé :** P8e, les balises `og:` du site et l'étude `study-website.md` ne sont pas envoyées (dépôt et site).
+- **Prochaine action :** nouveau jeu de zéro par un agent neuf (idées dans P8d) ; puis V1 et V2 de `plan-virtual-speed.md`, avant de valider P9
+  (spécification v0).
+- **En attente de l'utilisateur :** accord pour l'envoi ; choix du nouveau jeu ; choix à confirmer (journal, P8b à P8e) ; essai avec une vraie
+  manette ; avis sur Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.

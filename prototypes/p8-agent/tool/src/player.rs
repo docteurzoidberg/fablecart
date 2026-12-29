@@ -88,7 +88,7 @@ fn file(path: &str, cart: &Path, player: &Path) -> Option<PathBuf> {
     match path {
         "/game.wasm" => Some(cart.to_owned()),
         "/" => Some(player.join("web/index.html")),
-        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/gamepads.js" | "/speaker-worklet.js" => Some(player.join("web").join(&path[1..])),
+        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/gamepads.js" | "/mouse.js" | "/fullscreen.js" | "/speaker-worklet.js" => Some(player.join("web").join(&path[1..])),
         "/carts/console_core.wasm" => Some(player.join("target/wasm32-unknown-unknown/release/console_core.wasm")),
         _ => None,
     }

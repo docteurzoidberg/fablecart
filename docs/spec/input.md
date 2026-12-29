@@ -10,8 +10,13 @@
 | Reading | only once, at the start of the frame: the state does not change during `update` | ✓ |
 | Gamepads | those of the browser, buttons at the same places as on the console; the left stick is also the cross | ✓ |
 | Who plays with what | with fewer gamepads than players, the keyboard is player 1 and the gamepads are the next ones; otherwise the first gamepad is player 1 | ✓ |
-| Mouse and keyboard read by the game | planned | ◐ |
-| Touch and sticks | later | ◐ |
+| Mouse | for player 1, in a game whose [cart.txt](cartridge.md) says `mouse=yes`: its place in pixels of the console, its movement, left button 12 and right button 13 | ✓ |
+| Borders | the place stays on the screen; a movement that begins on the picture with a button held goes on outside of it | ✓ |
+| Cursor | drawn by the console above everything: an arrow, or an image or animation chosen by the game; it is in the pictures of the agents | ✓ |
+| Mouse held by the game | movement without any border and no cursor, to look around in first person; a page needs a click of the player, and Escape ends it | ✓ |
+| Click shorter than a frame | seen by the game all the same, for one frame | ✓ |
+| Wheel, middle button, keyboard read by the game | later | ◐ |
+| Controls on a touch screen | to be studied: a gamepad drawn on the screen | ◐ |
 
 ## Scripted inputs
 
@@ -25,6 +30,18 @@ One rule per line, to replay a game without a player (✓). Rules that overlap a
 90-120 right+2:left+2:a   # 2: is player 2
 ```
 
+Those of the mouse (✓). It stays where the last rule put it:
+
+```text
+20 mouse 46,37
+20-25 click
+40-80 mouse 46,37 to 200,90   # in a straight line
+100-130 move 3,-1             # movement of each frame, for a game that holds the mouse
+140-160 uncaptured            # the game asks for the mouse without getting it, as after Escape
+```
+
+Without a window, a game that asks for the mouse gets it on the next frame, except during `uncaptured`.
+
 `console play` writes the same rules from what the player does (✓): the game is then replayed exactly, without them. A line
 `save BASE64` holds the save that the player had at the start.
 
@@ -34,3 +51,7 @@ One rule per line, to replay a game without a player (✓). Rules that overlap a
 |---|---|
 | `button(button)` | 1 as long as the button is held; 16 more for the number of a button of player 2, 32 for player 3, 48 for player 4 |
 | `button_pressed(button)` | 1 only on the frame when it goes down |
+| `mouse(part)` | 0: x, 1: y, both -1 as long as the mouse has not moved; 2 and 3: movement since the last frame; 4: 1 when the game holds the mouse |
+| `capture_mouse(on)` | asks to hold the mouse, or gives it back with 0 |
+| `cursor(name, name_len, origin, origin_x, origin_y)` | an image or an animation as the cursor, until the next change; `origin` as in `sprite_full`; -1 when the name is unknown |
+| `show_cursor(shown)` | 0 hides the cursor, 1 gives the arrow of the console |

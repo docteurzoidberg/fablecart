@@ -185,6 +185,13 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
     l.func_wrap(M, "sprite", |mut c: C, id: i32, x: i32, y: i32, flags: i32| c.data_mut().console.sprite(id, x, y, flags))?;
     l.func_wrap(M, "button", |mut c: C, button: i32| c.data_mut().console.button(button))?;
     l.func_wrap(M, "button_pressed", |mut c: C, button: i32| c.data_mut().console.button_pressed(button))?;
+    l.func_wrap(M, "mouse", |mut c: C, part: i32| c.data_mut().console.mouse(part))?;
+    l.func_wrap(M, "capture_mouse", |mut c: C, on: i32| c.data_mut().console.capture_mouse(on))?;
+    l.func_wrap(M, "show_cursor", |mut c: C, shown: i32| c.data_mut().console.show_cursor(shown))?;
+    l.func_wrap(M, "cursor", |mut c: C, name: i32, name_len: i32, origin: i32, origin_x: i32, origin_y: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.cursor(&name, origin, origin_x, origin_y))
+    })?;
     l.func_wrap(M, "frame", |c: C| c.data().console.frame())?;
     l.func_wrap(M, "random", |mut c: C| c.data_mut().console.random())?;
     l.func_wrap(M, "sprite_ex", |mut c: C, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32| c.data_mut().console.sprite_ex(image, x, y, flags, priority, angle, zoom))?;
@@ -487,6 +494,7 @@ impl Machine {
     fn frame(&mut self, script: &InputScript) -> Result<(), String> {
         let Live { store, update, .. } = &mut self.live;
         let frame = store.data().console.frame() as u32;
+        store.data_mut().console.insert_mouse(script.mouse(frame));
         store.data_mut().console.begin_frame(script.buttons(frame));
         store.set_epoch_deadline(CALL_BUDGET);
         let result = update.call(&mut *store, ());

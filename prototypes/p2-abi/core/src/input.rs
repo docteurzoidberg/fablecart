@@ -2,10 +2,14 @@
 //!
 //! One rule per line: `first-last button+button`, or `frame button` for a single frame. `#` starts a comment.
 //! `2:left` is the left button of player 2. A line `save BASE64` gives the save that the game finds at the start.
+//!
+//! The mouse: `20 mouse 120,80` places it, and it stays there. `40-80 mouse 120,80 to 200,90` moves it in a straight line.
+//! For a game that holds it, `40-80 move 3,-1` is its movement on each frame, and `90-120 uncaptured` the frames where the
+//! game asks for it without getting it, as when the player pressed Escape.
 
-use crate::card::MAX_PLAYERS;
+use crate::{HEIGHT, MouseInput, WIDTH, card::MAX_PLAYERS, mouse::CLICK};
 
-const NAMES: [&str; 12] = ["left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r"];
+const NAMES: [&str; 14] = ["left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r", "click", "rightclick"];
 /// Room of each player in the mask of all buttons.
 pub const PLAYER_BITS: u32 = 16;
 
@@ -14,12 +18,22 @@ fn button_bit(name: &str) -> Option<u64> {
         Some((player, name)) => (player.parse().ok().filter(|p| (1..=MAX_PLAYERS).contains(p))?, name),
         None => (1, name),
     };
-    NAMES.iter().position(|n| *n == name).map(|i| 1 << (i as u32 + (player - 1) * PLAYER_BITS))
+    let button = NAMES.iter().position(|n| *n == name)? as u32;
+    // There is only one mouse.
+    (button < CLICK || player == 1).then(|| 1 << (button + (player - 1) * PLAYER_BITS))
 }
+
+type Point = (i32, i32);
+/// First and last frames, then two values.
+type Span = (u32, u32, Point, Point);
 
 #[derive(Default)]
 pub struct InputScript {
     rules: Vec<(u32, u32, u64)>,
+    /// Where the mouse goes, where it is given its movement, and where a game cannot hold it. In the order of the frames.
+    places: Vec<Span>,
+    moves: Vec<Span>,
+    uncaptured: Vec<Span>,
     /// Save of the player when the game started.
     pub save: Option<Vec<u8>>,
 }
@@ -36,14 +50,63 @@ impl InputScript {
                 script.save = Some(from_base64(save.trim()).ok_or(format!("input line {}: this save is damaged", index + 1))?);
                 continue;
             }
+            if let Some(done) = script.parse_mouse(line) {
+                done.map_err(|expected| format!("input line {}: expected {expected}, got `{line}`", index + 1))?;
+                continue;
+            }
             let rule = parse_rule(line).ok_or(format!(
-                "input line {}: expected `first-last button+button` or `frame button`, with the buttons {} (2:left for player 2), got `{line}`",
+                "input line {}: expected `first-last button+button` or `frame button`, with the buttons {} (2:left for player 2), or `frame mouse x,y`, got `{line}`",
                 index + 1,
                 NAMES.join(", ")
             ))?;
             script.rules.push(rule);
         }
+        for spans in [&mut script.places, &mut script.moves, &mut script.uncaptured] {
+            // For the same frame, the last line wins.
+            spans.sort_by_key(|span| span.0);
+        }
         Ok(script)
+    }
+
+    /// Nothing when the line is not about the mouse, or what it should have been.
+    fn parse_mouse(&mut self, line: &str) -> Option<Result<(), String>> {
+        let mut words = line.split_whitespace();
+        let (frames, kind) = (words.next()?, words.next()?);
+        let rest: Vec<&str> = words.collect();
+        let point = |text: &str| text.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)));
+        let inside = |text: &str| point(text).filter(|(x, y)| (0..WIDTH as i32).contains(x) && (0..HEIGHT as i32).contains(y));
+        let ((spans, values), expected) = match kind {
+            "mouse" => {
+                let values = match rest[..] {
+                    [at] => inside(at).map(|p| (p, p)),
+                    [from, "to", to] => inside(from).zip(inside(to)),
+                    _ => None,
+                };
+                let expected = format!("`frame mouse x,y` or `first-last mouse x,y to x,y`, from 0,0 to {},{}", WIDTH - 1, HEIGHT - 1);
+                ((&mut self.places, values), expected)
+            }
+            "move" => {
+                let values = if let [by] = rest[..] { point(by).map(|p| (p, p)) } else { None };
+                ((&mut self.moves, values), "`first-last move x,y`, for a game that holds the mouse".into())
+            }
+            "uncaptured" => ((&mut self.uncaptured, rest.is_empty().then_some(((0, 0), (0, 0)))), "`first-last uncaptured`".into()),
+            _ => return None,
+        };
+        let span = parse_frames(frames).zip(values).map(|((first, last), (from, to))| (first, last, from, to));
+        Some(span.map(|span| spans.push(span)).ok_or(expected))
+    }
+
+    /// The mouse on a frame.
+    pub fn mouse(&self, frame: u32) -> MouseInput {
+        // Recorded games have a line for almost every frame: the last one that began is searched, not read one by one.
+        let latest = |spans: &[Span]| spans.partition_point(|span| span.0 <= frame).checked_sub(1).map(|index| spans[index]);
+        let current = |spans: &[Span]| latest(spans).filter(|span| frame <= span.1);
+        let position = latest(&self.places).map(|(first, last, from, to)| {
+            let (done, all) = (i64::from(frame.min(last) - first), i64::from((last - first).max(1)));
+            let between = |from: i32, to: i32| if first == last { to } else { from + (i64::from(to - from) * done / all) as i32 };
+            (between(from.0, to.0), between(from.1, to.1))
+        });
+        MouseInput { position, motion: current(&self.moves).map_or((0, 0), |span| span.2), available: current(&self.uncaptured).is_none() }
     }
 
     /// Buttons of all the players, 16 bits each.
@@ -57,12 +120,19 @@ impl InputScript {
 
 fn parse_rule(line: &str) -> Option<(u32, u32, u64)> {
     let (range, buttons) = line.split_once(' ')?;
-    let (first, last) = range.split_once('-').unwrap_or((range, range));
+    let (first, last) = parse_frames(range)?;
     let mask = buttons
         .trim()
         .split('+')
         .try_fold(0, |mask, name| Some(mask | button_bit(name)?))?;
-    Some((first.parse().ok()?, last.parse().ok()?, mask))
+    Some((first, last, mask))
+}
+
+/// `40-80`, or `40` for a single frame.
+fn parse_frames(text: &str) -> Option<(u32, u32)> {
+    let (first, last) = text.split_once('-').unwrap_or((text, text));
+    let (first, last) = (first.parse().ok()?, last.parse().ok()?);
+    (first <= last).then_some((first, last))
 }
 
 fn from_base64(text: &str) -> Option<Vec<u8>> {
@@ -97,6 +167,20 @@ mod tests {
         assert_eq!(script.buttons(30), 1 << 16 | 1 << 59 | 1 << 8);
         assert!(InputScript::parse("0-5 left\n6-7 jump").err().unwrap().contains("line 2"));
         assert!(InputScript::parse("0 5:a").is_err() && InputScript::parse("0 0:a").is_err());
+    }
+
+    #[test]
+    fn the_mouse_goes_from_place_to_place() {
+        let script = InputScript::parse("50 mouse 9,9\n10 mouse 100,50\n20-30 mouse 100,50 to 0,239\n20-22 click+a\n30-32 move -3,4\n60-70 uncaptured").unwrap();
+        let places = [9, 10, 19, 20, 25, 30, 49, 50].map(|frame| script.mouse(frame).position);
+        assert_eq!(places, [None, Some((100, 50)), Some((100, 50)), Some((100, 50)), Some((50, 144)), Some((0, 239)), Some((0, 239)), Some((9, 9))]);
+        assert_eq!([29, 30, 32, 33].map(|frame| script.mouse(frame).motion), [(0, 0), (-3, 4), (-3, 4), (0, 0)]);
+        assert_eq!([59, 60, 70, 71].map(|frame| script.mouse(frame).available), [true, false, false, true]);
+        assert_eq!(script.buttons(21), 1 << 12 | 1 << 4);
+        for (line, expected) in [("5 mouse 320,0", "from 0,0 to 319,239"), ("5 mouse", "frame mouse"), ("9-5 mouse 1,1", "frame mouse"), ("5 move 1", "move x,y"), ("5 uncaptured 3", "uncaptured"), ("5 2:click", "buttons"), ("5 mouse 1,1 2,2", "to x,y")] {
+            let error = InputScript::parse(line).err().unwrap();
+            assert!(error.contains(expected) && error.contains(line), "{error}");
+        }
     }
 
     #[test]

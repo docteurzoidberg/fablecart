@@ -1,6 +1,6 @@
 // Records the buttons of the player as an input script, and sends it to the server of `console play`:
 // an agent can then replay the very same game, and see what the player saw.
-const NAMES = ["left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r"];
+const NAMES = ["left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r", "click", "rightclick"];
 const EVERY_MS = 1000;
 
 /** `right+2:a` for a mask of two players, 16 bits each. `first` is the player of the low bits. */
@@ -10,12 +10,13 @@ const names = (mask, first) =>
 export function openRecorder() {
   const page = crypto.randomUUID();
   const rules = [];
-  let from = 0, held = [0, 0], last = 0, sent = "", reason = "", save = "";
+  let from = 0, held = [0, 0], place = "-1,-1", refusedFrom = -1, last = 0, sent = "", reason = "", save = "";
 
   const holding = () => held[0] !== 0 || held[1] !== 0;
   const close = () => (holding() ? [`${from}-${last} ${[...names(held[0], 1), ...names(held[1], 3)].join("+")}`] : []);
+  const closeRefusal = () => (refusedFrom < 0 ? [] : [`${refusedFrom}-${last} uncaptured`]);
   // The server writes the beginning of the first line, which ends with the number of frames.
-  const script = () => `${last + 1}\n${reason}${save}${[...rules, ...close()].join("\n")}\n`;
+  const script = () => `${last + 1}\n${reason}${save}${[...rules, ...close(), ...closeRefusal()].join("\n")}\n`;
   const send = () => {
     // A page where nobody plays is not worth a file.
     if (rules.length === 0 && !holding()) return;
@@ -34,8 +35,17 @@ export function openRecorder() {
     found(text) {
       save = `save ${text}\n`;
     },
-    /** The game is about to play this frame, with these buttons. */
-    hold(frame, buttons) {
+    /** The game is about to play this frame, with these buttons. `wanted` is true when it asks to hold the mouse. */
+    hold(frame, buttons, mouse, wanted) {
+      const refused = wanted && !mouse.held;
+      if (!refused) rules.push(...closeRefusal());
+      if (refused !== refusedFrom >= 0) refusedFrom = refused ? frame : -1;
+      if (wanted && mouse.held) {
+        if (mouse.dx || mouse.dy) rules.push(`${frame} move ${mouse.dx},${mouse.dy}`);
+      } else if (`${mouse.x},${mouse.y}` !== place) {
+        place = `${mouse.x},${mouse.y}`;
+        rules.push(`${frame} mouse ${place}`);
+      }
       if (buttons[0] !== held[0] || buttons[1] !== held[1]) {
         last = Math.max(from, frame - 1);
         rules.push(...close());

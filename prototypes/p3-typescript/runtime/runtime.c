@@ -15,6 +15,10 @@ ABI(set_color) void abi_set_color(int index, int rgb);
 ABI(rect) void abi_rect(int x, int y, int w, int h, int color);
 ABI(button) int abi_button(int button);
 ABI(button_pressed) int abi_button_pressed(int button);
+ABI(mouse) int abi_mouse(int part);
+ABI(capture_mouse) void abi_capture_mouse(int on);
+ABI(show_cursor) void abi_show_cursor(int shown);
+ABI(cursor) int abi_cursor(const char *name, size_t len, int origin, int origin_x, int origin_y);
 ABI(frame) int abi_frame(void);
 ABI(random) int abi_random(void);
 ABI(sprite_full) void abi_sprite_full(int image, int x, int y, int flags, int priority, float angle, float zoom, int origin, int origin_x, int origin_y, int colors);
@@ -498,7 +502,7 @@ JS(mathRandom) { return JS_NewFloat64(c, (uint32_t)abi_random() / 4294967296.0);
 
 // Number of a button for the console: 16 more for each player after the first.
 static int read_button(JSContext *c, int argc, JSValueConst *argv) {
-    static const char *const names[] = {"left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r"};
+    static const char *const names[] = {"left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r", "click", "rightclick"};
     int player = 1;
     if (argc > 1 && !JS_IsUndefined(argv[1])) {
         if (read_ints(c, 1, argv + 1, 1, 1, &player)) return -1;
@@ -506,7 +510,8 @@ static int read_button(JSContext *c, int argc, JSValueConst *argv) {
     }
     const char *name = argc > 0 ? JS_ToCString(c, argv[0]) : NULL;
     int found = -1;
-    for (int i = 0; name && i < 12; i++) if (!strcmp(name, names[i])) found = i + (player - 1) * 16;
+    for (int i = 0; name && i < 14; i++) if (!strcmp(name, names[i])) found = i + (player - 1) * 16;
+    if (player > 1 && found % 16 >= 12) { JS_ThrowRangeError(c, "only player 1 has a mouse"); found = -1; }
     if (found < 0 && !JS_HasException(c)) JS_ThrowTypeError(c, "unknown button \"%s\"", name ? name : "");
     JS_FreeCString(c, name);
     return found;
@@ -514,6 +519,38 @@ static int read_button(JSContext *c, int argc, JSValueConst *argv) {
 
 JS(button) { int b = read_button(c, argc, argv); return b < 0 ? JS_EXCEPTION : JS_NewBool(c, abi_button(b)); }
 JS(buttonPressed) { int b = read_button(c, argc, argv); return b < 0 ? JS_EXCEPTION : JS_NewBool(c, abi_button_pressed(b)); }
+
+// mouse(): { x, y, dx, dy, captured }
+JS(mouse) {
+    static const char *const names[] = {"x", "y", "dx", "dy"};
+    JSValue result = JS_NewObject(c);
+    for (int i = 0; i < 4; i++) JS_SetPropertyStr(c, result, names[i], JS_NewInt32(c, abi_mouse(i)));
+    JS_SetPropertyStr(c, result, "captured", JS_NewBool(c, abi_mouse(4)));
+    return result;
+}
+
+JS(captureMouse) {
+    if (argc < 1 || !JS_IsBool(argv[0])) return JS_ThrowTypeError(c, "captureMouse needs true or false");
+    abi_capture_mouse(JS_ToBool(c, argv[0]));
+    return JS_UNDEFINED;
+}
+
+// cursor("aim.turn", { origin: "center" }), cursor(false) to hide it, cursor() for the arrow of the console.
+JS(cursor) {
+    if (argc < 1 || JS_IsUndefined(argv[0]) || JS_IsBool(argv[0])) {
+        abi_show_cursor(argc < 1 || JS_IsUndefined(argv[0]) || JS_ToBool(c, argv[0]));
+        return JS_UNDEFINED;
+    }
+    size_t len;
+    int origin = 0, point[2] = {0, 0};
+    if (!JS_IsString(argv[0])) return JS_ThrowTypeError(c, "cursor needs the name of an image or of an animation, false to hide it, or nothing for the arrow");
+    if (argc > 1 && !JS_IsUndefined(argv[1]) && read_origin(c, argv[1], &origin, point)) return JS_EXCEPTION;
+    const char *name = JS_ToCStringLen(c, &len, argv[0]);
+    if (!name) return JS_EXCEPTION;
+    int answer = abi_cursor(name, len, origin, point[0], point[1]);
+    JS_FreeCString(c, name);
+    return answer < 0 ? console_error(c, NULL) : JS_UNDEFINED;
+}
 
 JS(text) {
     size_t len;
@@ -764,7 +801,8 @@ static const struct { const char *name; JSCFunction *function; int arity; } SDK[
     {"setMap", js_setMap, 2}, {"setTile", js_setTile, 5}, {"getTile", js_getTile, 3}, {"scroll", js_scroll, 3},
     {"scrollLine", js_scrollLine, 3}, {"transform", js_transform, 5}, {"floor", js_floorView, 6},
     {"libraryFunction", js_libraryFunction, 1}, {"text", js_text, 5}, {"button", js_button, 2},
-    {"buttonPressed", js_buttonPressed, 2}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
+    {"buttonPressed", js_buttonPressed, 2}, {"mouse", js_mouse, 0}, {"captureMouse", js_captureMouse, 1},
+    {"cursor", js_cursor, 2}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
     {"watch", js_watch, 2}, {"save", js_save, 1}, {"load", js_load, 0},
     {"loadSprites", js_loadSprites, 1}, {"unloadSprites", js_unloadSprites, 1}, {"image", js_image, 2},
     {"usePalette", js_usePalette, 1}, {"mixPalettes", js_mixPalettes, 3}, {"color", js_color, 1}, {"imageSize", js_imageSize, 1},

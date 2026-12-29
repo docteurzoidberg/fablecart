@@ -6,6 +6,30 @@ d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
 ## 2026-12-29 — plan-prototypes P8d
 
+**Liste des démos, telle que choisie.**
+
+- Démos techniques choisies par l'utilisateur (2026-12-29), une par capacité, dans `demos/` : son (la salle actuelle, avec les voix qui bougent), voxels (le
+  vol, avec ou sans textures), 2D simple (le tir, avec explosions et sons), couleurs (le village : jour, nuit, eau et feu par la palette seule), plans (à
+  refaire, sans voiture : un dirigeable, de côté, puis d'en haut avec rotation et zoom, puis en perspective), nuée (512 sprites tournés et agrandis, avec le
+  temps de calcul). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.
+
+## 2026-12-29 — plan-prototypes P8e
+
+**Construit.** `core/src/mouse.rs` : place, mouvement, capture et curseur ; quatre fonctions (`mouse`, `capture_mouse`, `cursor`, `show_cursor`), 66 en tout. Clics :
+boutons 12 et 13 du joueur 1. États passés à `FCS3`. Page : `web/mouse.js`, `web/fullscreen.js`. Entrées programmées : `mouse`, `move`, `uncaptured`.
+Guide des agents : partie « The mouse ».
+
+**Choix faits en construisant.** Position -1 tant que la souris n'a pas bougé. La flèche prend la couleur la plus claire et la plus sombre de la palette. Le clic
+qui donne la souris à un jeu n'est pas transmis au jeu. Un clic plus court qu'une image est vu quand même (vaut aussi pour le clavier). Une règle comme
+`9-5 a`, avant muette, est refusée.
+
+**Vérifié.** 348 essais. `look/` et Sound Room à la souris : mêmes images et mêmes états dans les deux hôtes. Vraie page dans un navigateur sans écran : capture, perte,
+retour, puis partie enregistrée rejouée. Les mouvements pendant la capture y sont simulés : sans écran, Chromium en invente.
+
+**Pas essayé.** Vraie souris, plein écran, retard du curseur, Firefox et Safari, trackball de la uConsole.
+
+## 2026-12-29 — plan-prototypes P8d
+
 **Les six démos, la bannière et le README (validés par l'utilisateur le 2026-12-29).**
 
 - `demos/`, un dossier par démo, même structure qu'un jeu (`demos/build.sh --test`) : `voxel-flight` (textures, cubes, lisse),

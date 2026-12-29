@@ -17,7 +17,7 @@ Un état fige toute la console, pour revenir en arrière et rejouer. À ne pas c
 
 ## Format du fichier
 
-Entiers petit-boutistes. Signature `FCS2`, empreinte de la cartouche, puis la console et le nombre de modules. Pour chaque
+Entiers petit-boutistes. Signature `FCS3`, empreinte de la cartouche, puis la console et le nombre de modules. Pour chaque
 module, librairies d'abord : ses variables (64 bits chacune) et sa mémoire. Console et mémoires sont découpées en pages de 4 Ko, et seules les pages non vides sont écrites,
 avec leur numéro. Un fichier abîmé ou d'une autre cartouche est refusé.
 

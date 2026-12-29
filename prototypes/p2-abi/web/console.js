@@ -6,7 +6,7 @@ const STATE_GLOBAL = "__state_global_";
 const PAGE = 65536;
 const MAX_TRANSFER = 128 * 1024;
 const DIRECT = [
-  "clear", "set_color", "rect", "sprite", "button", "button_pressed", "frame", "random",
+  "clear", "set_color", "rect", "sprite", "button", "button_pressed", "mouse", "capture_mouse", "show_cursor", "frame", "random",
   "sprite_ex", "draw_to", "plane_off", "plane_bitmap", "plane_tiles", "set_tile", "tile", "scroll", "scroll_line", "transform", "floor",
   "sprite_full", "plane_colors", "image_size", "model_size", "texture", "tune_sound", "stop_sound", "stop_music",
 ];
@@ -22,7 +22,7 @@ function readCard(module) {
   const lines = file ? new TextDecoder().decode(file).split("\n") : [];
   const pairs = lines.filter((l) => l.includes("=") && !l.trim().startsWith("#")).map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]);
   const card = Object.fromEntries(pairs);
-  return { ...card, players: Number(card.players ?? 1), icon: WebAssembly.Module.customSections(module, "res:*icon.png")[0] };
+  return { ...card, players: Number(card.players ?? 1), mouse: card.mouse === "yes", icon: WebAssembly.Module.customSections(module, "res:*icon.png")[0] };
 }
 
 /** `onSave` receives what the game keeps for its player. */
@@ -99,6 +99,7 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       unload_sprites: (ptr, len) => core.unload_sprites_block(push(ptr, len)),
       sheet_image: (ptr, len, index) => core.sheet_image_block(push(ptr, len), index),
       animation_image: (ptr, len, since) => core.animation_image_block(push(ptr, len), since),
+      cursor: (ptr, len, origin, x, y) => core.cursor_block(push(ptr, len), origin, x, y),
       color_list: (ptr, len) => core.color_list_block(push(ptr, len)),
       font: (ptr, len) => core.font_block(push(ptr, len)),
       use_palette: (ptr, len) => core.use_palette_block(push(ptr, len)),
@@ -225,8 +226,12 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       flushLog();
       flushSave();
     },
-    /** `buttons` holds players 1 and 2, then 3 and 4: 16 bits each. */
-    frame([first, second]) {
+    /**
+     * `buttons` holds players 1 and 2, then 3 and 4: 16 bits each. `mouse` has x and y in pixels of the console, the
+     * movement dx and dy, and `held` when the page holds the mouse. Without it, nothing moves.
+     */
+    frame([first, second], mouse) {
+      if (mouse) core.insert_mouse(mouse.x, mouse.y, mouse.dx, mouse.dy, mouse.held ? 1 : 0);
       core.begin_frame(first, second);
       cart.exports.update();
       core.end_frame();
@@ -273,6 +278,13 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       const bytes = new TextEncoder().encode(text);
       new Uint8Array(core.memory.buffer, core.transfer_ptr(), bytes.length).set(bytes);
       if (!core.load_script(bytes.length)) throw new Error("invalid input script");
+    },
+    /** The game asks to hold the mouse. */
+    wantsMouse: () => core.wants_mouse() !== 0,
+    /** Plays the current frame with the inputs of the script. */
+    scriptFrame() {
+      core.insert_script_mouse(core.frame());
+      this.frame(this.scriptButtons(core.frame()));
     },
     scriptButtons: (frame) => [core.script_buttons(frame, 0) >>> 0, core.script_buttons(frame, 1) >>> 0],
   };

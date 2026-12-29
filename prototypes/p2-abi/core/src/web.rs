@@ -2,7 +2,7 @@
 //! imported by the cartridge directly. Block transfers go through `transfer`:
 //! the page copies cartridge memory there, then calls the matching function.
 
-use crate::{Console, InputScript, MAX_TRANSFER, PIXELS, Prepared, picture_files, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
+use crate::{Console, InputScript, MAX_TRANSFER, MouseInput, PIXELS, Prepared, picture_files, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
 use std::{cell::RefCell, sync::Arc};
 
 struct Host {
@@ -54,6 +54,9 @@ forward! {
     sprite(image: i32, x: i32, y: i32, flags: i32);
     button(button: i32) -> i32;
     button_pressed(button: i32) -> i32;
+    mouse(part: i32) -> i32;
+    capture_mouse(on: i32);
+    show_cursor(shown: i32);
     sprite_ex(image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32);
     draw_to(plane: i32);
     plane_off(plane: i32);
@@ -145,6 +148,11 @@ pub extern "C" fn map_cells_block(len: usize, letter: i32) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn animation_image_block(len: usize, since: i32) -> i32 {
     with(|h| h.console.animation_image(&h.transfer[..len], since))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn cursor_block(len: usize, origin: i32, origin_x: i32, origin_y: i32) -> i32 {
+    with(|h| h.console.cursor(&h.transfer[..len], origin, origin_x, origin_y))
 }
 
 #[unsafe(no_mangle)]
@@ -268,6 +276,25 @@ pub extern "C" fn sound_ptr() -> *const i16 {
 #[unsafe(no_mangle)]
 pub extern "C" fn transfer_ptr() -> *const u8 {
     with(|h| h.transfer.as_ptr())
+}
+
+/// The mouse of the frame about to run. `x` is negative as long as the page does not know where it is.
+#[unsafe(no_mangle)]
+pub extern "C" fn insert_mouse(x: i32, y: i32, dx: i32, dy: i32, available: i32) {
+    let input = MouseInput { position: (x >= 0).then_some((x, y)), motion: (dx, dy), available: available != 0 };
+    with(|h| h.console.insert_mouse(input))
+}
+
+/// The game asks to hold the mouse.
+#[unsafe(no_mangle)]
+pub extern "C" fn wants_mouse() -> i32 {
+    with(|h| i32::from(h.console.wants_mouse()))
+}
+
+/// Gives the console the mouse of the script for this frame.
+#[unsafe(no_mangle)]
+pub extern "C" fn insert_script_mouse(frame: u32) {
+    with(|h| h.console.insert_mouse(h.script.mouse(frame)))
 }
 
 #[unsafe(no_mangle)]

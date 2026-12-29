@@ -5,6 +5,7 @@ pub mod card;
 pub mod font;
 mod input;
 mod loader;
+mod mouse;
 mod pictures;
 mod planes;
 mod sections;
@@ -15,6 +16,7 @@ pub mod state;
 mod web;
 
 pub use input::{InputScript, PLAYER_BITS};
+pub use mouse::MouseInput;
 pub use loader::{MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
 pub use pictures::{MAX_TEXT_ZOOM, MAX_VIDEO_BYTES, picture_files, png_colors};
 pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name, without_comments as sounds_without_comments};
@@ -81,6 +83,9 @@ impl Origin {
     }
 }
 
+/// Those of player 1, the only one with a mouse.
+const MOUSE_BUTTONS: u64 = 1 << mouse::CLICK | 1 << mouse::RIGHT_CLICK;
+
 pub struct Console {
     screen: Vec<u8>,
     palette: [u32; 256],
@@ -97,6 +102,7 @@ pub struct Console {
     previous_buttons: u64,
     /// Players of the game, or 0 when it does not tell.
     players: u32,
+    mouse: mouse::Mouse,
     save: Option<Vec<u8>>,
     /// The host has not stored the last save yet.
     save_changed: bool,
@@ -144,6 +150,7 @@ impl Console {
             buttons: 0,
             previous_buttons: 0,
             players: 0,
+            mouse: mouse::Mouse::default(),
             save: None,
             save_changed: false,
             save_streak: (0, 0),
@@ -162,7 +169,10 @@ impl Console {
     /// Latches the buttons for the frame about to run.
     pub fn begin_frame(&mut self, buttons: u64) {
         self.previous_buttons = self.buttons;
-        self.buttons = buttons;
+        self.buttons = if self.mouse.refused { buttons & !MOUSE_BUTTONS } else { buttons };
+        if let Some(mistake) = self.mouse.begin_frame() {
+            self.warn(&format!("inputs: {mistake}"));
+        }
         self.target = 0;
     }
 
@@ -175,6 +185,7 @@ impl Console {
                 draw_sprite(&mut self.screen, &self.images[sprite.image], sprite);
             }
         }
+        self.draw_cursor();
         let missing: Vec<usize> = self.sprites.iter().map(|s| s.image).filter(|i| self.images[*i].width == 0).collect();
         for image in missing {
             self.warn(&format!("sprite: image {image} was never loaded"));
@@ -222,6 +233,7 @@ impl Console {
             plane.write(&mut out);
         }
         self.library.write(&mut out);
+        self.mouse.write(&mut out);
         self.sound.write(&mut out);
         out
     }
@@ -255,6 +267,8 @@ impl Console {
             *plane = Plane::read(&mut reader)?;
         }
         console.library = pictures::Library::read(&mut reader, files.clone())?;
+        console.mouse = mouse::Mouse::read(&mut reader)?;
+        console.mouse.refused = pictures::refuses_mouse(files);
         console.sound = sound::Sound::read(&mut reader)?;
         reader.0.is_empty().then_some(console)
     }
@@ -454,7 +468,7 @@ impl Console {
     }
 
     /// `button` is 0 to 11 for player 1, 16 more for each of the next players: left, right, up, down, A, B, START,
-    /// SELECT, X, Y, L, R.
+    /// SELECT, X, Y, L, R. 12 and 13 are the left and right buttons of the mouse.
     pub fn button(&mut self, button: i32) -> i32 {
         self.check_player(button);
         i32::from(self.buttons & button_mask(button) != 0)
@@ -465,6 +479,9 @@ impl Console {
         if self.players != 0 && player > self.players {
             let players = self.players;
             self.warn(&format!("button: player {player} has no gamepad, {} says players={players}", card::CARD));
+        }
+        if button_mask(button) & MOUSE_BUTTONS != 0 {
+            self.check_mouse("button");
         }
     }
 

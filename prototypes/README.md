@@ -159,7 +159,8 @@ The `console` command, the only tool of an agent that writes a game, and what `c
 | `templates/` | guide for agents (common and per language) and starting games |
 | `pictures/` | everything that `sprites.txt` describes, in TypeScript and Rust from the same files |
 | `duel/` | two players, on the keyboard and gamepads, and a save |
-| `tests/` | a new game in each language, mistakes included, the two demos in both hosts, and a real game in the page with a pretended gamepad |
+| `look/` | first person: the game holds the mouse, and gives it back for its menu |
+| `tests/` | a new game in each language, mistakes included, the two demos in both hosts, and real games in the page, with a pretended gamepad and with the mouse |
 
 ```bash
 cd prototypes/p8-agent/tool && cargo build --release

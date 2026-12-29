@@ -23,7 +23,7 @@
   { "file": "rock-shooter", "kind": "demo", "shows": "A whole game: animations, sounds, saved best score, in one short file", "source": "demos/rock-shooter/dist/rock-shooter.wasm", "title": "Rock Shooter", "language": "TypeScript",
     "text": "A small complete game in one short file: the easiest one to read.", "keys": "Left, right: move. X: shoot. Enter: play.",
     "inputs": "demos/rock-shooter/tests/one-game.inputs", "frame": 640 },
-  { "file": "sound-room", "kind": "demo", "shows": "Sound: 16 voices, waves, samples, echo, songs written as text", "source": "demos/sound-room/dist/sound-room.wasm", "title": "Sound Room", "language": "TypeScript",
-    "text": "Twelve sounds and two songs, all written as text. The notes go by while they play.", "keys": "Arrows: choose. X: play. C: next song.",
+  { "file": "sound-room", "kind": "demo", "shows": "Sound: 16 voices, waves, samples, echo, songs written as text. Played with the mouse", "source": "demos/sound-room/dist/sound-room.wasm", "title": "Sound Room", "language": "TypeScript",
+    "text": "Twelve sounds and two songs, all written as text. The notes go by while they play.", "keys": "Mouse, or arrows and X: play. Hold on ENGINE. C: next song.",
     "inputs": "demos/sound-room/tests/every-sound.inputs", "frame": 133 }
 ]

@@ -17,7 +17,7 @@ A state freezes the whole console, to go back in time and replay. Not to be conf
 
 ## File format
 
-Little-endian integers. Signature `FCS2`, hash of the cartridge, then the console and the number of modules. For each module,
+Little-endian integers. Signature `FCS3`, hash of the cartridge, then the console and the number of modules. For each module,
 libraries first: its variables (64 bits each) and its memory. Console and memories are cut into pages of 4 KB, and only the pages
 that are not empty are written, with their number. A damaged file, or one from another cartridge, is refused.
 

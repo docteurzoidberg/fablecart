@@ -13,7 +13,7 @@ export async function openSpeaker(label) {
   const show = (text) => (label.textContent = text);
   const wake = () => context.state === "suspended" && context.resume();
   for (const event of ["keydown", "pointerdown"]) addEventListener(event, wake);
-  show("Press a key to hear the sound");
+  show("Press a key or click to hear the sound");
   let latest = {};
   node.port.onmessage = ({ data }) => {
     const output = 1000 * (context.outputLatency || context.baseLatency || 0);
