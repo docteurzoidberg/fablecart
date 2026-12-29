@@ -13,7 +13,7 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `console new DOSSIER --language typescript` (ou `rust`) | crée un jeu qui tourne déjà, avec son guide pour agents (`AGENTS.md`) et les fonctions de la console | ✓ |
 | `console build` | vérifie, puis fait `dist/TITRE.wasm`, le seul fichier à publier ; erreurs avec fichier, ligne et colonne | ✓ |
 | `console run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
-| `console test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver | ✓ |
+| `console test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
 | `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties | ✓ |
 
 Rapport de `console run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
@@ -30,7 +30,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 |---|---|---|
 | Se souvenir de quoi tester | `tests/TESTS.md`, facultatif, écrit par l'agent ou le joueur : ce que chaque test vérifie, comment le lancer, le résultat attendu | ✓ |
 | Vérifier sans lancer | erreurs avec fichier, ligne et colonne | ✓ TypeScript et Rust |
-| Assembler | `cart build` pour TypeScript, `cart pack` pour un programme compilé ; librairies ajoutées d'elles-mêmes | ✓ |
+| Assembler | `cart build` pour TypeScript, `cart pack` pour un programme compilé ; librairies ajoutées d'elles-mêmes ; `cart publish` pour le fichier à publier | ✓ |
 | Jouer sans joueur | console sans fenêtre et entrées programmées | ✓ |
 | Voir | capture PNG d'une image | ✓ |
 | Entendre | rapport de ce qui a été joué et des défauts, fichier WAV | ✓ |
@@ -62,6 +62,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | `--log FICHIER` | tous les messages du jeu, avec leur image |
 | `--shots LISTE`, `--shots-dir DOSSIER` | captures, par exemple `60,120,200-260/20`, et planche qui les réunit |
 | `--hashes FICHIER` | une empreinte par image, son compris, pour comparer deux exécutions |
+| `--picture-hashes FICHIER` | la même chose pour ce que le joueur voit seulement, pour comparer deux versions d'un jeu |
 | `--save-at N`, `--save FICHIER` | écrit un état à l'image N |
 | `--load FICHIER` | part d'un état |
 | `--rewind-to N` | à la fin, revient à l'image N, rejoue et compare |

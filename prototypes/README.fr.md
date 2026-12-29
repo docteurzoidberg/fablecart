@@ -113,9 +113,9 @@ jeu écrit en Rust et en TypeScript, qui donnent les mêmes images.
 
 | Dossier | Rôle |
 |---|---|
-| `library/` | la librairie `voxel`, et `voxel.d.ts` qui la décrit |
+| `library/` | la librairie `voxel`, `voxel.d.ts` qui la décrit, et `voxel.js` avec ses fonctions pour les scripts |
 | `game/`, `game-rust/` | le même jeu en TypeScript et en Rust |
-| `objects/` | scène d'essai des objets : ils tournent, se cachent derrière les collines et éclatent |
+| `objects/` | scène d'essai des objets : ils tournent, se cachent derrière les collines et éclatent ; modèles décrits dans `sprites.txt` |
 | `tests/` | comparaison des deux jeux et des deux hôtes |
 
 Compilation seule (outils de `p3-typescript` nécessaires), puis vérification complète :
@@ -157,10 +157,9 @@ La commande `console`, seul outil d'un agent qui écrit un jeu, et ce que `conso
 |---|---|
 | `tool/` | la commande : `new`, `build`, `run`, `play` ; elle s'appuie sur les outils compilés des autres prototypes |
 | `templates/` | guide pour agents (commun et par langage) et jeux de départ |
-| `games/` | jeux écrits par des agents neufs à partir d'une phrase, et `build.sh` qui les compile : `voxel-strike` (Rust), `small-time` (TypeScript) |
 | `pictures/` | tout ce que décrit `sprites.txt`, en TypeScript et en Rust à partir des mêmes fichiers |
 | `duel/` | deux joueurs, au clavier et à la manette, et une sauvegarde |
-| `tests/` | un nouveau jeu dans chaque langage, fautes comprises, une victoire enregistrée de chaque jeu, les deux démos dans les deux hôtes, et une vraie partie dans la page avec une manette simulée |
+| `tests/` | un nouveau jeu dans chaque langage, fautes comprises, les deux démos dans les deux hôtes, et une vraie partie dans la page avec une manette simulée |
 
 ```bash
 cd prototypes/p8-agent/tool && cargo build --release
@@ -172,4 +171,10 @@ Vérification complète :
 
 ```bash
 ./prototypes/p8-agent/tests/check.sh
+```
+
+Les jeux complets sont dans `games/`, à la racine du dépôt. Ceci les compile et rejoue leurs tests enregistrés :
+
+```bash
+./games/build.sh --test
 ```

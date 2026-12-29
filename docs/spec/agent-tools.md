@@ -13,7 +13,7 @@ A single command, in the folder of the game, with answers in JSON. Code: `protot
 | `console new FOLDER --language typescript` (or `rust`) | creates a game that already runs, with its guide for agents (`AGENTS.md`) and the functions of the console | ✓ |
 | `console build` | checks, then makes `dist/TITLE.wasm`, the only file to publish; errors with file, line and column | ✓ |
 | `console run` | assembles, plays without a window, returns a report | ✓ |
-| `console test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove | ✓ |
+| `console test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
 | `console play` | assembles, serves the game to the player on their computer, and records what they play | ✓ |
 
 Report of `console run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
@@ -30,7 +30,7 @@ are also written in the log of the browser, once each.
 |---|---|---|
 | Remember what to test | `tests/TESTS.md`, optional, written by the agent or the player: what each test checks, how to run it, the expected result | ✓ |
 | Check without running | errors with file, line and column | ✓ TypeScript and Rust |
-| Assemble | `cart build` for TypeScript, `cart pack` for a compiled program; libraries added by themselves | ✓ |
+| Assemble | `cart build` for TypeScript, `cart pack` for a compiled program; libraries added by themselves; `cart publish` for the file to publish | ✓ |
 | Play without a player | console without a window and scripted inputs | ✓ |
 | See | PNG picture of a frame | ✓ |
 | Hear | report of what was played and of the defects, WAV file | ✓ |
@@ -62,6 +62,7 @@ are also written in the log of the browser, once each.
 | `--log FILE` | every message of the game, with its frame |
 | `--shots LIST`, `--shots-dir FOLDER` | pictures, for example `60,120,200-260/20`, and a sheet that gathers them |
 | `--hashes FILE` | one hash per frame, sound included, to compare two runs |
+| `--picture-hashes FILE` | the same for what the player sees only, to compare two versions of a game |
 | `--save-at N`, `--save FILE` | writes a state at frame N |
 | `--load FILE` | starts from a state |
 | `--rewind-to N` | at the end, goes back to frame N, replays and compares |

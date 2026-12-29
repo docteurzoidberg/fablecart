@@ -3,7 +3,7 @@
 //! Its functions only take and return numbers, because its memory is not the one of the
 //! game. Larger data goes through the images of the console.
 
-use cart_sdk::{draw_pixels, log, read_image, set_color};
+use cart_sdk::{copy_model, draw_pixels, log, read_image, set_color};
 use core::fmt::{self, Write};
 use std::cell::RefCell;
 
@@ -48,10 +48,8 @@ struct Engine {
     picture: [u8; WIDTH * HEIGHT],
     /// Distance of each pixel of the picture, along the view.
     depths: [u16; WIDTH * HEIGHT],
-    /// Pixels of the model being drawn.
+    /// Cubes of the model being drawn: first of the 8 colors of their material, or 0.
     model: [u8; SIZE * SIZE],
-    /// First of the 8 palette entries of each material, or 0.
-    materials: [u8; 256],
     /// Mistakes already told, one bit each.
     told: u8,
     camera: Camera,
@@ -70,7 +68,6 @@ thread_local! {
             picture: [0; WIDTH * HEIGHT],
             depths: [0; WIDTH * HEIGHT],
             model: [0; SIZE * SIZE],
-            materials: [0; 256],
             told: 0,
             camera: Camera { x: 0.0, y: 0.0, moved: (0.0, 0.0), z: 0.0, sin: 0.0, cos: 0.0, horizon: 0.0, distance: 0.0 },
             found: (0.0, 0.0, 0.0),
@@ -346,16 +343,11 @@ impl Engine {
                 if i32::from(BAYER[row & 3][column & 3]) < haze(depth, distance) {
                     continue;
                 }
-                let material = if flash == 0 { found } else { flash };
-                let first = self.materials[material as usize];
-                self.picture[index] = if first == 0 {
-                    material
-                } else {
-                    let level = if axis < 3 { levels[axis][usize::from(ray[axis] < 0.0)] } else { 0 };
-                    let outlined = pose.size * FOCAL / depth > OUTLINED;
-                    let edge = outlined && (0..3).filter(|a| *a != axis).any(|a| !(0.07..=0.93).contains(&(start[a] + ray[a] * depth - cube[a] as f32)));
-                    first + level.saturating_sub(u8::from(edge) * 2)
-                };
+                let first = if flash == 0 { found } else { flash };
+                let level = if axis < 3 { levels[axis][usize::from(ray[axis] < 0.0)] } else { 0 };
+                let outlined = pose.size * FOCAL / depth > OUTLINED;
+                let edge = outlined && (0..3).filter(|a| *a != axis).any(|a| !(0.07..=0.93).contains(&(start[a] + ray[a] * depth - cube[a] as f32)));
+                self.picture[index] = first.saturating_add(level.saturating_sub(u8::from(edge) * 2));
                 self.depths[index] = packed(depth);
             }
         }
@@ -551,26 +543,29 @@ pub extern "C" fn look(x: f32, y: f32, z: f32, angle: f32, horizon: f32, distanc
     });
 }
 
-#[unsafe(export_name = "material")]
-pub extern "C" fn material(number: i32, first_color: i32, rgb: i32) {
-    if !(1..256).contains(&number) || !(1..=248).contains(&first_color) {
-        with(|e| e.warn(0, format_args!("warning: voxel.material: the number goes from 1 to 255, and its first color from 1 to 248")));
-        return;
-    }
-    set_shades(first_color, rgb as u32);
-    with(|e| e.materials[number as usize] = first_color as u8);
-}
-
+/// `model` and `materials` are numbers given by the console, -1 for the materials of the model.
 #[unsafe(export_name = "drawModel")]
 #[allow(clippy::too_many_arguments)]
-pub extern "C" fn draw_model(image: i32, layers: i32, x: f32, y: f32, z: f32, size: f32, angle: f32, pitch: f32, roll: f32, flash: i32) {
+pub extern "C" fn draw_model(model: i32, materials: i32, x: f32, y: f32, z: f32, size: f32, angle: f32, pitch: f32, roll: f32, flash: i32) {
+    with(|e| {
+        let Some(sizes) = copy_model(model, materials, &mut e.model) else {
+            e.warn(0, format_args!("warning: voxel.drawModel: model {model} cannot be read with materials {materials}"));
+            return;
+        };
+        e.draw_model(sizes, &Pose { at: [x, y, z], size, angle, pitch, roll }, flash.clamp(0, 255) as u8);
+    });
+}
+
+#[unsafe(export_name = "drawModelImage")]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn draw_model_image(image: i32, layers: i32, x: f32, y: f32, z: f32, size: f32, angle: f32, pitch: f32, roll: f32, flash: i32) {
     with(|e| {
         let Some((width, height)) = read_image(image, &mut e.model) else {
-            e.warn(1, format_args!("warning: voxel.drawModel: image {image} was never loaded"));
+            e.warn(1, format_args!("warning: voxel.drawModelImage: image {image} was never loaded"));
             return;
         };
         if layers < 1 || height % layers != 0 {
-            e.warn(2, format_args!("warning: voxel.drawModel: image {image} is {height} rows high, which does not make {layers} layers"));
+            e.warn(2, format_args!("warning: voxel.drawModelImage: image {image} is {height} rows high, which does not make {layers} layers"));
             return;
         }
         let sizes = [width as usize, (height / layers) as usize, layers as usize];
@@ -579,9 +574,9 @@ pub extern "C" fn draw_model(image: i32, layers: i32, x: f32, y: f32, z: f32, si
 }
 
 #[unsafe(export_name = "drawCube")]
-pub extern "C" fn draw_cube(x: f32, y: f32, z: f32, size: f32, material: i32) {
+pub extern "C" fn draw_cube(x: f32, y: f32, z: f32, size: f32, color: i32) {
     with(|e| {
-        e.model[0] = material.clamp(0, 255) as u8;
+        e.model[0] = color.clamp(0, 255) as u8;
         e.draw_model([1, 1, 1], &Pose { at: [x, y, z], size, angle: 0.0, pitch: 0.0, roll: 0.0 }, 0);
     });
 }

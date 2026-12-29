@@ -4,6 +4,94 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-29 — P8d : corrections, ajouts, modèles en cubes, jeux dans `games/`
+
+**Correction abandonnée : le décalage d'un pixel n'était pas un défaut.** Point 1 de la liste de Small Time, classé à tort « confirmé ». Essai fait : positions en
+nombres à virgule et centre arrondi vers le bas. Résultat : aucune image identique dans Voxel Strike (0 sur 26 300), 398 sur 17 300 dans Small Time. La règle déjà
+en place met le pixel du milieu exactement au point demandé, et des images paires et impaires posées au même point bougent ensemble. Règle remise, expliquée
+dans les SDK et le guide. La table de l'agent dans Small Time imitait seulement l'arrondi de son ancien code.
+
+**Corrections faites.** `cart publish` remplace `cart hide`, pour les deux langages et pour `source=open` : commentaires retirés de tous les textes, `cart.txt`
+compris ; `sprites.txt`, dessins, cartes, modèles et PNG convertis compressés (deflate, bibliothèque `miniz_oxide`) ; couverture
+réécrite en couleurs indexées. `console test` range chaque test dans `out/tests/NN-titre/`. Message clair quand rien n'est chargé. Guide complété.
+
+| Jeu | Publié avant | Publié après |
+|---|---|---|
+| Lantern Keep | 835 993 octets | 799 437 octets |
+| Small Time | 971 457 octets | 883 664 octets |
+| Voxel Strike | 222 508 octets | 182 278 octets |
+
+**Six ajouts faits**, avec la syntaxe validée : plusieurs tailles par fichier, couleurs nommées, `tint=` et `mix_palettes`, taille d'une image par son nom, noms dans
+`tiles`, texte agrandi et recoloré (`text_full` remplace `text_font`). Aussi `80=shades(e83c3c)`, demandé par le format des modèles.
+
+**Modèles en cubes faits** : `materials` et `model` dans `sprites.txt`, `view=front depth=N`, avertissement quand deux matières se chevauchent. Quatre
+fonctions du contrat : `model`, `materials`, `model_size`, `read_model` (61 en tout). `drawModel("drone", x, y, z, { size, angle, pitch, roll, flash, materials })`.
+Limites : 128 cubes par côté, 65 536 en tout. Une librairie peut livrer un `NOM.js` : fonctions à noms et options par-dessus celles à nombres.
+`material` de la librairie voxel disparaît : un cube porte la première des 8 couleurs de sa matière. `drawModelImage` reste pour ce qu'un jeu calcule ou casse.
+
+**Voxel Strike** utilise ce format pour ses 12 modèles dessinés. Ses 6 nuances par matière sont rangées dans 8 entrées, donc interface, eau et étoiles ont changé
+de numéros de couleur, pas de couleurs. Il garde son propre peintre (raison dans l'entrée suivante) et ses boss, qui sont des formules.
+
+**Jeux dans `games/`** : `lantern-keep`, `small-time`, `voxel-strike`, avec `games/build.sh --test`. Lantern Keep ajouté au site construit sur ce poste.
+
+**Vérifié.** Images et sons identiques aux originaux : Voxel Strike 26 300, Small Time 17 300 ; Lantern Keep 21 300 images identiques avant et après les changements
+du socle. `tools/check.sh` : 261 réussis, 0 échec. Les exemples du guide se construisent tels quels (un conflit de nom trouvé et corrigé ainsi). Plans de
+tuiles mesurés sans fenêtre : 4 plans plein écran 1,3 ms par image, 2 ms tous tournés, coût de base du jeu vide compris. Non essayé : navigateur de l'utilisateur, manette, oreille.
+
+**Choix faits seul, à confirmer :** 8 nuances fixes par matière ; nom de couleur sur la même entrée dans toutes les palettes ; zoom du texte entier de 1 à 16 ;
+sons laissés lisibles dans le fichier publié ; dessins compressés, donc cachés au premier regard mais pas secrets.
+
+**Remarques des agents laissées de côté :** `icon` avec une liste de couleurs, animation liée à la distance, lecture d'une couleur de la palette, lettre d'une case, nombre
+d'images d'une planche.
+
+## 2026-12-29 — P8d : Small Time réécrit pour les formats actuels
+
+Par un agent, dans `console-trials/small-time` ; vérifié ensuite par la session principale : 17 300 images et les sons de la partie enregistrée identiques à
+l'original, `console test` 3 tests passés, 2 laissés à une personne. L'agent a comparé 60 000 images de plus sur 7 autres parties, toutes identiques. TypeScript de
+4 059 à 3 307 lignes. Fichier publié de 885 690 à 971 457 octets, avec `source=open`. Temps par image selon l'agent, remesuré sur machine chargée : 1,86 puis
+2,21 ms en moyenne, pire image de 7,6 puis 5,0 ms. Non essayé : navigateur, manette, son à l'oreille.
+
+Manques et gênes, à trier avec l'utilisateur avec ceux de Voxel Strike. (V) : rencontré aussi par l'agent de Voxel Strike. (✓) : confirmé dans le code.
+
+1. `origin` : x et y sont arrondis vers le bas avant de retirer le centre, donc une image de taille impaire peut être décalée d'un pixel (✗ : après essai, ce n'est pas un défaut, voir l'entrée du dessus) ;
+2. `text` avec une police n'a ni zoom ni liste de couleurs ;
+3. une marque de carte ne donne qu'une case, pas une position au pixel, et impose le fond de sa case ;
+4. une seule taille d'image par fichier : 32 fichiers de dessins (V) ;
+5. `tiles` refuse les noms d'images : numéros écrits à la main ;
+6. pas de palette calculée d'après une autre, comme une nuit (V : fondu entre deux palettes) ;
+7. syntaxes utiles non documentées, dont `colors red 17=8 18=9` (V) ;
+8. taille d'une image et lettre d'une case illisibles depuis le jeu (V pour la taille) ;
+9. dessins en texte limités à la couleur 35 (V) ; `planeColors` aide, mais le guide n'en parle pas ;
+10. tableau des vitesses du guide sans les plans de tuiles ;
+11. `console test` écrase les images d'un test par celles du suivant (✓) ;
+12. pas de noms de couleurs dans le code (V) ; `icon` sans liste de couleurs ; animation liée au temps seulement ; `./console new` crée le dossier à côté du
+    lanceur ; message trompeur quand un nom d'image est faux.
+
+Confirmé aussi pour les deux jeux : le fichier publié contient les dessins et les descriptions en clair, commentaires compris, `cart.txt` aussi ; la couverture
+est réécrite en RVBA, donc plus lourde que l'originale.
+
+## 2026-12-29 — P8d : Voxel Strike réécrit pour les formats actuels
+
+Par un agent, dans `console-trials/voxel-strike` ; vérifié ensuite par la session principale : 26 300 images et les sons des deux parties enregistrées
+identiques à l'original, `console test` 3 tests passés, 1 laissé à une personne. Fichier publié de 174 442 à 222 508 octets (couverture, icône, dessins en
+texte). Rust de 2 555 à 2 385 lignes. Vitesse sans différence visible (mesures de l'agent, machine chargée). Non essayé : navigateur, manette, son à l'oreille.
+
+Resté dans le code, avec sa raison : boss et mine (formules), ciel (mélange de deux palettes), sol, lueur de la lave, peintre de modèles (`drawModel` de la
+librairie voxel donne un dessin différent : perspective, lumière, pas d'arêtes).
+
+Manques et gênes relevés par l'agent, à trier avec l'utilisateur :
+
+1. pas de format de modèle voxel : `drawModel` veut toutes les couches dans une image de 256 lignes au plus ;
+2. pas de fondu entre deux palettes, ni de lecture d'une couleur ;
+3. couleurs sans nom, donc numéros recopiés entre `sprites.txt` et le code ;
+4. syntaxes utiles non documentées : `palette game 64=… …` (suite), `colors x 1=64 2=67` ;
+5. numéros de palette non donnés et choix des couleurs d'un PNG : règles non documentées, conflit possible avec `set_color` ;
+6. dessins et descriptions publiés en texte brut, commentaires compris ; PNG de couverture deux fois plus gros une fois publié ;
+7. `read_image` peu commode en Rust ; nombre d'images d'une feuille inaccessible au code ;
+8. une seule taille d'image par feuille ; feuille texte limitée aux 35 premières couleurs ;
+9. guide : taille de l'icône absente, mauvais chemin vers `voxel.d.ts` dans `sdk/voxel.rs` ;
+10. une commande pour comparer deux versions d'un jeu serait utile (`compare.sh`).
+
 ## 2026-12-29 — plan-prototypes P8b
 
 **Format revu, construit.** Dossiers `game/{src,sheets,maps}`, `out/reports/`, `dist/TITRE.wasm` ; `anim` et `image` nommés `PLANCHE.NOM`, `tiles`
@@ -279,7 +367,7 @@ omises. Les limites notées en P2 (mémoire, fonctions interdites) sont donc tra
 
 ## 2026-12-28 — plan-prototypes P3
 
-Prototype `prototypes/p3-typescript`, avec les hôtes de P2. Mesure sur téléphone reportée en P9b.
+Prototype `prototypes/p3-typescript`, avec les hôtes de P2. Mesure sur téléphone reportée en P10 (nommée P9b à cette date).
 
 **Résultat.** Le jeu de P2 réécrit en TypeScript (deux fichiers) donne 600 empreintes identiques en natif, dans Chromium
 159 et dans Firefox 162. Même chose pour 1 000 sprites, et pour un essai qui affiche `Date.now()`, `Math.random()`,

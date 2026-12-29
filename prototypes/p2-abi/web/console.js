@@ -8,7 +8,7 @@ const MAX_TRANSFER = 128 * 1024;
 const DIRECT = [
   "clear", "set_color", "rect", "sprite", "button", "button_pressed", "frame", "random",
   "sprite_ex", "draw_to", "plane_off", "plane_bitmap", "plane_tiles", "set_tile", "tile", "scroll", "scroll_line", "transform", "floor",
-  "sprite_full", "plane_colors", "image_size", "tune_sound", "stop_sound", "stop_music",
+  "sprite_full", "plane_colors", "image_size", "model_size", "tune_sound", "stop_sound", "stop_music",
 ];
 const MAX_SOUND_FILE = 8 * 1024 * 1024;
 // Left and right values in the sound of one frame.
@@ -76,8 +76,8 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       if (ptr + len > buffer.byteLength) throw new Error("block outside of cartridge memory");
       return new Uint8Array(buffer, ptr, len);
     };
-    const push = (ptr, len) => {
-      new Uint8Array(core.memory.buffer, core.transfer_ptr(), len >>> 0).set(block(ptr, len));
+    const push = (ptr, len, at = 0) => {
+      new Uint8Array(core.memory.buffer, core.transfer_ptr() + at, len >>> 0).set(block(ptr, len, MAX_TRANSFER - at));
       return len;
     };
     // Copies at most `len` bytes of what the core left in `transfer`.
@@ -94,7 +94,7 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       set_map: (plane, ptr, len) => core.set_map_block(plane, push(ptr, len)),
       draw_pixels: (x, y, w, h, ptr, len) => core.draw_pixels_block(x, y, w, h, push(ptr, len)),
       text: (ptr, len, x, y, color) => core.text_block(push(ptr, len), x, y, color),
-      text_font: (ptr, len, x, y, color, font) => core.text_font_block(push(ptr, len), x, y, color, font),
+      text_full: (ptr, len, x, y, color, font, zoom, colors) => core.text_full_block(push(ptr, len), x, y, color, font, zoom, colors),
       load_sprites: (ptr, len) => core.load_sprites_block(push(ptr, len)),
       unload_sprites: (ptr, len) => core.unload_sprites_block(push(ptr, len)),
       sheet_image: (ptr, len, index) => core.sheet_image_block(push(ptr, len), index),
@@ -102,6 +102,18 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       color_list: (ptr, len) => core.color_list_block(push(ptr, len)),
       font: (ptr, len) => core.font_block(push(ptr, len)),
       use_palette: (ptr, len) => core.use_palette_block(push(ptr, len)),
+      mix_palettes: (from, fromLen, to, toLen, part) => {
+        push(from, fromLen);
+        push(to, toLen, fromLen >>> 0);
+        return core.mix_palettes_block(fromLen, toLen, part);
+      },
+      color: (ptr, len) => core.color_block(push(ptr, len)),
+      model: (ptr, len) => core.model_block(push(ptr, len)),
+      materials: (ptr, len) => core.materials_block(push(ptr, len)),
+      read_model: (model, materials, ptr, len) => {
+        const size = core.read_model_block(model, materials);
+        return size < 0 ? -1 : pull(size, ptr, len);
+      },
       show_map: (plane, ptr, len) => core.show_map_block(plane, push(ptr, len)),
       map_cells: (name, nameLen, letter, ptr, len) => {
         const size = core.map_cells_block(push(name, nameLen), letter);

@@ -44,8 +44,13 @@ Les deux images sont réécrites en entrant dans la cartouche : ce qu'un logicie
 | `hidden` | des scripts compilés pour son moteur (bytecode QuickJS), sans commentaires ni numéros de ligne | ✓ |
 | `open` | son TypeScript, lisible par tous | ✓ |
 
-Des scripts compilés rendent la copie difficile, pas impossible. Dessins, cartes, sons et `cart.txt` se lisent dans les deux cas. Un jeu Rust est
-toujours compilé.
+Dans tout jeu publié, dans les deux langages (✓) :
+
+- les commentaires de `sprites.txt`, des dessins, de `sounds.txt` et de `cart.txt` sont retirés ;
+- `sprites.txt`, dessins, cartes, modèles et fichiers PNG convertis sont compressés (deflate, 64 Mo au plus une fois ouverts) : illisibles au premier regard. Les sons et `cart.txt`
+  restent du texte, et un site peut lire `cart.txt` sans la console.
+
+Tout cela rend la copie difficile, pas impossible. Un jeu Rust est toujours compilé.
 
 Rien ne prouve encore qu'un auteur est bien celui qu'il dit : à étudier pour le futur site.
 

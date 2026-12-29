@@ -1,0 +1,11 @@
+# Each name is the first of 8 shades, from dark to light.
+palette day   000000
+palette day   white=100:shades(e8ecf4)  red=108:shades(d83a4a)    grey=116:shades(7c8698)   cyan=124:shades(46c8f0)
+palette day   orange=132:shades(ffa030) green=140:shades(3f9a4a)  light=148:shades(ffffff)  brown=156:shades(7a5030)
+
+materials ship  w=white r=red g=grey c=cyan o=orange
+materials foe   w=grey r=orange g=red c=light o=cyan
+materials tree  e=green b=brown
+
+model ship  file=assets/models/ship.txt  size=9x7  materials=ship
+model tree  file=assets/models/tree.txt  size=7x7  materials=tree

@@ -2,11 +2,14 @@
 
 palette day    6fb7e8 1a1c2c f4f4f4 38b764 257179 a7f070 8a5a3c 5a3a2c
 palette day    ffcd75 ef7d57 b13e53 3b5dc9 41a6f6 73eff7 94b0c2 566c86
-palette night  from=day 0=141a3a 2=a9b4d8 3=1f5f54 4=14373f 5=3b7a5c 6=4a3440 7=2e2230 14=525f80 15=333c57
+palette day    white=2:f4f4f4 light=20:ffe9a0 gold=24:shades(ffc040)
+# Everything is darker and bluer, except the sky and the window.
+palette night  from=day tint=6a76b0 0=141a3a light=ffe9a0
 
 colors blue    0 1 2 3 4 5 6 7 8 12 11
 colors green   0 1 2 3 4 5 6 7 8 5 3
-colors hurt    all=2
+colors hurt    all=white
+colors gold    9=25 10=27 11=29 12=30 13=31 14=28 15=26 8=gold
 
 anim  hero.walk       frames=0-3      speed=8
 anim  hero.jump       frames=4,5      speed=6  loop=no
@@ -15,10 +18,19 @@ image village.flower  frame=6
 
 sheet hero     file=assets/sheets/hero.txt     size=16x16
 sheet slime    file=assets/sheets/slime.txt    size=16x16
+# Images of any size, in a PNG and in a text file.
+sheet hud      file=assets/sheets/hud.png
+image hud.heart   at=0,0   size=7x6
+image hud.sun     at=8,0   size=11x11
+image hud.moon    at=20,0  size=11x11
+sheet signs    file=assets/sheets/signs.txt
+image signs.arrow   frame=0
+image signs.bubble  frame=1
+
 sheet village  file=assets/sheets/village.png  size=16x16
 
 # S is where a slime starts: the game asks for these cells.
-tiles village  "="=0 "#"=1 "|"=2 "O"=3 "H"=4 "^"=5 "*"=6 "~"=7 "S"=.
+tiles village  "="=0 "#"=1 "|"=2 "O"=3 "H"=4 "^"=5 "*"=village.flower "~"=7 "S"=.
 map   village  file=assets/maps/village.txt  sheet=village
 
 font  title   file=assets/sheets/title.txt    size=8x8  chars="ACDEGHINTVY"

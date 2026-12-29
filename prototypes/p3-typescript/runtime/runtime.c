@@ -25,10 +25,17 @@ ABI(animation_image) int abi_animation_image(const char *name, size_t len, int s
 ABI(color_list) int abi_color_list(const char *name, size_t len);
 ABI(font) int abi_font(const char *name, size_t len);
 ABI(use_palette) int abi_use_palette(const char *name, size_t len);
+ABI(model) int abi_model(const char *name, size_t len);
+ABI(materials) int abi_materials(const char *name, size_t len);
+ABI(model_size) int abi_model_size(int model);
+ABI(read_model) int abi_read_model(int model, int materials, uint8_t *cubes, size_t len);
 ABI(show_map) int abi_show_map(int plane, const char *name, size_t len);
 ABI(map_cells) int abi_map_cells(const char *name, size_t name_len, int letter, uint8_t *cells, size_t len);
 ABI(plane_colors) void abi_plane_colors(int plane, int colors);
-ABI(text_font) void abi_text_font(const char *bytes, size_t len, int x, int y, int color, int font);
+ABI(text_full) void abi_text_full(const char *bytes, size_t len, int x, int y, int color, int font, int zoom, int colors);
+ABI(mix_palettes) int abi_mix_palettes(const char *from, size_t from_len, const char *to, size_t to_len, float part);
+ABI(color) int abi_color(const char *name, size_t len);
+ABI(image_size) int abi_image_size(int image);
 ABI(draw_to) void abi_draw_to(int plane);
 ABI(plane_off) void abi_plane_off(int plane);
 ABI(plane_bitmap) void abi_plane_bitmap(int plane);
@@ -41,7 +48,6 @@ ABI(transform) void abi_transform(int plane, float x, float y, float angle, floa
 ABI(floor) void abi_floor(int plane, float x, float y, float angle, float height, int horizon);
 ABI(set_map) int abi_set_map(int plane, const int16_t *cells, size_t len);
 ABI(load_image) int abi_load_image(int id, int w, int h, const uint8_t *pixels, size_t len);
-ABI(text) void abi_text(const char *bytes, size_t len, int x, int y, int color);
 ABI(save) int abi_save(const char *bytes, size_t len);
 ABI(load) int abi_load(char *bytes, size_t len);
 ABI(log) void abi_log(const char *bytes, size_t len);
@@ -241,6 +247,81 @@ JS(loadSprites) { return find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the fi
 JS(unloadSprites) { return find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the file", unload_sprites) < 0 ? JS_EXCEPTION : JS_UNDEFINED; }
 JS(usePalette) { return find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the palette", use_palette) < 0 ? JS_EXCEPTION : JS_UNDEFINED; }
 
+// mixPalettes(from, to, part): 0 is the first palette, 1 the second one.
+JS(mixPalettes) {
+    size_t from_len, to_len;
+    double part;
+    if (argc < 3 || !JS_IsString(argv[0]) || !JS_IsString(argv[1])) return JS_ThrowTypeError(c, "mixPalettes needs the names of two palettes and a number from 0 to 1");
+    if (JS_ToFloat64(c, &part, argv[2])) return JS_EXCEPTION;
+    if (!isfinite(part)) return JS_ThrowTypeError(c, "mixPalettes: the part must be a number from 0 to 1");
+    const char *from = JS_ToCStringLen(c, &from_len, argv[0]);
+    const char *to = from ? JS_ToCStringLen(c, &to_len, argv[1]) : NULL;
+    int answer = to ? abi_mix_palettes(from, from_len, to, to_len, (float)part) : 0;
+    JS_FreeCString(c, from);
+    JS_FreeCString(c, to);
+    if (!to) return JS_EXCEPTION;
+    return answer < 0 ? console_error(c, NULL) : JS_UNDEFINED;
+}
+
+static int find_color(const char *name, size_t len) { return abi_color(name, len); }
+JS(color) {
+    int entry = find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the color", find_color);
+    return entry < 0 ? JS_EXCEPTION : JS_NewInt32(c, entry);
+}
+
+// imageSize(image): a number, or a name as for sprite. 0x0 for an empty image.
+JS(imageSize) {
+    int image = 0;
+    if (argc > 0 && JS_IsString(argv[0])) {
+        size_t len;
+        const char *name = JS_ToCStringLen(c, &len, argv[0]);
+        if (!name) return JS_EXCEPTION;
+        image = abi_sheet_image(name, len, 0);
+        JS_FreeCString(c, name);
+        if (image < -1) return console_error(c, NULL);
+    } else if (read_ints(c, argc, argv, 1, 1, &image)) return JS_EXCEPTION;
+    int size = abi_image_size(image);
+    JSValue result = JS_NewObject(c);
+    JS_SetPropertyStr(c, result, "width", JS_NewInt32(c, size & 0xffff));
+    JS_SetPropertyStr(c, result, "height", JS_NewInt32(c, size >> 16));
+    return result;
+}
+
+static int find_model(const char *name, size_t len) { return abi_model(name, len); }
+static int find_materials(const char *name, size_t len) { return abi_materials(name, len); }
+
+// modelNumber(name), materialsNumber(name): for the modules of the libraries, which only take numbers.
+JS(modelNumber) {
+    int model = find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the model", find_model);
+    return model < 0 ? JS_EXCEPTION : JS_NewInt32(c, model);
+}
+JS(materialsNumber) {
+    if (argc < 1 || JS_IsUndefined(argv[0])) return JS_NewInt32(c, -1);
+    int materials = find_name(c, argv[0], "the materials", find_materials);
+    return materials < 0 ? JS_EXCEPTION : JS_NewInt32(c, materials);
+}
+
+// readModel(name, materials): the size of a model and its cubes.
+JS(readModel) {
+    static uint8_t cubes[65536];
+    int model = find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the model", find_model), materials = -1;
+    if (model < 0) return JS_EXCEPTION;
+    if (argc > 1 && !JS_IsUndefined(argv[1])) {
+        materials = find_name(c, argv[1], "the materials", find_materials);
+        if (materials < 0) return JS_EXCEPTION;
+    }
+    int count = abi_read_model(model, materials, cubes, sizeof cubes), size = abi_model_size(model);
+    if (count < 0) return console_error(c, NULL);
+    JSValue list = JS_NewArray(c);
+    for (int i = 0; i < count; i++) JS_SetPropertyUint32(c, list, (uint32_t)i, JS_NewInt32(c, cubes[i]));
+    JSValue result = JS_NewObject(c);
+    JS_SetPropertyStr(c, result, "width", JS_NewInt32(c, size & 255));
+    JS_SetPropertyStr(c, result, "depth", JS_NewInt32(c, size >> 8 & 255));
+    JS_SetPropertyStr(c, result, "height", JS_NewInt32(c, size >> 16));
+    JS_SetPropertyStr(c, result, "cubes", list);
+    return result;
+}
+
 static int check_plane(JSContext *c, int plane) {
     if (plane >= 0 && plane <= 4) return 0;
     JS_ThrowRangeError(c, "plane %d does not exist: use 0 to 3, or WINDOW", plane);
@@ -439,15 +520,18 @@ JS(text) {
     int a[3];
     if (argc < 1) return JS_ThrowTypeError(c, "text needs a message");
     if (read_ints(c, argc - 1, argv + 1, 3, 3, a)) return JS_EXCEPTION;
-    int font = -1;
-    if (argc > 4 && !JS_IsUndefined(argv[4])) {
-        font = find_name(c, argv[4], "the font", find_font);
-        if (font < 0) return JS_EXCEPTION;
-    }
+    int font = -1, colors = -1;
+    double zoom = 1;
+    // The options, or only the name of a font.
+    int options = argc > 4 && JS_IsObject(argv[4]);
+    JSValue name = options ? JS_GetPropertyStr(c, argv[4], "font") : argc > 4 ? JS_DupValue(c, argv[4]) : JS_UNDEFINED;
+    int failed = JS_IsException(name) || (!JS_IsUndefined(name) && (font = find_name(c, name, "the font", find_font)) < 0);
+    JS_FreeValue(c, name);
+    if (failed || (options && (read_option(c, argv[4], "zoom", &zoom) || read_colors(c, argv[4], &colors)))) return JS_EXCEPTION;
+    if (zoom != floor(zoom) || zoom < 1 || zoom > 16) return JS_ThrowRangeError(c, "option \"zoom\" of a text must be a whole number from 1 to 16");
     const char *message = JS_ToCStringLen(c, &len, argv[0]);
     if (!message) return JS_EXCEPTION;
-    if (font < 0) abi_text(message, len, a[0], a[1], a[2]);
-    else abi_text_font(message, len, a[0], a[1], a[2], font);
+    abi_text_full(message, len, a[0], a[1], a[2], font, (int)zoom, colors);
     JS_FreeCString(c, message);
     return JS_UNDEFINED;
 }
@@ -683,7 +767,9 @@ static const struct { const char *name; JSCFunction *function; int arity; } SDK[
     {"buttonPressed", js_buttonPressed, 2}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
     {"watch", js_watch, 2}, {"save", js_save, 1}, {"load", js_load, 0},
     {"loadSprites", js_loadSprites, 1}, {"unloadSprites", js_unloadSprites, 1}, {"image", js_image, 2},
-    {"usePalette", js_usePalette, 1}, {"showMap", js_showMap, 2}, {"mapCells", js_mapCells, 2}, {"planeColors", js_planeColors, 2},
+    {"usePalette", js_usePalette, 1}, {"mixPalettes", js_mixPalettes, 3}, {"color", js_color, 1}, {"imageSize", js_imageSize, 1},
+    {"modelNumber", js_modelNumber, 1}, {"materialsNumber", js_materialsNumber, 1}, {"readModel", js_readModel, 2},
+    {"showMap", js_showMap, 2}, {"mapCells", js_mapCells, 2}, {"planeColors", js_planeColors, 2},
     {"loadSounds", js_loadSounds, 1}, {"loadWav", js_loadWav, 2}, {"loadSample", js_loadSample, 3},
     {"playSound", js_playSound, 2}, {"tuneSound", js_tuneSound, 2}, {"stopSound", js_stopSound, 1},
     {"playMusic", js_playMusic, 2}, {"stopMusic", js_stopMusic, 0},

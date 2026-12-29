@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}};
 
 const HELP: &str = "\
-console new DIR --language typescript|rust   creates a game that already runs
+console new DIR --language typescript|rust   creates a game that already runs, in a new folder
 console build                                checks the game and makes dist/TITLE.wasm, the only file to publish
 console run [options]                        checks, plays without a window, prints a JSON report
     --frames N         stops after N frames (600, ten seconds, when missing)
@@ -198,12 +198,13 @@ fn publish() -> Result<Value, Value> {
         fs::remove_file(old).map_err(|e| error(e.to_string()))?;
     }
     let script = !Path::new("Cargo.toml").exists();
+    let tools = places().typescript;
+    let compiler = tools.join("build/compiler.wasm");
+    let mut arguments = vec!["publish", text(&cart), "-o", text(&file)];
     if script && !card.open_source {
-        let tools = places().typescript;
-        command(&tools.join("cli/target/release/cart"), &["hide", text(&cart), "-o", text(&file), "--compiler", text(&tools.join("build/compiler.wasm"))]).map_err(error)?;
-    } else {
-        fs::copy(&cart, &file).map_err(|e| error(e.to_string()))?;
+        arguments.extend(["--compiler", text(&compiler)]);
     }
+    command(&tools.join("cli/target/release/cart"), &arguments).map_err(error)?;
     let note = if card.cover.is_empty() { "no cover: when the game is finished, offer to make game/cover.png for its page" } else { "" };
     let source = if script && card.open_source { "readable by anyone in the published file" } else { "not in the published file" };
     Ok(json!({ "ok": true, "publish": file, "bytes": fs::metadata(&file).map_or(0, |m| m.len()), "source": source, "warnings": notes, "note": note }))
@@ -232,22 +233,24 @@ fn run_arguments(options: &[String]) -> Result<Vec<String>, Value> {
 fn run(options: &[String]) -> Result<Value, Value> {
     let arguments = run_arguments(options)?;
     let (cart, found) = build()?;
-    play_alone(&cart, found, &arguments)
+    play_alone(&cart, found, &arguments, Path::new("out"))
 }
 
-/// Plays without a window and without a player. `found` is what the build has to say.
-fn play_alone(cart: &Path, found: Vec<String>, arguments: &[String]) -> Result<Value, Value> {
+/// Plays without a window and without a player. `found` is what the build has to say, `out` receives the pictures and the reports.
+fn play_alone(cart: &Path, found: Vec<String>, arguments: &[String], out: &Path) -> Result<Value, Value> {
     let error = |e: String| failure("run", e);
     // Pictures of the previous run would be misleading.
-    let _ = fs::remove_dir_all("out/shots");
-    let _ = fs::remove_dir_all("out/reports");
-    fs::create_dir_all("out/reports").map_err(|e| error(e.to_string()))?;
-    fs::create_dir_all("out/shots").map_err(|e| error(e.to_string()))?;
-    let mut all = vec![text(cart), "--shots-dir", "out/shots", "--json", "out/reports/run.json", "--sound-report", "out/reports/sound.txt", "--log", "out/reports/log.txt"];
+    let (shots, reports) = (out.join("shots"), out.join("reports"));
+    for folder in [&shots, &reports] {
+        let _ = fs::remove_dir_all(folder);
+        fs::create_dir_all(folder).map_err(|e| error(e.to_string()))?;
+    }
+    let [run, sound, log] = ["run.json", "sound.txt", "log.txt"].map(|file| reports.join(file));
+    let mut all = vec![text(cart), "--shots-dir", text(&shots), "--json", text(&run), "--sound-report", text(&sound), "--log", text(&log)];
     all.extend(arguments.iter().map(String::as_str));
     let result = command(&places().p2.join("target/release/headless"), &all);
     // Without a report, the run did not even start.
-    let mut report = fs::read_to_string("out/reports/run.json").ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let mut report = fs::read_to_string(&run).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
     if let Some(list) = report.as_mut().and_then(|r| r["warnings"].as_array_mut()) {
         list.splice(0..0, found.into_iter().map(Value::from));
     }
@@ -267,19 +270,23 @@ fn test(words: &[String]) -> Result<Value, Value> {
     let error = |e: String| failure("test", e);
     let file = fs::read_to_string(tests::FILE).map_err(|_| error(format!("no {}: tests are optional, AGENTS.md says how to describe them", tests::FILE)))?;
     let wanted = words.join(" ").to_lowercase();
-    let mut chosen = tests::parse(&file).map_err(error)?;
-    chosen.retain(|t| t.title.to_lowercase().contains(&wanted));
+    // Each test has its own folder, whose number is its place in the file.
+    let mut chosen: Vec<_> = tests::parse(&file).map_err(error)?.into_iter().enumerate().collect();
+    chosen.retain(|(_, t)| t.title.to_lowercase().contains(&wanted));
     if chosen.is_empty() {
         return Err(error(format!("no test has \"{wanted}\" in its title")));
     }
     let (cart, found) = build()?;
+    // Pictures of a test that has changed its name would be misleading.
+    let _ = fs::remove_dir_all("out/tests");
     let (mut results, mut without_run, mut failed) = (Vec::new(), Vec::new(), 0);
-    for test in chosen {
+    for (place, test) in chosen {
         let Some(options) = &test.options else {
             without_run.push(json!({ "test": test.title, "checks": test.checks }));
             continue;
         };
-        let answer = run_arguments(options).and_then(|arguments| play_alone(&cart, vec![], &arguments));
+        let out = PathBuf::from(format!("out/tests/{:02}-{}", place + 1, card::file_name(&test.title)));
+        let answer = run_arguments(options).and_then(|arguments| play_alone(&cart, vec![], &arguments, &out));
         let failures: Vec<String> = match &answer {
             Ok(report) => test.expected.iter().filter_map(|e| e.problem(report)).collect(),
             Err(report) => vec![report["error"].as_str().unwrap_or("the game stopped").to_owned()],
@@ -287,7 +294,7 @@ fn test(words: &[String]) -> Result<Value, Value> {
         failed += usize::from(!failures.is_empty());
         let (Ok(report) | Err(report)) = &answer;
         let warnings = report["warnings"].as_array().cloned().unwrap_or_default();
-        results.push(json!({ "test": test.title, "ok": failures.is_empty(), "failures": failures, "warnings": warnings, "look": test.look }));
+        results.push(json!({ "test": test.title, "ok": failures.is_empty(), "failures": failures, "warnings": warnings, "look": test.look, "sheet": report["sheet"], "folder": out }));
     }
     let answer = json!({ "ok": failed == 0, "passed": results.len() - failed, "failed": failed, "warnings": found, "tests": results, "without_run": without_run });
     if failed == 0 { Ok(answer) } else { Err(answer) }

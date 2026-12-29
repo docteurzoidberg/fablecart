@@ -21,7 +21,7 @@ Code: `prototypes/p2-abi/core/src/lib.rs` and `planes.rs`.
 |---|---|---|
 | Number | 1024 images, shared by sprites and tiles | ✓ |
 | Size | from 1×1 to 256×256 | ✓ |
-| Total video memory | 4 MB for all the images and fonts: beyond, loading is refused | ✓ |
+| Total video memory | 4 MB for all the images, fonts and models: beyond, loading is refused | ✓ |
 
 ## Planes
 

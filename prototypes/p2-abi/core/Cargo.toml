@@ -10,5 +10,6 @@ crate-type = ["rlib", "cdylib"]
 
 [dependencies]
 libm = "0.2.16"
+miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 wasm-encoder = { version = "0.264.0", default-features = false, features = ["std"] }
 wasmparser = { version = "0.264.0", default-features = false, features = ["validate", "features", "simd", "std"] }

@@ -9,5 +9,4 @@ cd "$(dirname "$0")/.."
 ./build-demos.sh
 node tests/formats.mjs
 node tests/live.mjs
-games/build.sh
 node tests/check.mjs

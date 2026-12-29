@@ -10,7 +10,8 @@ it. **When a game runs into something missing or surprising, correct that guide 
 mistake.
 
 For a game outside of the repository: `prototypes/p8-agent/tool/target/release/console new FOLDER --language typescript` (or
-`rust`), then follow its `AGENTS.md`. What follows is about the demos kept in `prototypes/`.
+`rust`), then follow its `AGENTS.md`. What follows is about the demos kept in `prototypes/`. Three complete games
+to look at: `games/lantern-keep`, `games/small-time` (TypeScript), `games/voxel-strike` (Rust, with models made of cubes).
 
 ## Before writing
 
@@ -45,14 +46,14 @@ export function update(): void {
 
 ## Pictures
 
-`sprites.txt` in the folder of the game, loaded by `loadSprites`: sheets, animations, fonts, palettes, color lists and maps. The format is in
+`sprites.txt` in the folder of the game, loaded by `loadSprites`: sheets, animations, fonts, palettes, color lists, maps and models made of cubes. The format is in
 `docs/spec/pictures.md`; models: `prototypes/p8-agent/pictures` (everything, in both languages) and `prototypes/p8-agent/duel` (two players and a
 save). `loadImage` stays for images computed by the game. Do not cut sheets or play animations by hand.
 
 ## Libraries
 
 `import { draw } from "voxel"` is enough: the tool adds the library to the cartridge. It is described in
-`prototypes/p6-voxel/library/voxel.d.ts`, and `prototypes/p6-voxel/game` shows the usual layout: still sky on plane 0, landscape on
+`prototypes/p6-voxel/library/voxel.d.ts`, `prototypes/p6-voxel/objects` shows models of `sprites.txt`, and `prototypes/p6-voxel/game` shows the usual layout: still sky on plane 0, landscape on
 plane 1, sprites placed by `project`. Compile with `prototypes/p6-voxel/build.sh`, which passes `--libraries`;
 `tools/try_game.sh` passes it too.
 

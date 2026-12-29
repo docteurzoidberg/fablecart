@@ -190,6 +190,12 @@ fn without_comment(line: &str) -> &str {
     line
 }
 
+/// The description of the sounds, without what only helps its author.
+pub fn without_comments(text: &str) -> String {
+    let lines = text.lines().map(|line| without_comment(line).trim()).filter(|line| !line.is_empty());
+    lines.collect::<Vec<_>>().join("\n")
+}
+
 fn key_value(setting: &str) -> Result<(&str, &str), String> {
     setting.split_once('=').ok_or_else(|| format!("expected key=value, got \"{setting}\""))
 }

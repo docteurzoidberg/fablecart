@@ -21,7 +21,7 @@ Code : `prototypes/p2-abi/core/src/lib.rs` et `planes.rs`.
 |---|---|---|
 | Nombre | 1024 images, communes aux sprites et aux tuiles | ✓ |
 | Taille | de 1×1 à 256×256 | ✓ |
-| Mémoire vidéo totale | 4 Mo pour toutes les images et polices : au-delà, le chargement est refusé | ✓ |
+| Mémoire vidéo totale | 4 Mo pour toutes les images, polices et modèles : au-delà, le chargement est refusé | ✓ |
 
 ## Plans
 

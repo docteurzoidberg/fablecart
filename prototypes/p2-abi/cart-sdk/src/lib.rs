@@ -59,10 +59,17 @@ mod raw {
         pub fn color_list(name: *const u8, len: usize) -> i32;
         pub fn font(name: *const u8, len: usize) -> i32;
         pub fn use_palette(name: *const u8, len: usize) -> i32;
+        pub fn mix_palettes(from: *const u8, from_len: usize, to: *const u8, to_len: usize, part: f32) -> i32;
+        pub fn color(name: *const u8, len: usize) -> i32;
+        pub fn model(name: *const u8, len: usize) -> i32;
+        pub fn materials(name: *const u8, len: usize) -> i32;
+        pub safe fn model_size(model: i32) -> i32;
+        pub fn read_model(model: i32, materials: i32, cubes: *mut u8, len: usize) -> i32;
         pub fn show_map(plane: i32, name: *const u8, len: usize) -> i32;
         pub fn map_cells(name: *const u8, name_len: usize, letter: i32, cells: *mut u8, len: usize) -> i32;
         pub safe fn plane_colors(plane: i32, colors: i32);
-        pub fn text_font(bytes: *const u8, len: usize, x: i32, y: i32, color: i32, font: i32);
+        #[allow(clippy::too_many_arguments)]
+        pub fn text_full(bytes: *const u8, len: usize, x: i32, y: i32, color: i32, font: i32, zoom: i32, colors: i32);
         pub fn set_map(plane: i32, cells: *const u8, len: usize) -> i32;
         pub fn load_image(id: i32, w: i32, h: i32, pixels: *const u8, len: usize) -> i32;
         pub safe fn image_size(image: i32) -> i32;
@@ -143,6 +150,7 @@ pub struct SpriteOptions {
 }
 
 /// The point of an image that goes to the position of the sprite, and stays there when it turns, grows or flips.
+/// With an odd size, the pixel in the middle goes there.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Origin {
     TopLeft,
@@ -248,6 +256,68 @@ pub fn use_palette(name: &str) {
     checked(unsafe { raw::use_palette(name.as_ptr(), name.len()) });
 }
 
+/// Replaces the whole palette by a mix of two others, for a dawn or a fade: a `part` of 0.0 is the first one, 1.0 the second one.
+#[track_caller]
+pub fn mix_palettes(from: &str, to: &str, part: f32) {
+    checked(unsafe { raw::mix_palettes(from.as_ptr(), from.len(), to.as_ptr(), to.len(), part) });
+}
+
+/// Number of a color that a palette names, for [`rect`], [`text`] or [`set_color`]: `color("navy")` after a line such as
+/// `palette day navy=65:16203a`. It is the same in every palette: ask once, in `new`.
+#[track_caller]
+pub fn color(name: &str) -> i32 {
+    checked(unsafe { raw::color(name.as_ptr(), name.len()) })
+}
+
+/// Width and height of an image, by its number or its name, or (0, 0) when it is empty.
+#[track_caller]
+pub fn image_size(picture: impl Picture) -> (i32, i32) {
+    let size = picture.number(i32::MAX).map_or(0, |image| raw::image_size(image));
+    (size & 0xffff, size >> 16)
+}
+
+/// An object made of cubes, from a `model` line of a sprite file.
+#[derive(Clone, Debug)]
+pub struct Model {
+    /// Cubes from left to right, from the front to the back, and from top to bottom.
+    pub width: usize,
+    pub depth: usize,
+    pub height: usize,
+    /// Layers from the top, rows from the front, then from left to right: the cube (x, y, z) is `cubes[(z * depth + y) * width + x]`.
+    /// Each one is the first of the 8 colors of its material, or 0 for an empty place.
+    pub cubes: Vec<u8>,
+}
+
+/// Reads the cubes of a model, to break it into pieces or to draw it in another way. Without `materials`, it has its own.
+/// To show a model, the `voxel` library takes its name.
+#[track_caller]
+pub fn read_model(name: &str, materials: Option<&str>) -> Model {
+    let (model, materials) = (find_model(name), materials.map_or(-1, find_materials));
+    let [width, depth, height] = [0, 8, 16].map(|shift| (raw::model_size(model) >> shift & 255) as usize);
+    let mut cubes = vec![0; width * depth * height];
+    checked(unsafe { raw::read_model(model, materials, cubes.as_mut_ptr(), cubes.len()) });
+    Model { width, depth, height, cubes }
+}
+
+/// Number of a model, for the libraries that draw one.
+#[track_caller]
+pub fn find_model(name: &str) -> i32 {
+    checked(unsafe { raw::model(name.as_ptr(), name.len()) })
+}
+
+/// Number of a `materials` line, for the libraries that draw a model.
+#[track_caller]
+pub fn find_materials(name: &str) -> i32 {
+    checked(unsafe { raw::materials(name.as_ptr(), name.len()) })
+}
+
+/// For the libraries: copies the cubes of a model. Returns their number to the right, to the back and down, or nothing when it
+/// does not exist.
+pub fn copy_model(model: i32, materials: i32, cubes: &mut [u8]) -> Option<[usize; 3]> {
+    let found = unsafe { raw::read_model(model, materials, cubes.as_mut_ptr(), cubes.len()) };
+    (found >= 0).then(|| [0, 8, 16].map(|shift| (raw::model_size(model) >> shift & 255) as usize))
+}
+
 /// Shows a map of a sprite file on a plane, which becomes a plane of tiles. Returns its columns and rows.
 #[track_caller]
 pub fn show_map(plane: i32, name: &str) -> (i32, i32) {
@@ -272,12 +342,41 @@ pub fn plane_colors(plane: i32, colors: Option<&str>) {
     raw::plane_colors(plane, colors.map_or(-1, find_colors));
 }
 
-/// Writes with a font of a sprite file. (x, y) is the top left corner of the first character, and every character
-/// has the width of the font. With a color of -1, the characters keep their own colors.
+/// How a text is written. `..Default::default()` keeps the usual values.
+#[derive(Clone, Copy)]
+pub struct TextOptions {
+    /// A `font` line of a sprite file. Without it, the usual font.
+    pub font: Option<&'static str>,
+    /// Size of a pixel of the font: 1 to 16.
+    pub zoom: i32,
+    /// A `colors` line of a sprite file: replaces the colors of the characters. The color of the text must then be -1.
+    pub colors: Option<&'static str>,
+}
+
+impl Default for TextOptions {
+    fn default() -> Self {
+        Self { font: None, zoom: 1, colors: None }
+    }
+}
+
+/// The name of a font.
+impl From<&'static str> for TextOptions {
+    fn from(font: &'static str) -> Self {
+        Self { font: Some(font), ..Default::default() }
+    }
+}
+
+/// Writes with a font of a sprite file, `text_with("LEVEL 1", x, y, -1, "title")`, or with more options:
+/// `text_with("LEVEL 1", x, y, -1, TextOptions { font: Some("title"), zoom: 2, colors: Some("gold") })`.
+/// (x, y) is the top left corner of the first character, and every character has the width of the font. With a color
+/// of -1, the characters of a font of a sprite file keep their own colors.
 #[track_caller]
-pub fn text_with(message: &str, x: i32, y: i32, color: i32, font: &str) {
-    let font = checked(unsafe { raw::font(font.as_ptr(), font.len()) });
-    unsafe { raw::text_font(message.as_ptr(), message.len(), x, y, color, font) }
+pub fn text_with(message: &str, x: i32, y: i32, color: i32, options: impl Into<TextOptions>) {
+    let TextOptions { font, zoom, colors } = options.into();
+    let font = font.map_or(-1, |font| checked(unsafe { raw::font(font.as_ptr(), font.len()) }));
+    let colors = colors.map_or(-1, find_colors);
+    assert!((1..=16).contains(&zoom), "the zoom of a text is a whole number from 1 to 16, got {zoom}");
+    unsafe { raw::text_full(message.as_ptr(), message.len(), x, y, color, font, zoom, colors) }
 }
 
 /// The gamepad of the console: a cross, four buttons on the right (A, B, X, Y), two on the shoulders (L, R), START and SELECT.

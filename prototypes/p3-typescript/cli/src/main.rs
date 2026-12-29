@@ -1,17 +1,19 @@
 //! cart build GAME_DIR -o OUT.wasm --runtime RUNTIME.wasm --sdk SDK_DIR --tsc TSC [--libraries DIR]
 //! cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR]
-//! cart hide CART.wasm -o OUT.wasm --compiler COMPILER.wasm
+//! cart publish CART.wasm -o OUT.wasm [--compiler COMPILER.wasm]
 //!
 //! `build` makes a cartridge from TypeScript, `pack` from a compiled program (Rust, C...).
-//! Both add the libraries that the game imports: DIR holds NAME.wasm and NAME.d.ts for each.
+//! Both add the libraries that the game imports: DIR holds NAME.wasm and NAME.d.ts for each, and NAME.js
+//! for the functions that scripts call in another way than with numbers.
 //! Both check the sprite files and the `cart.txt` of GAME_DIR, and add the pictures.
-//! `hide` compiles the scripts of a cartridge made by `build`: it plays the same, without its source.
+//! `publish` makes the same game without its comments, with its pictures compressed. With the compiler, its scripts are
+//! compiled: nobody can read its source.
 //!
 //! Checks the types, blanks them out and packs the scripts in a copy of the
 //! runtime. Neither Node nor a C compiler is involved.
 
-mod hide;
 mod pictures;
+mod publish;
 
 use console_core::card::{CARD, Card};
 use std::{fs, path::{Path, PathBuf}, process::{Command, ExitCode}};
@@ -28,14 +30,14 @@ struct Args {
     tsc: PathBuf,
     libraries: Option<PathBuf>,
     files: Option<PathBuf>,
-    compiler: PathBuf,
+    compiler: Option<PathBuf>,
 }
 
 fn parse_args() -> Result<Args, String> {
     let mut list = std::env::args().skip(1);
     let command = list.next().unwrap_or_default();
-    if !["build", "pack", "hide"].contains(&command.as_str()) {
-        return Err("usage: cart build GAME_DIR -o OUT.wasm --runtime FILE --sdk DIR --tsc FILE [--libraries DIR]\n       cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR]\n       cart hide CART.wasm -o OUT.wasm --compiler FILE".into());
+    if !["build", "pack", "publish"].contains(&command.as_str()) {
+        return Err("usage: cart build GAME_DIR -o OUT.wasm --runtime FILE --sdk DIR --tsc FILE [--libraries DIR]\n       cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR]\n       cart publish CART.wasm -o OUT.wasm [--compiler FILE]".into());
     }
     let (mut game, mut out, mut runtime, mut sdk, mut tsc, mut libraries, mut data, mut compiler) = (None, None, None, None, None, None, None, None);
     while let Some(arg) = list.next() {
@@ -57,7 +59,6 @@ fn parse_args() -> Result<Args, String> {
     }
     let need = |value: Option<PathBuf>, name: &str| value.ok_or(format!("missing {name}"));
     let needed = |value, name| if command == "build" { need(value, name) } else { Ok(PathBuf::new()) };
-    let compiler = if command == "hide" { need(compiler, "--compiler")? } else { PathBuf::new() };
     Ok(Args {
         game: need(game, "the game")?,
         out: need(out, "-o")?,
@@ -173,6 +174,8 @@ struct Library {
     name: String,
     types: PathBuf,
     wasm: Vec<u8>,
+    /// Functions written for scripts, over those of the program.
+    script: String,
 }
 
 /// The libraries of a folder: every `NAME.wasm`, in alphabetical order.
@@ -184,7 +187,9 @@ fn libraries(folder: Option<&Path>) -> Result<Vec<Library>, String> {
         let path = entry.map_err(error)?.path();
         if path.extension().is_some_and(|e| e == "wasm") {
             let name = path.file_stem().expect("has an extension").to_string_lossy().into_owned();
-            found.push(Library { name, types: path.with_extension("d.ts"), wasm: fs::read(&path).map_err(error)? });
+            let script = path.with_extension("js");
+            let script = if script.exists() { fs::read_to_string(script).map_err(error)? } else { String::new() };
+            found.push(Library { name, types: path.with_extension("d.ts"), wasm: fs::read(&path).map_err(error)?, script });
         }
     }
     found.sort_by(|a, b| a.name.cmp(&b.name));
@@ -210,8 +215,8 @@ fn functions(library: &Library) -> Result<Vec<String>, String> {
 
 /// Script module that gives the functions of a library their names.
 fn glue(library: &Library) -> Result<String, String> {
-    let mut text = String::from("import { libraryFunction } from \"cart-sdk\";\n");
-    for name in functions(library)? {
+    let mut text = if library.script.is_empty() { String::from("import { libraryFunction } from \"cart-sdk\";\n") } else { library.script.clone() };
+    for name in functions(library)?.iter().filter(|name| !library.script.contains(&format!("export function {name}("))) {
         text += &format!("export const {name} = libraryFunction(\"{}.{name}\");\n", library.name);
     }
     Ok(text)
@@ -323,10 +328,11 @@ fn pack_program(args: &Args) -> Result<(), String> {
     finish(args, &cart, &packed)
 }
 
-/// Hides the source of a cartridge.
-fn hide_scripts(args: &Args) -> Result<(), String> {
+/// Makes the file that a player receives.
+fn publish_game(args: &Args) -> Result<(), String> {
     let read = |path: &Path| fs::read(path).map_err(|e| format!("{}: {e}", path.display()));
-    finish(args, &hide::hide(&read(&args.game)?, &read(&args.compiler)?)?, "compiled scripts")
+    let compiler = args.compiler.as_deref().map(read).transpose()?;
+    finish(args, &publish::publish(&read(&args.game)?, compiler.as_deref())?, "ready to publish")
 }
 
 fn finish(args: &Args, cart: &[u8], packed: &str) -> Result<(), String> {
@@ -338,7 +344,7 @@ fn finish(args: &Args, cart: &[u8], packed: &str) -> Result<(), String> {
 fn main() -> ExitCode {
     let run = |args: Args| match args.command.as_str() {
         "pack" => pack_program(&args),
-        "hide" => hide_scripts(&args),
+        "publish" => publish_game(&args),
         _ => build(&args),
     };
     match parse_args().and_then(run) {

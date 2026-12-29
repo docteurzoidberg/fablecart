@@ -8,9 +8,23 @@
 |---|---|---|
 | TypeScript, JavaScript | types vérifiés puis effacés, code exécuté par QuickJS embarqué dans la cartouche | ✓ |
 | Rust | compilé en WebAssembly | ✓ |
-| C, C++ | compilés en WebAssembly | ◐ étape P9 |
-| Lua, Python | interpréteur embarqué : Lua, MicroPython | ◐ étape P9 |
+| C, C++ | compilés en WebAssembly | ◐ étape P11 |
+| Lua, Python | interpréteur embarqué : Lua, MicroPython | ◐ étape P11 |
 | Kotlin, Java | écartés | décision du 2026-12-28 |
+
+### Ce qu'il faut installer
+
+TypeScript est le langage conseillé : rien à installer en plus de la console.
+
+| Langage | Nécessaire pour écrire un jeu | État |
+|---|---|---|
+| TypeScript, JavaScript | rien : le moteur est compilé d'avance, le vérificateur de types vient avec la console ; pas de Node | ✓ |
+| Rust | `rustup` et la cible `wasm32-unknown-unknown` ; ni `emsdk`, ni compilateur C | ✓ |
+| Rust, sans l'installer | une image Docker, la plus petite possible | ◐ `plans/plan-toolchains.md` |
+| C, C++ | `wasi-sdk` ou `emsdk` | ◐ étape P11 |
+| Lua, Python | rien : interpréteur embarqué | ◐ étape P11 |
+
+Il n'y a pas encore d'installateur de la console : aujourd'hui, elle se compile depuis le dépôt, avec Rust et un compilateur C.
 
 ### TypeScript
 
@@ -39,11 +53,12 @@ version ne change aucun ancien jeu.
 | Depuis Rust, C, C++ | importée directement, sous son nom | ✓ Rust |
 | Depuis TypeScript | `import { draw } from "voxel"`, types vérifiés | ✓ |
 | Copie dans la cartouche | automatique, si le jeu l'importe | ✓ |
-| Livraison | `NOM.wasm`, et `NOM.d.ts` qui sert aussi de documentation | ✓ |
+| Fonctions pour les scripts | un `NOM.js` facultatif ajoute des fonctions qui prennent des noms ou des options, par-dessus celles qui prennent des nombres | ✓ |
+| Livraison | `NOM.wasm`, `NOM.d.ts` qui sert aussi de documentation, et `NOM.js` s'il y en a un | ✓ |
 
 | Librairie | Rôle | Taille | État |
 |---|---|---|---|
-| `voxel` | paysage que l'on survole, d'après une carte de hauteurs de 256×256 : relief lissé, ou cubes de 2 à 16 cases (`blocks`) ; ni grotte ni surplomb. Objets en cubes (`drawModel`, `drawCube`), tournés dans tous les sens, cachés par le relief et les uns par les autres | 41 Ko | ✓ essai |
+| `voxel` | paysage que l'on survole, d'après une carte de hauteurs de 256×256 : relief lissé, ou cubes de 2 à 16 cases (`blocks`) ; ni grotte ni surplomb. Objets en cubes, tournés dans tous les sens, cachés par le relief et les uns par les autres : les lignes `model` des fichiers d'images (`drawModel`), ce que le jeu calcule ou casse (`drawModelImage`), cubes seuls (`drawCube`) | 41 Ko | ✓ essai |
 | 3D | triangles | | ◐ |
 
 Les fonctions de `voxel` sont décrites dans `prototypes/p6-voxel/library/voxel.d.ts`.

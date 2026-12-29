@@ -5,10 +5,11 @@ describes the game and then plays it: they do not write code. Everything you nee
 
     game/            everything that makes the game
       cart.txt       title, author, players, icon, cover
-      sprites.txt    describes the pictures: palettes, sheets, animations, maps
+      sprites.txt    describes the pictures: palettes, sheets, animations, maps, models made of cubes
       sounds.txt     sounds and songs
       assets/sheets/ the drawings: characters, objects, tiles, letters
       assets/maps/   the levels
+      assets/models/ objects made of cubes, if any
       src/           the code
     tests/           optional: TESTS.md, written by you or the player, and the recorded games that it uses
     sdk/             the functions of the console, to read
@@ -16,7 +17,7 @@ describes the game and then plays it: they do not write code. Everything you nee
     dist/            the game to publish, one file
 
 Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of the console, start from `game/`. The folders of
-`assets/` are habits, not rules: add others for what does not fit in these two.
+`assets/` are habits, not rules: add others for what does not fit in them.
 
 ## The machine
 
@@ -46,7 +47,8 @@ builds the game, plays 600 frames with these buttons, and prints a JSON report:
 - `log`: the first 200 messages of the game, all of them are in `out/reports/log.txt`. `sprites`: the busiest frame. `sound`: details in
   `out/reports/sound.txt`, one line per note and effect. `speed`: see "Speed" below.
 
-Each run replaces `out/reports/` and the pictures of `out/shots/`: copy what you want to keep.
+Each run replaces `out/reports/` and the pictures of `out/shots/`: copy what you want to keep. `./console test` writes elsewhere, in one
+folder per test: `out/tests/01-solo-victory/`.
 
 The report has the same keys when the game does not compile or fails: read `ok`, then `step` (build or run) and `error`.
 
@@ -118,8 +120,10 @@ everything, one line per thing. `#` at the beginning of a word starts a comment.
 
     #                   0      1      2      3      4     (color numbers: 0 to 9, then a = 10, b = 11...)
     palette day         000000 1a1c2c f4f4f4 38b764 b13e53
-    palette night       from=day 3=1f6f50 4=5a2036
+    palette day         navy=65:16203a 2c3e66 gold=70:ffe05a    # 2c3e66 is entry 66
+    palette night       from=day tint=60688a gold=fff0a0
     colors  blue        0 1 2 5 6
+    colors  gold        0 2=gold
     colors  hurt        all=2
 
     sheet hero          file=assets/sheets/hero.txt   size=16x16
@@ -133,29 +137,48 @@ everything, one line per thing. `#` at the beginning of a word starts a comment.
     map   hall          file=assets/maps/hall.txt      sheet=castle
     map   tower         file=assets/maps/tower.txt     sheet=castle
 
+    sheet hud           file=assets/sheets/hud.png
+    image hud.heart     at=0,0  size=7x6
+    image hud.phone     at=8,0  size=12x16
+
     font  title         file=assets/sheets/title.txt   size=8x8  chars="ABC!"
 
 - `sheet`: a file cut into images of the same size, numbered from 0, row by row. In a text file, each character is a pixel: `.` is
   transparent, `0`-`9` then `a`-`z` are the colors 0 to 35. Put the images one under the other, with a comment between them. A PNG file works
-  too, and gets its colors by itself. One file can be cut twice, for example into tiles of 16x16 and quarters of 8x8.
+  too: a color takes the entry that it has in the palettes, otherwise a free one, so name in a palette those that the code or the night must change.
+  One file can be cut twice, for example into tiles of 16x16 and quarters of 8x8.
+- `sheet` without `size=`: images of any size in one file. In a PNG file, each `image` line says where its own is, with `at=` and `size=`. In a
+  text file, an empty line or a comment separates them, and `frame=` gives their number.
+- Colors above 35 have no character: draw with small numbers, and show the image with a `colors` list, for one sprite or for a whole plane.
 - `anim`: named after its sheet, then its own name, which is what `sprite` takes: `"hero.walk"`. `speed` is in images per second. For an animation
   that plays once, give the frame when it started as `since`.
 - `image`: a name for one image. Prefer names to numbers in the code: `"hero.jump"` as a sprite, `castle.stone` as a tile.
-- `tiles`: the image of each character, for all the maps of a sheet. `"S"=.` is an empty cell, as `.` always is.
+- `tiles`: the image of each character, for all the maps of a sheet: a number, or a name such as `"D"=castle.door`. `"S"=.` is an empty cell, as
+  `.` always is.
 - `map`: a text file with one character per tile, without comments. Tiles are 8x8 or 16x16. The file is the drawing of the level: also put in it where the
   player, the enemies and the objects start, with characters of their own, and ask for their cells with mapCells / map_cells. Such a mark
   shows the tile that you choose: the wall behind a lantern, or nothing. Never write positions of a level in the code.
-- `palette`: the colors of the screen. A long one goes on with another line of the same name, and so does `tiles`. Changing it changes the whole picture at once: night, a flash, a fade.
+- `palette`: the colors of the screen. A long one goes on with another line of the same name, and so does `tiles`: colors
+  follow each other, and `65=` or `navy=65:` moves to another entry. What no line gives keeps its starting color. `navy` is then the same entry in every
+  palette, and can be written in `colors` and
+  `materials` lines, and `color("navy")` gives its number to the code. `80=shades(e83c3c)` computes 8 shades of a color, from dark to light, in entries 80
+  to 87. `from=` starts from another palette, and `tint=` multiplies its colors: a night in one line. Changing the palette changes the whole
+  picture at once; mixPalettes / mix_palettes stops anywhere between two of them, for a fade or a sunset.
 - `colors`: the same image in other colors, for one sprite or one plane. The first number replaces color 0, the second one color 1, and so
-  on; `all=` paints everything in one color. Enemies of several kinds and a flash when something is hit need no other image.
-- `font`: for titles and big numbers; every character has the same width. The usual font needs nothing.
+  on; `17=8` only changes color 17, and what is not given stays as it is; `all=` paints everything in one color. Enemies of several kinds and a flash when something is hit need no other image.
+- `font`: for titles and big numbers; every character has the same width. `text` can enlarge it and give it other colors, with the options `font`,
+  `zoom` and `colors`. The usual font needs nothing, and can be enlarged too.
 
 A long game can have several files, such as `level2.sprites.txt`, loaded and freed when needed. All of them are checked by `build`, and each
 name can only be used once per kind.
 
 By default a sprite is placed by its top left corner. `origin` chooses another point of the image: topleft, top, topright, left,
 center, right, bottomleft, bottom, bottomright, or a pixel. It is the point that you place, and it stays there when the sprite turns, grows
-or flips. `bottom` is right for whoever walks on a floor, `center` for a ship or a ball.
+or flips. `bottom` is right for whoever walks on a floor, `center` for a ship or a ball. With an odd size, `center` is the pixel in the middle; with an even
+one, the pixel just after the middle. Images placed at the same point move together, whatever their sizes.
+
+imageSize / image_size gives the size of an image, by its name: no need to write it again in the code. Pictures are loaded by the game: call
+loadSprites / load_sprites first, before asking for a name, a map or its cells.
 
 - 16x16 is a good size for a character. Color 0 is transparent: for black, set another entry to black.
 - 12 to 20 colors chosen together look better than the starting ones. Give each material a dark, a middle and a light shade, and keep
@@ -167,6 +190,24 @@ or flips. `bottom` is right for whoever walks on a floor, `center` for a ship or
 - `clear`, `rect` and `text` draw on plane 0 at the start of each frame, or on the bitmap plane chosen with drawTo / draw_to.
 - Images computed by the game are still possible with loadImage / load_image. Give them numbers from 0: sheets take the last ones. At most
   1024 images, and 4 MB, at the same time.
+
+### Models made of cubes
+
+For the `voxel` library, which shows landscapes and objects in relief. A model is a drawing per layer, seen from above:
+
+    palette   day    red=80:shades(e83c3c) brass=88:shades(ffe048)
+    materials ship   r=red y=brass
+    materials foe    r=brass y=red
+    model     plane  file=assets/models/plane.txt  size=5x4  materials=ship
+    model     gift   file=assets/models/gift.txt   size=7x7  materials=ship  view=front  depth=3
+
+- The file has the layers one under the other, from the top of the object to its bottom, with a comment or an empty line between them. The first
+  row of a layer is the front. `.` is empty, each letter is a material. The number of layers is the one of the file.
+- `materials`: the first of the 8 colors of each letter, from dark to light. The console chooses the shade of each face. `shades(...)` makes the 8 colors, or
+  write them one by one. Give 8 entries of its own to each material: `build` warns when two of them overlap.
+- With `view=front`, the file is one drawing of what one sees in front of the object, `depth` cubes thick: a sign, a gift, a letter.
+- drawModel / draw_model shows it by its name, turned in any direction, with other materials for an enemy of another kind. readModel / read_model
+  gives its cubes to the game, to break it into pieces. At most 128 cubes per side, 65536 in all.
 
 ### A sprite on a map that scrolls, turns or zooms
 
@@ -185,11 +226,12 @@ Its angle on the screen is its angle on the map minus the one of the camera. Do 
 `game/cart.txt` tells the page and the site what they must know:
 
 - `title`, `author`, `players`: fill them in, the page shows them. `dist/` names its file after the title.
-- `icon`: an image of the game, such as `hero:4` or `hero.jump`, or a small PNG file.
+- `icon`: an image of the game, such as `hero:4` or `hero.jump`, or a PNG file of 256x256 at most. 16x16 to 64x64 is enough.
 - `cover`: a PNG file of 320x240 that makes people want to play, `game/cover.png`. Nothing makes it for you. When the game is finished, **offer to make
   one**, and make it whenever you are asked: pick the best picture of `out/shots`, or have the game draw one on purpose, with its title and its characters.
 - `source`: with `hidden`, the published game holds compiled scripts, without comments or line numbers. With `open`, anyone can read its TypeScript. Ask
-  before opening it: what is published cannot be taken back. Drawings, maps and sounds can be read in both cases. Rust is always compiled.
+  before opening it: what is published cannot be taken back. Rust is always compiled. In both cases, comments are removed from every text file, and drawings, maps
+  and models are compressed: not readable at first sight, but not secret. Trials keep everything in `out/game.wasm`.
 - `id`: never change it, the saves of the players belong to it. A copy that becomes another game must lose its `id` line, and gets a new one.
 
 - For two players or more, write `players=2`, and read the buttons of each player. With one gamepad, player 1 has the keyboard and player 2
@@ -208,6 +250,7 @@ A frame has 16.7 ms on the computer of the player, which may be slower than this
 |---|---|
 | 500 sprites of 16x16 | 0.2 ms, or 3 ms when they are turned or zoomed |
 | 1000 `rect` of 16x16, or 100 lines of text | 0.2 ms |
+| 4 planes of tiles over the whole screen | 1 ms, or 2 ms when they all turn or zoom |
 | A whole landscape of the `voxel` library | 1 to 1.3 ms |
 | 30 voxel models, 30 pixels wide, or one that fills the screen | 1.5 to 2 ms |
 | 100,000 turns of a small loop in TypeScript | 5 ms (Rust: far less) |

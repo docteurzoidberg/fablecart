@@ -33,36 +33,47 @@ declare module "voxel" {
   /** Same as `draw`, without the ground: an empty picture, seen from there. For games that only use models. */
   export function look(x: number, y: number, z: number, angle: number, horizon: number, distance: number): void;
 
-  /**
-   * Prepares a material for the models and the cubes: 8 shades of a color, in the palette entries from `firstColor`.
-   * `number` is the pixel that stands for it in the images of the models: 1 to 35 for the characters `1` to `z`.
-   */
-  export function material(number: number, firstColor: number, rgb: number): void;
+  export interface ModelOptions {
+    /** Side of a cube, in cells of the map. 1 by default. */
+    size?: number;
+    /** Turns the object like the camera, in degrees. With the angle of the camera, one sees its back; 180 more shows its front. */
+    angle?: number;
+    /** Raises its front, in degrees. */
+    pitch?: number;
+    /** Lowers its right side, in degrees. */
+    roll?: number;
+    /** Paints it with a single material, for a hit: the first of its 8 colors, such as color("white"). */
+    flash?: number;
+    /** Another `materials` line, for an enemy of another kind. Only for drawModel. */
+    materials?: string;
+  }
   /**
    * Draws an object made of cubes, where it stands in the world. The ground and the other models hide what is behind them.
+   * x, y and z are its center. The object is a `model` line of a sprite file, loaded with loadSprites:
    *
-   * The object is an image, cut into `layers` of the same height, one below the other: the first one is the top of the
-   * object, the last one its bottom. A layer is seen from above, its first row is the front. Pixel 0 (`.`) is empty,
-   * the others are numbers of materials. This little plane has 3 layers of 5x4 cubes:
+   *     palette   day    red=80:shades(e83c3c) gold=88:shades(ffe048)
+   *     materials ship   r=red y=gold
+   *     model     plane  file=assets/models/plane.txt  size=5x4  materials=ship
    *
-   *     loadImage(20, [
-   *       ".....", ".....", ".....", "..1..",
-   *       "..2..", "..3..", "11111", "..1..",
-   *       ".....", "..1..", "..1..", ".....",
-   *     ]);
-   *     drawModel(20, 3, x, y, z, 1, angle, 0, 0, 0);
+   * The file has one drawing of 5x4 letters for each layer, from the top of the object to its bottom. A layer is seen from
+   * above, its first row is the front. "." is empty. With view=front depth=3, the file is one drawing of what one sees in
+   * front of the object, 3 cubes thick: a sign, a gift, a letter.
    *
-   * x, y and z are the center of the object, `size` is the side of a cube, in cells of the map.
-   * `angle` turns it like the camera, `pitch` raises its front, `roll` lowers its right side, in degrees.
-   * `flash` paints it with a single material, for a hit; 0 keeps its own.
+   *     drawModel("plane", x, y, z, { size: 2, angle: 90 });
    *
    * Call it after `draw` or `look`, with the same plane selected, and before drawing anything else in that plane.
    */
-  export function drawModel(
-    image: number, layers: number, x: number, y: number, z: number, size: number, angle: number, pitch: number, roll: number, flash: number,
-  ): void;
-  /** Draws one cube, with the same rules: pieces of an explosion, bullets, smoke. */
-  export function drawCube(x: number, y: number, z: number, size: number, material: number): void;
+  export function drawModel(model: string, x: number, y: number, z: number, options?: ModelOptions): void;
+  /**
+   * Same thing for a model that the game computes or breaks: an image, loaded with loadPixels, cut into `layers` of the same
+   * height, one below the other. The pixels are those of `cubes` in readModel: the first of the 8 colors of a material, or 0.
+   */
+  export function drawModelImage(image: number, layers: number, x: number, y: number, z: number, options?: Omit<ModelOptions, "materials">): void;
+  /**
+   * Draws one cube, with the same rules: pieces of an explosion, bullets, smoke. `color` is the first of the 8 colors of a
+   * material, from dark to light.
+   */
+  export function drawCube(x: number, y: number, z: number, size: number, color: number): void;
 
   /**
    * Finds where a point of the world is in the last picture drawn. Returns 0 when it is hidden

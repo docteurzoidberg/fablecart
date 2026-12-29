@@ -51,6 +51,12 @@ pub fn parse(text: &str) -> Result<Card, String> {
     Ok(card)
 }
 
+/// The card without what only helps the author.
+pub fn without_comments(text: &str) -> String {
+    let lines = text.trim_start_matches('\u{feff}').lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#'));
+    lines.collect::<Vec<_>>().join("\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

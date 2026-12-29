@@ -10,6 +10,37 @@ pub fn resources(wasm: &[u8]) -> HashMap<String, Vec<u8>> {
     packed(wasm, RESOURCE_PREFIX).map(|(path, content)| (path.to_owned(), content.to_vec())).collect()
 }
 
+/// Start of a compressed file, before its size.
+const COMPRESSED: &[u8; 4] = b"FZIP";
+/// All the compressed files of a cartridge together, once they are read.
+const MAX_EXPANDED: usize = 64 * 1024 * 1024;
+
+/// Makes a file smaller, for a game to publish. Only the files that the console reads by itself may be compressed.
+pub fn compress(content: &[u8]) -> Vec<u8> {
+    let packed = miniz_oxide::deflate::compress_to_vec(content, 9);
+    [COMPRESSED, &(content.len() as u32).to_le_bytes()[..], &packed].concat()
+}
+
+/// The files that the console reads, as they were before they were compressed. A damaged one is left out.
+pub fn expand(files: &mut HashMap<String, Vec<u8>>) {
+    let mut left = MAX_EXPANDED;
+    files.retain(|_, content| {
+        let Some((size, packed)) = content.strip_prefix(COMPRESSED).and_then(|rest| rest.split_first_chunk::<4>()) else { return true };
+        let size = u32::from_le_bytes(*size) as usize;
+        if size > left {
+            return false;
+        }
+        left -= size;
+        match miniz_oxide::inflate::decompress_to_vec_with_limit(packed, size) {
+            Ok(read) if read.len() == size => {
+                *content = read;
+                true
+            }
+            _ => false,
+        }
+    });
+}
+
 /// Lists the custom sections with this prefix. Malformed sections end the list: the
 /// WebAssembly engine has already validated the module at this point.
 pub fn packed<'a>(wasm: &'a [u8], prefix: &str) -> impl Iterator<Item = (&'a str, &'a [u8])> {
@@ -64,5 +95,20 @@ mod tests {
         for end in 0..wasm.len() {
             resources(&wasm[..end]);
         }
+    }
+
+    #[test]
+    fn compressed_files_come_back_and_damaged_ones_do_not() {
+        let content = b"1111....".repeat(100);
+        let packed = compress(&content);
+        assert!(packed.len() < 60);
+        let mut huge = packed.clone();
+        huge[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
+        let mut wrong = packed.clone();
+        wrong[4] ^= 1;
+        let list = [("plain", b"abc".to_vec()), ("good", packed.clone()), ("cut", packed[..12].to_vec()), ("huge", huge), ("wrong", wrong), ("short", b"FZIP".to_vec())];
+        let mut files: HashMap<String, Vec<u8>> = list.into_iter().map(|(n, c)| (n.to_owned(), c)).collect();
+        expand(&mut files);
+        assert_eq!((files.len(), &files["plain"][..], &files["good"], &files["short"][..]), (3, &b"abc"[..], &content, &b"FZIP"[..]));
     }
 }

@@ -1,4 +1,4 @@
-//! Pictures described by files: sheets, animations, a font, palettes, color lists and maps.
+//! Pictures described by files: sheets, animations, a font, palettes, color lists, named colors and maps.
 //! The TypeScript version shows exactly the same pictures, from the same files.
 use cart_sdk::*;
 
@@ -13,6 +13,9 @@ struct Pictures {
     left: bool,
     jumped_at: i32,
     night: bool,
+    /// Parts of the night in the colors, out of 32.
+    dark: i32,
+    white: i32,
     cave: bool,
     width: i32,
     slimes: Vec<i32>,
@@ -29,7 +32,11 @@ impl Pictures {
         if !self.cave {
             unload_sprites("cave.sprites.txt");
         }
-        use_palette(if self.cave { "cave" } else if self.night { "night" } else { "day" });
+        if self.cave {
+            use_palette("cave");
+        } else {
+            mix_palettes("day", "night", self.dark as f32 / 32.0);
+        }
         self.x = 40;
     }
 }
@@ -41,7 +48,7 @@ impl Game for Pictures {
         load_sprites("cave.sprites.txt");
         // Where the map has an S.
         let slimes = map_cells("village", 'S').into_iter().map(|(column, _)| column * 16 + 8).collect();
-        let mut game = Self { y: GROUND, slimes, ..Default::default() };
+        let mut game = Self { y: GROUND, slimes, white: color("white"), ..Default::default() };
         game.enter("village");
         game
     }
@@ -66,7 +73,10 @@ impl Game for Pictures {
         }
         if button_pressed(Button::B) && !self.cave {
             self.night = !self.night;
-            use_palette(if self.night { "night" } else { "day" });
+        }
+        if !self.cave && self.dark != i32::from(self.night) * 32 {
+            self.dark += if self.night { 1 } else { -1 };
+            mix_palettes("day", "night", self.dark as f32 / 32.0);
         }
         if button_pressed(Button::Start) {
             self.enter(if self.cave { "village" } else { "cave" });
@@ -95,10 +105,24 @@ impl Game for Pictures {
 
         draw_to(WINDOW);
         clear(0);
-        text_with(if self.cave { "CAVE" } else if self.night { "NIGHT" } else { "DAY" }, 8, 8, -1, "title");
-        text("Arrows: walk   X: jump   C: day or night   Enter: cave", 8, 224, 2);
+        let title = if self.cave { "CAVE" } else if self.night { "NIGHT" } else { "DAY" };
+        let colors = if self.night { None } else { Some("gold") };
+        text_with(title, 8, 8, -1, TextOptions { font: Some("title"), zoom: 2, colors });
+        let place = if self.cave { "UNDER THE VILLAGE" } else { "THE VILLAGE" };
+        text_with(place, 8, 28, self.white, TextOptions { zoom: 2, ..Default::default() });
+        let (width, _) = image_size("hud.heart");
+        for i in 0..3 {
+            sprite_with("hud.heart", 312 - (width + 2) * i, 8, SpriteOptions { origin: Some(Origin::TopRight), priority: WINDOW, ..Default::default() });
+        }
+        let sky = if self.night { "hud.moon" } else { "hud.sun" };
+        sprite_with(sky, 270, 13, SpriteOptions { origin: Some(Origin::Center), priority: WINDOW, ..Default::default() });
+        let above = self.y - 20.0 + (frame() % 32) as f32 / 8.0;
+        let options = SpriteOptions { origin: Some(Origin::Center), flip_y: true, ..Default::default() };
+        sprite_with("signs.arrow", self.x - camera, above.floor() as i32, options);
+        text("Arrows: walk   X: jump   C: day or night   Enter: cave", 8, 224, self.white);
         if !self.cave && tile(1, self.x / 16, 12) == image("village.flower", 0) {
-            text("What a nice flower!", self.x - camera - 38, y - 32, 2);
+            sprite_with("signs.bubble", self.x - camera + 8, y - 24, SpriteOptions { origin: Some(Origin::BottomLeft), ..Default::default() });
+            text("Ah!", self.x - camera + 11, y - 30, 1);
         }
         watch("x", self.x);
         watch("cave", self.cave);

@@ -9,7 +9,7 @@ mod text;
 use crate::{Console, state::Reader};
 use std::sync::OnceLock;
 use text::{Bank, Cell, Instrument, SEMITONE, Wave};
-pub use text::note_name;
+pub use text::{note_name, without_comments};
 
 pub const RATE: i64 = 48_000;
 /// Stereo samples in one frame.

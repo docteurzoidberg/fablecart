@@ -30,11 +30,11 @@ pub fn read(root: &Path, texts: &[String], images: &[String]) -> Result<Pictures
         found.warnings.push(format!("{image} is not in the game: no line of a sprites.txt file names it"));
     }
 
-    let palettes: Vec<_> = sprite_files.iter().flat_map(|f| sprites_text::palettes(&content(f))).collect();
+    let palettes = sprites_text::palettes(&files);
     let mut palette = Colors::default();
     for each in &palettes {
         // A wrong palette is reported with its line by the check below.
-        let entries = sprites_text::palette_entries(&each.name, &|name| palettes.iter().find(|p| p.name == name));
+        let entries = sprites_text::palette_entries(&each.name, &|name| palettes.iter().find(|p| p.name == name), &[]);
         palette.declare(&entries.unwrap_or_default());
     }
     for image in images.iter().filter(|i| named.contains(*i)) {
@@ -52,6 +52,7 @@ pub fn read(root: &Path, texts: &[String], images: &[String]) -> Result<Pictures
         found.converted.push((PNG_COLORS.into(), added));
     }
     sprites_text::check_game(&files)?;
+    found.warnings.extend(sprites_text::suspicious(&files));
     let wanted = sprite_files.iter().chain(named.iter().filter(|n| n.ends_with(".txt") && !sprites_text::is_sprite_file(n)));
     found.texts = wanted.map(|file| (file.clone(), files[file].clone())).collect();
     found.files = files;
@@ -68,24 +69,49 @@ impl Pictures {
             None => name.split_once(':').unwrap_or((name, "0")),
         };
         let found = parsed.iter().flat_map(|p| &p.sheets).find(|s| s.name == sheet).ok_or_else(|| format!("icon: no sheet is named \"{sheet}\""))?;
-        let pixels = number.parse().ok().and_then(|n: usize| found.cells.get(n)).and_then(Option::as_ref);
-        let pixels = pixels.ok_or_else(|| format!("icon: sheet \"{sheet}\" has no image {number}"))?;
+        let picture = number.parse().ok().and_then(|n: usize| found.cells.get(n)).and_then(Option::as_ref);
+        let picture = picture.ok_or_else(|| format!("icon: sheet \"{sheet}\" has no image {number}"))?;
         let palettes: Vec<_> = parsed.iter().flat_map(|p| &p.palettes).collect();
-        let first = palettes.first().map_or(Ok(vec![]), |p| sprites_text::palette_entries(&p.name, &|name| palettes.iter().copied().find(|p| p.name == name)))?;
+        let added = console_core::png_colors(&self.files);
+        let entries = match palettes.first() {
+            Some(first) => sprites_text::palette_entries(&first.name, &|name| palettes.iter().copied().find(|p| p.name == name), &added)?,
+            None => added,
+        };
         let mut palette = console_core::default_palette();
-        for (entry, color) in console_core::png_colors(&self.files).into_iter().chain(first) {
+        for (entry, color) in entries {
             palette[usize::from(entry)] = color;
         }
-        let rgba: Vec<u8> = pixels.iter().flat_map(|p| (palette[usize::from(*p)] << 8 | if *p == 0 { 0 } else { 255 }).to_be_bytes()).collect();
-        encode(found.width as u32, found.height as u32, &rgba)
+        let pixels: Vec<Option<u32>> = picture.pixels.iter().map(|p| (*p != 0).then(|| palette[usize::from(*p)])).collect();
+        encode(picture.width as u32, picture.height as u32, &pixels)
     }
 }
 
-fn encode(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+/// The smallest PNG of these pixels: with a table of colors when there are few of them.
+fn encode(width: u32, height: u32, pixels: &[Option<u32>]) -> Result<Vec<u8>, String> {
+    // The transparent color comes first: the table of transparency then has one value.
+    let colors: BTreeSet<Option<u32>> = pixels.iter().copied().collect();
+    let transparent = colors.contains(&None);
+    let rgb = |color: &Option<u32>| color.unwrap_or(0).to_be_bytes();
     let mut out = Vec::new();
     let mut encoder = png::Encoder::new(&mut out, width, height);
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.write_header().and_then(|mut w| w.write_image_data(rgba)).map_err(|e| e.to_string())?;
+    encoder.set_compression(png::Compression::High);
+    let data: Vec<u8> = if colors.len() <= 256 {
+        encoder.set_color(png::ColorType::Indexed);
+        encoder.set_filter(png::Filter::NoFilter);
+        encoder.set_palette(colors.iter().flat_map(|c| rgb(c)[1..].to_vec()).collect::<Vec<u8>>());
+        if transparent {
+            encoder.set_trns(&[0u8][..]);
+        }
+        let entries: BTreeMap<_, u8> = colors.iter().zip(0..=255).collect();
+        pixels.iter().map(|p| entries[p]).collect()
+    } else if transparent {
+        encoder.set_color(png::ColorType::Rgba);
+        pixels.iter().flat_map(|p| p.map_or(0, |color| color << 8 | 255).to_be_bytes()).collect()
+    } else {
+        encoder.set_color(png::ColorType::Rgb);
+        pixels.iter().flat_map(|p| rgb(p)[1..].to_vec()).collect()
+    };
+    encoder.write_header().and_then(|mut w| w.write_image_data(&data)).map_err(|e| e.to_string())?;
     Ok(out)
 }
 
@@ -99,8 +125,7 @@ pub fn file(root: &Path, key: &str, name: &str, size: Option<(u32, u32)>) -> Res
     if size.is_none() && picture.width.max(picture.height) > 256 {
         return Err(error(format!("the picture is {}x{}, at most 256x256", picture.width, picture.height)));
     }
-    let rgba: Vec<u8> = picture.pixels.iter().flat_map(|p| p.map_or(0, |color| color << 8 | 255).to_be_bytes()).collect();
-    encode(picture.width, picture.height, &rgba)
+    encode(picture.width, picture.height, &picture.pixels)
 }
 
 struct Picture {
@@ -242,6 +267,17 @@ mod tests {
         assert_eq!(decode(&found.icon("a.last").unwrap()).unwrap().pixels, [Some(0x222222), Some(0)]);
         assert_eq!(found.icon("b").unwrap_err(), "icon: no sheet is named \"b\"");
         assert_eq!(found.icon("a:2").unwrap_err(), "icon: sheet \"a\" has no image 2");
+    }
+
+    #[test]
+    fn pictures_are_written_small_and_unchanged() {
+        let few: Vec<Option<u32>> = (0..76800u32).map(|i| (i % 7 != 0).then_some(i / 320 % 9 * 0x1f)).collect();
+        let many: Vec<Option<u32>> = (0..76800).map(Some).collect();
+        let both: Vec<Option<u32>> = (0..76800).map(|i| (i > 9).then_some(i)).collect();
+        for (pixels, limit) in [(few, 3000), (many, 60000), (both, 80000)] {
+            let file = encode(320, 240, &pixels).unwrap();
+            assert!(decode(&file).unwrap().pixels == pixels && file.len() < limit, "{} bytes", file.len());
+        }
     }
 
     #[test]

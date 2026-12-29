@@ -2,16 +2,24 @@
 //!
 //! ```text
 //! palette day    000000 1a1c2c f4f4f4 38b764
-//! palette night  from=day 3=1f6f50
+//! palette day    navy=65:16203a 80=shades(e83c3c)
+//! palette night  from=day tint=60688a 3=1f6f50
 //! colors  red    0 1 2 12            # pixel 3 shows the color 12
-//! colors  hurt   all=2
+//! colors  hurt   all=navy
 //!
 //! sheet hero       file=assets/sheets/hero.txt   size=16x16
 //! anim  hero.walk  frames=0-3  speed=8
 //! image hero.jump  frame=4
 //! font  title      file=assets/sheets/title.png  size=8x8  chars="ABC"
 //!
-//! tiles world      "#"=3 "o"=7 "S"=.
+//! sheet hud        file=assets/sheets/hud.png    # images of any size
+//! image hud.heart  at=0,0  size=7x6
+//!
+//! tiles world      "#"=3 "o"=world.stone "S"=.
+//! materials ship   r=80 y=navy        # first of the 8 colors of each letter
+//! model drone      file=assets/models/drone.txt  size=9x5  materials=ship
+//! model gift       file=assets/models/gift.txt   size=7x7  materials=ship  view=front  depth=3
+//!
 //! map   level1     file=assets/maps/level1.txt   sheet=world
 //! ```
 //!
@@ -29,10 +37,21 @@ pub const IMAGE_MAGIC: &[u8; 4] = b"FIMG";
 /// Colors that the build tool added for the PNG files: number (1 byte) and RGB (3 bytes) for each.
 pub const PNG_COLORS: &str = "*png-colors";
 
+/// Entry of each named color of a game: a name means the same entry in every palette.
+pub type ColorNames = HashMap<String, u8>;
+
 pub struct Palette {
     pub name: String,
     pub from: Option<String>,
+    /// Multiplies what comes from the other palette, before the entries of this one.
+    pub tint: Option<u32>,
     pub entries: Vec<(u8, u32)>,
+}
+
+/// A color that has a name in a palette.
+pub struct NamedColor {
+    pub name: String,
+    pub entry: u8,
 }
 
 pub struct ColorList {
@@ -40,14 +59,23 @@ pub struct ColorList {
     pub table: [u8; 256],
 }
 
-/// Pixels of one image, or nothing when all of them are transparent.
-pub type Cell = Option<Vec<u8>>;
+#[derive(Clone, Debug, PartialEq)]
+pub struct Picture {
+    pub width: usize,
+    pub height: usize,
+    pub pixels: Vec<u8>,
+}
+
+/// One image, or nothing when all its pixels are transparent.
+pub type Cell = Option<Picture>;
 
 pub struct Sheet {
     pub name: String,
-    pub width: usize,
-    pub height: usize,
+    /// Width and height of all the images, unless each one has its own.
+    pub size: Option<(usize, usize)>,
     pub cells: Vec<Cell>,
+    /// A PNG from which `image` lines cut their part.
+    whole: Option<Picture>,
 }
 
 /// An `anim` line, or an `image` line: an animation with a single frame.
@@ -68,10 +96,17 @@ pub struct Font {
     pub glyphs: Vec<(char, Cell)>,
 }
 
-/// The image of each character of the maps made with a sheet, or nothing for an empty cell.
+pub enum Tile {
+    Empty,
+    Number(usize),
+    /// An `image` line of the sheet.
+    Named(String),
+}
+
+/// The image of each character of the maps made with a sheet.
 pub struct Tiles {
     pub sheet: String,
-    pub legend: Vec<(char, Option<usize>)>,
+    pub legend: Vec<(char, Tile)>,
     /// Where it is described, for the messages.
     pub place: String,
 }
@@ -88,15 +123,47 @@ pub struct Map {
     pub place: String,
 }
 
+/// Colors of a material, from dark to light.
+const SHADES: u8 = 8;
+/// Longest side of a model, in cubes.
+const MAX_MODEL_SIDE: usize = 128;
+/// Cubes of a model, empty ones included.
+pub const MAX_CUBES: usize = 65536;
+
+/// What the letters of a model are made of.
+pub struct Materials {
+    pub name: String,
+    /// First of the 8 colors of each letter, by the number of its color in a drawing. 0 for the other letters.
+    pub table: [u8; 36],
+    /// Where it is described, for the messages.
+    pub place: String,
+}
+
+/// An object made of cubes.
+pub struct Model {
+    pub name: String,
+    /// The materials may be in another file.
+    pub materials: String,
+    /// Cubes to the right, to the front and up.
+    pub size: [usize; 3],
+    /// One letter each, as in a drawing: layers from the top, rows from the front, then from left to right.
+    pub cubes: Vec<u8>,
+    pub file: String,
+    pub place: String,
+}
+
 #[derive(Default)]
 pub struct Pictures {
     pub palettes: Vec<Palette>,
+    pub named_colors: Vec<NamedColor>,
     pub colors: Vec<ColorList>,
     pub sheets: Vec<Sheet>,
     pub animations: Vec<Animation>,
     pub fonts: Vec<Font>,
     pub tiles: Vec<Tiles>,
     pub maps: Vec<Map>,
+    pub materials: Vec<Materials>,
+    pub models: Vec<Model>,
 }
 
 impl Pictures {
@@ -110,6 +177,8 @@ impl Pictures {
         names.extend(self.fonts.iter().map(|f| ("font", f.name.as_str())));
         names.extend(self.tiles.iter().map(|t| ("tiles", t.sheet.as_str())));
         names.extend(self.maps.iter().map(|m| ("map", m.name.as_str())));
+        names.extend(self.materials.iter().map(|m| ("materials", m.name.as_str())));
+        names.extend(self.models.iter().map(|m| ("model", m.name.as_str())));
         names
     }
 }
@@ -192,6 +261,41 @@ fn rgb(value: &str) -> Result<u32, String> {
     valid.then(|| u32::from_str_radix(value, 16).ok()).flatten().ok_or_else(|| format!("\"{value}\" is not a color: write 6 digits such as 1a1c2c, without #"))
 }
 
+/// How much light each of the 8 shades of a color gets, in percent: from dark to light.
+fn shades(rgb: u32) -> [u32; 8] {
+    std::array::from_fn(|shade| {
+        let light = 55 + shade as u32 * 9;
+        let channel = |shift: u32| (((rgb >> shift) & 255) * light / 100).min(255) << shift;
+        channel(16) | channel(8) | channel(0)
+    })
+}
+
+/// `1a1c2c`, or `shades(1a1c2c)` for 8 entries in a row.
+fn palette_colors(value: &str) -> Result<Vec<u32>, String> {
+    match value.strip_prefix("shades(").and_then(|v| v.strip_suffix(')')) {
+        Some(color) => rgb(color).map(|color| shades(color).to_vec()),
+        None => rgb(value).map(|color| vec![color]),
+    }
+}
+
+/// The number of a palette entry, or the name of its color.
+fn entry(key: &str, value: &str, names: &ColorNames) -> Result<u8, String> {
+    if let Some(entry) = names.get(value) {
+        return Ok(*entry);
+    }
+    if value.bytes().all(|b| b.is_ascii_digit()) {
+        return number(key, value, 0, 255).map(|v| v as u8);
+    }
+    let mut known: Vec<&str> = names.keys().map(String::as_str).collect();
+    known.sort_unstable();
+    let known = if known.is_empty() { "none, write one in a palette such as navy=65:16203a".into() } else { known.join(", ") };
+    Err(format!("{key} is a number from 0 to 255 or the name of a color, got \"{value}\". Known names: {known}"))
+}
+
+fn is_name(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c))
+}
+
 fn size(value: &str) -> Result<(usize, usize), String> {
     let parts = value.split_once('x').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)));
     let valid = |side: usize| (1..=256).contains(&side);
@@ -207,6 +311,9 @@ fn own_sheet<'a>(pictures: &'a Pictures, name: &str) -> Result<(usize, &'a Sheet
 
 /// `0-3`, `0,1,2,1`, or both.
 fn frames(value: &str, count: usize, sheet: &str) -> Result<Vec<usize>, String> {
+    if count == 0 {
+        return Err(format!("sheet \"{sheet}\" has no image yet: give them names first, such as image {sheet}.one at=0,0 size=16x16"));
+    }
     let mut found = Vec::new();
     for part in value.split(',') {
         let (first, last) = part.split_once('-').unwrap_or((part, part));
@@ -227,8 +334,44 @@ fn text<'a>(files: &'a Files, path: &str) -> Result<std::borrow::Cow<'a, str>, S
     Ok(String::from_utf8_lossy(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)))
 }
 
-fn cell(pixels: Vec<u8>) -> Cell {
-    pixels.iter().any(|p| *p != 0).then_some(pixels)
+fn cell(width: usize, height: usize, pixels: Vec<u8>) -> Cell {
+    pixels.iter().any(|p| *p != 0).then_some(Picture { width, height, pixels })
+}
+
+/// One row of a drawing in a text file.
+fn pixels(line: &str) -> Result<Vec<u8>, String> {
+    let pixel = |letter: char| match letter {
+        '.' => Ok(0),
+        '0'..='9' | 'a'..='z' => Ok(letter.to_digit(36).unwrap_or(0) as u8),
+        _ => Err(format!("\"{letter}\" is not a pixel: use . for transparent, 0-9 and a-z for colors 0 to 35")),
+    };
+    line.chars().filter(|c| !c.is_whitespace()).map(pixel).collect()
+}
+
+/// Drawings of any size, separated by an empty line or a comment.
+fn drawings(files: &Files, path: &str) -> Result<Vec<Cell>, String> {
+    let content = text(files, path)?;
+    let mut cells = Vec::new();
+    let mut rows: Vec<Vec<u8>> = Vec::new();
+    // An empty line at the end closes the last drawing.
+    for (index, line) in content.lines().chain([""]).enumerate() {
+        let error = |message: String| format!("{path}:{}: {message}", index + 1);
+        let line = line.trim();
+        if !line.is_empty() && !line.starts_with('#') {
+            let row = pixels(line).map_err(error)?;
+            if let Some(first) = rows.first().filter(|first| first.len() != row.len()) {
+                return Err(error(format!("this row has {} pixels, the rows above have {}. An empty line separates two drawings", row.len(), first.len())));
+            }
+            if row.len() > 256 || rows.len() == 256 {
+                return Err(error("a drawing has at most 256x256 pixels".into()));
+            }
+            rows.push(row);
+        } else if !rows.is_empty() {
+            cells.push(cell(rows[0].len(), rows.len(), rows.concat()));
+            rows.clear();
+        }
+    }
+    if cells.is_empty() { Err(format!("{path}: there is no image in this file")) } else { Ok(cells) }
 }
 
 /// Cuts a picture file into images, from left to right, then from top to bottom.
@@ -250,14 +393,7 @@ fn cut(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec
             continue;
         }
         last = index + 1;
-        let mut row = Vec::new();
-        for letter in line.chars().filter(|c| !c.is_whitespace()) {
-            row.push(match letter {
-                '.' => 0,
-                '0'..='9' | 'a'..='z' => letter.to_digit(36).unwrap_or(0) as u8,
-                _ => return Err(error(format!("\"{letter}\" is not a pixel: use . for transparent, 0-9 and a-z for colors 0 to 35"))),
-            });
-        }
+        let row = pixels(line).map_err(error)?;
         if row.len() % width != 0 {
             return Err(error(format!("this row has {} pixels, expected {width} for one image, or a multiple of it for images side by side", row.len())));
         }
@@ -267,7 +403,7 @@ fn cut(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec
         rows.push(row);
         if rows.len() == height {
             for left in (0..rows[0].len()).step_by(width) {
-                cells.push(cell(rows.iter().flat_map(|r| &r[left..left + width]).copied().collect()));
+                cells.push(cell(width, height, rows.iter().flat_map(|r| &r[left..left + width]).copied().collect()));
             }
             rows.clear();
         }
@@ -281,26 +417,32 @@ fn cut(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec
     Ok(cells)
 }
 
-fn cut_png(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec<Cell>, String> {
+/// A PNG that the build tool converted.
+fn read_png(files: &Files, path: &str) -> Result<Picture, String> {
     let bytes = files.get(path).ok_or_else(|| format!("the file \"{path}\" is missing: paths start from the folder of the game"))?;
     let read = || {
         let rest = bytes.strip_prefix(IMAGE_MAGIC)?;
         let side = |at: usize| Some(usize::from(u16::from_le_bytes(rest.get(at..at + 2)?.try_into().ok()?)));
-        let (w, h) = (side(0)?, side(2)?);
-        let pixels = &rest[4..];
-        (pixels.len() == w * h).then_some((w, h, pixels))
+        let (width, height) = (side(0)?, side(2)?);
+        let pixels = rest[4..].to_vec();
+        (pixels.len() == width * height).then_some(Picture { width, height, pixels })
     };
-    let (w, h, pixels) = read().ok_or_else(|| format!("{path}: this PNG was not converted, build the game with the console command"))?;
+    read().ok_or_else(|| format!("{path}: this PNG was not converted, build the game with the console command"))
+}
+
+/// A part of a picture, which must be inside.
+fn part_of(picture: &Picture, (left, top): (usize, usize), (width, height): (usize, usize)) -> Cell {
+    cell(width, height, (top..top + height).flat_map(|y| &picture.pixels[y * picture.width + left..][..width]).copied().collect())
+}
+
+fn cut_png(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec<Cell>, String> {
+    let picture = read_png(files, path)?;
+    let (w, h) = (picture.width, picture.height);
     if w % width != 0 || h % height != 0 || w == 0 || h == 0 {
         return Err(format!("{path}: a picture of {w}x{h} cannot be cut into images of {width}x{height}"));
     }
-    let mut cells = Vec::new();
-    for top in (0..h).step_by(height) {
-        for left in (0..w).step_by(width) {
-            cells.push(cell((top..top + height).flat_map(|y| &pixels[y * w + left..][..width]).copied().collect()));
-        }
-    }
-    Ok(cells)
+    let tops = (0..h).step_by(height);
+    Ok(tops.flat_map(|top| (0..w).step_by(width).map(move |left| (left, top))).map(|at| part_of(&picture, at, (width, height))).collect())
 }
 
 fn read_map(files: &Files, path: &str) -> Result<(usize, usize, Vec<char>), String> {
@@ -335,37 +477,42 @@ fn has_line(message: &str) -> bool {
 pub fn parse(path: &str, files: &Files) -> Result<Pictures, String> {
     let content = files.get(path).ok_or_else(|| format!("the file \"{path}\" is not in the cartridge"))?;
     let content = String::from_utf8_lossy(content.strip_prefix(b"\xef\xbb\xbf").unwrap_or(content));
+    let mut names = color_names(files);
     let mut pictures = Pictures::default();
-    let mut others = Vec::new();
+    let (mut images, mut others) = (Vec::new(), Vec::new());
     for (index, line) in content.lines().enumerate() {
         let place = format!("{path}:{}", index + 1);
         let found = words(line).map_err(|e| format!("{place}: {e}"))?;
         match found.first().map(|w| w.key.as_str()) {
             None => {}
             // Other lines need the sheets, which may come after them.
-            Some("sheet") => read_placed_line(&mut pictures, found, files, &place)?,
+            Some("sheet") => read_placed_line(&mut pictures, found, files, &mut names, &place)?,
+            // The images of a PNG come before the animations that count them.
+            Some("image") => images.push((place, found)),
             Some(_) => others.push((place, found)),
         }
     }
-    for (place, found) in others {
-        read_placed_line(&mut pictures, found, files, &place)?;
+    for (place, found) in images.into_iter().chain(others) {
+        read_placed_line(&mut pictures, found, files, &mut names, &place)?;
+    }
+    if let Some(sheet) = pictures.sheets.iter().find(|s| s.cells.is_empty()) {
+        return Err(format!("{path}: sheet \"{0}\" has no size= and no image: add size=, or lines such as image {0}.heart at=0,0 size=7x6", sheet.name));
     }
     Ok(pictures)
 }
 
 /// The files that a line names have their own place in the messages.
-fn read_placed_line(pictures: &mut Pictures, line: Vec<Word>, files: &Files, place: &str) -> Result<(), String> {
-    read_line(pictures, line, files, place).map_err(|message| if has_line(&message) { message } else { format!("{place}: {message}") })
+fn read_placed_line(pictures: &mut Pictures, line: Vec<Word>, files: &Files, names: &mut ColorNames, place: &str) -> Result<(), String> {
+    read_line(pictures, line, files, names, place).map_err(|message| if has_line(&message) { message } else { format!("{place}: {message}") })
 }
 
-fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, place: &str) -> Result<(), String> {
+fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names: &mut ColorNames, place: &str) -> Result<(), String> {
     let kind = line.remove(0).key;
-    if !["palette", "colors", "sheet", "anim", "image", "font", "tiles", "map"].contains(&kind.as_str()) {
-        return Err(format!("\"{kind}\" is not understood: a line starts with palette, colors, sheet, anim, image, font, tiles or map"));
+    if !["palette", "colors", "sheet", "anim", "image", "font", "tiles", "map", "materials", "model"].contains(&kind.as_str()) {
+        return Err(format!("\"{kind}\" is not understood: a line starts with palette, colors, sheet, anim, image, font, tiles, map, materials or model"));
     }
     let in_sheet = kind == "anim" || kind == "image";
-    let simple = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c));
-    let valid = |name: &str| if in_sheet { name.split_once('.').is_some_and(|(sheet, own)| simple(sheet) && simple(own)) } else { simple(name) };
+    let valid = |name: &str| if in_sheet { name.split_once('.').is_some_and(|(sheet, own)| is_name(sheet) && is_name(own)) } else { is_name(name) };
     let name = match line.first() {
         Some(word) if word.value.is_none() && valid(&word.key) => line.remove(0).key,
         _ if in_sheet => return Err(format!("{kind} needs the name of its sheet, then its own, such as hero.walk")),
@@ -379,39 +526,70 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, place:
     match kind.as_str() {
         "palette" => {
             let from = settings.take("from")?;
+            let tint = settings.take("tint")?.map(|v| rgb(&v)).transpose()?;
             let position = pictures.palettes.iter().position(|p| p.name == name).unwrap_or_else(|| {
-                pictures.palettes.push(Palette { name: name.clone(), from: None, entries: vec![] });
+                pictures.palettes.push(Palette { name: name.clone(), from: None, tint: None, entries: vec![] });
                 pictures.palettes.len() - 1
             });
             let palette = &mut pictures.palettes[position];
             palette.from = from.or(palette.from.take());
+            palette.tint = tint.or(palette.tint);
+            if palette.tint.is_some() && palette.from.is_none() {
+                return Err("tint= changes the colors of another palette: add from=, such as from=day".into());
+            }
             if settings.0.is_empty() && palette.entries.is_empty() && palette.from.is_none() {
                 return Err("a palette needs colors such as 1a1c2c f4f4f4, without #".into());
             }
             let mut next = palette.entries.iter().map(|(entry, _)| usize::from(*entry) + 1).max().unwrap_or(0);
             for Word { key, value } in settings.0 {
-                let (entry, color) = match value {
-                    Some(value) => (number("the entry", &key, 0, 255)?, rgb(&value)?),
-                    None => (next, rgb(&key)?),
+                let (first, colors) = match value {
+                    None => (next, palette_colors(&key)?),
+                    Some(value) if key.bytes().all(|b| b.is_ascii_digit()) => (number("the entry", &key, 0, 255)?, palette_colors(&value)?),
+                    Some(value) => {
+                        if !is_name(&key) {
+                            return Err(format!("\"{key}\" is not the name of a color: use letters, digits, - or _"));
+                        }
+                        let (wanted, color) = match value.split_once(':') {
+                            Some((entry, color)) => (Some(number("the entry", entry, 0, 255)?), color),
+                            None => (None, value.as_str()),
+                        };
+                        let known = names.get(&key).map(|entry| usize::from(*entry));
+                        if let (Some(wanted), Some(known)) = (wanted, known)
+                            && wanted != known
+                        {
+                            return Err(format!("\"{key}\" is entry {known} in another place, not {wanted}: a name is the same entry in every palette"));
+                        }
+                        if wanted.or(known).is_none() && palette.from.is_some() {
+                            return Err(format!("\"{key}\" is a new color in a palette that comes from another: give its entry, such as {key}=66:{color}"));
+                        }
+                        let first = wanted.or(known).unwrap_or(next);
+                        if let Ok(entry) = u8::try_from(first) {
+                            names.insert(key.clone(), entry);
+                            if !pictures.named_colors.iter().any(|c| c.name == key) {
+                                pictures.named_colors.push(NamedColor { name: key, entry });
+                            }
+                        }
+                        (first, palette_colors(color)?)
+                    }
                 };
-                if entry > 255 {
+                next = first + colors.len();
+                if next > 256 {
                     return Err("a palette has at most 256 colors".into());
                 }
-                next = entry + 1;
-                palette.entries.push((entry as u8, color));
+                palette.entries.extend(colors.into_iter().enumerate().map(|(i, color)| ((first + i) as u8, color)));
             }
         }
         "colors" => {
             let mut table: [u8; 256] = std::array::from_fn(|i| i as u8);
             if let Some(all) = settings.take("all")? {
-                table = [number("all", &all, 0, 255)? as u8; 256];
+                table = [entry("all", &all, names)?; 256];
             }
             for (pixel, Word { key, value }) in settings.0.into_iter().enumerate() {
                 let (pixel, color) = match value {
                     Some(value) => (number("the pixel", &key, 1, 255)?, value),
                     None => (pixel, key),
                 };
-                let color = number("a color", &color, 0, 255)? as u8;
+                let color = entry("a color", &color, names)?;
                 if pixel == 0 && color != 0 {
                     return Err("the first number is for pixel 0, which stays transparent: write 0".into());
                 }
@@ -422,9 +600,14 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, place:
         }
         "sheet" => {
             let file = settings.need("file", "assets/sheets/hero.txt")?;
-            let (width, height) = size(&settings.need("size", "16x16")?)?;
+            let size = settings.take("size")?.map(|v| size(&v)).transpose()?;
             settings.end("file= and size=")?;
-            pictures.sheets.push(Sheet { name, width, height, cells: cut(files, &file, (width, height))? });
+            let (cells, whole) = match size {
+                Some(size) => (cut(files, &file, size)?, None),
+                None if file.ends_with(".png") => (vec![], Some(read_png(files, &file)?)),
+                None => (drawings(files, &file)?, None),
+            };
+            pictures.sheets.push(Sheet { name, size, cells, whole });
         }
         "anim" => {
             let (sheet, Sheet { name: sheet_name, cells, .. }) = own_sheet(pictures, &name)?;
@@ -439,13 +622,31 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, place:
             pictures.animations.push(Animation { name, sheet, frames, speed, looped });
         }
         "image" => {
-            let (sheet, Sheet { name: sheet_name, cells, .. }) = own_sheet(pictures, &name)?;
-            let frame = settings.need("frame", "4")?;
-            let frames = frames(&frame, cells.len(), sheet_name)?;
-            if frames.len() != 1 {
-                return Err(format!("an image has one frame, got \"{frame}\": use anim for several"));
-            }
-            settings.end("frame=")?;
+            let (sheet, Sheet { name: sheet_name, cells, whole, .. }) = own_sheet(pictures, &name)?;
+            let frames = if let Some(picture) = whole {
+                let at = settings.need("at", "0,0")?;
+                let (width, height) = size(&settings.need("size", "7x6")?)?;
+                settings.end("at= and size=, because its sheet has no size=")?;
+                let corner = at.split_once(',').and_then(|(x, y)| Some((x.parse::<usize>().ok()?, y.parse::<usize>().ok()?)));
+                let (left, top) = corner.ok_or_else(|| format!("at must be the left column and the top row, such as 8,0, got \"{at}\""))?;
+                if left.saturating_add(width) > picture.width || top.saturating_add(height) > picture.height {
+                    return Err(format!("{width}x{height} pixels at {at} go out of the picture, which is {}x{}", picture.width, picture.height));
+                }
+                let cut = part_of(picture, (left, top), (width, height));
+                pictures.sheets[sheet].cells.push(cut);
+                vec![pictures.sheets[sheet].cells.len() - 1]
+            } else {
+                if settings.take("at")?.is_some() {
+                    return Err("at= is for a PNG whose sheet has no size=. In a text file, images are already apart: use frame=, from 0".into());
+                }
+                let frame = settings.need("frame", "4")?;
+                let frames = frames(&frame, cells.len(), sheet_name)?;
+                if frames.len() != 1 {
+                    return Err(format!("an image has one frame, got \"{frame}\": use anim for several"));
+                }
+                settings.end("frame=")?;
+                frames
+            };
             pictures.animations.push(Animation { name, sheet, frames, speed: 1, looped: false });
         }
         "font" => {
@@ -463,6 +664,44 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, place:
             }
             pictures.fonts.push(Font { name, width, height, glyphs: chars.into_iter().zip(cells).collect() });
         }
+        "materials" => {
+            let mut table = [0; 36];
+            for Word { key, value } in settings.0 {
+                let value = value.ok_or_else(|| format!("a material is written LETTER=COLOR, such as r=80, got \"{key}\""))?;
+                let mut letters = key.chars();
+                let slot = match (letters.next(), letters.next()) {
+                    (Some(letter @ ('1'..='9' | 'a'..='z')), None) => letter.to_digit(36).unwrap_or(0) as usize,
+                    _ => return Err(format!("a material has one character, from 1 to 9 or from a to z, got \"{key}\"")),
+                };
+                if table[slot] != 0 {
+                    return Err(format!("material \"{key}\" is given twice"));
+                }
+                table[slot] = entry("the first color of a material", &value, names)?;
+                if !(1..=255 - (SHADES - 1)).contains(&table[slot]) {
+                    return Err(format!("material \"{key}\" uses {SHADES} colors from {value}: the first one goes from 1 to {}", 256 - usize::from(SHADES)));
+                }
+            }
+            if table == [0; 36] {
+                return Err("materials need the first of the 8 colors of each letter, such as r=80 y=88".into());
+            }
+            pictures.materials.push(Materials { name, table, place: place.into() });
+        }
+        "model" => {
+            let file = settings.need("file", "assets/models/drone.txt")?;
+            let size = size(&settings.need("size", "9x5")?)?;
+            let materials = settings.need("materials", "ship")?;
+            let depth = settings.take("depth")?.map(|v| number("depth", &v, 1, MAX_MODEL_SIDE)).transpose()?;
+            let depth = match (settings.take("view")?.as_deref(), depth) {
+                (None, None) => None,
+                (Some("front"), Some(depth)) => Some(depth),
+                (Some("front"), None) => return Err("view=front needs depth=, the number of cubes behind the drawing, such as depth=3".into()),
+                (None, Some(_)) => return Err("depth= is for a model drawn with view=front: otherwise, its layers are in the file".into()),
+                (Some(view), _) => return Err(format!("view must be front, or missing for layers from top to bottom, got \"{view}\"")),
+            };
+            settings.end("file=, size=, materials=, view=front and depth=")?;
+            let (size, cubes) = read_model(files, &file, size, depth)?;
+            pictures.models.push(Model { name, materials, size, cubes, file, place: place.into() });
+        }
         "tiles" => {
             let position = pictures.tiles.iter().position(|t| t.sheet == name).unwrap_or_else(|| {
                 pictures.tiles.push(Tiles { sheet: name, legend: vec![], place: place.into() });
@@ -477,7 +716,12 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, place:
                 if legend.iter().any(|(known, _)| *known == letter) {
                     return Err(format!("tile \"{letter}\" is given twice"));
                 }
-                legend.push((letter, if value == "." { None } else { Some(number("a tile", &value, 0, 65535)?) }));
+                let tile = match value.as_str() {
+                    "." => Tile::Empty,
+                    name if name.contains('.') => Tile::Named(value),
+                    _ => Tile::Number(number("a tile", &value, 0, 65535).map_err(|e| format!("{e}. The name of an image works too, such as world.stone"))?),
+                };
+                legend.push((letter, tile));
             }
         }
         _ => {
@@ -498,12 +742,15 @@ fn kind_name(kind: &str) -> &'static str {
         "anim" | "image" => "animation or image",
         "font" => "font",
         "map" => "map",
+        "materials" => "materials",
+        "model" => "model",
         _ => "palette",
     }
 }
 
-/// Entries of a palette, with those of the palette it comes from.
-pub fn palette_entries<'a>(name: &str, find: &dyn Fn(&str) -> Option<&'a Palette>) -> Result<Vec<(u8, u32)>, String> {
+/// Entries of a palette, with those of the palette it comes from. `base` is under all of them.
+/// The last value of an entry is the one that counts.
+pub fn palette_entries<'a>(name: &str, find: &dyn Fn(&str) -> Option<&'a Palette>, base: &[(u8, u32)]) -> Result<Vec<(u8, u32)>, String> {
     let mut chain = Vec::new();
     let mut next = Some(name);
     while let Some(name) = next {
@@ -514,7 +761,26 @@ pub fn palette_entries<'a>(name: &str, find: &dyn Fn(&str) -> Option<&'a Palette
         chain.push(palette);
         next = palette.from.as_deref();
     }
-    Ok(chain.iter().rev().flat_map(|p| p.entries.iter().copied()).collect())
+    let mut entries = base.to_vec();
+    for palette in chain.iter().rev() {
+        if let Some(tint) = palette.tint {
+            entries.iter_mut().for_each(|(_, color)| *color = multiply(*color, tint));
+        }
+        entries.extend(&palette.entries);
+    }
+    Ok(entries)
+}
+
+/// Each channel of a color, multiplied by the one of a tint: ffffff changes nothing, 000000 gives black.
+fn multiply(color: u32, tint: u32) -> u32 {
+    let channel = |shift: u32| (((color >> shift & 255) * (tint >> shift & 255) + 127) / 255) << shift;
+    channel(16) | channel(8) | channel(0)
+}
+
+/// A color between two others: `part` goes from 0 to 256.
+pub fn mix(from: u32, to: u32, part: u32) -> u32 {
+    let channel = |shift: u32| (((from >> shift & 255) * (256 - part) + (to >> shift & 255) * part + 128) >> 8) << shift;
+    channel(16) | channel(8) | channel(0)
 }
 
 /// The sprite files of a game: `sprites.txt` first, then by name.
@@ -524,17 +790,80 @@ pub fn sprite_files(files: &Files) -> Vec<&str> {
     found
 }
 
+/// Reads the cubes of a model: its layers from top to bottom, or one drawing of its front, `depth` cubes thick.
+fn read_model(files: &Files, path: &str, (width, side): (usize, usize), depth: Option<usize>) -> Result<([usize; 3], Vec<u8>), String> {
+    if path.ends_with(".png") {
+        return Err(format!("{path}: a model is a text file, with a letter for each cube"));
+    }
+    let layers = cut(files, path, (width, side))?;
+    let pixels = |layer: &Cell| layer.as_ref().map_or(vec![0; width * side], |p| p.pixels.clone());
+    let (size, cubes) = match depth {
+        None => ([width, side, layers.len()], layers.iter().flat_map(pixels).collect::<Vec<u8>>()),
+        Some(depth) => {
+            let [drawing] = &layers[..] else {
+                return Err(format!("{path}: with view=front, a model has one drawing, got {}", layers.len()));
+            };
+            // Whoever faces the object has its right side on their left.
+            let rows = pixels(drawing).chunks_exact(width).flat_map(|row| row.iter().rev().copied().collect::<Vec<u8>>().repeat(depth)).collect();
+            ([width, depth, side], rows)
+        }
+    };
+    if size.iter().any(|s| *s > MAX_MODEL_SIDE) || cubes.len() > MAX_CUBES {
+        let [width, depth, height] = size;
+        return Err(format!("{path}: a model of {width}x{depth}x{height} cubes is too large: {MAX_MODEL_SIDE} per side and {MAX_CUBES} in all are the limits"));
+    }
+    if cubes.iter().all(|c| *c == 0) {
+        return Err(format!("{path}: this model has no cube"));
+    }
+    Ok((size, cubes))
+}
+
+/// The letter of a color number in a drawing.
+fn letter(color: usize) -> char {
+    char::from_digit(color as u32, 36).unwrap_or('?')
+}
+
+/// The cubes of a model, each as the first of the 8 colors of its material. 0 is an empty place.
+pub fn colored_cubes(model: &Model, materials: &Materials) -> Result<Vec<u8>, String> {
+    let color = |cube: &u8| match (cube, materials.table[usize::from(*cube)]) {
+        (0, _) => Ok(0),
+        (_, 0) => {
+            let known: Vec<String> = (1..36).filter(|c| materials.table[*c] != 0).map(|c| letter(c).to_string()).collect();
+            Err(format!("{}: model \"{}\" has a cube \"{}\", which is not in materials {}: {}", model.file, model.name, letter(usize::from(*cube)), materials.name, known.join(", ")))
+        }
+        (_, first) => Ok(first),
+    };
+    model.cubes.iter().map(color).collect()
+}
+
+/// Number, in its sheet, of the image that a line names.
+pub fn named_image<'a>(mut animations: impl Iterator<Item = &'a Animation>, name: &str) -> Option<usize> {
+    animations.find(|a| a.name == name).map(|a| a.frames[0])
+}
+
+/// The image of each character of the maps, or nothing for an empty cell. `named` finds the images that have a name.
+fn legend(tiles: &Tiles, sheet: &Sheet, named: &dyn Fn(&str) -> Option<usize>) -> Result<Vec<(char, Option<usize>)>, String> {
+    let count = sheet.cells.len();
+    let number = |tile: &Tile| match tile {
+        Tile::Empty => Ok(None),
+        Tile::Number(tile) if *tile < count => Ok(Some(*tile)),
+        Tile::Number(tile) => Err(format!("{}: tile {tile} does not exist: sheet \"{}\" has {count} images, from 0 to {}", tiles.place, sheet.name, count - 1)),
+        Tile::Named(name) if name.split('.').next() != Some(&sheet.name) => Err(format!("{}: \"{name}\" is not in sheet \"{}\"", tiles.place, sheet.name)),
+        Tile::Named(name) => named(name).map(Some).ok_or_else(|| format!("{}: no image is named \"{name}\"", tiles.place)),
+    };
+    tiles.legend.iter().map(|(letter, tile)| Ok((*letter, number(tile)?))).collect()
+}
+
 /// The image of each cell of a map in its sheet, or nothing when the cell is empty. Checks everything on the way.
-pub fn map_images(map: &Map, sheet: &Sheet, tiles: Option<&Tiles>) -> Result<Vec<Option<usize>>, String> {
-    let (place, name, count) = (&map.place, &sheet.name, sheet.cells.len());
-    if sheet.width != sheet.height || ![8, 16].contains(&sheet.width) {
-        return Err(format!("{place}: the tiles of a map are 8x8 or 16x16, sheet \"{name}\" has images of {}x{}", sheet.width, sheet.height));
+pub fn map_images(map: &Map, sheet: &Sheet, tiles: Option<&Tiles>, named: &dyn Fn(&str) -> Option<usize>) -> Result<Vec<Option<usize>>, String> {
+    let (place, name) = (&map.place, &sheet.name);
+    if ![Some((8, 8)), Some((16, 16))].contains(&sheet.size) {
+        let size = sheet.size.map_or("different sizes".into(), |(w, h)| format!("{w}x{h}"));
+        return Err(format!("{place}: the tiles of a map are 8x8 or 16x16, sheet \"{name}\" has images of {size}"));
     }
     let tiles = tiles.ok_or_else(|| format!("{place}: a line must give the images of the characters, such as tiles {name} \"#\"=3 \"o\"=7"))?;
-    if let Some((_, Some(tile))) = tiles.legend.iter().find(|(_, tile)| tile.is_some_and(|t| t >= count)) {
-        return Err(format!("{}: tile {tile} does not exist: sheet \"{name}\" has {count} images, from 0 to {}", tiles.place, count - 1));
-    }
-    let image = |(position, letter): (usize, &char)| match tiles.legend.iter().find(|(known, _)| known == letter) {
+    let legend = legend(tiles, sheet, named)?;
+    let image = |(position, letter): (usize, &char)| match legend.iter().find(|(known, _)| known == letter) {
         Some((_, tile)) => Ok(*tile),
         None if *letter == '.' => Ok(None),
         None => Err(format!("{}:{}: \"{letter}\" is not a tile: add \"{letter}\"=NUMBER to the line tiles {name}, or use . for an empty cell", map.file, position / map.columns + 1)),
@@ -556,17 +885,21 @@ pub fn check_game(files: &Files) -> Result<(), String> {
     let palettes = || parsed.iter().flat_map(|(_, p)| &p.palettes);
     for (file, pictures) in &parsed {
         for palette in &pictures.palettes {
-            palette_entries(&palette.name, &|name| palettes().find(|p| p.name == name)).map_err(|e| format!("{file}: {e}"))?;
+            palette_entries(&palette.name, &|name| palettes().find(|p| p.name == name), &[]).map_err(|e| format!("{file}: {e}"))?;
         }
+        let named = |name: &str| named_image(parsed.iter().flat_map(|(_, p)| &p.animations), name);
         for map in &pictures.maps {
             let sheet = parsed.iter().flat_map(|(_, p)| &p.sheets).find(|s| s.name == map.sheet);
             let sheet = sheet.ok_or_else(|| format!("{}: no sheet is named \"{}\"", map.place, map.sheet))?;
-            map_images(map, sheet, parsed.iter().flat_map(|(_, p)| &p.tiles).find(|t| t.sheet == map.sheet))?;
+            map_images(map, sheet, parsed.iter().flat_map(|(_, p)| &p.tiles).find(|t| t.sheet == map.sheet), &named)?;
+        }
+        for model in &pictures.models {
+            let materials = parsed.iter().flat_map(|(_, p)| &p.materials).find(|m| m.name == model.materials);
+            colored_cubes(model, materials.ok_or_else(|| format!("{}: no materials are named \"{}\"", model.place, model.materials))?)?;
         }
         for tiles in &pictures.tiles {
-            if !parsed.iter().any(|(_, p)| p.sheets.iter().any(|s| s.name == tiles.sheet)) {
-                return Err(format!("{}: no sheet is named \"{}\"", tiles.place, tiles.sheet));
-            }
+            let sheet = parsed.iter().flat_map(|(_, p)| &p.sheets).find(|s| s.name == tiles.sheet);
+            legend(tiles, sheet.ok_or_else(|| format!("{}: no sheet is named \"{}\"", tiles.place, tiles.sheet))?, &named)?;
         }
     }
     Ok(())
@@ -578,13 +911,108 @@ pub fn named_files(content: &str) -> Vec<String> {
     lines.flatten().filter(|w| w.key == "file").filter_map(|w| w.value).collect()
 }
 
-/// Palettes of a sprite file, without reading any other file. Wrong lines are for `check_game`.
-pub fn palettes(content: &str) -> Vec<Palette> {
+/// Reads the palettes of a sprite file, without any other file. Wrong lines are for `check_game`.
+fn read_palettes(content: &str, names: &mut ColorNames) -> Vec<Palette> {
     let mut pictures = Pictures::default();
     for line in content.lines().filter_map(|line| words(line).ok()).filter(|w| w.first().is_some_and(|w| w.key == "palette")) {
-        let _ = read_line(&mut pictures, line, &Files::new(), "");
+        let _ = read_line(&mut pictures, line, &Files::new(), names, "");
     }
     pictures.palettes
+}
+
+/// Names of the colors in all the palettes of a game. The first line that has a name decides.
+fn color_names(files: &Files) -> ColorNames {
+    let mut names = ColorNames::new();
+    for file in sprite_files(files) {
+        read_palettes(&String::from_utf8_lossy(&files[file]), &mut names);
+    }
+    names
+}
+
+/// Every palette of a game.
+pub fn palettes(files: &Files) -> Vec<Palette> {
+    let mut names = color_names(files);
+    sprite_files(files).into_iter().flat_map(|file| read_palettes(&String::from_utf8_lossy(&files[file]), &mut names)).collect()
+}
+
+/// What is accepted but looks wrong: the materials that share some of their colors, or that no palette colors.
+pub fn suspicious(files: &Files) -> Vec<String> {
+    let parsed: Vec<Pictures> = sprite_files(files).into_iter().filter_map(|file| parse(file, files).ok()).collect();
+    let palettes: Vec<&Palette> = parsed.iter().flat_map(|p| &p.palettes).collect();
+    let find = |name: &str| palettes.iter().copied().find(|p| p.name == name);
+    let given: Vec<Vec<(u8, u32)>> = palettes.iter().filter_map(|p| palette_entries(&p.name, &find, &[]).ok()).collect();
+    let mut found = Vec::new();
+    let all: Vec<(&Materials, char, u8)> =
+        parsed.iter().flat_map(|p| &p.materials).flat_map(|m| (1..36).filter(|c| m.table[*c] != 0).map(move |c| (m, letter(c), m.table[c]))).collect();
+    for (index, (materials, letter, first)) in all.iter().enumerate() {
+        if let Some((other, other_letter, other_first)) = all[..index].iter().find(|(_, _, f)| f != first && f.abs_diff(*first) < SHADES) {
+            found.push(format!(
+                "{}: material \"{letter}\" of {} has the colors {first} to {}, and \"{other_letter}\" of {} starts at {other_first}: each one needs {SHADES} colors of its own",
+                materials.place, materials.name, first + (SHADES - 1), other.name
+            ));
+        }
+        let missing = (*first..first + SHADES).find(|entry| !given.iter().any(|entries| entries.iter().any(|(e, _)| e == entry)));
+        if let Some(missing) = missing.filter(|_| !given.is_empty()) {
+            found.push(format!(
+                "{}: no palette gives color {missing}, which material \"{letter}\" of {} uses: write 8 shades, such as {first}=shades(e83c3c)",
+                materials.place, materials.name
+            ));
+        }
+    }
+    found
+}
+
+/// A line of a sprite file without its comment, and without spaces around it.
+fn without_comment(line: &str) -> &str {
+    // `quoted` is inside quotes, `start` at the beginning of a word, `part` at the beginning of a key or of a value.
+    let (mut quoted, mut start, mut part, mut skip) = (false, true, true, false);
+    for (index, letter) in line.char_indices() {
+        if skip {
+            skip = false;
+        } else if quoted {
+            (quoted, skip) = (letter != '"', letter == '\\');
+        } else if letter.is_whitespace() {
+            (start, part) = (true, true);
+        } else if letter == '#' && start {
+            return line[..index].trim();
+        } else {
+            (quoted, start, part) = (letter == '"' && part, false, letter == '=');
+        }
+    }
+    line.trim()
+}
+
+/// The files that describe the pictures of a game, without what only helps their author. Nothing else changes.
+pub fn without_comments(files: &Files) -> Files {
+    let mut found = Files::new();
+    for file in sprite_files(files) {
+        let content = String::from_utf8_lossy(&files[file]);
+        let lines: Vec<&str> = content.trim_start_matches('\u{feff}').lines().map(without_comment).filter(|l| !l.is_empty()).collect();
+        found.insert(file.into(), lines.join("\n").into_bytes());
+        for line in content.lines().filter_map(|line| words(line).ok()) {
+            // In a map, # is a tile.
+            let is_map = line.first().is_some_and(|w| w.key == "map");
+            for path in line.iter().filter(|w| w.key == "file").filter_map(|w| w.value.as_ref()) {
+                let Some(bytes) = files.get(path) else { continue };
+                let drawing = path.ends_with(".txt") && !is_map;
+                let content = if drawing { drawing_without_comments(&String::from_utf8_lossy(bytes)).into_bytes() } else { bytes.clone() };
+                found.insert(path.clone(), content);
+            }
+        }
+    }
+    found
+}
+
+/// Empty lines stay: they separate the images.
+fn drawing_without_comments(content: &str) -> String {
+    let lines = content.trim_start_matches('\u{feff}').lines().map(|l| if l.trim_start().starts_with('#') { "" } else { l.trim() });
+    let mut kept: Vec<&str> = Vec::new();
+    for line in lines {
+        if !line.is_empty() || kept.last().is_some_and(|last| !last.is_empty()) {
+            kept.push(line);
+        }
+    }
+    kept.join("\n")
 }
 
 #[cfg(test)]
@@ -604,10 +1032,12 @@ mod tests {
             ("dots.txt", DOTS),
         ]);
         let pictures = parse("sprites.txt", &files).unwrap();
-        assert_eq!(pictures.sheets[0].cells, [Some(vec![1, 0, 0, 0]), Some(vec![0, 2, 0, 0]), Some(vec![0, 0, 3, 0])]);
-        let animation = &pictures.animations[0];
+        let dot = |pixels| cell(2, 2, pixels);
+        assert_eq!(pictures.sheets[0].cells, [dot(vec![1, 0, 0, 0]), dot(vec![0, 2, 0, 0]), dot(vec![0, 0, 3, 0])]);
+        // Images come first: an animation may count those of a PNG.
+        let animation = &pictures.animations[1];
         assert_eq!((animation.name.as_str(), &animation.frames[..], animation.speed, animation.looped), ("dots.all", &[2, 1, 0, 1][..], 30, false));
-        assert_eq!((pictures.animations[1].name.as_str(), &pictures.animations[1].frames[..]), ("dots.last", &[2][..]));
+        assert_eq!((pictures.animations[0].name.as_str(), &pictures.animations[0].frames[..]), ("dots.last", &[2][..]));
     }
 
     #[test]
@@ -622,15 +1052,126 @@ mod tests {
             ("m.txt", "#.=\nS..\n"),
         ]);
         let pictures = parse("sprites.txt", &files).unwrap();
-        let night = palette_entries("night", &|name| pictures.palettes.iter().find(|p| p.name == name)).unwrap();
+        let night = palette_entries("night", &|name| pictures.palettes.iter().find(|p| p.name == name), &[]).unwrap();
         assert_eq!(night, [(0, 0), (1, 0x111111), (2, 0x222222), (1, 0x010101)]);
         assert_eq!(pictures.colors[0].table[..4], [0, 5, 6, 3]);
         assert_eq!((pictures.colors[0].table[9], pictures.colors[1].table[0], pictures.colors[1].table[200]), (7, 0, 2));
         assert_eq!(pictures.fonts[0].glyphs.iter().map(|g| g.0).collect::<String>(), "#\" ");
-        let cells = map_images(&pictures.maps[0], &pictures.sheets[0], pictures.tiles.first()).unwrap();
+        let cells = map_images(&pictures.maps[0], &pictures.sheets[0], pictures.tiles.first(), &|_| None).unwrap();
         assert_eq!(cells, [Some(1), None, Some(0), None, None, None]);
         assert_eq!(check_game(&files), Ok(()));
         assert_eq!((pictures.maps[0].columns, pictures.maps[0].rows), (3, 2));
+    }
+
+    #[test]
+    fn a_sheet_may_hold_images_of_any_size() {
+        let mut files = files(&[
+            ("sprites.txt", "anim hud.beat frames=0-1 speed=4\nsheet hud file=hud.png\nimage hud.heart at=1,0 size=2x1\nimage hud.dot at=0,1 size=1x1\n\
+                sheet things file=things.txt\nimage things.big frame=1\nsheet world file=tile.txt size=8x8\nimage world.wall frame=0\n\
+                tiles world \"#\"=world.wall\nmap m file=m.txt sheet=world"),
+            ("things.txt", "# small\n1\n\n234\n..5\n# end\n"),
+            ("tile.txt", &"11111111\n".repeat(8)),
+            ("m.txt", "#."),
+        ]);
+        files.insert("hud.png".into(), [&IMAGE_MAGIC[..], &[3, 0, 2, 0, 1, 2, 3, 4, 5, 6]].concat());
+        assert_eq!(check_game(&files), Ok(()));
+        let pictures = parse("sprites.txt", &files).unwrap();
+        assert_eq!(pictures.sheets[0].cells, [cell(2, 1, vec![2, 3]), cell(1, 1, vec![4])]);
+        assert_eq!(pictures.sheets[1].cells, [cell(1, 1, vec![1]), cell(3, 2, vec![2, 3, 4, 0, 0, 5])]);
+        assert_eq!(pictures.animations.iter().map(|a| (a.name.as_str(), a.frames.clone())).collect::<Vec<_>>(), [
+            ("hud.heart", vec![0]), ("hud.dot", vec![1]), ("things.big", vec![1]), ("world.wall", vec![0]), ("hud.beat", vec![0, 1]),
+        ]);
+        for (line, expected) in [
+            ("sheet hud file=hud.png", "sheet \"hud\" has no size= and no image"),
+            ("sheet hud file=hud.png\nimage hud.a at=2,0 size=2x1", "go out of the picture, which is 3x2"),
+            ("sheet hud file=hud.png\nimage hud.a frame=0", "at= is missing"),
+            ("sheet hud file=hud.png\nimage hud.a at=x size=1x1", "at must be the left column"),
+            ("sheet hud file=hud.png size=3x2\nimage hud.a at=0,0 size=1x1", "at= is for a PNG"),
+            ("sheet a file=things.txt\nmap m file=m.txt sheet=a", "has images of different sizes"),
+            ("sheet a file=tile.txt size=8x8\ntiles a \"#\"=a.no", "no image is named \"a.no\""),
+            ("sheet a file=tile.txt size=8x8\ntiles a \"#\"=b.no", "\"b.no\" is not in sheet \"a\""),
+        ] {
+            files.insert("sprites.txt".into(), line.as_bytes().to_vec());
+            let error = check_game(&files).unwrap_err();
+            assert!(error.contains(expected), "{line:?} says {error:?}");
+        }
+    }
+
+    #[test]
+    fn colors_have_the_same_name_everywhere() {
+        let files = files(&[
+            ("a.sprites.txt", "colors hit 0 navy 2=gold all=7"),
+            ("b.sprites.txt", "palette day 000000 sky=0000ff navy=65:16203a 111111 ramp=80:shades(ffffff) 222222\npalette night from=day tint=ff0080 navy=010203 gold=90:ffe05a"),
+        ]);
+        assert_eq!(check_game(&files), Ok(()));
+        let table = &parse("a.sprites.txt", &files).unwrap().colors[0].table;
+        assert_eq!(table[..4], [0, 65, 90, 7]);
+        let day = &palettes(&files)[0].entries;
+        assert_eq!((day[1], day[3], day[4], day[11], day[12]), ((1, 0x0000ff), (66, 0x111111), (80, 0x8c8c8c), (87, 0xffffff), (88, 0x222222)));
+        for (line, expected) in [
+            ("palette a navy=1:000000 navy=2:000000", "\"navy\" is entry 1 in another place, not 2"),
+            ("palette a tint=ffffff", "tint= changes the colors of another palette"),
+            ("palette a 250=shades(ffffff)", "at most 256 colors"),
+            ("palette a 000000\npalette b from=a navy=000000", "give its entry, such as navy=66:000000"),
+            ("palette a na.vy=000000", "is not the name of a color"),
+            ("palette a navy=300:000000", "the entry must be a whole number from 0 to 255"),
+            ("palette a navy=000000\ncolors b 0 gold", "a color is a number from 0 to 255 or the name of a color, got \"gold\". Known names: navy"),
+        ] {
+            let error = check_game(&self::files(&[("sprites.txt", line)])).unwrap_err();
+            assert!(error.contains(expected), "{line:?} says {error:?}");
+        }
+    }
+
+    #[test]
+    fn published_files_have_no_comments() {
+        let files = files(&[
+            ("sprites.txt", "# secret\n\nsheet a file=a.txt size=1x1  # why\nfont f file=a.txt size=1x1 chars=\"#\\\" \" # c\n  map m file=m.txt sheet=a"),
+            ("a.txt", "# one\n1\n\n\n# two\n 2 \n"),
+            ("m.txt", "# .\n"),
+            ("notes.txt", "x"),
+        ]);
+        let lean = without_comments(&files);
+        let text = |name: &str| String::from_utf8(lean[name].clone()).unwrap();
+        assert_eq!(text("sprites.txt"), "sheet a file=a.txt size=1x1\nfont f file=a.txt size=1x1 chars=\"#\\\" \"\nmap m file=m.txt sheet=a");
+        assert_eq!((text("a.txt").as_str(), text("m.txt").as_str(), lean.contains_key("notes.txt")), ("1\n\n2", "# .\n", false));
+    }
+
+    #[test]
+    fn models_are_cut_into_layers() {
+        let mut files = files(&[
+            ("sprites.txt", "palette day red=80:shades(ff0000) 88=shades(00ff00)\nmaterials ship r=red g=88\n\
+                model drone file=drone.txt size=3x2 materials=ship\nmodel sign file=sign.txt size=3x2 materials=ship view=front depth=2"),
+            ("drone.txt", "# top\n.r.\n...\n\n# middle\n...\n...\n\nggg\ng.r\n"),
+            ("sign.txt", "r..\nrg."),
+        ]);
+        assert_eq!((check_game(&files), suspicious(&files)), (Ok(()), vec![]));
+        let pictures = parse("sprites.txt", &files).unwrap();
+        let cubes = |model: usize| colored_cubes(&pictures.models[model], &pictures.materials[0]).unwrap();
+        assert_eq!((pictures.models[0].size, cubes(0)), ([3, 2, 3], vec![0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 88, 88, 88, 0, 80]));
+        // Seen from above: the letters are mirrored, so that they are right for whoever faces them.
+        assert_eq!((pictures.models[1].size, cubes(1)), ([3, 2, 2], vec![0, 0, 80, 0, 0, 80, 0, 88, 80, 0, 88, 80]));
+        for (line, expected) in [
+            ("materials a rr=8", "a material has one character"),
+            ("materials a r=8 r=9", "is given twice"),
+            ("materials a r=250", "goes from 1 to 248"),
+            ("materials a r=0", "goes from 1 to 248"),
+            ("materials a r", "LETTER=COLOR"),
+            ("materials a", "materials need"),
+            ("model a file=sign.txt size=3x2 materials=b", "sprites.txt:1: no materials are named \"b\""),
+            ("model a file=sign.txt size=3x2 materials=b view=front", "view=front needs depth="),
+            ("model a file=sign.txt size=3x2 materials=b depth=2", "depth= is for a model drawn with view=front"),
+            ("model a file=sign.txt size=3x2 materials=b view=top depth=2", "view must be front"),
+            ("model a file=drone.txt size=3x2 materials=b view=front depth=2", "drone.txt: with view=front, a model has one drawing, got 3"),
+            ("model a file=sign.txt size=3x2 materials=b view=front depth=200", "depth must be a whole number from 1 to 128"),
+            ("materials b r=80 d=8\nmodel a file=sign.txt size=3x2 materials=b", "sign.txt: model \"a\" has a cube \"g\", which is not in materials b: d, r"),
+        ] {
+            files.insert("sprites.txt".into(), line.as_bytes().to_vec());
+            let error = check_game(&files).unwrap_err();
+            assert!(error.contains(expected), "{line:?} says {error:?}");
+        }
+        files.insert("sprites.txt".into(), b"palette day 80=shades(ff0000)\nmaterials a r=80 g=80\nmaterials b x=84".to_vec());
+        let told = suspicious(&files);
+        assert!(told.len() == 2 && told[0].starts_with("sprites.txt:3: material \"x\" of b has the colors 84 to 91") && told[1].contains("no palette gives color 88"), "{told:?}");
     }
 
     #[test]

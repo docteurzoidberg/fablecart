@@ -1,8 +1,8 @@
-// Pictures described by files: sheets, animations, a font, palettes, color lists and maps.
+// Pictures described by files: sheets, animations, a font, palettes, color lists, named colors and maps.
 // The Rust version shows exactly the same pictures.
 import {
-  WINDOW, button, buttonPressed, clear, drawTo, frame, getTile, image, loadSounds, loadSprites, mapCells, playSound, scroll, showMap, sprite, text,
-  unloadSprites, usePalette, watch,
+  WINDOW, button, buttonPressed, clear, color, drawTo, frame, getTile, image, imageSize, loadSounds, loadSprites, mapCells, mixPalettes, playSound,
+  scroll, showMap, sprite, text, unloadSprites, usePalette, watch,
 } from "cart-sdk";
 
 const GROUND = 208;
@@ -15,6 +15,9 @@ let left = false;
 let jumpedAt = 0;
 let moving = false;
 let night = false;
+// Parts of the night in the colors, out of 32.
+let dark = 0;
+let white = 0;
 let cave = false;
 let width = 0;
 // Where the map has an S.
@@ -26,7 +29,8 @@ function enter(place: "village" | "cave"): void {
   const map = showMap(1, place);
   width = cave ? map.columns * 8 : map.columns * 16;
   if (!cave) unloadSprites("cave.sprites.txt");
-  usePalette(cave ? "cave" : night ? "night" : "day");
+  if (cave) usePalette("cave");
+  else mixPalettes("day", "night", dark / 32);
   x = 40;
 }
 
@@ -35,6 +39,7 @@ export function init(): void {
   loadSprites("sprites.txt");
   loadSprites("cave.sprites.txt");
   slimes = mapCells("village", "S").map((cell) => cell.column * 16 + 8);
+  white = color("white");
   enter("village");
 }
 
@@ -52,9 +57,10 @@ export function update(): void {
   speedY += y < GROUND || speedY < 0 ? 0.25 : 0;
   y = Math.min(GROUND, y + speedY);
   if (y === GROUND) speedY = 0;
-  if (buttonPressed("b") && !cave) {
-    night = !night;
-    usePalette(night ? "night" : "day");
+  if (buttonPressed("b") && !cave) night = !night;
+  if (!cave && dark !== (night ? 32 : 0)) {
+    dark += night ? 1 : -1;
+    mixPalettes("day", "night", dark / 32);
   }
   if (buttonPressed("start")) enter(cave ? "village" : "cave");
 
@@ -74,9 +80,17 @@ export function update(): void {
 
   drawTo(WINDOW);
   clear(0);
-  text(cave ? "CAVE" : night ? "NIGHT" : "DAY", 8, 8, -1, "title");
-  text("Arrows: walk   X: jump   C: day or night   Enter: cave", 8, 224, 2);
-  if (!cave && getTile(1, Math.floor(x / 16), 12) === image("village.flower")) text("What a nice flower!", x - camera - 38, y - 32, 2);
+  text(cave ? "CAVE" : night ? "NIGHT" : "DAY", 8, 8, -1, { font: "title", zoom: 2, colors: night ? undefined : "gold" });
+  text(cave ? "UNDER THE VILLAGE" : "THE VILLAGE", 8, 28, white, { zoom: 2 });
+  const heart = imageSize("hud.heart");
+  for (let i = 0; i < 3; i++) sprite("hud.heart", 312 - (heart.width + 2) * i, 8, { origin: "topright", priority: WINDOW });
+  sprite(night ? "hud.moon" : "hud.sun", 270, 13, { origin: "center", priority: WINDOW });
+  sprite("signs.arrow", x - camera, y - 20 + (frame() % 32) / 8, { origin: "center", flipY: true });
+  text("Arrows: walk   X: jump   C: day or night   Enter: cave", 8, 224, white);
+  if (!cave && getTile(1, Math.floor(x / 16), 12) === image("village.flower")) {
+    sprite("signs.bubble", x - camera + 8, y - 24, { origin: "bottomleft" });
+    text("Ah!", x - camera + 11, y - 30, 1);
+  }
   watch("x", x);
   watch("cave", cave);
 }

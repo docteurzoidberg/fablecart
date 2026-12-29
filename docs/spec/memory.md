@@ -5,7 +5,7 @@
 | Memory | Size | Content | State |
 |---|---|---|---|
 | Game | 16 MB at most, in pages of 64 KB, libraries included | variables, stack and heap of the game, engine of the language | ✓ |
-| Video | 4 MB | images and fonts | ✓ |
+| Video | 4 MB | images, fonts and models | ✓ |
 | Sound | 2 MB | samples | ✓ |
 | Player save | 64 KB | progress, scores, kept between two games | ✓ |
 

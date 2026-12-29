@@ -61,6 +61,8 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-28 — plan créé.
 - 2026-12-28 — G1 faite : cadrage validé, étude terminée
+- 2026-12-29 — `plans/plan-toolchains.md` créé : outils nécessaires selon le langage, image Docker pour Rust (demande de l'utilisateur).
+- 2026-12-29 — `plans/plan-desktop-app.md` créé : application Linux, Windows et Mac, plein écran et visualisateur (demande de l'utilisateur).
 - 2026-12-29 — G3 : à étudier, un auteur ne doit pas pouvoir prendre le nom d'un autre sur le futur site.
 
 ## Reprise

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws game/hero.txt, slime.txt, village.png, village.txt, cave-tiles.txt and cave.txt.
+"""Draws the sheets and the maps of game/assets.
 
     python3 make_art.py
 """
@@ -9,7 +9,7 @@ from pathlib import Path
 
 GAME = Path(__file__).parent / "game"
 DAY = "6fb7e8 1a1c2c f4f4f4 38b764 257179 a7f070 8a5a3c 5a3a2c ffcd75 ef7d57 b13e53 3b5dc9 41a6f6 73eff7 94b0c2 566c86".split()
-# In no palette: the light of the window stays the same at night.
+# The flower is in no palette, the light has a name in both.
 LIGHT, FLOWER = "ffe9a0", "ff8ad0"
 
 
@@ -90,19 +90,32 @@ def tile(number: int, x: int, y: int) -> str | None:
     return DAY[2] if min((x - c) ** 2 + (y - 9) ** 2 for c in (4, 8, 11)) < 18 and y < 12 else None  # cloud
 
 
-def write_png(name: str, columns: int, rows: int) -> None:
+def hud(x: int, y: int) -> str | None:
+    """A heart of 7x6, then a sun and a moon of 11x11."""
+    if x < 7:
+        heart = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."]
+        return None if y >= 6 or heart[y][x] == "." else DAY[9] if (x, y) == (1, 1) else DAY[10]
+    across = (x - 8) % 12 - 5
+    if (x - 8) // 12 == 0:
+        away = across**2 + (y - 5) ** 2
+        return LIGHT if away < 6 else DAY[8] if away < 14 or (0 in (across, y - 5) and away < 30) or (abs(across) == abs(y - 5) == 4) else None
+    return LIGHT if across**2 + (y - 5) ** 2 < 28 and (across - 3) ** 2 + (y - 4) ** 2 > 18 else None
+
+
+def write_png(name: str, width: int, height: int, color_of) -> None:
     lines = b""
-    for y in range(rows * 16):
+    for y in range(height):
         lines += b"\0"
-        for x in range(columns * 16):
-            color = tile(y // 16 * columns + x // 16, x % 16, y % 16)
+        for x in range(width):
+            color = color_of(x, y)
             lines += bytes.fromhex(color + "ff" if color else "00000000")
-    parts = [(b"IHDR", struct.pack(">IIBBBBB", columns * 16, rows * 16, 8, 6, 0, 0, 0)), (b"IDAT", zlib.compress(lines, 9)), (b"IEND", b"")]
+    parts = [(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)), (b"IDAT", zlib.compress(lines, 9)), (b"IEND", b"")]
     chunks = [struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data)) for kind, data in parts]
     (GAME / name).write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(chunks))
 
 
-write_png("assets/sheets/village.png", 4, 2)
+write_png("assets/sheets/village.png", 64, 32, lambda x, y: tile(y // 16 * 4 + x // 16, x % 16, y % 16))
+write_png("assets/sheets/hud.png", 32, 11, hud)
 
 
 def write_map(name: str, columns: int, rows: int, items: list[tuple[int, int, str]], ground: tuple[str, str]) -> None:

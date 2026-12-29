@@ -5,7 +5,7 @@
 | Mémoire | Taille | Contenu | État |
 |---|---|---|---|
 | Jeu | 16 Mo au plus, par pages de 64 Ko, librairies comprises | variables, pile et tas du jeu, moteur du langage | ✓ |
-| Vidéo | 4 Mo | images et polices | ✓ |
+| Vidéo | 4 Mo | images, polices et modèles | ✓ |
 | Son | 2 Mo | échantillons | ✓ |
 | Sauvegarde du joueur | 64 Ko | progression, scores, gardés entre deux parties | ✓ |
 

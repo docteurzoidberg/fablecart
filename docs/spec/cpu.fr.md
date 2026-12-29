@@ -15,7 +15,7 @@ résultat. Un assembleur propre à la console sera étudié plus tard (décision
 | Points d'entrée | `init` une fois, puis `update` à chaque image | ✓ |
 | Rythme | 60 appels à `update` par seconde, soit 16,7 ms par image, console comprise | ✓ |
 | Fréquence, cycles | aucune : la vitesse est celle de l'appareil du joueur | ◐ |
-| Budget conseillé par image | à fixer après les mesures sur téléphone (P9b) | ○ |
+| Budget conseillé par image | à fixer après les mesures sur un Raspberry Pi CM4 et un téléphone (P10) | ○ |
 | Blocage | un appel qui dure plus de 2 secondes arrête la cartouche | ✓ |
 
 Conséquence de l'absence de fréquence : un jeu trop lourd ralentit sur un petit appareil, et reste identique image par

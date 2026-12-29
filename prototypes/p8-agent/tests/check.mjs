@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const TOOL = fileURLToPath(new URL("../tool/target/release/console", import.meta.url));
 const HEADLESS = fileURLToPath(new URL("../../p2-abi/target/release/headless", import.meta.url));
-const GAMES = fileURLToPath(new URL("../games/", import.meta.url));
+const VILLAGE = fileURLToPath(new URL("../pictures/game/assets/sheets/village.png", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "agent-"));
 let failures = 0;
 const check = (name, ok, detail) => {
@@ -83,7 +83,7 @@ try {
       check(`${language}: ${message}`, wrong.code === 1 && wrong.error.includes(message), wrong.error);
     }
     rmSync(other);
-    copyFileSync(join(GAMES, "../pictures/game/assets/sheets/village.png"), join(folder, folderOfSources, "unused.png"));
+    copyFileSync(VILLAGE, join(folder, folderOfSources, "unused.png"));
     check(`${language}: a forgotten PNG is told`, game("run", "--frames", "5").warnings.some((w) => w.includes("unused.png is not in the game")));
     rmSync(join(folder, folderOfSources, "unused.png"));
 
@@ -117,6 +117,8 @@ try {
     const [name, { last }] = Object.entries(game("run", "--frames", "30").watched)[0];
     const good = described(`${name} = ${last}`);
     check(`${language}: a test compares its results`, good.ok && good.passed === 1 && good.without_run[0].checks === "Must be hard.", good.error);
+    const folderOfTest = join(folder, good.tests?.[0]?.folder ?? "missing");
+    check(`${language}: each test keeps its reports`, good.tests?.[0]?.folder?.startsWith("out/tests/") && existsSync(folderOfTest), JSON.stringify(good.tests));
     const bad = described(`${name} = ${last + 1}`);
     check(`${language}: a wrong result is told`, !bad.ok && bad.failed === 1 && bad.tests[0].failures[0].includes(`last is ${last}`));
     check(`${language}: a test that checks nothing is refused`, described("it works").error.startsWith("tests/TESTS.md:4:"));
@@ -138,7 +140,7 @@ try {
     const headless = (cart) => spawnSync(HEADLESS, [cart, "--frames", "60", "--hashes", "out/hashes"], { cwd: folder }).status === 0 && readFileSync(join(folder, "out/hashes"), "utf8");
     check(`${language}: the published game is the tested one`, headless(file) && headless(file) === headless("out/game.wasm"));
     if (language === "typescript") check("an open game shows its source", published("source=open").source.startsWith("readable") && readFileSync(file, "latin1").includes("A starting point"));
-    writeFileSync(join(folder, "game/cover.png"), readFileSync(join(GAMES, "../pictures/game/assets/sheets/village.png")));
+    writeFileSync(join(folder, "game/cover.png"), readFileSync(VILLAGE));
     check(`${language}: a cover has the size of the screen`, published("source=hidden").error.includes("game/cart.txt: cover=cover.png: the picture is 64x32, expected 320x240"));
     rmSync(join(folder, "game/cover.png"));
     writeFileSync(join(folder, "game/cart.txt"), card);
@@ -153,25 +155,34 @@ try {
   check("the voxel library is complete in Rust", declared.length > 10 && missing.length === 0, missing.join());
   const start = readFileSync(join(voxelGame, "game/src/lib.rs"), "utf8");
   writeFileSync(join(voxelGame, "game/src/voxel.rs"), bindings);
-  writeFileSync(join(voxelGame, "game/src/lib.rs"), start.replace("use cart_sdk::*;", "mod voxel;\nuse cart_sdk::*;").replace("        watch(\"x\", self.x);", `        voxel::material(1, 100, 0xff0000);
-        voxel::look(0.0, 0.0, 0.0, 0.0, 120.0, 300.0);
-        voxel::draw_model(image("hero", 0), 2, 0.0, -30.0, 0.0, 2.0, 45.0, 0.0, 0.0, 1);
-        voxel::draw_cube(5.0, -300.0, 0.0, 9.0, 1);
+  writeFileSync(join(voxelGame, "game/src/lib.rs"), start.replace("use cart_sdk::*;", "mod voxel;\nuse cart_sdk::*;").replace("        watch(\"x\", self.x);", `        voxel::look(0.0, 0.0, 0.0, 0.0, 120.0, 300.0);
+        voxel::draw_model("gem", 0.0, -30.0, 0.0, voxel::ModelOptions { size: 2.0, angle: 45.0, materials: Some("pale"), ..Default::default() });
+        let gem = read_model("gem", None);
+        watch("cubes", gem.cubes.iter().filter(|cube| **cube == 100).count() as f32);
+        load_pixels(0, 2, 4, &gem.cubes);
+        voxel::draw_model_image(0, 2, 9.0, -30.0, 0.0, voxel::ModelOptions { flash: 100, ..Default::default() });
+        voxel::draw_cube(5.0, -300.0, 0.0, 9.0, 100);
         watch("seen", voxel::project(0.0, -299.0, 0.0) as f32);`));
+  const described = readFileSync(join(voxelGame, "game/sprites.txt"), "utf8");
+  const models = "\nmaterials gem g=100\nmaterials pale g=108\nmodel gem file=assets/gem.txt size=2x2 materials=gem\n";
+  writeFileSync(join(voxelGame, "game/assets/gem.txt"), "# a secret of the drawing\ng.\n.g\n\ngg\ng.\n");
+  writeFileSync(join(voxelGame, "game/sprites.txt"), `${described}\npalette day 100=shades(ff0000) 108=shades(ffc0c0)${models}`);
   const cubes = answer("./console", ["run", "--frames", "10", "--shots", "5"], voxelGame);
-  check("a Rust game draws voxel models", cubes.ok && cubes.warnings.length === 0 && cubes.watched.seen.min === 1, cubes.error ?? cubes.warnings);
+  check("a Rust game draws voxel models", cubes.ok && cubes.warnings.length === 0 && cubes.watched.seen.min === 1 && cubes.watched.cubes.last === 5, cubes.error ?? cubes.warnings);
+  const gemGame = answer("./console", ["build"], voxelGame);
+  const open = readFileSync(join(voxelGame, "out/game.wasm"), "latin1").includes("a secret of the drawing");
+  const lean = readFileSync(join(voxelGame, gemGame.publish), "latin1");
+  check("a published game has no readable drawing", open && !lean.includes("a secret of the drawing") && !lean.includes("sheet hero") && !lean.includes("materials gem"), gemGame.error);
+  writeFileSync(join(voxelGame, "game/sprites.txt"), `${described}\npalette day 100=shades(ff0000)${models.replace("108", "104")}`);
+  const mixed = answer("./console", ["run", "--frames", "5"], voxelGame);
+  check("materials that share their colors are told", mixed.warnings.some((w) => w.includes(`material "g" of pale has the colors 104 to 111`)), mixed.error ?? mixed.warnings);
+  writeFileSync(join(voxelGame, "game/sprites.txt"), described + models.replace("size=2x2", "size=3x2"));
+  check("a wrong model names its file", answer("./console", ["build"], voxelGame).error.includes("game/assets/gem.txt:"));
 
   const help = spawnSync(TOOL, ["run", "--help"], { encoding: "utf8" });
   check("--help lists the options", help.status === 0 && help.stdout.includes("--shots"), help.stderr);
   const piped = spawnSync("sh", ["-c", `"${TOOL}" --help | head -1 >/dev/null; "${TOOL}" | true`], { encoding: "utf8" });
   check("a closed pipe is not a panic", !piped.stderr.includes("panicked"), piped.stderr);
-
-  // The games made by agents are won from start to finish with recorded buttons, then started again.
-  const replay = (name, frames) => answer("../../tool/target/release/console", ["run", "--frames", String(frames), "--inputs", "tests/win-and-restart.inputs"], GAMES + name);
-  const strike = replay("voxel-strike", 15800);
-  check("voxel-strike: the recorded victory is replayed", strike.ok && strike.warnings.length === 0 && strike.watched.score.max === 97600 && strike.watched.score.last < 1000, strike.error ?? JSON.stringify(strike.warnings));
-  const city = replay("small-time", 17300);
-  check("small-time: the recorded victory is replayed", city.ok && city.warnings.length === 0 && city.watched.job.max === 8 && city.watched.job.last === 1 && city.watched.money.max === 87700, city.error ?? JSON.stringify(city.warnings));
 
   // The page that the player opens.
   const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });

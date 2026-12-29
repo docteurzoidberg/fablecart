@@ -23,6 +23,7 @@ run "TypeScript cartridges" prototypes/p3-typescript/tests/check.sh
 run "libraries" prototypes/p6-voxel/tests/check.sh
 run "sound" prototypes/p7-sound/tests/check.sh
 run "agent command" prototypes/p8-agent/tests/check.sh
+run "complete games" games/build.sh --test
 grep -E '^(FAIL|error|warning)|panicked' "$log" | cut -c1-200
 echo "$(grep -c '^PASS' "$log") passed, $(grep -c '^FAIL' "$log") failed, full output: $log"
 exit $status

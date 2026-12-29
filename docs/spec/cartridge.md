@@ -44,8 +44,13 @@ Both pictures are written again when they are packed: what a drawing program say
 | `hidden` | scripts compiled for its engine (QuickJS bytecode), without comments or line numbers | ✓ |
 | `open` | its TypeScript, readable by anyone | ✓ |
 
-Compiled scripts make a copy difficult, not impossible. Drawings, maps, sounds and `cart.txt` can be read in both cases. A Rust game is always
-compiled.
+In every published game, in both languages (✓):
+
+- the comments of `sprites.txt`, of the drawings, of `sounds.txt` and of `cart.txt` are removed;
+- `sprites.txt`, drawings, maps, models and converted PNG files are compressed (deflate, 64 MB at most once open): not readable at first sight. Sounds and `cart.txt` stay
+  plain text, and `cart.txt` can be read by a site without the console.
+
+All this makes a copy difficult, not impossible. A Rust game is always compiled.
 
 Nothing proves yet that an author is who they say: to be studied for the future site.
 

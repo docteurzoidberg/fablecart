@@ -12,8 +12,8 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 P2 = ROOT / "prototypes/p2-abi"
 OUT = ROOT / "docs/images"
-STRIKE = "prototypes/p8-agent/games/voxel-strike"
-CITY = "prototypes/p8-agent/games/small-time"
+STRIKE = "games/voxel-strike"
+CITY = "games/small-time"
 VOXEL = "prototypes/p6-voxel/build/voxel-ts.wasm"
 
 # (name, cartridge, inputs, first frame, last frame, step): one frame out of 4 is 15 pictures per second.

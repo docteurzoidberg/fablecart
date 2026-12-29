@@ -7,15 +7,17 @@ use crate::{
     Console, HEIGHT, Image, MAX_IMAGES, WIDTH,
     card::{self, CARD},
     default_palette,
+    clip, font,
     planes::WINDOW,
-    resources,
-    sprites_text::{self, Cell, Files, Font, PNG_COLORS, Palette, Pictures, Sheet, Tiles},
+    resources, sections,
+    sprites_text::{self, Cell, Files, Font, Model, PNG_COLORS, Picture, Pictures, Sheet, Tiles},
     state::Reader,
-    visible,
 };
 
-/// Pixels of all the images and fonts, one byte each.
+/// Pixels of all the images and fonts, and cubes of the models, one byte each.
 pub const MAX_VIDEO_BYTES: usize = 4 * 1024 * 1024;
+/// Largest zoom of a text.
+pub const MAX_TEXT_ZOOM: i32 = 16;
 /// Answer of `image` for a wrong name or number. -1 is an empty image.
 pub const NO_IMAGE: i32 = -2;
 
@@ -44,8 +46,12 @@ impl Library {
             }
         }
         let known: Vec<&str> = self.loaded.iter().flat_map(|l| list(&l.pictures)).map(name_of).collect();
-        let known = if known.is_empty() { "none, call loadSprites / load_sprites first".into() } else { known.join(", ") };
-        Err(format!("no {kind} is named \"{name}\", known: {known}"))
+        if known.is_empty() {
+            let files: Vec<&str> = self.loaded.iter().map(|l| l.path.as_str()).collect();
+            let reason = if files.is_empty() { "call loadSprites / load_sprites first".into() } else { format!("there is none in {}", files.join(", ")) };
+            return Err(format!("no {kind} is named \"{name}\": {reason}"));
+        }
+        Err(format!("no {kind} is named \"{name}\", known: {}", known.join(", ")))
     }
 
     fn sheet(&self, name: &str) -> Result<(&Sheet, &[i32]), String> {
@@ -74,6 +80,22 @@ impl Library {
         Ok(animation.frames.iter().map(|f| self.loaded[file].images[animation.sheet][*f]).collect())
     }
 
+    /// Position in its sheet of the image that a line names.
+    fn named_image(&self, name: &str) -> Option<usize> {
+        sprites_text::named_image(self.loaded.iter().flat_map(|l| &l.pictures.animations), name)
+    }
+
+    /// Colors of a palette. Entries that it does not give take their value of the start.
+    fn palette(&self, name: &str) -> Result<[u32; 256], String> {
+        self.find("palette", |p| &p.palettes, |p| &p.name, name)?;
+        let find = |wanted: &str| self.loaded.iter().flat_map(|l| &l.pictures.palettes).find(|p| p.name == wanted);
+        let mut palette = default_palette();
+        for (entry, color) in sprites_text::palette_entries(name, &find, &png_colors(&self.files))? {
+            palette[usize::from(entry)] = color;
+        }
+        Ok(palette)
+    }
+
     fn tiles(&self, sheet: &str) -> Option<&Tiles> {
         self.loaded.iter().flat_map(|l| &l.pictures.tiles).find(|t| t.sheet == sheet)
     }
@@ -87,13 +109,28 @@ impl Library {
         usize::try_from(index).ok().and_then(|i| lists.nth(i)).map(|list| Arc::new(list.table))
     }
 
+    fn model(&self, index: i32) -> Option<&Model> {
+        usize::try_from(index).ok().and_then(|i| self.loaded.iter().flat_map(|l| &l.pictures.models).nth(i))
+    }
+
+    /// The cubes of a model, with one of the lists of materials, or with its own.
+    fn cubes(&self, model: i32, materials: i32) -> Result<Vec<u8>, String> {
+        let model = self.model(model).ok_or_else(|| format!("model {model} does not exist"))?;
+        let mut lists = self.loaded.iter().flat_map(|l| &l.pictures.materials);
+        let materials = match usize::try_from(materials) {
+            Ok(index) => lists.nth(index).ok_or_else(|| format!("materials {materials} do not exist"))?,
+            Err(_) => self.find("materials", |p| &p.materials, |m| &m.name, &model.materials)?.2,
+        };
+        sprites_text::colored_cubes(model, materials)
+    }
+
     /// Position of an item among all those of its kind, for the functions that only take numbers.
     fn index<T>(&self, list: impl Fn(&Pictures) -> &[T], (file, position): (usize, usize)) -> i32 {
         (self.loaded[..file].iter().map(|l| list(&l.pictures).len()).sum::<usize>() + position) as i32
     }
 
-    fn font_bytes(&self) -> usize {
-        self.loaded.iter().map(|l| font_bytes(&l.pictures)).sum()
+    fn other_bytes(&self) -> usize {
+        self.loaded.iter().map(|l| other_bytes(&l.pictures)).sum()
     }
 
     /// Name of the sheet that uses this image.
@@ -144,17 +181,19 @@ impl Library {
 }
 
 fn cell_bytes<'a>(cells: impl Iterator<Item = &'a Cell>) -> usize {
-    cells.flatten().map(Vec::len).sum()
+    cells.flatten().map(|c| c.pixels.len()).sum()
 }
 
-fn font_bytes(pictures: &Pictures) -> usize {
-    cell_bytes(pictures.fonts.iter().flat_map(|f| &f.glyphs).map(|g| &g.1))
+/// Fonts and models: what a file keeps besides its images.
+fn other_bytes(pictures: &Pictures) -> usize {
+    cell_bytes(pictures.fonts.iter().flat_map(|f| &f.glyphs).map(|g| &g.1)) + pictures.models.iter().map(|m| m.cubes.len()).sum::<usize>()
 }
 
 /// Files of a cartridge that `load_sprites` may need: not the scripts, nor the sounds.
 pub fn picture_files(cart: &[u8]) -> Arc<Files> {
     let mut files = resources(cart);
     files.retain(|path, _| path.ends_with(".txt") || path.ends_with(".png") || path == PNG_COLORS);
+    sections::expand(&mut files);
     Arc::new(files)
 }
 
@@ -173,7 +212,7 @@ impl Console {
     }
 
     pub(crate) fn video_bytes(&self) -> usize {
-        self.images.iter().map(|i| i.pixels.len()).sum::<usize>() + self.library.font_bytes()
+        self.images.iter().map(|i| i.pixels.len()).sum::<usize>() + self.library.other_bytes()
     }
 
     pub(crate) fn answer<T>(&mut self, result: Result<T, String>, failure: T) -> T {
@@ -202,7 +241,7 @@ impl Console {
                 return Err(format!("{path}: {} \"{}\" is already defined in {}", name.0, name.1, other.path));
             }
         }
-        let new_bytes = font_bytes(&pictures) + cell_bytes(pictures.sheets.iter().flat_map(|s| &s.cells));
+        let new_bytes = other_bytes(&pictures) + cell_bytes(pictures.sheets.iter().flat_map(|s| &s.cells));
         let bytes = self.video_bytes() + new_bytes;
         if bytes > MAX_VIDEO_BYTES {
             return Err(format!("{path}: the video memory is full: {} KB needed, the limit is {} KB. Free a file with unloadSprites / unload_sprites", bytes.div_ceil(1024), MAX_VIDEO_BYTES / 1024));
@@ -220,8 +259,8 @@ impl Console {
         }
         for (sheet, images) in pictures.sheets.iter().zip(&images) {
             for (cell, image) in sheet.cells.iter().zip(images) {
-                if let Some(pixels) = cell {
-                    self.images[*image as usize] = Image { width: sheet.width, height: sheet.height, pixels: pixels.clone() };
+                if let Some(Picture { width, height, pixels }) = cell {
+                    self.images[*image as usize] = Image { width: *width, height: *height, pixels: pixels.clone() };
                 }
             }
         }
@@ -292,22 +331,29 @@ impl Console {
 
     /// Replaces the whole palette. Entries that the palette does not give take their value of the start.
     pub fn use_palette(&mut self, name: &[u8]) -> i32 {
-        let name = utf8(name);
-        let find = |wanted: &str| -> Option<&Palette> { self.library.loaded.iter().flat_map(|l| &l.pictures.palettes).find(|p| p.name == wanted) };
-        let result = self
-            .library
-            .find("palette", |p| &p.palettes, |p| &p.name, &name)
-            .and_then(|_| sprites_text::palette_entries(&name, &find));
-        match result {
-            Ok(entries) => {
-                self.palette = default_palette();
-                for (entry, color) in png_colors(&self.library.files).into_iter().chain(entries) {
-                    self.palette[usize::from(entry)] = color;
-                }
-                0
-            }
-            Err(message) => self.answer(Err(message), -1),
-        }
+        self.show_palette(self.library.palette(&utf8(name)))
+    }
+
+    /// Replaces the whole palette by a mix of two others: 0 is the first one, 1 the second one.
+    pub fn mix_palettes(&mut self, from: &[u8], to: &[u8], part: f32) -> i32 {
+        // Whole steps, so that every machine finds the same colors. NaN gives 0.
+        let part = (part.clamp(0.0, 1.0) * 256.0) as u32;
+        let mixed = self.library.palette(&utf8(from)).and_then(|from| {
+            let to = self.library.palette(&utf8(to))?;
+            Ok(std::array::from_fn(|entry| sprites_text::mix(from[entry], to[entry], part)))
+        });
+        self.show_palette(mixed)
+    }
+
+    fn show_palette(&mut self, palette: Result<[u32; 256], String>) -> i32 {
+        let result = palette.map(|colors| self.palette = colors).map(|()| 0);
+        self.answer(result, -1)
+    }
+
+    /// Entry of the palette that a name stands for, or -1.
+    pub fn color(&mut self, name: &[u8]) -> i32 {
+        let result = self.library.find("color", |p| &p.named_colors, |c| &c.name, &utf8(name)).map(|(_, _, color)| i32::from(color.entry));
+        self.answer(result, -1)
     }
 
     /// Shows a whole plane with a color list, or as it is with -1.
@@ -325,8 +371,8 @@ impl Console {
     fn try_show_map(&mut self, plane: i32, name: &str) -> Result<i32, String> {
         let (_, _, map) = self.library.find("map", |p| &p.maps, |m| &m.name, name)?;
         let (sheet, images) = self.library.sheet(&map.sheet)?;
-        let tiles = sprites_text::map_images(map, sheet, self.library.tiles(&map.sheet))?;
-        let (columns, rows, size) = (map.columns as i32, map.rows as i32, sheet.width as i32);
+        let tiles = sprites_text::map_images(map, sheet, self.library.tiles(&map.sheet), &|name| self.library.named_image(name))?;
+        let (columns, rows, size) = (map.columns as i32, map.rows as i32, sheet.size.map_or(8, |s| s.0 as i32));
         let cells: Vec<u8> = tiles.iter().flat_map(|tile| (tile.map_or(-1, |t| images[t]) as i16).to_le_bytes()).collect();
         let plane = &mut self.planes[plane.clamp(0, WINDOW as i32) as usize];
         plane.set_tiles(columns, rows, size);
@@ -348,33 +394,84 @@ impl Console {
         self.answer(result.map(Some), None)
     }
 
-    /// Writes with a font of the cartridge: (x, y) is the top left corner of the first character.
-    /// With a color of -1, the characters keep their own colors.
-    pub fn text_font(&mut self, bytes: &[u8], x: i32, y: i32, color: i32, font: i32) {
+    /// Number of a model, for `model_size` and `read_model`. -1 when it does not exist.
+    pub fn model(&mut self, name: &[u8]) -> i32 {
+        let library = &self.library;
+        let result = library.find("model", |p| &p.models, |m| &m.name, &utf8(name)).map(|(f, p, _)| library.index(|p| &p.models, (f, p)));
+        self.answer(result, -1)
+    }
+
+    /// Number of a list of materials, for `read_model`. -1 when it does not exist.
+    pub fn materials(&mut self, name: &[u8]) -> i32 {
+        let library = &self.library;
+        let result = library.find("materials", |p| &p.materials, |m| &m.name, &utf8(name)).map(|(f, p, _)| library.index(|p| &p.materials, (f, p)));
+        self.answer(result, -1)
+    }
+
+    /// Cubes of a model to the right, then to the front, then up, 8 bits each. 0 when it does not exist.
+    pub fn model_size(&self, model: i32) -> i32 {
+        self.library.model(model).map_or(0, |m| (m.size[0] | m.size[1] << 8 | m.size[2] << 16) as i32)
+    }
+
+    /// The cubes of a model: layers from the top, rows from the front, then from left to right. Each one is the first of the
+    /// 8 colors of its material, or 0 for an empty place. With -1, the materials are those of the model.
+    pub fn read_model(&mut self, model: i32, materials: i32) -> Option<Vec<u8>> {
+        let result = self.library.cubes(model, materials).map(Some);
+        self.answer(result, None)
+    }
+
+    /// Writes with a font of the cartridge, or with the usual one when `font` is -1. (x, y) is the top left corner of
+    /// the first character, without the accents of the usual font. With a color of -1, the characters of a font of the
+    /// cartridge keep their own colors, which `colors`, a number given by `color_list`, may replace.
+    #[allow(clippy::too_many_arguments)]
+    pub fn text_full(&mut self, bytes: &[u8], x: i32, y: i32, color: i32, font: i32, zoom: i32, colors: i32) {
         let message = utf8(bytes);
-        let Some(found) = self.library.font(font) else {
+        let found = self.library.font(font);
+        if found.is_none() && font != -1 {
             return self.warn(&format!("text \"{message}\": font {font} does not exist"));
-        };
-        let known = |c: char| c == ' ' || found.glyphs.iter().any(|g| g.0 == c);
+        }
+        let known = |c: char| found.map_or_else(|| font::glyph(c).is_some(), |f| c == ' ' || f.glyphs.iter().any(|g| g.0 == c));
         if let Some(missing) = message.chars().find(|c| !known(*c)) {
-            let text = format!("text \"{message}\": font \"{}\" has no character {missing:?}", found.name);
+            let text = match found {
+                Some(font) => format!("text \"{message}\": font \"{}\" has no character {missing:?}", font.name),
+                None => format!("text \"{message}\": the font has no character {missing:?}"),
+            };
             self.warn(&text);
+        }
+        if colors >= 0 && color != -1 {
+            self.warn(&format!("text \"{message}\": a list of colors needs a color of -1, which keeps the colors of the characters"));
         }
         if self.canvas("text").is_none() {
             return;
         }
-        let Some(font) = self.library.font(font) else { return };
-        let Some(pixels) = self.planes[self.target].pixels() else { return };
+        let table = self.library.colors(colors).filter(|_| color == -1);
+        let zoom = zoom.clamp(1, MAX_TEXT_ZOOM);
+        let font = self.library.font(font);
+        let Some(canvas) = self.planes[self.target].pixels() else { return };
+        let mut dot = |x: i64, y: i64, color: u8| {
+            let (x0, x1) = clip(x.clamp(i32::MIN.into(), i32::MAX.into()) as i32, zoom, WIDTH);
+            let (y0, y1) = clip(y.clamp(i32::MIN.into(), i32::MAX.into()) as i32, zoom, HEIGHT);
+            for row in y0..y1 {
+                canvas[row * WIDTH + x0..row * WIDTH + x1].fill(color);
+            }
+        };
+        let (left, top, zoom) = (i64::from(x), i64::from(y), i64::from(zoom));
         for (position, character) in message.chars().enumerate() {
-            let Some(glyph) = font.glyphs.iter().find(|g| g.0 == character).and_then(|g| g.1.as_ref()) else { continue };
-            let left = x.saturating_add((position * font.width) as i32);
-            for (row, line) in glyph.chunks_exact(font.width).enumerate() {
-                let Some(py) = visible(y, row, HEIGHT) else { continue };
-                for (column, pixel) in line.iter().enumerate().filter(|(_, p)| **p != 0) {
-                    if let Some(px) = visible(left, column, WIDTH) {
-                        pixels[py * WIDTH + px] = if color == -1 { *pixel } else { color as u8 };
+            let position = position as i64;
+            let Some(font) = font else {
+                let top = top - font::ABOVE as i64 * zoom;
+                for (row, bits) in font::glyph(character).unwrap_or(font::MISSING).into_iter().enumerate() {
+                    for column in (0..font::WIDTH).filter(|c| bits & (0b100 >> c) != 0) {
+                        dot(left + (position * font::ADVANCE as i64 + column as i64) * zoom, top + row as i64 * zoom, color as u8);
                     }
                 }
+                continue;
+            };
+            let Some(glyph) = font.glyphs.iter().find(|g| g.0 == character).and_then(|g| g.1.as_ref()) else { continue };
+            for (index, pixel) in glyph.pixels.iter().enumerate().filter(|(_, p)| **p != 0) {
+                let own = table.as_ref().map_or(*pixel, |t| t[usize::from(*pixel)]);
+                let (column, row) = ((index % glyph.width) as i64, (index / glyph.width) as i64);
+                dot(left + (position * font.width as i64 + column) * zoom, top + row * zoom, if color == -1 { own } else { color as u8 });
             }
         }
     }
@@ -456,6 +553,8 @@ mod tests {
         console.unload_sprites(b"sprites.txt");
         assert_eq!((console.sheet_image(b"hero", 0), console.image_size(1022)), (NO_IMAGE, 0));
         assert_eq!(console.last_error, "no sheet is named \"hero\", known: foe");
+        assert_eq!(console.font(b"big"), -1);
+        assert_eq!(console.last_error, "no font is named \"big\": there is none in two.sprites.txt");
         for image in 0..1020 {
             console.load_image(image, 1, 1, &[1]);
         }
@@ -494,8 +593,8 @@ mod tests {
         console.sprite_full(1022, 0, 0, 0, 3, 0.0, 1.0, 0, 0, 0, red);
         console.sprite_full(1022, 50, 50, 1, 3, 90.0, 1.0, 5, 0, 0, red);
         let big = console.font(b"big");
-        console.text_font(b"A B?", 10, 0, 7, big);
-        console.text_font(b"A", 20, 0, -1, big);
+        console.text_full(b"A B?", 10, 0, 7, big, 1, -1);
+        console.text_full(b"A", 20, 0, -1, big, 1, -1);
         console.end_frame();
         let at = |c: &Console, x: usize, y: usize| c.screen()[y * WIDTH + x];
         assert_eq!((at(&console, 0, 0), at(&console, 46, 46), at(&console, 53, 53), at(&console, 54, 50)), (5, 5, 5, 0));
@@ -512,6 +611,67 @@ mod tests {
         console.plane_colors(1, red);
         console.end_frame();
         assert_eq!(at(&console, 0, 0), 5);
+    }
+
+    #[test]
+    fn texts_grow_and_change_colors() {
+        let mut console = console();
+        let (big, red) = (console.font(b"big"), console.color_list(b"red"));
+        let row = |c: &mut Console, y: usize| {
+            c.end_frame();
+            c.screen()[y * WIDTH..][..8].to_vec()
+        };
+        console.text_full(b"A", 0, 0, -1, big, 2, red);
+        assert_eq!([row(&mut console, 1), row(&mut console, 2)], [[5, 5, 6, 6, 0, 0, 0, 0], [5, 5, 0, 0, 0, 0, 0, 0]]);
+        console.clear(0);
+        console.text_full(b"A", 0, 4, 9, -1, 1, -1);
+        let small = (0..12).map(|y| row(&mut console, y)).collect::<Vec<_>>();
+        console.clear(0);
+        console.text(b"A", 0, 4, 9);
+        assert_eq!((0..12).map(|y| row(&mut console, y)).collect::<Vec<_>>(), small);
+        assert!(console.take_log().is_empty());
+        console.text_full(b"AB", i32::MAX, i32::MIN, 3, big, i32::MAX, red);
+        console.text_full(b"AB", i32::MIN, i32::MAX, -1, -1, i32::MIN, 99);
+        console.text_full(b"AB", 0, 0, 3, 7, 1, -1);
+        let log = console.take_log();
+        assert!(log.contains("needs a color of -1") && log.contains("font 7 does not exist"), "{log}");
+    }
+
+    #[test]
+    fn palettes_are_mixed_and_colors_have_names() {
+        let mut console = Console::new();
+        let text = "palette day 000000 111111 navy=65:204060 last=80:0a0b0c\npalette night from=day tint=ff8000 1=ffffff navy=000080\ncolors blue all=navy";
+        let files = Files::from([("sprites.txt".to_owned(), text.as_bytes().to_vec())]);
+        console.insert_cartridge(Arc::new(files));
+        assert_eq!(console.load_sprites(b"sprites.txt"), 0, "{}", console.last_error);
+        assert_eq!((console.color(b"navy"), console.color(b"last"), console.color(b"gold")), (65, 80, -1));
+        assert_eq!(console.last_error, "no color is named \"gold\", known: navy, last");
+        assert_eq!(console.mix_palettes(b"day", b"night", 0.0), 0);
+        assert_eq!([1, 65, 80].map(|i| console.palette[i]), [0x111111, 0x204060, 0x0a0b0c]);
+        console.mix_palettes(b"day", b"night", 0.5);
+        assert_eq!([1, 65].map(|i| console.palette[i]), [0x888888, 0x102070]);
+        console.mix_palettes(b"day", b"night", 9.0);
+        assert_eq!([1, 65, 80].map(|i| console.palette[i]), [0xffffff, 0x000080, 0x0a0600]);
+        console.mix_palettes(b"day", b"night", f32::NAN);
+        assert_eq!(console.palette[1], 0x111111);
+        assert_eq!(console.mix_palettes(b"day", b"dusk", 0.0), -1);
+    }
+
+    #[test]
+    fn models_are_read_with_their_materials() {
+        let mut console = Console::new();
+        let text = "materials ship r=80 y=88\nmaterials foe r=8 y=16\nmaterials half r=8\nmodel drone file=drone.txt size=2x1 materials=ship";
+        let files = Files::from([("sprites.txt".to_owned(), text.as_bytes().to_vec()), ("drone.txt".to_owned(), b"r.\nry".to_vec())]);
+        console.insert_cartridge(Arc::new(files));
+        assert_eq!(console.load_sprites(b"sprites.txt"), 0, "{}", console.last_error);
+        assert_eq!((console.model(b"drone"), console.model(b"bomber")), (0, -1));
+        assert_eq!(console.last_error, "no model is named \"bomber\", known: drone");
+        assert_eq!((console.model_size(0), console.model_size(1), console.model_size(-1)), (2 | 1 << 8 | 2 << 16, 0, 0));
+        assert_eq!(console.read_model(0, -1), Some(vec![80, 0, 80, 88]));
+        let foe = console.materials(b"foe");
+        assert_eq!(console.read_model(0, foe), Some(vec![8, 0, 8, 16]));
+        assert_eq!((console.read_model(0, 2), console.read_model(0, 9), console.read_model(i32::MIN, 0)), (None, None, None));
+        assert_eq!(console.video_bytes(), 4);
     }
 
     #[test]
@@ -537,6 +697,11 @@ mod tests {
         assert_eq!(at(0, 90.0, 9, 0, 0), (100, 99));
         assert_eq!(at(0, 90.0, 0, 0, 0), (100, 103));
         assert_eq!(at(0, 90.0, 1, 0, 0), (96, 103));
+        // An odd size: the pixel in the middle is at the position.
+        console.load_image(1, 5, 5, &[7; 25]);
+        console.sprite_full(1, 100, 100, 0, 3, 0.0, 1.0, 5, 0, 0, -1);
+        console.end_frame();
+        assert_eq!(console.screen().iter().position(|p| *p == 7).unwrap() % WIDTH, 98);
         console.sprite_full(0, i32::MIN, i32::MAX, 3, 99, 45.0, 9.0, 10, i32::MIN, i32::MAX, 77);
         console.sprite_full(0, i32::MIN, i32::MAX, 3, 99, 0.0, 1.0, 10, i32::MAX, i32::MIN, 77);
         console.end_frame();

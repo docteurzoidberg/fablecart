@@ -26,7 +26,7 @@ recorded there with its date, not only in the conversation.
   the plan is not discussed again without something new.
 - **Sources**: technical facts come from documents stored in `docs/sources/` and indexed in its `README.md`, or from links
   noted with their date. Quote the source, and say what is deduced or estimated.
-- `reference/`: cloned repositories and large documents, ignored by git, read only. The command that recreates each entry
+- `reference/` (created when needed): cloned repositories and large documents, ignored by git, read only. The command that recreates each entry
   (URL, commit) is noted in `docs/sources/README.md`.
 - `archive/`: local folder ignored by git.
 
@@ -70,7 +70,9 @@ One command per part, to run before saying that a change is finished:
 - Everything: `tools/check.sh` (documents, core, both hosts, Rust and TypeScript cartridges, libraries, sound, `console`
   command).
 - Demo site: `python3 tools/build_site.py`, after `tools/check.sh`; fails if a file contains a personal path.
-- `prototypes/`: commands to build and try in `prototypes/README.md`. Throwaway code, never reused as is in `software/`.
+- `games/`: `games/build.sh --test`, included in `tools/check.sh`. One folder per complete game, as a player would have it; `sdk/`, `console`, `out/`
+  and `dist/` are made by the script, never committed.
+- `prototypes/`: commands to build and try in `prototypes/README.md`. Throwaway code, never reused as is in `software/`, which will be created for the first public version.
 
 ## Git
 

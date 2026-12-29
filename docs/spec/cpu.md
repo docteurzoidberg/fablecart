@@ -15,7 +15,7 @@ assembler specific to the console will be studied later (decision of 2026-12-28)
 | Entry points | `init` once, then `update` at every frame | ✓ |
 | Pace | 60 calls of `update` per second, that is 16.7 ms per frame, console included | ✓ |
 | Frequency, cycles | none: the speed is that of the player's device | ◐ |
-| Recommended budget per frame | to be set after the measurements on a phone (P9b) | ○ |
+| Recommended budget per frame | to be set after the measurements on a Raspberry Pi CM4 and a phone (P10) | ○ |
 | Freeze | a call that lasts more than 2 seconds stops the cartridge | ✓ |
 
 Consequence of having no frequency: a game that is too heavy slows down on a small device, and stays identical frame by frame.

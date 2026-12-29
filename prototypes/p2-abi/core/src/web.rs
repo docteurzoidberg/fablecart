@@ -68,6 +68,7 @@ forward! {
     sprite_full(image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32, origin: i32, origin_x: i32, origin_y: i32, colors: i32);
     plane_colors(plane: i32, colors: i32);
     image_size(image: i32) -> i32;
+    model_size(model: i32) -> i32;
     frame() -> i32;
     random() -> i32;
     tune_sound(sound: i32, note: f32, volume: i32, pan: i32);
@@ -109,8 +110,8 @@ pub extern "C" fn text_block(len: usize, x: i32, y: i32, color: i32) {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn text_font_block(len: usize, x: i32, y: i32, color: i32, font: i32) {
-    with(|h| h.console.text_font(&h.transfer[..len], x, y, color, font))
+pub extern "C" fn text_full_block(len: usize, x: i32, y: i32, color: i32, font: i32, zoom: i32, colors: i32) {
+    with(|h| h.console.text_full(&h.transfer[..len], x, y, color, font, zoom, colors))
 }
 
 #[unsafe(no_mangle)]
@@ -158,6 +159,39 @@ pub extern "C" fn font_block(len: usize) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn use_palette_block(len: usize) -> i32 {
     with(|h| h.console.use_palette(&h.transfer[..len]))
+}
+
+/// The name of the second palette follows the one of the first.
+#[unsafe(no_mangle)]
+pub extern "C" fn mix_palettes_block(from: usize, to: usize, part: f32) -> i32 {
+    with(|h| h.console.mix_palettes(&h.transfer[..from], &h.transfer[from..from + to], part))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn color_block(len: usize) -> i32 {
+    with(|h| h.console.color(&h.transfer[..len]))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn model_block(len: usize) -> i32 {
+    with(|h| h.console.model(&h.transfer[..len]))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn materials_block(len: usize) -> i32 {
+    with(|h| h.console.materials(&h.transfer[..len]))
+}
+
+/// Leaves the cubes in `transfer`, and returns their number, or -1.
+#[unsafe(no_mangle)]
+pub extern "C" fn read_model_block(model: i32, materials: i32) -> i32 {
+    with(|h| match h.console.read_model(model, materials) {
+        Some(cubes) => {
+            h.transfer[..cubes.len()].copy_from_slice(&cubes);
+            cubes.len() as i32
+        }
+        None => -1,
+    })
 }
 
 #[unsafe(no_mangle)]

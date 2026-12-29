@@ -17,6 +17,7 @@ Tu n'as jamais à écrire une ligne de code.
 
 **[Jouer aux démos](https://docteurzoidberg.github.io/fablecart/)** ·
 [Faire un jeu avec ton agent](#faire-un-jeu-avec-ton-agent) ·
+[Choisir un langage](#choisir-un-langage) ·
 [Sans agent](#sans-agent) ·
 [La machine](docs/spec/README.fr.md) ·
 [Feuille de route](#feuille-de-route)
@@ -105,7 +106,7 @@ Dix-sept minutes plus tard : trois niveaux, trois boss, un écran de titre, de l
 
 <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm"><img src="docs/images/voxel-strike.gif" alt="Voxel Strike : un boss en cubes explose devant le vaisseau" width="480"></a>
 
-**[▶ Tester Voxel Strike en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [son code](prototypes/p8-agent/games/voxel-strike/game/src), écrit par l'agent seul
+**[▶ Tester Voxel Strike en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [son code](games/voxel-strike/game/src), écrit par des agents seuls
 
 </div>
 
@@ -122,11 +123,35 @@ Une quarantaine de minutes plus tard : une ville de neuf quartiers, huit mission
 
 <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm"><img src="docs/images/small-time.gif" alt="Small Time : une voiture rouge volée traverse un pont et arrive au garage" width="480"></a>
 
-**[▶ Tester Small Time en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [son code](prototypes/p8-agent/games/small-time/game/src), écrit par l'agent seul
+**[▶ Tester Small Time en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [son code](games/small-time/game/src), écrit par des agents seuls
 
 </div>
 
 Pour l'instant, seul Claude a été essayé. Tout agent qui lit des fichiers, lance des commandes et regarde des images devrait convenir.
+
+## Choisir un langage
+
+**TypeScript est la méthode conseillée pour écrire un jeu.** Il n'y a aucun compilateur à installer, pas même Node : la console contient un moteur
+déjà compilé, et lui ajoute seulement vos scripts.
+
+| Langage | À installer en plus de la console | État |
+|---|---|---|
+| **TypeScript** (conseillé) | rien | ✓ |
+| Rust | Rust et sa cible WebAssembly | ✓ |
+| C, C++ | un compilateur C pour WebAssembly, comme `wasi-sdk` ou `emsdk` | prévu |
+| Lua, Python | rien | prévu |
+
+Un jeu en Rust est vraiment compilé sur votre ordinateur. Choisissez-le si vous le connaissez déjà, ou si votre jeu demande plus de vitesse :
+
+```bash
+rustup target add wasm32-unknown-unknown
+```
+
+Une petite image Docker avec tout ce qu'il faut pour Rust est prévue, pour ceux qui ne veulent pas l'installer. Pour jouer, un navigateur suffit.
+
+> [!NOTE]
+> Il s'agit ici d'écrire des jeux. Tant qu'il n'y a pas d'installateur, la console elle-même se compile depuis ce dépôt, ce qui demande Rust et un
+> compilateur C sur votre ordinateur, quel que soit votre langage.
 
 ## Sans agent
 
@@ -218,11 +243,11 @@ Tous les détails, avec ce qui est construit et ce qui est seulement prévu : [f
 | Dossier | Contenu |
 |---|---|
 | [`docs/spec/`](docs/spec/README.fr.md) | ce qu'est la console aujourd'hui, une fiche par partie |
+| `games/` | les jeux complets écrits par des agents : leur code, leurs images, leurs sons et leurs tests |
 | [`prototypes/`](prototypes/README.fr.md) | code d'essai de la phase d'étude, avec ses commandes |
 | `plans/` | carnet de travail, en français : décisions, étapes, journal |
 | `tools/` | `check.sh` vérifie tout, `build_site.py` assemble le site des démos, `build_images.py` les images de cette page |
 | `.claude/skills/` | méthodes de travail pour les agents qui développent la console |
-| `software/` | le vrai logiciel, vide pendant la phase d'étude |
 
 Le site des démos s'assemble avec `python3 tools/build_site.py`, après `tools/check.sh`. Il refuse de finir si un fichier révèle un
 chemin de l'ordinateur qui l'a compilé.
@@ -236,9 +261,9 @@ chemin de l'ordinateur qui l'a compilé.
 - [x] Un agent neuf fait un jeu entier à partir d'une phrase, en Rust et en TypeScript
 - [ ] Corriger ce qui a ralenti ces agents
 - [ ] Un installateur
-- [ ] C, C++, Lua et Python
 - [ ] Manettes, souris, téléphones
 - [ ] Spécification v0, puis une première vraie version
+- [ ] C, C++, Lua et Python
 
 ## Licence
 

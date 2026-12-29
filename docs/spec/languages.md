@@ -8,9 +8,23 @@
 |---|---|---|
 | TypeScript, JavaScript | types checked then erased, code run by QuickJS embedded in the cartridge | ✓ |
 | Rust | compiled to WebAssembly | ✓ |
-| C, C++ | compiled to WebAssembly | ◐ step P9 |
-| Lua, Python | embedded interpreter: Lua, MicroPython | ◐ step P9 |
+| C, C++ | compiled to WebAssembly | ◐ step P11 |
+| Lua, Python | embedded interpreter: Lua, MicroPython | ◐ step P11 |
 | Kotlin, Java | ruled out | decision of 2026-12-28 |
+
+### What to install
+
+TypeScript is the recommended language: nothing to install besides the console.
+
+| Language | Needed to write a game | State |
+|---|---|---|
+| TypeScript, JavaScript | nothing: the engine is compiled beforehand, the type checker comes with the console; no Node | ✓ |
+| Rust | `rustup` and the target `wasm32-unknown-unknown`; no `emsdk`, no C compiler | ✓ |
+| Rust, without installing it | a Docker image, as small as possible | ◐ `plans/plan-toolchains.md` |
+| C, C++ | `wasi-sdk` or `emsdk` | ◐ step P11 |
+| Lua, Python | nothing: embedded interpreter | ◐ step P11 |
+
+There is no installer for the console yet: today it is compiled from the repository, with Rust and a C compiler.
 
 ### TypeScript
 
@@ -39,11 +53,12 @@ old game.
 | From Rust, C, C++ | imported directly, under its name | ✓ Rust |
 | From TypeScript | `import { draw } from "voxel"`, types checked | ✓ |
 | Copy into the cartridge | automatic, if the game imports it | ✓ |
-| Delivery | `NAME.wasm`, and `NAME.d.ts` which is also its documentation | ✓ |
+| Functions for scripts | an optional `NAME.js` adds functions that take names or options, over those that take numbers | ✓ |
+| Delivery | `NAME.wasm`, `NAME.d.ts` which is also its documentation, and `NAME.js` if it has one | ✓ |
 
 | Library | Role | Size | State |
 |---|---|---|---|
-| `voxel` | landscape to fly over, from a 256×256 height map: smooth ground, or cubes of 2 to 16 cells (`blocks`); no caves or overhangs. Objects made of cubes (`drawModel`, `drawCube`), turned in every direction, hidden by the ground and by each other | 41 KB | ✓ trial |
+| `voxel` | landscape to fly over, from a 256×256 height map: smooth ground, or cubes of 2 to 16 cells (`blocks`); no caves or overhangs. Objects made of cubes, turned in every direction, hidden by the ground and by each other: the `model` lines of the picture files (`drawModel`), what the game computes or breaks (`drawModelImage`), single cubes (`drawCube`) | 41 KB | ✓ trial |
 | 3D | triangles | | ◐ |
 
 The functions of `voxel` are described in `prototypes/p6-voxel/library/voxel.d.ts`.

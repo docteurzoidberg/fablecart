@@ -24,7 +24,7 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-28 — Rendu logiciel, 320×240, 256 couleurs. Cœur en Rust. Licence MIT.
 - 2026-12-28 — Son : ondes simples et échantillons ; musique jouée par la console depuis un fichier texte ; FM et
   MP3/OGG plus tard. Détail : étude, D12.
-- 2026-12-28 — Mesures sur téléphone reportées et regroupées en P9b (téléphone Android de l'utilisateur, pas disponible).
+- 2026-12-28 — Mesures sur téléphone reportées et regroupées en P10 (téléphone Android de l'utilisateur, pas disponible).
 - 2026-12-28 — Du code d'essai est écrit pendant la phase d'étude.
 - 2026-12-28 — P6 : la librairie `voxel` garde les deux rendus, relief lissé et cubes.
 - 2026-12-28 — P5 : modèle des plans validé après essai ; rotation, zoom et sol en perspective restent dans la console.
@@ -71,6 +71,28 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-29 — Tests d'un jeu : facultatifs, décrits dans `tests/TESTS.md` par l'agent ou par l'utilisateur, avec le résultat attendu quand c'est
   possible ; `console test` lit ce fichier et compare (demandes de l'utilisateur). Un test sans commande `Run` est du texte libre, listé à part.
 - 2026-12-29 — Format des fichiers validé par l'utilisateur, avec `assets/` ; Small Time publié avec son code (`source=open`).
+- 2026-12-29 — Jeux complets dans `games/` et démos dans `demos/`, à la racine du dépôt, hors de `prototypes/` (décision de l'utilisateur).
+  Un dossier par jeu et par démo, avec la structure d'un projet d'utilisateur validée sur Lantern Keep : `game/{cart.txt,sprites.txt,sounds.txt,assets/,src/}`,
+  `tests/`. `out/`, `dist/`, `sdk/` et `console` sont fabriqués sur place, hors du dépôt.
+- 2026-12-29 — Les mesures sur téléphone et les autres langages passent après la spécification v0, qui ne couvre que TypeScript et Rust, avec des
+  limites mesurées sur PC (décisions de l'utilisateur). Étapes renumérotées dans l'ordre : P9 spécification v0 (ancienne P10), P10 fluidité sur les machines modestes, uConsole (CM4) puis
+  téléphone (ancienne P9b), P11 autres langages (ancienne P9).
+- 2026-12-29 — Un format de fichier dédié aux modèles en cubes (voxels) est ajouté au socle (décision de l'utilisateur, après la réécriture de Voxel
+  Strike). Dans `sprites.txt` : `model NOM file=assets/models/NOM.txt size=9x5 materials=LISTE`, avec `view=front depth=N` pour un objet dessiné de face ;
+  une couche après l'autre, de haut en bas ; nombre de couches déduit du fichier ; `drawModel("NOM", x, y, z, options)` ; cubes lisibles par le jeu.
+  Matières : une lettre, une couleur, nuances calculées ou données. Elles utilisent les palettes existantes (idée de l'utilisateur) : `palette day 88=shades(ffe048)`
+  calcule 8 nuances, ou elles sont écrites une à une ; `materials ship r=80 y=88` donne la première des 8 couleurs de chaque lettre. Liste de matières
+  choisie au dessin si besoin ; `console build` signale deux matières qui se chevauchent. Syntaxe validée par l'utilisateur.
+  Une seule pose par modèle pour commencer ; les modèles animés seront étudiés ensuite.
+- 2026-12-29 — À étudier après le format des modèles (idée de l'utilisateur) : textures sur les cubes, prises dans une planche. Piste : `materials x t=PLANCHE.NOM`,
+  chaque pixel de la texture étant une matière, pour garder l'éclairage. Couleurs unies d'abord, puis essai sur les sols en cubes, avec
+  mesures ; couleur unie au loin, contre le scintillement et pour la vitesse. Ordre validé par l'utilisateur.
+- 2026-12-29 — Des outils d'import faciliteront le travail plus tard, dont MagicaVoxel (`.vox`) (décision de l'utilisateur).
+- 2026-12-29 — Après la réécriture des deux jeux (décisions de l'utilisateur). Corriger : dessins lisibles dans le fichier publié, couverture alourdie,
+  images de `console test` écrasées, guide incomplet et message trompeur. Ajouter :
+  `image NOM.x at=0,0 size=7x6` (plusieurs tailles par fichier) ; `palette day navy=65:16203a` (couleurs nommées, lisibles par le code) ; `palette night
+  from=day tint=60688a` et fondu entre deux palettes ; taille d'une image lisible par nom ; noms d'images dans `tiles` ; zoom et couleurs pour le texte d'une
+  police. Le décalage d'un pixel des images impaires, validé aussi, n'était pas un défaut : règle gardée (journal, P8d). Plus tard : objets placés au pixel sur une carte, commande pour comparer deux versions d'un jeu.
 
 ## Règles
 
@@ -190,14 +212,15 @@ l'utilisateur a vu la démo.
 empreintes dans les deux hôtes ; les jeux actuels se compilent sans changement ; une
 sauvegarde se relit après fermeture de la page et après une nouvelle version du jeu ; un jeu sans `id` en reçoit un à la compilation.
 
-### ○ P8d — Démos du README et du site
+### ● P8d — Démos du README et du site
 
-Demande de l'utilisateur du 2026-12-29, **à ne pas lancer tout de suite**.
+Demande de l'utilisateur du 2026-12-29. Lancée le même jour par la réécriture des deux jeux ; le reste attend ses choix.
 
 - Jeux complets : Lantern Keep (à ajouter au dépôt et au site), Voxel Strike, Small Time.
-- Small Time et Voxel Strike à réécrire pour les formats actuels (demande de l'utilisateur) : seuls leurs dossiers ont changé, leurs images sont
-  encore dans le code. À prévoir : `sprites.txt`, `assets/`, cartes et images nommées là où elles conviennent, miniature, `tests/TESTS.md`.
-  Cette réécriture sert aussi d'essai du nouveau socle (idée de l'utilisateur) : noter dans le journal ce qui manque ou pose problème.
+- ✓ Small Time et Voxel Strike réécrits pour les formats actuels, identiques aux originaux ; les trois jeux complets sont dans `games/` (journal, P8d).
+- ✓ Corrections et ajouts du socle, format des modèles en cubes (journal, P8d).
+- À essayer ensuite : textures sur les cubes (voir Décisions), avant les démos.
+- Ensuite, un agent neuf écrit un nouveau jeu de zéro, pour un essai complet du guide et des outils (demande de l'utilisateur). Jeu à choisir avec lui.
 - Démos techniques demandées : le son (la salle des sons actuelle), les voxels (simple, à faire), la 2D simple (le jeu de tir actuel, à confirmer),
   les plans (à refaire : la démo actuelle avec la voiture ne plaît pas à l'utilisateur).
 - Démos techniques proposées par Claude, à choisir par l'utilisateur :
@@ -211,25 +234,67 @@ Demande de l'utilisateur du 2026-12-29, **à ne pas lancer tout de suite**.
 **Fait quand :** l'utilisateur a choisi la liste et validé chaque démo ; Small Time et Voxel Strike réécrits se gagnent encore ; les manques du socle relevés sont soumis à l'utilisateur ; README (deux langues) et site ne montrent que celles-là ; bannière
 régénérée avec les jeux choisis.
 
-### ○ P9 — Les autres langages
+### ○ P9 — Bilan et spécification v0
 
-Le même petit jeu en C, C++, Lua et Python, pour vérifier que le contrat convient à tous avant de l'écrire.
-
-**Fait quand :** les quatre jeux tournent en web et en natif, ou l'obstacle est décrit et soumis à l'utilisateur.
-
-### ○ P9b — Mesures sur téléphone
-
-Page de mesure (`bench.html`) sur le téléphone Android de l'utilisateur, par câble USB : jeux Rust et TypeScript,
-1 000 sprites, plans, terrain voxel, son.
-
-**Fait quand :** les temps par image sont notés pour chacun, et les limites de l'étude (D11) sont confirmées ou corrigées.
-
-### ○ P10 — Bilan et spécification v0
-
-Correction de l'étude d'après les mesures, puis documents d'architecture et de spécification : contrat, cartouche,
+Correction de l'étude d'après les mesures faites sur PC, puis documents d'architecture et de spécification : contrat, cartouche,
 plans, son, limites, états, librairies, outils pour agents.
 
+Fin de `prototypes/`, à trancher ici avec l'utilisateur (recommandation de Claude du 2026-12-29) : figé à la fin de cette étape, puis supprimé quand
+`software/` passe les mêmes contrôles. Les jeux et les démos en sont sortis avant (voir Décisions).
+
 **Fait quand :** l'utilisateur a validé la spécification v0, et le plan de la première version publique peut être écrit.
+
+### ○ P10 — Jeux fluides sur les machines modestes
+
+But fixé par l'utilisateur le 2026-12-29 : les jeux gourmands sont fluides à partir d'un Raspberry Pi 4. Faite après P9 : les limites de la v0 sont fixées
+d'après les mesures sur PC, et marquées comme à confirmer ici. Deux sous-étapes, l'uConsole d'abord car plus limitée.
+
+Mesurer dans les deux cas : Voxel Strike, Small Time, Lantern Keep, 1 000 sprites, plans, terrain voxel, son ; moyenne et image la plus lente, en Rust et
+en TypeScript.
+
+Pistes si une machine ne tient pas 60 images par seconde, de la plus simple à la plus lourde :
+
+- calcul des pointes étalé sur plusieurs images, dans les jeux et dans la librairie voxel ;
+- rendu du socle accéléré (plans, sprites tournés), sans changer un seul pixel ;
+- affichage d'une image sur deux quand la machine est en retard : le jeu garde sa vitesse et ses parties enregistrées restent exactes.
+
+**Fait quand :** P10a et P10b sont faites, et les limites de l'étude (D11) sont confirmées ou corrigées, dans la spécification aussi.
+
+### ○ P10a — uConsole (Raspberry Pi CM4)
+
+Machine de référence. Lire d'abord sa fiche (demande de l'utilisateur) : le chemin est dans `CLAUDE.local.md`, hors du dépôt. Mesures avec l'outil sans
+fenêtre compilé pour ARM 64 bits, puis avec `bench.html` et les vrais jeux dans Firefox et Chromium. Rien n'y est écrit ni installé sans l'accord de
+l'utilisateur.
+
+- Machine : CM4, 4 Go, 4 cœurs Cortex-A72 à 1,5 GHz sans surcadençage, Linux ARM 64 bits, écran 1280 × 720 à 59,9 Hz. L'image de la console s'y affiche
+  agrandie exactement 3 fois (960 × 720).
+- Avant chaque mesure, vérifier `scaling_max_freq` : écran en veille (10 minutes sans touche), le processeur est bridé à 600 MHz.
+- Relever si le navigateur utilise l'accélération matérielle : pas encore vérifié.
+- Boutons : la croix tape les flèches du clavier ; A, B, X, Y, Select et Start sont les boutons 2, 3, 1, 4, 9 et 10 d'une manette. À prévoir (déduit
+  du code, pas essayé) : `gamepads.js` suppose la disposition standard des navigateurs, donc certains boutons seraient mélangés. Il faudra reconnaître une
+  manette non standard, avec une table pour celle-ci ou un réglage des boutons par le joueur.
+- Pas de L ni de R : un jeu qui en a besoin doit y rester jouable, au clavier par exemple. À trancher avec l'utilisateur.
+
+Ensuite, `console run` prévient l'agent quand un jeu dépasse le budget de cette machine, calculé d'après le rapport de vitesse mesuré avec le PC.
+
+**Fait quand :** les trois jeux complets tiennent 60 images par seconde, ou l'obstacle est décrit et soumis à l'utilisateur ; budget conseillé par image
+écrit dans `docs/spec/cpu.md`.
+
+### ○ P10b — Téléphone Android
+
+Téléphone de l'utilisateur, par câble USB : `bench.html` et les vrais jeux.
+
+**Fait quand :** les temps par image sont notés pour chacun, et les trois jeux complets tiennent 60 images par seconde, ou l'obstacle est décrit et soumis à
+l'utilisateur.
+
+### ○ P11 — Les autres langages
+
+Le même petit jeu en C, C++, Lua et Python, pour vérifier que le contrat convient à tous.
+Faite après P9, sur la spécification v0 validée (décision de l'utilisateur, 2026-12-29). Si un langage révèle un manque du contrat, il est ajouté à la
+spécification sans casser les jeux existants.
+Pour chacun, étudier aussi les outils à installer : étape T4 de `plans/plan-toolchains.md` (demande de l'utilisateur, 2026-12-29).
+
+**Fait quand :** les quatre jeux tournent en web et en natif, ou l'obstacle est décrit et soumis à l'utilisateur.
 
 ## Suivi
 
@@ -241,7 +306,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — son spécifié dans l'étude (D12) et critères de P7 précisés
 - 2026-12-28 — P2 faite : 600 images identiques en natif, Chromium et Firefox ; jeu bloqué arrêté dans les deux hôtes
 - 2026-12-28 — P3 presque faite : TypeScript identique partout, erreurs à la bonne ligne ; reste la mesure sur téléphone
-- 2026-12-28 — P3 close : mesure sur téléphone reportée en P9b à la demande de l'utilisateur
+- 2026-12-28 — P3 close : mesure sur téléphone reportée en P10 à la demande de l'utilisateur
 - 2026-12-28 — P4 faite : retour en arrière exact en 1 à 6 ms, états échangeables entre natif et navigateur
 - 2026-12-28 — P5 faite : modèle des plans validé par l'utilisateur, 0,5 à 1,4 ms par image sur PC
 - 2026-12-28 — P6 faite : même librairie voxel de 28 Ko pour Rust et TypeScript, images identiques, 1,2 à 3,1 ms par image
@@ -260,11 +325,8 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8 : grands textes écartés pour l'instant ; `text()` reste tel quel dans le socle (décision de l'utilisateur).
 - 2026-12-29 — P8 : minuscules, accents et ponctuation ajoutés à la police du socle ; même image en Rust et en TypeScript, 160 essais réussis.
 - 2026-12-29 — P8b ajoutée au plan : planches, polices, animations et palettes décrites dans `sprites.txt` (accord de l'utilisateur sur la forme).
-- 2026-12-29 — P8b : couleurs à deux niveaux, plusieurs fichiers d'images, polices à largeur fixe, ancrage, cartes et limite de 1024 images tranchés avec l'utilisateur (voir Décisions).
 - 2026-12-29 — P8c ajoutée au plan : manette de la Super Nintendo, 1 à 4 joueurs (accord de l'utilisateur) ; sauvegardes et fiche du jeu à trancher.
 - 2026-12-29 — P8c : sauvegarde du joueur et fiche `cart.txt` décidées (accord de l'utilisateur) ; plus rien à trancher pour P8b et P8c.
-- 2026-12-29 — P8c : `id` des jeux attribué automatiquement, au hasard (idée de l'utilisateur).
-- 2026-12-29 — P8b lancée, puis P8c, puis un jeu fait par un agent neuf avec les nouveaux formats, que l'utilisateur jugera (demande de l'utilisateur).
 - 2026-12-29 — P8b construite : même démo en Rust et TypeScript, mêmes empreintes dans les deux hôtes ; reste l'avis de l'utilisateur
 - 2026-12-29 — P8c construite : jeu à deux, sauvegarde et `cart.txt` ; 226 essais réussis ; vraie manette pas encore essayée
 - 2026-12-29 — Essai du guide lancé : un agent neuf écrit un jeu de plateforme à deux joueurs avec les nouveaux formats
@@ -272,14 +334,17 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — Format revu avec l'utilisateur, point par point : dossiers, animations, cartes, images nommées, miniature, code caché ; construction lancée
 - 2026-12-29 — P8b et P8c : format revu construit en entier, code caché compris ; Lantern Keep converti, mêmes images et mêmes parties qu'avant ; 247 essais réussis
 - 2026-12-29 — Format validé par l'utilisateur ; ajoutés à sa demande : `assets/`, miniature de Lantern Keep, `tests/TESTS.md` et `console test`
+- 2026-12-29 — P8d lancée : deux agents neufs réécrivent Voxel Strike et Small Time à l'identique, comparés image par image à l'original
+- 2026-12-29 — P8d : corrections et six ajouts du socle, modèles en cubes, trois jeux dans games/, images identiques ; 261 essais réussis
 
 ## Reprise
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** P1 à P7 faites. P8b et P8c construites, format des fichiers validé par l'utilisateur, documentation à jour dans les deux langues.
-  Lantern Keep converti, avec sa miniature et son `tests/TESTS.md` (`~/projects/console-trials/lantern-keep`).
-- **En cours, non terminé :** rien ne tourne. Tout est commité en local ; `main` a 3 commits d'avance sur le dépôt public.
-- **Prochaine action :** P8d (démos, quand l'utilisateur le demandera) ou P9 (C, C++, Lua, Python).
-- **En attente de l'utilisateur :** accord pour envoyer (dépôt et site) ; choix des démos et de la bannière (P8d) ; choix à
-  confirmer (journal, P8b et P8c) ; essai avec une vraie manette ; avis sur Small Time et sur le retard du son.
+- **Où on en est :** P1 à P8c construites. P8d en cours : corrections, six ajouts et format des modèles en cubes faits ; Lantern Keep, Small Time et
+  Voxel Strike dans `games/`, identiques aux originaux ; 261 essais réussis (`tools/check.sh`).
+- **Commité sur ce poste, pas encore envoyé :** tout ce travail et les commits précédents.
+- **Prochaine action :** essai des textures sur les cubes (sols d'abord, avec mesures) ; choix des démos avec l'utilisateur, puis dossier `demos/` ;
+  nouveau jeu de zéro par un agent neuf ; puis P9 (spécification v0).
+- **En attente de l'utilisateur :** accord pour envoyer (dépôt et site) ; choix des démos et de la bannière ; choix à confirmer (journal,
+  P8b, P8c et P8d) ; essai avec une vraie manette ; avis sur Small Time et sur le retard du son.

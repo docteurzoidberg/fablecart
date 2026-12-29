@@ -8,7 +8,7 @@ sheets say what the console is; the study keeps the reasons of the choices, and 
 | Sheet | Content |
 |---|---|
 | [video.md](video.md) | Graphics chip: screen, palette, images, planes, sprites |
-| [pictures.md](pictures.md) | Picture files: sheets, animations, fonts, palettes, color lists, maps |
+| [pictures.md](pictures.md) | Picture files: sheets, animations, fonts, palettes, color lists, maps, models made of cubes |
 | [sound.md](sound.md) | Sound chip: voices, samples, music, output |
 | [cpu.md](cpu.md) | Processor: execution, pace, accepted instructions, determinism |
 | [memory.md](memory.md) | RAM: memories of the game, the video and the sound, player save |
@@ -26,7 +26,7 @@ sheets say what the console is; the study keeps the reasons of the choices, and 
 | ◐ | decided, not built or not enforced yet |
 | ○ | proposed, to be confirmed by the user or by a trial |
 
-Everything is at version 0: a value can still change until the v0 specification (step P10).
+Everything is at version 0: a value can still change until the v0 specification (step P9).
 
 ## Kept up to date
 

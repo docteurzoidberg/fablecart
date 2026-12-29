@@ -16,9 +16,9 @@ mod web;
 
 pub use input::{InputScript, PLAYER_BITS};
 pub use loader::{MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
-pub use pictures::{MAX_VIDEO_BYTES, picture_files, png_colors};
-pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name};
-pub use sections::{RESOURCE_PREFIX, resources};
+pub use pictures::{MAX_TEXT_ZOOM, MAX_VIDEO_BYTES, picture_files, png_colors};
+pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name, without_comments as sounds_without_comments};
+pub use sections::{RESOURCE_PREFIX, compress, resources};
 
 pub const WIDTH: usize = 320;
 pub const HEIGHT: usize = 240;
@@ -449,25 +449,8 @@ impl Console {
 
     /// `bytes` is UTF-8. Line `y` is the top of the capitals: accents go above it.
     pub fn text(&mut self, bytes: &[u8], x: i32, y: i32, color: i32) {
-        let message = String::from_utf8_lossy(bytes);
-        if let Some(missing) = message.chars().find(|c| font::glyph(*c).is_none()) {
-            self.warn(&format!("text \"{message}\": the font has no character {missing:?}"));
-        }
-        let Some(pixels) = self.canvas("text") else { return };
-        let top = y.saturating_sub(font::ABOVE as i32);
-        for (position, character) in message.chars().enumerate() {
-            let left = x.saturating_add((position * font::ADVANCE) as i32);
-            for (row, bits) in font::glyph(character).unwrap_or(font::MISSING).into_iter().enumerate() {
-                for column in 0..font::WIDTH {
-                    if bits & (0b100 >> column) != 0
-                        && let (Some(px), Some(py)) =
-                            (visible(left, column, WIDTH), visible(top, row, HEIGHT))
-                    {
-                        pixels[py * WIDTH + px] = color as u8;
-                    }
-                }
-            }
-        }
+        // Every color is allowed here, even -1, which has another meaning with a font of the cartridge.
+        self.text_full(bytes, x, y, color & 255, -1, 1, -1);
     }
 
     /// `button` is 0 to 11 for player 1, 16 more for each of the next players: left, right, up, down, A, B, START,
@@ -551,7 +534,7 @@ impl Console {
     }
 }
 
-fn fnv(bytes: impl Iterator<Item = u8>) -> u64 {
+pub fn fnv(bytes: impl Iterator<Item = u8>) -> u64 {
     bytes.fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
     })
@@ -578,10 +561,12 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
     };
     let pivot_x = if flip_x { w as f64 - pivot_x } else { pivot_x };
     let pivot_y = if flip_y { h as f64 - pivot_y } else { pivot_y };
+    // With an odd size, the pixel in the middle is the one at (x, y): a small part placed at the same point as a larger one,
+    // even or odd, moves on the same frames. Conversions from floating point numbers saturate.
+    let place = |position: i32, pivot: f64| (f64::from(position) - pivot).ceil() as i32;
     let (left, top) = match sprite.origin {
         Origin::Usual => (sprite.x, sprite.y),
-        // Conversions from floating point numbers saturate.
-        _ => ((f64::from(sprite.x) - pivot_x).ceil() as i32, (f64::from(sprite.y) - pivot_y).ceil() as i32),
+        _ => (place(sprite.x, pivot_x), place(sprite.y, pivot_y)),
     };
     if sprite.angle == 0.0 && sprite.zoom == 1.0 {
         for sy in 0..h {

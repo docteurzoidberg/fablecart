@@ -38,6 +38,9 @@ declares a maximum, and the game stops without a clear message. Tables start
 at zero, otherwise they make the file bigger. Prove that it serves two languages by comparing their hashes, as `tests/check.mjs`
 does.
 
+A function that takes a name or options for scripts goes in `NAME.js`, beside `NAME.d.ts`, over the one that takes numbers; for Rust, in
+`game-rust/src/voxel.rs`, which `console new` copies.
+
 ## Rules
 
 - **Same result everywhere.** No mathematical function of the system: `libm` for sine and cosine. No time, and no randomness

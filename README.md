@@ -17,6 +17,7 @@ You never have to write a line of code.
 
 **[Play the demos](https://docteurzoidberg.github.io/fablecart/)** ·
 [Make a game with your agent](#make-a-game-with-your-agent) ·
+[Choose a language](#choose-a-language) ·
 [Without an agent](#without-an-agent) ·
 [The machine](docs/spec/README.md) ·
 [Roadmap](#roadmap)
@@ -104,7 +105,7 @@ Seventeen minutes later: three stages, three bosses, a title screen, music, and 
 
 <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm"><img src="docs/images/voxel-strike.gif" alt="Voxel Strike: a boss made of cubes explodes in front of the ship" width="480"></a>
 
-**[▶ Play Voxel Strike live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [its code](prototypes/p8-agent/games/voxel-strike/game/src), written by the agent alone
+**[▶ Play Voxel Strike live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [its code](games/voxel-strike/game/src), written by agents alone
 
 </div>
 
@@ -121,11 +122,35 @@ About forty minutes later: a city of nine districts, eight jobs, eight models of
 
 <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm"><img src="docs/images/small-time.gif" alt="Small Time: a stolen red car crosses a bridge and reaches the garage" width="480"></a>
 
-**[▶ Play Small Time live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [its code](prototypes/p8-agent/games/small-time/game/src), written by the agent alone
+**[▶ Play Small Time live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [its code](games/small-time/game/src), written by agents alone
 
 </div>
 
 So far, only Claude has been tried. Any agent that reads files, runs commands and looks at pictures should do.
+
+## Choose a language
+
+**TypeScript is the recommended way to write a game.** There is no compiler to install, not even Node: the console holds an engine that is already
+compiled, and only adds your scripts to it.
+
+| Language | To install besides the console | State |
+|---|---|---|
+| **TypeScript** (recommended) | nothing | ✓ |
+| Rust | Rust and its WebAssembly target | ✓ |
+| C, C++ | a C compiler for WebAssembly, such as `wasi-sdk` or `emsdk` | planned |
+| Lua, Python | nothing | planned |
+
+A game in Rust is really compiled on your computer. Choose it if you already know it, or if your game needs more speed:
+
+```bash
+rustup target add wasm32-unknown-unknown
+```
+
+A small Docker image with everything that Rust needs is planned, for those who do not want to install it. To play a game, a browser is enough.
+
+> [!NOTE]
+> This is about writing games. As long as there is no installer, the console itself is compiled from this repository, which needs Rust and a C
+> compiler on your computer whatever your language.
 
 ## Without an agent
 
@@ -217,11 +242,11 @@ Every detail, with what is built and what is only planned: [reference sheets](do
 | Folder | Content |
 |---|---|
 | [`docs/spec/`](docs/spec/README.md) | what the console is today, one sheet per part |
+| `games/` | the complete games written by agents: their source, their pictures, their sounds and their tests |
 | [`prototypes/`](prototypes/README.md) | trial code of the study phase, with its commands |
 | `plans/` | working notebook, in French: decisions, steps, journal |
 | `tools/` | `check.sh` checks everything, `build_site.py` makes the demo site, `build_images.py` the pictures of this page |
 | `.claude/skills/` | working methods for the agents that develop the console |
-| `software/` | the real software, empty during the study phase |
 
 The demo site is made with `python3 tools/build_site.py`, after `tools/check.sh`. It refuses to finish if a file reveals a path of
 the computer that compiled it.
@@ -235,9 +260,9 @@ the computer that compiled it.
 - [x] A fresh agent makes a whole game from one sentence, in Rust and in TypeScript
 - [ ] Fix what slowed these agents down
 - [ ] An installer
-- [ ] C, C++, Lua and Python
 - [ ] Gamepads, mouse, phones
 - [ ] Specification v0, then a first real version
+- [ ] C, C++, Lua and Python
 
 ## License
 

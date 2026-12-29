@@ -1,11 +1,13 @@
 //! Headless host: runs a cartridge without a window and reports frame hashes.
 //!
-//! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--png FILE]
+//! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--picture-hashes FILE] [--png FILE]
 //!          [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
 //!          [--wav FILE] [--sound-report FILE] [--json FILE] [--log FILE] [--shots LIST --shots-dir DIR]
 //!          [--start-save FILE] [--end-save FILE]
 //!
 //! --frames is the number of the last frame, also after --load.
+//! --hashes covers the screen, the palette and the sound. --picture-hashes only covers what the player sees: two games
+//! that number their colors in another way can have the same ones.
 //! --rewind-to saves at frame N, plays to the end, goes back and checks the replay.
 //! --wav writes the sound, --sound-report tells what was played and what went wrong.
 //! --shots writes one PNG per frame of the list, such as 60,120,200-260/20, and a sheet with all of them.
@@ -32,6 +34,7 @@ struct Args {
     frames: u32,
     inputs: Option<String>,
     hashes: Option<String>,
+    picture_hashes: Option<String>,
     png: Option<String>,
     save: Option<String>,
     save_at: Option<u32>,
@@ -54,7 +57,7 @@ fn number(option: &str, value: String) -> Result<u32, String> {
 
 fn parse_args() -> Result<Args, String> {
     let mut args = Args {
-        cart: String::new(), frames: 600, inputs: None, hashes: None, png: None,
+        cart: String::new(), frames: 600, inputs: None, hashes: None, picture_hashes: None, png: None,
         save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
         json: None, log: None, shots: Vec::new(), shots_dir: ".".into(), start_save: None, end_save: None,
     };
@@ -70,6 +73,7 @@ fn parse_args() -> Result<Args, String> {
             "--history" => args.history = true,
             "--inputs" => args.inputs = Some(value()?),
             "--hashes" => args.hashes = Some(value()?),
+            "--picture-hashes" => args.picture_hashes = Some(value()?),
             "--json" => args.json = Some(value()?),
             "--log" => args.log = Some(value()?),
             "--shots" => args.shots = frame_list(&value()?)?,
@@ -207,9 +211,9 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
         c.data_mut().console.text(&bytes, x, y, color);
         wasmtime::Result::Ok(())
     })?;
-    l.func_wrap(M, "text_font", |mut c: C, ptr: i32, len: i32, x: i32, y: i32, color: i32, font: i32| {
+    l.func_wrap(M, "text_full", |mut c: C, ptr: i32, len: i32, x: i32, y: i32, color: i32, font: i32, zoom: i32, colors: i32| {
         let bytes = block(&mut c, ptr, len)?;
-        c.data_mut().console.text_font(&bytes, x, y, color, font);
+        c.data_mut().console.text_full(&bytes, x, y, color, font, zoom, colors);
         wasmtime::Result::Ok(())
     })?;
     l.func_wrap(M, "load_sprites", |mut c: C, name: i32, name_len: i32| {
@@ -239,6 +243,27 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
     l.func_wrap(M, "use_palette", |mut c: C, name: i32, name_len: i32| {
         let name = block(&mut c, name, name_len)?;
         wasmtime::Result::Ok(c.data_mut().console.use_palette(&name))
+    })?;
+    l.func_wrap(M, "mix_palettes", |mut c: C, from: i32, from_len: i32, to: i32, to_len: i32, part: f32| {
+        let (from, to) = (block(&mut c, from, from_len)?, block(&mut c, to, to_len)?);
+        wasmtime::Result::Ok(c.data_mut().console.mix_palettes(&from, &to, part))
+    })?;
+    l.func_wrap(M, "color", |mut c: C, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.color(&name))
+    })?;
+    l.func_wrap(M, "model", |mut c: C, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.model(&name))
+    })?;
+    l.func_wrap(M, "materials", |mut c: C, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.materials(&name))
+    })?;
+    l.func_wrap(M, "model_size", |c: C, model: i32| c.data().console.model_size(model))?;
+    l.func_wrap(M, "read_model", |mut c: C, model: i32, materials: i32, ptr: i32, len: i32| {
+        let Some(cubes) = c.data_mut().console.read_model(model, materials) else { return wasmtime::Result::Ok(-1) };
+        give(&mut c, &cubes, ptr, len)
     })?;
     l.func_wrap(M, "show_map", |mut c: C, plane: i32, name: i32, name_len: i32| {
         let name = block(&mut c, name, name_len)?;
@@ -587,6 +612,7 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
     }
     let first = machine.console().frame() as u32;
     let mut hashes = Vec::new();
+    let mut pictures = Vec::new();
     let mut slowest = Duration::ZERO;
     let mut rewind = None;
     report.sound = SoundReport::new(first);
@@ -609,6 +635,9 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
         slowest = slowest.max(spent);
         report.record(frame, spent, &mut machine.live.store.data_mut().console)?;
         hashes.push(machine.console().frame_hash());
+        if args.picture_hashes.is_some() {
+            pictures.push(console_core::fnv(run_report::picture(machine.console()).into_iter()));
+        }
         if let Some(history) = &mut history {
             let memories: Vec<_> = machine.live.parts.iter().map(|(m, _)| m.data(&machine.live.store)).collect();
             history.record(&memories.concat());
@@ -641,8 +670,10 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
     if let Some(path) = &args.sound_report {
         fs::write(path, report.sound.text())?;
     }
-    if let Some(path) = &args.hashes {
-        fs::write(path, hashes.iter().map(|h| format!("{h:016x}\n")).collect::<String>())?;
+    for (path, list) in [(&args.hashes, &hashes), (&args.picture_hashes, &pictures)] {
+        if let Some(path) = path {
+            fs::write(path, list.iter().map(|h| format!("{h:016x}\n")).collect::<String>())?;
+        }
     }
     if let Some(path) = &args.png {
         run_report::write_png(path.as_ref(), &run_report::picture(machine.console()), WIDTH, HEIGHT)?;

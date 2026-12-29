@@ -52,6 +52,7 @@ declare module "cart-sdk" {
   /**
    * Shows an image for this frame only: a number, or the name of a sheet (its first image), of an animation or of an
    * image, such as "hero.walk". (x, y) is its top left corner, unless `origin` is given. At most 512 per frame.
+   * x and y may be fractions: they are rounded down. With an odd size, the pixel in the middle is the one at (x, y).
    */
   export function sprite(image: number | string, x: number, y: number, options?: SpriteOptions): void;
 
@@ -59,9 +60,12 @@ declare module "cart-sdk" {
    * Loads a file of the game whose name ends with "sprites.txt". One line per thing, and "#" begins a comment:
    *
    *   palette day    000000 1a1c2c f4f4f4 38b764       colors of the entries 0, 1, 2... in RRGGBB
+   *   palette day    navy=65:16203a 80=shades(e83c3c)  entry 65, named navy; entries 80 to 87, from dark to light
    *   palette night  from=day 3=1f6f50                 the same, except entry 3
+   *   palette dusk   from=day tint=60688a              every color multiplied by this one: ffffff changes nothing
    *   colors  red    0 1 2 12                          pixel 1 shows entry 1, 2 shows 2, 3 shows 12
    *   colors  hurt   all=2                             every pixel shows entry 2
+   *   colors  gold   17=navy 18=9                      pixel 17 shows navy, 18 shows 9, the others do not change
    *
    *   sheet hero        file=assets/sheets/hero.txt   size=16x16     images of the same size, numbered from 0
    *   anim  hero.walk   frames=0-3    speed=8                 8 images per second
@@ -69,9 +73,18 @@ declare module "cart-sdk" {
    *   image hero.hurt   frame=6                               a name for one image
    *   font  title       file=assets/sheets/title.txt  size=8x8  chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ !"
    *
+   *   sheet hud         file=assets/sheets/hud.png               a PNG with images of any size
+   *   image hud.heart   at=8,0  size=7x6                         left column, top row, then the size
+   *   sheet things      file=assets/sheets/things.txt            the same in text: an empty line between two images
+   *   image things.key  frame=0
+   *
    *   sheet world       file=assets/sheets/world.png  size=8x8
-   *   tiles world       "#"=3 "="=4 "o"=7 "S"=.               image of each character, "." for an empty cell
+   *   tiles world       "#"=3 "="=4 "o"=world.stone "S"=.     image of each character, "." for an empty cell
    *   map   level1      file=assets/maps/level1.txt   sheet=world    drawn with these characters
+   *
+   *   materials ship    r=80 y=88 w=96                       cubes: first of the 8 colors of each letter
+   *   model drone       file=assets/models/drone.txt  size=9x5  materials=ship       layers of 9x5 cubes, from top to bottom
+   *   model gift        file=assets/models/gift.txt   size=7x7  materials=ship  view=front  depth=3      seen from its front
    *
    * Animations and images are named SHEET.NAME, anywhere in the file of their sheet. Frames start at 0, may repeat, and
    * may go down: 3-0. Long `palette` and `tiles` lines go on with another line that has the same name.
@@ -91,6 +104,24 @@ declare module "cart-sdk" {
   export function image(name: string, index?: number): number;
   /** Replaces the whole palette by one of a sprite file. */
   export function usePalette(name: string): void;
+  /**
+   * Replaces the whole palette by a mix of two others, for a dawn or a fade: a `part` of 0 is the first one, 1 the second
+   * one. Call it when the part changes.
+   */
+  export function mixPalettes(from: string, to: string, part: number): void;
+  /**
+   * Number of a color that a palette names, for rect, text or setColor: color("navy") after a line such as
+   * `palette day navy=65:16203a`. It is the same in every palette: ask once, in init().
+   */
+  export function color(name: string): number;
+  /** Size of an image: a number, or a name as for sprite. 0 when it is empty. */
+  export function imageSize(image: number | string): { width: number; height: number };
+  /**
+   * Reads the cubes of a model, to break it into pieces or to draw it in another way. To show it, the voxel library takes its
+   * name. Layers from the top, rows from the front, then from left to right: the cube (x, y, z) is
+   * cubes[(z * depth + y) * width + x]. Each one is the first of the 8 colors of its material, or 0 for an empty place.
+   */
+  export function readModel(name: string, materials?: string): { width: number; depth: number; height: number; cubes: number[] };
   /** Shows a map of a sprite file on a plane, which becomes a plane of tiles. Returns its size, in tiles. */
   export function showMap(plane: Plane, name: string): { columns: number; rows: number };
   /**
@@ -133,13 +164,22 @@ declare module "cart-sdk" {
   export function drawTo(plane: Plane): void;
   export function clear(color: number): void;
   export function rect(x: number, y: number, width: number, height: number, color: number): void;
+  export interface TextOptions {
+    /** A `font` line of a sprite file. Without it, the usual font. */
+    font?: string;
+    /** Size of a pixel of the font: a whole number from 1 to 16. */
+    zoom?: number;
+    /** A `colors` line of a sprite file: replaces the colors of the characters. The color of the text must then be -1. */
+    colors?: string;
+  }
   /**
    * Each character is 4 pixels wide and 5 high, with accents in the 2 lines above `y` and tails in the line below:
    * leave 9 pixels between lines, 7 in capitals without accents.
    * With a `font` of a sprite file, (x, y) is the top left corner of the first character, every character has the
-   * width of the font, and a color of -1 keeps the colors of the characters.
+   * width of the font, and a color of -1 keeps the colors of the characters: text("LEVEL 1", 8, 8, -1, "title"), or
+   * text("LEVEL 1", 8, 8, -1, { font: "title", zoom: 2, colors: "gold" }).
    */
-  export function text(message: string, x: number, y: number, color: number, font?: string): void;
+  export function text(message: string, x: number, y: number, color: number, options?: string | TextOptions): void;
 
   /** True while the button is held. */
   export function button(button: Button, player?: Player): boolean;
