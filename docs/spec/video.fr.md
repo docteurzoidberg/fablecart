@@ -66,8 +66,10 @@ Le jeu place lui-même ses sprites avec cette formule.
 ## Dessin
 
 `clear`, `rect` et `text` écrivent dans un plan image, choisi par `draw_to` ; chaque `update` commence sur le plan 0.
-Sur un plan de tuiles ou éteint, ils ne font rien, et la console le signale une fois dans le journal. Police de 3×5 pixels, majuscules seulement, sans accents (✓). ○ : une
-police avec accents et minuscules.
+Sur un plan de tuiles ou éteint, ils ne font rien, et la console le signale une fois dans le journal. Police de 3×5 pixels,
+une case de 4 pixels par caractère : majuscules, minuscules, accents d'Europe de l'Ouest, chiffres et ponctuation courante (✓). Le
+texte est en UTF-8. Les accents prennent les 2 lignes au-dessus de `y`, les jambages la ligne sous la lettre. Un caractère absent de
+la police montre un bloc plein, et la console le signale dans le journal.
 
 ## Fonctions du contrat
 

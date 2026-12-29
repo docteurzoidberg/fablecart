@@ -68,7 +68,10 @@ declare module "cart-sdk" {
   export function drawTo(plane: Plane): void;
   export function clear(color: number): void;
   export function rect(x: number, y: number, width: number, height: number, color: number): void;
-  /** Each character is 4 pixels wide and 5 high. */
+  /**
+   * Each character is 4 pixels wide and 5 high, with accents in the 2 lines above `y` and tails in the line below:
+   * leave 9 pixels between lines, 7 in capitals without accents.
+   */
   export function text(message: string, x: number, y: number, color: number): void;
 
   /** True while the button is held. */

@@ -158,7 +158,9 @@ pub fn random(limit: u32) -> u32 {
     raw::random() as u32 % limit
 }
 
-/// Writes in the current bitmap plane. Each character is 4 pixels wide and 5 high, in capitals.
+/// Writes in the current bitmap plane. Each character is 4 pixels wide and 5 high, with
+/// accents in the 2 lines above `y` and tails in the line below: leave 9 pixels between lines, 7 in capitals
+/// without accents. For the width, count `message.chars()`: `len()` counts an accented letter twice.
 pub fn text(message: &str, x: i32, y: i32, color: i32) {
     unsafe { raw::text(message.as_ptr(), message.len(), x, y, color) }
 }

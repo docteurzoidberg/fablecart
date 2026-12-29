@@ -78,7 +78,8 @@ lines and check that every expected sound appears at the right frame.
 - At the start, only plane 0 and `WINDOW` are pictures: `clear`, `rect` and `text` do nothing on the others.
 - `planeTiles`, `planeBitmap` and `planeOff` also reset the scrolling and the rotation of the plane.
 - A map repeats forever, but `getTile` returns -1 outside: bring the position back into the map yourself.
-- The font is uppercase only, without accents, 4 pixels per letter: 80 characters per line.
+- The font has capitals, small letters and western European accents, 4 pixels per character: 80 per line. Accents go 2 pixels
+  above `y`, so text at `y = 0` loses them.
 - Rotation and floor: the angle of a plane is the angle of the camera. A sprite lying on the map therefore takes the opposite.
 - Sprites on a floor: `seenFrom` in `game/planes/world.ts` and the formula of `docs/spec/video.md`.
 - No DOM, `fetch`, timer or npm package. `enum` and `namespace` are refused.

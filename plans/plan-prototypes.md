@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 study: study-console-architecture.md
 ---
 # Plan : Prototypes de la phase d'étude
@@ -30,6 +30,8 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-28 — P5 : modèle des plans validé après essai ; rotation, zoom et sol en perspective restent dans la console.
 - 2026-12-28 — Dépôt public avec les démos sur GitHub Pages, sans attendre G3, une fois les chemins personnels retirés des
   fichiers compilés et le contrôle refait. Commit local après cette correction.
+- 2026-12-29 — Texte : `text()` et sa police 3×5 restent dans le socle, avec minuscules et accents d'Europe de l'Ouest (demande de
+  l'utilisateur). Pas de grands textes : une librairie `font` avec planche de lettres a été proposée, non retenue pour l'instant.
 
 ## Règles
 
@@ -147,15 +149,20 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-28 — Small Time rejoint le dépôt, le site et le README (demande de l'utilisateur) ; partie gagnée ajoutée aux contrôles, 141 essais réussis.
 - 2026-12-28 — Correction des blocages des deux agents commencée (accord de l'utilisateur) : objets en voxels, journal, enregistrement, réponse d'échec, guide.
 - 2026-12-28 — Blocages communs corrigés : objets en voxels, parties enregistrées, journal, réponse d'échec, guide ; 160 essais réussis.
+- 2026-12-29 — P8 : avis de l'utilisateur sur Voxel Strike : « super » ; aucun changement demandé.
+- 2026-12-29 — P8 : grands textes écartés pour l'instant ; `text()` reste tel quel dans le socle (décision de l'utilisateur).
+- 2026-12-29 — P8 : minuscules, accents et ponctuation ajoutés à la police du socle ; même image en Rust et en TypeScript, 160 essais réussis.
 
 ## Reprise
 
-*Mise à jour : 2026-12-28*
+*Mise à jour : 2026-12-29*
 
 - **Où on en est :** P1 à P7 faites. P8 : deux jeux complets d'agents neufs, dans le dépôt et en ligne (Voxel Strike, Small Time) ;
-  blocages communs aux deux agents corrigés, commités et envoyés, 160 essais réussis.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** choisir avec l'utilisateur les ajouts visibles (grand texte, images centrées, sauvegardes du joueur,
-  transparence), puis essayer le guide corrigé avec un agent neuf. Site : `tools/check.sh`, `python3 tools/build_site.py`,
-  `tools/publish_site.sh --push`.
-- **En attente de l'utilisateur :** avis sur Small Time (conduite, difficulté, musique) et sur Voxel Strike (difficulté, son).
+  blocages communs aux deux agents corrigés, commités (`d376f71`) et envoyés, 160 essais réussis.
+- **En cours, non terminé :** rien. Police du socle étendue (minuscules, accents), essais réussis ; commitée le 2026-12-29,
+  à envoyer (dépôt et site) quand l'utilisateur le demandera.
+- **Prochaine action :** aucun ajout commencé sans demande de l'utilisateur (2026-12-29). Restent possibles : sauvegardes du
+  joueur, images placées par leur centre, étude de la transparence ; grands textes écartés pour l'instant (voir Décisions). Ensuite, essai du guide corrigé par un agent
+  neuf, puis P9 (C, C++, Lua, Python). Site : `tools/check.sh`, `python3 tools/build_site.py`, `tools/publish_site.sh --push`.
+- **En attente de l'utilisateur :** avis sur Small Time (conduite, difficulté, musique) et sur le retard du son dans son navigateur
+  (affiché sous le jeu).

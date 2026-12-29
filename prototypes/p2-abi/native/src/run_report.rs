@@ -146,8 +146,9 @@ impl RunReport {
                 let at = ((top + LABEL + row) * width + left) * 4;
                 sheet[at..at + line.len()].copy_from_slice(line);
             }
-            for (position, byte) in format!("FRAME {frame}").bytes().enumerate() {
-                for (y, bits) in font::glyph(byte).into_iter().enumerate() {
+            for (position, character) in format!("FRAME {frame}").chars().enumerate() {
+                let glyph = font::glyph(character).unwrap_or(font::MISSING);
+                for (y, bits) in glyph.into_iter().skip(font::ABOVE).enumerate() {
                     for x in (0..font::WIDTH).filter(|x| bits & (0b100 >> x) != 0) {
                         // Twice the size of the console font.
                         for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {

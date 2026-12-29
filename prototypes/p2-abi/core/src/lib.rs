@@ -365,18 +365,21 @@ impl Console {
         self.plane(plane).floor(x, y, angle, height, horizon);
     }
 
+    /// `bytes` is UTF-8. Line `y` is the top of the capitals: accents go above it.
     pub fn text(&mut self, bytes: &[u8], x: i32, y: i32, color: i32) {
-        if let Some(byte) = bytes.iter().find(|b| !font::has(**b)) {
-            self.warn(&format!("text \"{}\": the font has no character for byte {byte}", String::from_utf8_lossy(bytes)));
+        let message = String::from_utf8_lossy(bytes);
+        if let Some(missing) = message.chars().find(|c| font::glyph(*c).is_none()) {
+            self.warn(&format!("text \"{message}\": the font has no character {missing:?}"));
         }
         let Some(pixels) = self.canvas("text") else { return };
-        for (position, &byte) in bytes.iter().enumerate() {
+        let top = y.saturating_sub(font::ABOVE as i32);
+        for (position, character) in message.chars().enumerate() {
             let left = x.saturating_add((position * font::ADVANCE) as i32);
-            for (row, bits) in font::glyph(byte).into_iter().enumerate() {
+            for (row, bits) in font::glyph(character).unwrap_or(font::MISSING).into_iter().enumerate() {
                 for column in 0..font::WIDTH {
                     if bits & (0b100 >> column) != 0
                         && let (Some(px), Some(py)) =
-                            (visible(left, column, WIDTH), visible(y, row, HEIGHT))
+                            (visible(left, column, WIDTH), visible(top, row, HEIGHT))
                     {
                         pixels[py * WIDTH + px] = color as u8;
                     }
@@ -513,7 +516,7 @@ mod tests {
             console.draw_to(2);
             console.rect(0, 0, 1, 1, 1);
             console.draw_to(0);
-            console.text("é".as_bytes(), 0, 0, 1);
+            console.text("中".as_bytes(), 0, 0, 1);
             console.end_frame();
         }
         let log = console.take_log();
@@ -521,6 +524,21 @@ mod tests {
         for part in ["image 5 was never loaded", "image -1 does not exist", "rect does nothing: plane 2", "no character"] {
             assert!(log.contains(part), "{log}");
         }
+    }
+
+    #[test]
+    fn accented_letters_take_one_cell_with_the_accent_above() {
+        let mut console = Console::new();
+        console.text("éA".as_bytes(), 10, 10, 7);
+        console.end_frame();
+        let rows: Vec<String> = (8..16)
+            .map(|y| (10..17).map(|x| if console.screen()[y * WIDTH + x] == 7 { '#' } else { '.' }).collect())
+            .collect();
+        assert_eq!(
+            rows,
+            ["..#....", ".#.....", ".....#.", ".#..#.#", "#.#.###", "##..#.#", ".##.#.#", "......."]
+        );
+        assert!(console.take_log().is_empty());
     }
 
     #[test]
@@ -533,7 +551,8 @@ mod tests {
         console.sprite(-1, 0, 0, 0);
         console.sprite_ex(0, i32::MAX, i32::MIN, 0, 99, f32::NAN, f32::INFINITY);
         console.sprite_ex(0, i32::MIN, 0, 0, -5, 45.0, 1e30);
-        console.text(b"HELLO", i32::MAX, i32::MAX, 7);
+        console.text("HELLO É".as_bytes(), i32::MAX, i32::MAX, 7);
+        console.text("HELLO É".as_bytes(), i32::MIN, i32::MIN, 7);
         assert_eq!(count(&mut console, 7), 0);
         console.sprite(0, -1, -1, 0);
         assert_eq!(count(&mut console, 7), 1);

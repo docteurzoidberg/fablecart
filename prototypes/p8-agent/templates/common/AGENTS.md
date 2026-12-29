@@ -73,7 +73,9 @@ rules for `--inputs`.
 - Set your own palette first: 12 to 20 colors chosen together look better than the default ones. Give each material a dark, a
   middle and a light shade, and keep the background darker or paler than the sprites.
 - Paint a fixed background once, when the game starts. WINDOW keeps its content: clear it with 0 before writing the score again.
-- Only capitals, digits and `. : - ! / ? , + ( ) ' %` exist in the font. A character is 4 pixels wide: 80 per line.
+- The font has capitals, small letters, the accents of western Europe, digits and `. : ; - ! ¡ ? ¿ / , + ( ) ' " « » … %`. A
+  character is 4 pixels wide: 80 per line. Accents go 2 pixels above `y`, tails 1 pixel below: put lines 9 pixels apart.
+  Capitals are easier to read for scores and short messages.
 - `clear`, `rect` and `text` draw on plane 0 at the start of each frame, or on the bitmap plane chosen with drawTo / draw_to.
 
 ### A sprite on a map that scrolls, turns or zooms

@@ -66,8 +66,10 @@ places its sprites itself with this formula.
 ## Drawing
 
 `clear`, `rect` and `text` write in a picture plane, chosen by `draw_to`; each `update` starts on plane 0. On a tile plane, or one
-that is off, they do nothing, and the console says so once in the log. Font of 3×5 pixels, uppercase only, without accents (✓). ○: a
-font with accents and lowercase.
+that is off, they do nothing, and the console says so once in the log. Font of 3×5 pixels, one
+cell of 4 pixels per character: capitals, small letters, accents of western Europe, digits and usual punctuation (✓). The text is
+in UTF-8. Accents take the 2 lines above `y`, tails the line below the letter. A character that is missing from the font shows a full
+block, and the console says so in the log.
 
 ## Contract functions
 
