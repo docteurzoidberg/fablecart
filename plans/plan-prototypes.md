@@ -31,7 +31,24 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-28 — Dépôt public avec les démos sur GitHub Pages, sans attendre G3, une fois les chemins personnels retirés des
   fichiers compilés et le contrôle refait. Commit local après cette correction.
 - 2026-12-29 — Texte : `text()` et sa police 3×5 restent dans le socle, avec minuscules et accents d'Europe de l'Ouest (demande de
-  l'utilisateur). Pas de grands textes : une librairie `font` avec planche de lettres a été proposée, non retenue pour l'instant.
+  l'utilisateur). Grands textes : planches de lettres chargées par le socle (P8b), et non une librairie.
+- 2026-12-29 — Planches (P8b) : le jeu décrit planches, animations, polices et palettes dans `sprites.txt`, chargé par le socle, comme
+  `sounds.txt` pour le son. `text()` et `loadImage()` restent.
+- 2026-12-29 — Palettes : le jeu déclare les siennes et peut en changer en cours de route, comme sur les machines d'époque.
+- 2026-12-29 — Couleurs à deux niveaux : une palette générale de 256 couleurs, et des listes de numéros de cette palette, choisies par
+  sprite et par plan (pas par case de carte : les 16 bits d'une case sont pris). Sans liste, le pixel donne la couleur, comme avant.
+- 2026-12-29 — Plusieurs fichiers de planches permis : tout fichier dont le nom finit par `sprites.txt` est vérifié et mis dans la
+  cartouche d'office ; le jeu choisit ensuite lesquels charger et libérer.
+- 2026-12-29 — Polices à largeur fixe. Un jeu qui veut une largeur variable place ses lettres lui-même, un appel à `text()` par lettre.
+- 2026-12-29 — Point d'ancrage d'un sprite : choisi dans le code, à chaque appel, et non dans la planche (choix de l'utilisateur). Par
+  défaut, coin haut gauche en 0,0.
+- 2026-12-29 — Cartes de tuiles en fichiers texte, un caractère par tuile. Les murs ne sont pas marqués dans le fichier : c'est l'affaire
+  du jeu.
+- 2026-12-29 — Limite de 1024 images chargées en même temps gardée, à relever si l'usage la montre trop contraignante : la relever ne
+  casse aucun jeu, la baisser oui. Plafond prévu de 4095, pour réserver 2 bits par case de carte.
+- 2026-12-29 — Manette : disposition de la Super Nintendo (croix, A, B, X, Y, L, R, START, SELECT), 1 à 4 joueurs.
+- 2026-12-29 — Sauvegarde du joueur : un seul bloc de 64 Ko par jeu, gardé sur l'appareil du joueur, relié à l'`id` de la
+  fiche `cart.txt`, attribué automatiquement et au hasard (idée de l'utilisateur). Noms d'auteurs et `id` protégés sur le futur site : à étudier plus tard (`PLAN.md`, G3).
 
 ## Règles
 
@@ -104,6 +121,52 @@ et musique en texte ; documentation courte pour LLM. Puis essai réel, en TypeSc
 **Fait quand :** un agent neuf, avec cette seule documentation et une phrase de l'utilisateur, livre un jeu dans chaque
 langage ; l'utilisateur y a joué ; les blocages de l'agent sont listés.
 
+### ● P8b — Planches, polices, animations et palettes
+
+`loadSprites("sprites.txt")` charge tout ce que le fichier décrit ; le jeu y accède ensuite par des noms :
+
+- `sheet NOM file= size=LxH` : planche découpée en images, pour les sprites et les tuiles ; `image("world", 3)` donne un numéro ;
+- `anim NOM frames= speed= loop=` : `sprite("hero.walk", x, y, { since })`, sans état caché dans le socle ;
+- `font NOM file= size= chars=` : `text(message, x, y, couleur, "title")`, dessinée dans le plan image, hors des 512 sprites ;
+- `palette NOM couleurs…` ou `palette NOM from=AUTRE N=couleur…` : `usePalette("night")` remplace les couleurs, pas les images ;
+- `colors NOM numéros…` : liste de couleurs, `sprite("enemy.walk", x, y, { colors: "red" })`, ou pour un plan entier. Le pixel `n`
+  prend le numéro `n` de la liste ; la couleur 0 reste transparente ;
+- `sprite("tree", x, y, { origin: "bottom" })` : `topleft`, `topright`, `bottomleft`, `bottomright`, `center`, `bottom` (milieu du bas)
+  ou des coordonnées `[8, 31]`. Ce point reste fixe en rotation et en zoom, et se retourne avec l'image. Sans `origin`, règle
+  actuelle : placé par le coin, tourné autour du centre. Vaut aussi pour les images de `loadImage()` ;
+- `map NOM file= sheet= "#"=3 "o"=7` : carte dessinée dans un fichier texte, montrée par `showMap(plan, "level1")`. Caractères toujours
+  entre guillemets, car `#` ouvre un commentaire ; pas de commentaire dans le fichier de la carte. `getTile` rend un numéro d'image,
+  à comparer à `image("world", 3)`. Plus tard, peut-être : fichier de numéros venu d'un éditeur (Tiled).
+
+Plusieurs fichiers possibles (`sprites.txt`, `level1.sprites.txt`…), chargés et libérés par `loadSprites` et `unloadSprites`.
+`console build` les vérifie tous, même non chargés par le jeu : planche absente ou taille fausse (fichier et ligne), nom de planche,
+d'animation ou de police en double dans le jeu, PNG cité par personne (avertissement). Il les met dans la cartouche en Rust comme en
+TypeScript ; aujourd'hui, un jeu Rust inclut ses fichiers lui-même. Une seule palette générale calculée pour tout le jeu ; un niveau
+peut déclarer la sienne.
+
+Planches en texte (agents) ou en PNG (dessinateurs) ; `console build` convertit les PNG en numéros de couleurs. Une couleur de PNG
+absente des palettes prend une entrée libre, la même dans toutes ; au-delà de 256, refus qui nomme les fichiers. Limite de 1024
+images gardée, écrite à un seul endroit ; les cases vides d'une planche ne comptent pas ; l'erreur dit combien d'images sont chargées
+et par quelles planches. Limite de 4 Mo de mémoire vidéo contrôlée, après vérification des jeux actuels. Ordre : planches, palettes et polices en texte, puis animations, puis PNG.
+
+**Fait quand :** une même démo, en Rust et en TypeScript, affiche une planche, une animation, une police, un changement de
+palette et une même planche en deux listes de couleurs, charge puis libère un second fichier, sans code de découpage, avec les mêmes
+empreintes dans les deux hôtes et après restauration d'un état ; une erreur dans `sprites.txt` donne le fichier et la ligne ;
+l'utilisateur a vu la démo.
+
+### ○ P8c — Compléments du contrat avant les autres langages
+
+- Manettes : `button("a", 2)` pour le joueur 2, joueur 1 par défaut ; boutons X, Y, L et R ajoutés ; manettes reconnues par le
+  navigateur ; 4 touches de plus au clavier pour le joueur 1 ; entrées programmées et parties enregistrées pour 4 joueurs.
+- Sauvegarde : `save(valeur)` remplace tout le bloc, `load()` ne rend rien la première fois. Un essai sans fenêtre part d'une
+  sauvegarde vide, ou d'un fichier choisi.
+- Fiche `cart.txt` dans le dossier du jeu : `id`, `title`, `author`, `icon`, `players`. Créée par `console new`, avec un `id` tiré au
+  hasard ; `console build` l'ajoute s'il manque, et le dit. Titre et auteur changent sans perdre la sauvegarde. Titre et nombre de joueurs repris par la page et la liste des démos.
+
+**Fait quand :** un jeu à deux joueurs se joue avec une manette et le clavier, et ses parties enregistrées se rejouent avec les mêmes
+empreintes dans les deux hôtes ; les jeux actuels se compilent sans changement ; une
+sauvegarde se relit après fermeture de la page et après une nouvelle version du jeu ; un jeu sans `id` en reçoit un à la compilation.
+
 ### ○ P9 — Les autres langages
 
 Le même petit jeu en C, C++, Lua et Python, pour vérifier que le contrat convient à tous avant de l'écrire.
@@ -152,6 +215,17 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8 : avis de l'utilisateur sur Voxel Strike : « super » ; aucun changement demandé.
 - 2026-12-29 — P8 : grands textes écartés pour l'instant ; `text()` reste tel quel dans le socle (décision de l'utilisateur).
 - 2026-12-29 — P8 : minuscules, accents et ponctuation ajoutés à la police du socle ; même image en Rust et en TypeScript, 160 essais réussis.
+- 2026-12-29 — P8b ajoutée au plan : planches, polices, animations et palettes décrites dans `sprites.txt` (accord de l'utilisateur sur la forme).
+- 2026-12-29 — P8b : couleurs à deux niveaux retenues, palette générale et listes de couleurs par sprite et par plan (idée de l'utilisateur).
+- 2026-12-29 — P8b : plusieurs fichiers `*sprites.txt` permis, tous compilés, chargés et libérés par le jeu (accord de l'utilisateur).
+- 2026-12-29 — P8b : polices à largeur fixe retenues ; forme complète, en attente du go de l'utilisateur.
+- 2026-12-29 — P8b : point d'ancrage des sprites ajouté, choisi à l'appel (choix de l'utilisateur).
+- 2026-12-29 — P8b : cartes de tuiles en fichiers texte ajoutées, sans marquage des murs (accord de l'utilisateur).
+- 2026-12-29 — P8b : limite de 1024 images gardée, à relever selon l'usage (choix de l'utilisateur).
+- 2026-12-29 — P8c ajoutée au plan : manette de la Super Nintendo, 1 à 4 joueurs (accord de l'utilisateur) ; sauvegardes et fiche du jeu à trancher.
+- 2026-12-29 — P8c : sauvegarde du joueur et fiche `cart.txt` décidées (accord de l'utilisateur) ; plus rien à trancher pour P8b et P8c.
+- 2026-12-29 — P8c : `id` des jeux attribué automatiquement, au hasard (idée de l'utilisateur).
+- 2026-12-29 — P8b lancée, puis P8c, puis un jeu fait par un agent neuf avec les nouveaux formats, que l'utilisateur jugera (demande de l'utilisateur).
 
 ## Reprise
 
@@ -161,8 +235,8 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
   blocages communs aux deux agents corrigés, commités (`d376f71`) et envoyés, 160 essais réussis.
 - **En cours, non terminé :** rien. Police du socle étendue (minuscules, accents), essais réussis ; commitée le 2026-12-29,
   à envoyer (dépôt et site) quand l'utilisateur le demandera.
-- **Prochaine action :** aucun ajout commencé sans demande de l'utilisateur (2026-12-29). Restent possibles : sauvegardes du
-  joueur, images placées par leur centre, étude de la transparence ; grands textes écartés pour l'instant (voir Décisions). Ensuite, essai du guide corrigé par un agent
-  neuf, puis P9 (C, C++, Lua, Python). Site : `tools/check.sh`, `python3 tools/build_site.py`, `tools/publish_site.sh --push`.
+- **Prochaine action :** P8b, dès le go de l'utilisateur. P8c ensuite. La forme des deux est
+  décidée. Puis essai du guide corrigé par un agent neuf (fin de P8), puis P9 (C, C++, Lua, Python).
+  Peut attendre : transparence. Site : `tools/check.sh`, `python3 tools/build_site.py`, `tools/publish_site.sh --push`.
 - **En attente de l'utilisateur :** avis sur Small Time (conduite, difficulté, musique) et sur le retard du son dans son navigateur
   (affiché sous le jeu).

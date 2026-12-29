@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 # Plan : Fantasy Console
 
@@ -45,6 +45,14 @@ Plan `plans/plan-prototypes.md`.
 
 Plan à écrire après G2.
 
+À étudier alors : sur le futur site, garantir qu'un auteur ne puisse prendre ni le nom ni l'`id` d'un autre (demande de l'utilisateur,
+2026-12-29). L'`id` de `cart.txt`, tiré au hasard, relie un jeu à sa sauvegarde, mais il se lit dans la cartouche, donc se copie.
+Souhait de
+l'utilisateur : au plus simple, sans compte ni connexion pour les auteurs. Piste : signature. La commande `console` crée une clé sur
+le PC de l'auteur, hors du dossier du jeu, et signe la cartouche ; le site lie l'`id` et le nom d'auteur à la première clé qui les
+publie, et refuse les autres. La signature s'ajoute à la cartouche sans changer son format : rien à prévoir dans P8c. À étudier : clé
+perdue ou volée.
+
 **Fait quand :** les critères de son plan sont remplis et l'utilisateur accepte la publication.
 
 ## Suivi
@@ -53,6 +61,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-28 — plan créé.
 - 2026-12-28 — G1 faite : cadrage validé, étude terminée
+- 2026-12-29 — G3 : à étudier, un auteur ne doit pas pouvoir prendre le nom d'un autre sur le futur site.
 
 ## Reprise
 
