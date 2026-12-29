@@ -345,9 +345,9 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** P1 à P8c construites, P8d validée et envoyée le 2026-12-29, P8e (souris) validée et commitée, `tools/check.sh` réussi.
-- **En cours, non terminé :** P8e, les balises `og:` du site et l'étude `study-website.md` ne sont pas envoyées (dépôt et site).
+- **Où on en est :** P1 à P8c construites, P8d et P8e (souris) validées ; dépôt et site envoyés le 2026-12-29 ; `tools/check.sh` réussi.
+- **En cours, non terminé :** rien.
 - **Prochaine action :** nouveau jeu de zéro par un agent neuf (idées dans P8d) ; puis V1 et V2 de `plan-virtual-speed.md`, avant de valider P9
   (spécification v0).
-- **En attente de l'utilisateur :** accord pour l'envoi ; choix du nouveau jeu ; choix à confirmer (journal, P8b à P8e) ; essai avec une vraie
-  manette ; avis sur Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.
+- **En attente de l'utilisateur :** choix du nouveau jeu ; choix à confirmer (journal, P8b à P8e) ; essai avec une vraie manette ; avis sur
+  Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.
