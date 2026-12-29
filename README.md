@@ -130,7 +130,7 @@ An LLM writes code well, but it cannot see the screen, hear the sound or hold a 
 
 ### Does it work?
 
-Two trials so far, each with a fresh agent and the guide of the folder as its only documentation.
+Three trials so far, each with a fresh agent and the guide of the folder as its only documentation.
 
 **First trial, in Rust.** The prompt, simplified:
 
@@ -154,8 +154,17 @@ About forty minutes later: a city of nine districts, eight jobs, eight models of
 
 **[▶ Play Small Time live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [its code](games/small-time/game/src), written by agents alone
 
-A third game, **Lantern Keep**, comes from another fresh agent, who tried the files that describe pictures and maps: six levels, alone or
-with a friend, and [its code](games/lantern-keep/game/src).
+**Third trial, in TypeScript.** The prompt, simplified:
+
+```text
+I want a platform game in a haunted castle: a little lantern keeper lights the lanterns of each
+room while avoiding ghosts, with several levels, night outside and warm light inside. A friend
+must be able to join me on the same screen, and I want my progress to be kept.
+```
+
+About twenty minutes later: six levels, a ghost king who blows the lanterns out, a second player who can join, and saved progress.
+
+**[▶ Play Lantern Keep live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/lantern-keep.wasm)** · [its code](games/lantern-keep/game/src), written by agents alone
 
 So far, only Claude has been tried. Any agent that reads files, runs commands and looks at pictures should do.
 

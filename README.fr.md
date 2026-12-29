@@ -131,7 +131,7 @@ Un LLM écrit bien du code, mais il ne voit pas l'écran, n'entend pas le son et
 
 ### Est-ce que ça marche ?
 
-Deux essais pour l'instant, chacun avec un agent neuf et le guide du dossier pour seule documentation.
+Trois essais pour l'instant, chacun avec un agent neuf et le guide du dossier pour seule documentation.
 
 **Premier essai, en Rust.** Le prompt, simplifié :
 
@@ -155,8 +155,18 @@ Une quarantaine de minutes plus tard : une ville de neuf quartiers, huit mission
 
 **[▶ Tester Small Time en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [son code](games/small-time/game/src), écrit par des agents seuls
 
-Un troisième jeu, **Lantern Keep**, vient d'un autre agent neuf, qui essayait les fichiers décrivant les images et les cartes : six niveaux,
-seul ou à deux, et [son code](games/lantern-keep/game/src).
+**Troisième essai, en TypeScript.** Le prompt, simplifié :
+
+```text
+Je veux un jeu de plateforme dans un château hanté : un petit gardien de lanternes allume les
+lanternes de chaque pièce en évitant les fantômes, avec plusieurs niveaux, la nuit dehors et une
+lumière chaude dedans. Un ami doit pouvoir me rejoindre sur le même écran, et je veux que ma
+progression soit gardée.
+```
+
+Une vingtaine de minutes plus tard : six niveaux, un roi fantôme qui souffle les lanternes, un ami qui peut rejoindre la partie, et une progression gardée.
+
+**[▶ Tester Lantern Keep en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/lantern-keep.wasm)** · [son code](games/lantern-keep/game/src), écrit par des agents seuls
 
 Pour l'instant, seul Claude a été essayé. Tout agent qui lit des fichiers, lance des commandes et regarde des images devrait convenir.
 
