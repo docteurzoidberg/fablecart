@@ -42,6 +42,7 @@ PAGE = """<!doctype html>
       .demos li {{ background: none; border: 1px solid #3a3a4a; }}
       p {{ margin: 6px 0; }}
       small {{ color: #9a9aad; }}
+      .shows {{ color: #ffcd75; }}
       .notice {{ margin: 16px 0; padding: 10px 16px; border-left: 4px solid #ffcd75; background: #20202b; }}
     </style>
   </head>
@@ -68,7 +69,7 @@ CARD = """      <li>
         <a href="play/?cart=../games/{file}.wasm"><img src="games/{file}.png" alt="{title}" width="320" height="240" /></a>
         <div>
           <h3><a href="play/?cart=../games/{file}.wasm">{title}</a></h3>
-          <p>{text}</p>
+{shows}          <p>{text}</p>
           <small>{keys} Written in {language}.</small>
         </div>
       </li>"""
@@ -143,6 +144,14 @@ def card(text: str) -> dict[str, str]:
     return dict(line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
 
 
+def shows(game: dict) -> str:
+    """What a demo puts forward: the ability, then its details."""
+    if "shows" not in game:
+        return ""
+    ability, details = (html.escape(part) for part in game["shows"].split(": ", 1))
+    return f'          <p class="shows"><strong>{ability}</strong>: {details}</p>\n'
+
+
 def main() -> int:
     shutil.rmtree(OUT, ignore_errors=True)
     (OUT / "play/carts").mkdir(parents=True)
@@ -165,7 +174,7 @@ def main() -> int:
         inputs = ["--inputs", str(ROOT / game["inputs"])] if "inputs" in game else []
         subprocess.run([P2 / "target/release/headless", cart, *inputs, "--frames", str(game["frame"]), "--png", cart.with_suffix(".png")],
                        check=True, capture_output=True)
-    cards = {kind: "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()}) for game in GAMES if game["kind"] == kind)
+    cards = {kind: "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()} | {"shows": shows(game)}) for game in GAMES if game["kind"] == kind)
              for kind in ("game", "demo")}
     (OUT / "index.html").write_text(PAGE.format(games=cards["game"], demos=cards["demo"]))
     (OUT / "THIRD-PARTY.txt").write_text(notices())

@@ -17,7 +17,8 @@ d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 - Limites rencontrées : un jeu n'a pas d'horloge, donc `swarm` ne peut pas afficher son temps de calcul (il est dans le rapport de
   `console run`) ; un jeu ne peut pas lire les notes de ses musiques, `sound-room` en a une copie faite par `make_score.py` ;
   1024 images en tout, donc `airship` charge et décharge ses planches entre deux vues.
-- Bannière : fond de Voxel Strike (image 4500), trois cartouches avec les couvertures des trois jeux. Site : les trois jeux et les
+- Bannière : une première version (fond de Voxel Strike, trois cartouches) n'a pas plu à l'utilisateur ; l'étagère est choisie parmi
+  six propositions. Écartées : veillée au coin du feu, lettres-fenêtres, phrase qui devient un jeu, dirigeable, livre ouvert. Site : les trois jeux et les
   six démos ; les anciennes démos restent comme essais dans `prototypes/`.
 
 ## 2026-12-29 — P8d : essai des textures sur les cubes du sol

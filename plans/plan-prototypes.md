@@ -224,7 +224,7 @@ Demande de l'utilisateur du 2026-12-29. Lancée le même jour par la réécritur
   vol, avec ou sans textures), 2D simple (le tir, avec explosions et sons), couleurs (le village : jour, nuit, eau et feu par la palette seule), plans (à
   refaire, sans voiture : un dirigeable, de côté, puis d'en haut avec rotation et zoom, puis en perspective), nuée (512 sprites tournés et agrandis, avec le
   temps de calcul). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.
-- Bannière avec `tools/build_images.py` : fond tiré de Voxel Strike, trois cartouches illustrées par les trois jeux complets (choix de l'utilisateur).
+- Bannière avec `tools/build_images.py` : l'étagère, sept cartouches (trois jeux, quatre démos), choisie par l'utilisateur parmi six (2026-12-29).
 
 **Fait quand :** l'utilisateur a choisi la liste et validé chaque démo ; Small Time et Voxel Strike réécrits se gagnent encore ; les manques du socle relevés sont soumis à l'utilisateur ; README (deux langues) et site ne montrent que celles-là ; bannière
 régénérée avec les jeux choisis.
@@ -333,7 +333,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8d : corrections et six ajouts du socle, modèles en cubes, trois jeux dans games/, images identiques ; 261 essais réussis
 - 2026-12-29 — P8d : textures sur les sols en cubes construites ; sans texture, mêmes images et même vitesse ; 269 essais réussis
 - 2026-12-29 — P8d : six démos dans demos/, bannière, README et site refaits ; mêmes images dans les deux hôtes ; à valider par l'utilisateur
-- 2026-12-29 — P8d : démos, bannière et README validés par l'utilisateur ; page du site séparée en jeux et démos techniques
+- 2026-12-29 — P8d : démos validées par l'utilisateur, bannière « étagère » choisie parmi six ; site séparé en jeux et démos, avec ce que chacune montre
 
 ## Reprise
 
