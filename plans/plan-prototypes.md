@@ -339,10 +339,10 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** P1 à P8c construites. P8d : trois jeux dans `games/`, six démos dans `demos/`, bannière, README et site refaits et validés
-  par l'utilisateur ; `tools/check.sh` réussi.
-- **Commité sur ce poste, pas encore envoyé :** tout, démos comprises.
-- **Prochaine action :** envoi si l'utilisateur est d'accord ; nouveau jeu de zéro par un agent neuf ; puis V1 et V2 de
+- **Où on en est :** P1 à P8c construites. P8d : trois jeux dans `games/`, six démos dans `demos/`, bannière « étagère », README et site refaits
+  et validés par l'utilisateur ; `tools/check.sh` réussi. Dépôt et site envoyés le 2026-12-29.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** nouveau jeu de zéro par un agent neuf, pour un essai complet du guide et des outils ; puis V1 et V2 de
   `plan-virtual-speed.md`, avant de valider P9 (spécification v0).
-- **En attente de l'utilisateur :** accord pour envoyer (dépôt et site) ; choix du nouveau jeu ; choix à confirmer (journal,
-  P8b, P8c et P8d) ; essai avec une vraie manette ; avis sur Small Time et sur le retard du son.
+- **En attente de l'utilisateur :** choix du nouveau jeu ; choix à confirmer (journal, P8b, P8c et P8d) ; essai avec une vraie manette ;
+  avis sur Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.

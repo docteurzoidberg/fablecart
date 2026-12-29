@@ -158,7 +158,7 @@ fichier de `dist/` tiré du titre ; `build` signale l'absence de miniature.
 
 ## 2026-12-29 — plan-prototypes P8b
 
-**Essai du format par un agent neuf.** Lantern Keep, `~/projects/console-trials/lantern-keep` : 20 fichiers `.ts`, un `sprites.txt` de 93 lignes, 11 dessins,
+**Essai du format par un agent neuf.** Lantern Keep, hors du dépôt : 20 fichiers `.ts`, un `sprites.txt` de 93 lignes, 11 dessins,
 7 cartes. Quatre parties enregistrées rejouées par la session, sans avertissement. Ni le son, ni le navigateur, ni une manette n'ont été essayés.
 
 **Ce qui a coincé, vérifié dans les fichiers.** 1. Légende des cartes répétée 7 fois, 21 entrées par ligne. 2. Placer lanternes et fantômes
