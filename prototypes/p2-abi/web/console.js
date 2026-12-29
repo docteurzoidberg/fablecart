@@ -22,7 +22,7 @@ function readCard(module) {
   const lines = file ? new TextDecoder().decode(file).split("\n") : [];
   const pairs = lines.filter((l) => l.includes("=") && !l.trim().startsWith("#")).map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]);
   const card = Object.fromEntries(pairs);
-  return { ...card, players: Number(card.players ?? 1), mouse: card.mouse === "yes", icon: WebAssembly.Module.customSections(module, "res:*icon.png")[0] };
+  return { ...card, players: Number(card.players ?? 1), mouse: card.mouse === "yes", debug: card.debug === "yes", icon: WebAssembly.Module.customSections(module, "res:*icon.png")[0] };
 }
 
 /** `onSave` receives what the game keeps for its player. */

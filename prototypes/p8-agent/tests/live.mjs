@@ -53,7 +53,9 @@ async function openPage(url) {
   await send("Page.enable");
   await send("Page.addScriptToEvaluateOnNewDocument", {
     source: `window.pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
-             navigator.getGamepads = () => [window.pad, null, null, null];`,
+             navigator.getGamepads = () => [window.pad, null, null, null];
+             window.told = [];
+             console.log = (...values) => window.told.push(values.join(" "));`,
   });
   await send("Page.navigate", { url });
   await until(async () => (await run("document.querySelector('#controls')?.textContent"))?.length > 0);
@@ -144,6 +146,37 @@ async function playWithMouse() {
   }
 }
 
+/** What a game that writes messages gives to the browser of a player, then to its author. */
+async function readMessages() {
+  const folder = join(temp, "messages");
+  cpSync(join(HERE, "duel"), folder, { recursive: true });
+  cpSync(join(HERE, "../p3-typescript/sdk"), join(folder, "sdk"), { recursive: true });
+  const [card, source] = ["game/cart.txt", "game/src/main.ts"].map((file) => join(folder, file));
+  const [cardText, sourceText] = [card, source].map((file) => readFileSync(file, "utf8"));
+  writeFileSync(source, sourceText.replace("export function update(): void {", 'export function update(): void {\n  console.log("secret");'));
+  for (const debug of ["no", "yes"]) {
+    writeFileSync(card, `${cardText.trimEnd()}\ndebug=${debug}\n`);
+    const server = spawn(TOOL, ["play", "--port", "8696"], { cwd: folder });
+    try {
+      const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
+      const seen = {};
+      for (const [who, address] of [["player", url.replace("&record=1", "")], ["author", url]]) {
+        const page = await openPage(address);
+        await until(() => page.run("document.querySelector('#status').textContent.startsWith('running')"));
+        await wait(500);
+        seen[who] = { page: await page.run("document.querySelector('#log').textContent"), browser: await page.run("window.told.join()") };
+        await page.close();
+      }
+      const { player, author } = seen;
+      if (debug === "no") check("without debug=yes, a player receives nothing and the author knows why", player.page === "" && player.browser === "" && !author.page.includes("secret") && author.page.includes("debug=yes"), JSON.stringify(seen));
+      else check("with debug=yes, messages go to the tools of the browser, and to the page of the author", player.page === "" && player.browser.includes("secret") && author.page.includes("secret"), JSON.stringify(seen).slice(0, 300));
+    } finally {
+      server.kill();
+      await new Promise((resolve) => (server.exitCode ?? server.signalCode) === null ? server.once("exit", resolve) : resolve());
+    }
+  }
+}
+
 let server;
 try {
   cpSync(join(HERE, "duel"), game, { recursive: true });
@@ -182,6 +215,7 @@ try {
   const replay = await replayed(game, recording);
   check("the recording is replayed, with the save of the player", replay.ok && replay.warnings.length === 0 && replay.watched.best.first === 7, replay.error ?? JSON.stringify(replay.warnings));
   await playWithMouse();
+  await readMessages();
 } catch (error) {
   check("the games are played to the end", false, error.message);
 } finally {

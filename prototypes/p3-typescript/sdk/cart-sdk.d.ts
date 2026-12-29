@@ -288,7 +288,10 @@ declare module "cart-sdk" {
    * Call it on every update, with the score, the lives, a position... It changes nothing for the player.
    */
   export function watch(name: string, value: number | boolean): void;
-  /** Writes a line to the log. For an object, use JSON.stringify. */
+  /**
+   * Writes a line to the log, for whoever fixes the game. For an object, use JSON.stringify.
+   * Needs `debug=yes` in `cart.txt`: otherwise it writes nothing.
+   */
   export function log(...values: unknown[]): void;
 }
 

@@ -65,8 +65,14 @@ try {
     check(`${language}: a refused game answers like a run`, notRun.step === "build" && keys(notRun) === keys(run), keys(notRun));
     const chatty = language === "rust" ? "        for _ in 0..3 { log(\"many\"); }" : "  for (let i = 0; i < 3; i++) log(\"many\");";
     writeFileSync(join(folder, source), original.replace(end, `${chatty}\n${end}`).replace("import { WINDOW,", "import { WINDOW, log,"));
+    const quiet = readFileSync(join(folder, "game/cart.txt"), "utf8");
+    const silent = game("run", "--frames", "100");
+    check(`${language}: messages need debug=yes, and it is said once`, silent.log?.length === 0 && silent.warnings.filter((w) => w.includes("cart.txt needs the line debug=yes")).length === 1, silent.error ?? silent.warnings);
+    writeFileSync(join(folder, "game/cart.txt"), quiet.replace("debug=no", "debug=yes"));
+    check(`${language}: publishing with debug=yes is told`, game("build").warnings?.some((w) => w.startsWith("debug=yes")));
     const cut = game("run", "--frames", "100");
     check(`${language}: a long log is cut aloud`, cut.log?.length === 200 && cut.warnings.some((w) => w.includes("of 300 messages")) && readFileSync(join(folder, "out/reports/log.txt"), "utf8").split("\n").length === 301, cut.warnings);
+    writeFileSync(join(folder, "game/cart.txt"), quiet);
     writeFileSync(join(folder, source), original);
     check(`${language}: wrong buttons are explained`, game("run", "--press", "3 jump").error.includes("left, right, up, down, a, b, start, select, x, y, l, r"));
 

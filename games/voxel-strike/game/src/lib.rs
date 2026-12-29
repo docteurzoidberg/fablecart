@@ -18,6 +18,8 @@ use world::{Input, MAX_SHIELD, Phase, World};
 
 /// The title waits this long before the game shows itself.
 const DEMO_AFTER: i32 = 900;
+/// Writes the buttons of the demo in the log, to make a new test of a victory. Also needs `debug=yes` in `cart.txt`.
+const RECORD_DEMO: bool = false;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Screen {
@@ -103,7 +105,9 @@ impl Game for Shooter {
                     self.show_title();
                 } else {
                     let input = bot::play(&self.world);
-                    self.record(input);
+                    if RECORD_DEMO {
+                        self.record(input);
+                    }
                     self.world.update(input, &mut self.terrain);
                     self.check_end();
                 }

@@ -4,7 +4,8 @@
 2 boss, 3 the boss falls apart, 4 stage clear, 5 the ship is destroyed, 6 the last boss is beaten.
 
 A change of the rules, of the waves or of the calls to `random` makes the recorded games useless. To record a new victory, let the
-game show itself: `./console run --frames 15800` without any button. It logs the buttons that it chooses, as rules: copy them from
+game show itself: set `RECORD_DEMO` to true in `game/src/lib.rs` and `debug=yes` in `game/cart.txt`, then `./console run --frames 15800`
+without any button. It logs the buttons that it chooses, as rules: copy them from
 `out/reports/log.txt`, one per line and without `frame N:`, after a first line `900 start`.
 
 ## Victory

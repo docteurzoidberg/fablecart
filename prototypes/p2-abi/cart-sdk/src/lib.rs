@@ -540,7 +540,7 @@ pub fn watch(name: &str, value: impl Into<f64>) {
     unsafe { raw::watch(name.as_ptr(), name.len(), value.into()) }
 }
 
-/// Writes a line to the log.
+/// Writes a line to the log, for whoever fixes the game. Needs `debug=yes` in `cart.txt`: otherwise it writes nothing.
 pub fn log(message: &str) {
     unsafe { raw::log(message.as_ptr(), message.len()) }
 }

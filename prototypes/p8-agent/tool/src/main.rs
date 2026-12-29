@@ -189,8 +189,11 @@ fn build() -> Result<(PathBuf, Vec<String>), Value> {
 /// Makes the file to publish, alone in its folder.
 fn publish() -> Result<Value, Value> {
     let error = |e: String| failure("build", e);
-    let (cart, notes) = build()?;
+    let (cart, mut notes) = build()?;
     let card = card::read().map_err(error)?;
+    if card.debug {
+        notes.push("debug=yes: the browser of the players will receive the messages of log(). Write debug=no in game/cart.txt before you publish".into());
+    }
     let file = PathBuf::from(format!("dist/{}.wasm", card::file_name(&card.title)));
     fs::create_dir_all("dist").map_err(|e| error(e.to_string()))?;
     // The title may have changed.

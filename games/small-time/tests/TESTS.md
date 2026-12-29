@@ -1,7 +1,7 @@
 # Tests of Small Time
 
 The recorded games were played by the driver of `game/src/robot.ts`: set `ROBOT` in `game/src/config.ts` to `story`, `tour` or
-`brawler`, run, and turn the log into rules. They are exact only as long as the streets, the people and `random` do not change.
+`brawler` and `debug=yes` in `game/cart.txt`, run, and turn the log into rules. They are exact only as long as the streets, the people and `random` do not change.
 
 ## The whole story
 - Checks: the eight jobs can be done, the boat leaves, and a new game starts from zero

@@ -4,6 +4,14 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-29 — plan-prototypes P8f
+
+**Construit.** Clé `debug` de `cart.txt`. Le cœur refuse les messages du jeu (`log`, et `console.log` en TypeScript) et le dit une seule fois. Avec `debug=yes`, ils vont dans la
+console du navigateur d'un joueur, et sur la page avec `console play`. Les avertissements de la console suivent le même chemin dans la page, mais restent toujours dans
+`console run`. `watch()` ne change pas : il n'écrit rien chez le joueur. Une cartouche sans `cart.txt` (essais du socle) garde ses messages.
+
+**Voxel Strike.** Il écrivait les boutons de sa démo pour refaire l'essai de la victoire : maintenant derrière `RECORD_DEMO`, à `false`.
+
 ## 2026-12-29 — plan-prototypes P1 à P7
 
 **Lignes du Suivi, P1 à P7, remplacées dans le plan par une seule.**

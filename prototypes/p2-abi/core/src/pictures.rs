@@ -220,6 +220,7 @@ impl Console {
         }
         self.players = players(&files);
         self.mouse.refused = refuses_mouse(&files);
+        self.log_refused = refuses_log(&files);
         self.library.files = files;
     }
 
@@ -532,6 +533,11 @@ pub(crate) fn players(files: &Files) -> u32 {
 /// `cart.txt` exists, and does not say `mouse=yes`.
 pub(crate) fn refuses_mouse(files: &Files) -> bool {
     card(files).is_some_and(|card| !card.mouse)
+}
+
+/// `cart.txt` exists, and does not say `debug=yes`.
+pub(crate) fn refuses_log(files: &Files) -> bool {
+    card(files).is_some_and(|card| !card.debug)
 }
 
 /// Colors that the PNG files add to every palette.

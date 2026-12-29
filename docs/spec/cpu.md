@@ -33,5 +33,5 @@ They are imported from the module `console_v0`: the version is in the name, and 
 |---|---|
 | `frame()` | number of the frame, from 0 |
 | `random()` | 32 random bits, always the same sequence |
-| `log(ptr, len)` | writes a message for the developer |
+| `log(ptr, len)` | writes a message for the developer, only with `debug=yes` in [cart.txt](cartridge.md) |
 | `fail(ptr, len)` | stops the cartridge with an error message |

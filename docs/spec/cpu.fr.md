@@ -34,5 +34,5 @@ Elles s'importent du module `console_v0` : la version est dans le nom, et une ve
 |---|---|
 | `frame()` | numéro de l'image, à partir de 0 |
 | `random()` | 32 bits au hasard, toujours la même suite |
-| `log(ptr, len)` | écrit un message pour le développeur |
+| `log(ptr, len)` | écrit un message pour le développeur, seulement avec `debug=yes` dans [cart.txt](cartridge.fr.md) |
 | `fail(ptr, len)` | arrête la cartouche avec un message d'erreur |

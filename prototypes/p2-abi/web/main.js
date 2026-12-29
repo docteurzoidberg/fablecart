@@ -51,6 +51,7 @@ try {
   const recorder = query.has("record") ? openRecorder() : undefined;
   let watchdog;
   let players = 1;
+  let debug = false;
   let mouse;
   // Replays give the same result everywhere: they ignore the save of this browser.
   const persistent = (frames === 0 && listen === 0) || query.has("persist");
@@ -68,6 +69,7 @@ try {
   const base64 = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
   const welcome = (card) => {
     players = card.players;
+    debug = card.debug;
     if (card.mouse) mouse = openMouse(picture, { onMove, onButtons: (mask) => ((clicks = mask), update()), onWaiting });
     if (card.title) document.title = card.author ? `${card.title}, by ${card.author}` : card.title;
     if (card.icon) document.querySelector("link[rel=icon]").href = URL.createObjectURL(new Blob([card.icon], { type: "image/png" }));
@@ -102,8 +104,9 @@ try {
       playerSave = base64(data.bytes);
       if (place) store(() => localStorage.setItem(place, playerSave));
     } else if (data.type === "log") {
-      // The messages of a game are for its author: nothing of them reaches the browser of a player.
+      // These messages are for the author: they reach the browser of a player only when cart.txt says debug=yes.
       if (forAuthor) log.textContent += data.text;
+      else if (debug) console.log(data.text.trimEnd());
     } else if (data.type === "error") {
       stop(`cartridge error: ${data.message}`);
     } else if (data.type === "done") {

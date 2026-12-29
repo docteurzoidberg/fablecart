@@ -1,7 +1,7 @@
 # Tests of Lantern Keep
 
 `./console test` runs them all, in this order. Each recorded game is a list of buttons, and the same buttons always give the same game. A change of the
-rules or of a level can make a recording useless: record it again with the robot of `game/src/robot.ts`.
+rules or of a level can make a recording useless: record it again with the robot of `game/src/robot.ts`, and `debug=yes` in `game/cart.txt`.
 
 ## Solo victory
 

@@ -30,6 +30,7 @@ Ordre de grandeur : un jeu TypeScript pèse environ 730 Ko, presque tout étant 
 | `title`, `author` | montrés par la page | ✓ |
 | `players` | 1 à 4, pour les manettes | ✓ |
 | `mouse` | `yes` quand le jeu lit la souris, `no` sinon et quand la ligne manque | ✓ |
+| `debug` | `yes` pendant que l'auteur cherche une erreur : les messages de `log` sont écrits. `no` sinon et quand la ligne manque : rien n'en sort de la console | ✓ |
 | `icon` | une image du jeu, `PLANCHE`, `PLANCHE:NUMÉRO` ou `PLANCHE.NOM`, ou un fichier PNG de 256×256 au plus | ✓ |
 | `cover` | un fichier PNG de 320×240, pour la page du jeu ; fait à la demande, jamais tout seul | ✓ |
 | `source` | `hidden`, valeur habituelle, ou `open` : voir plus bas | ✓ |

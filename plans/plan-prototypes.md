@@ -233,15 +233,12 @@ sprite, `mouse=yes` dans `cart.txt`, souris tenue par le jeu (capture). Essais :
 **Fait quand :** Sound Room se joue à la souris, une partie enregistrée se rejoue à l'identique dans les deux hôtes, et l'utilisateur a jugé le retard du
 curseur, la capture et le plein écran dans son navigateur.
 
-### ○ P8f — Messages de débogage
+### ✓ P8f — Messages de débogage
 
-Demande de l'utilisateur, 2026-12-29 : `log()` est du débogage. Sans la ligne `debug=true` dans `cart.txt`, la console n'en transmet rien : ni sur la page, ni dans la
-console du navigateur, à laquelle un jeu n'a jamais accès autrement. Appliqué par la console elle-même, donc dans les deux hôtes. En attendant, la page ne les montre
-qu'avec `console play`.
-À décider : ce que `log()` et `watch()` donnent dans `console run` sans `debug=true` (conseillé : tout, l'agent en a besoin) ; `true` ou `yes`, comme `mouse=yes` ; ce
-que fait `console build` d'un jeu publié avec `debug=true` (conseillé : un avertissement).
+Demande de l'utilisateur, 2026-12-29 : `log()` n'écrit rien sans la ligne `debug=yes` dans `cart.txt`, partout, `console run` compris : l'agent la met pendant qu'il
+cherche une erreur. Bloqué par la console elle-même, dans les deux hôtes. `console build` avertit d'un jeu publié avec `debug=yes`.
 
-**Fait quand :** un jeu sans `debug=true` n'écrit rien dans un navigateur, un essai le prouve, et guide, fiches et avertissements le disent.
+**Fait quand :** un jeu sans `debug=yes` n'écrit rien dans un navigateur, un essai le prouve, et guide, fiches et avertissements le disent.
 
 ### ○ P9 — Bilan et spécification v0
 
@@ -342,14 +339,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8d : démos validées par l'utilisateur, bannière « étagère » choisie parmi six ; site séparé en jeux et démos, avec ce que chacune montre
 - 2026-12-29 — P8e : souris, curseur, capture et plein écran construits, validés par l'utilisateur ; Sound Room à la souris ; 348 essais réussis
 - 2026-12-29 — P8e : panne en ligne corrigée (fichier refusé par un bloqueur de publicités), un dossier par version du site ; P8f ajoutée
+- 2026-12-29 — P8f faite : sans debug=yes dans cart.txt, aucun message d'un jeu ne sort de la console ; 354 essais réussis
 
 ## Reprise
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** P1 à P8c construites, P8d et P8e (souris) validées ; dépôt et site envoyés le 2026-12-29, panne du site corrigée ; `tools/check.sh` réussi.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** P8f (`debug=true`) ou nouveau jeu de zéro par un agent neuf (idées dans P8d) ; puis V1 et V2 de `plan-virtual-speed.md`,
-  avant de valider P9 (spécification v0).
-- **En attente de l'utilisateur :** points à décider de P8f ; choix du nouveau jeu ; choix à confirmer (journal, P8b à P8e) ; essai avec une vraie
+- **Où on en est :** P1 à P8c construites, P8d, P8e (souris) et P8f (`debug=yes`) faites ; `tools/check.sh` réussi (354 essais).
+- **En cours, non terminé :** P8f commitée, pas envoyée (dépôt et site).
+- **Prochaine action :** nouveau jeu de zéro par un agent neuf (idées dans P8d) ; puis V1 et V2 de `plan-virtual-speed.md`, avant de valider P9
+  (spécification v0).
+- **En attente de l'utilisateur :** accord pour l'envoi ; choix du nouveau jeu ; choix à confirmer (journal, P8b à P8e) ; essai avec une vraie
   manette ; avis sur Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.

@@ -4,7 +4,7 @@ You write a game for a small virtual console, test it without a window, look at 
 describes the game and then plays it: they do not write code. Everything you need is in this folder.
 
     game/            everything that makes the game
-      cart.txt       title, author, players, mouse, icon, cover
+      cart.txt       title, author, players, mouse, debug, icon, cover
       sprites.txt    describes the pictures: palettes, sheets, animations, maps, models made of cubes, textures
       sounds.txt     sounds and songs
       assets/sheets/ the drawings: characters, objects, tiles, letters
@@ -45,7 +45,7 @@ builds the game, plays 600 frames with these buttons, and prints a JSON report:
 - `sheet`: one PNG with all the pictures of `--shots`. **Look at it**: only the pictures tell whether the game is readable
   and good looking. `shots` has them one by one. The picture of frame 40 is the one drawn when `frame()` is 40.
 - `watched`: how every value given to `watch(name, value)` changed. In its `timeline`, `30=1 70=2` means 1 from frame 30 and 2 from frame 70.
-- `log`: the first 200 messages of the game, all of them are in `out/reports/log.txt`. `sprites`: the busiest frame. `sound`: details in
+- `log`: the first 200 messages that the game wrote with `log(...)`, which needs `debug=yes` in `game/cart.txt`; all of them are in `out/reports/log.txt`. `sprites`: the busiest frame. `sound`: details in
   `out/reports/sound.txt`, one line per note and effect. `speed`: see "Speed" below.
 
 Each run replaces `out/reports/` and the pictures of `out/shots/`: copy what you want to keep. `./console test` writes elsewhere, in one
@@ -73,7 +73,7 @@ with the game that was played: replay it before changing the code.
 
 Buttons written by hand stop working at the first change. Write a small robot in the game instead, behind a constant that is off: it reads
 the state of the game and chooses the buttons that the rest of the game sees. Run with it, watch the score and the lives, then
-turn the constant off again. To keep a victory as a test, `log` the buttons of the robot when they change, and turn `out/reports/log.txt` (each
+turn the constant off again. To keep a victory as a test, set `debug=yes`, `log` the buttons of the robot when they change, and turn `out/reports/log.txt` (each
 line starts with `frame N:`) into rules for `--inputs`, one per line as in `--press`. `#` starts a comment in these files.
 
 An `update` that lasts more than 2 seconds is stopped. A robot that searches its way must spread its search over several frames.
@@ -248,6 +248,8 @@ Its angle on the screen is its angle on the map minus the one of the camera. Do 
 - For two players or more, write `players=2`, and read the buttons of each player. With one gamepad, player 1 has the keyboard and player 2
   the gamepad: the page says who plays with what.
 - `mouse=yes`: the game reads the mouse. Without this line, it has none.
+- `debug=yes`: `log` writes its messages. Without this line it writes nothing, anywhere. Set it while you look for a mistake, then write `debug=no`
+  before you publish: `./console build` warns you, because the browser of the players would receive the messages. `watch` never needs it.
 - `save` replaces everything that the game kept, `load` gives it back, or nothing the first time. Keep what the player would hate to lose
   (best score, open levels), and save when it changes, not on every frame. Your next version will read the saves of this one.
 - `run` starts without a save. `--end-save out/a.save` writes the one left by the game, and `--start-save out/a.save` starts from it: prove

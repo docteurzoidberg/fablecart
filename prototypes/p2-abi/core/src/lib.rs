@@ -111,6 +111,8 @@ pub struct Console {
     frame: u32,
     random_state: u32,
     log: String,
+    /// `cart.txt` exists, and does not say `debug=yes`.
+    log_refused: bool,
     /// Why the last sound function failed.
     pub last_error: String,
     /// Mistakes that would otherwise only show as something missing. Each is logged once.
@@ -157,6 +159,7 @@ impl Console {
             frame: 0,
             random_state: 0x2545_f491,
             log: String::new(),
+            log_refused: false,
             last_error: String::new(),
             warned: HashSet::new(),
             watched: None,
@@ -269,6 +272,7 @@ impl Console {
         console.library = pictures::Library::read(&mut reader, files.clone())?;
         console.mouse = mouse::Mouse::read(&mut reader)?;
         console.mouse.refused = pictures::refuses_mouse(files);
+        console.log_refused = pictures::refuses_log(files);
         console.sound = sound::Sound::read(&mut reader)?;
         reader.0.is_empty().then_some(console)
     }
@@ -276,7 +280,7 @@ impl Console {
     /// Different mistakes are few: the limit is for messages that hold changing numbers.
     fn warn(&mut self, message: &str) {
         if self.warned.len() < 50 && self.warned.insert(message.to_owned()) {
-            self.log(format!("warning: {message}").as_bytes());
+            self.write_log(&format!("warning: {message}"));
         }
     }
 
@@ -545,8 +549,17 @@ impl Console {
         }
     }
 
+    /// A message of the game for its author: refused without `debug=yes`, so that no player ever receives it.
     pub fn log(&mut self, bytes: &[u8]) {
-        self.log.push_str(&String::from_utf8_lossy(bytes));
+        if self.log_refused {
+            self.warn("log writes nothing: cart.txt needs the line debug=yes, while you look for a mistake");
+        } else {
+            self.write_log(&String::from_utf8_lossy(bytes));
+        }
+    }
+
+    fn write_log(&mut self, message: &str) {
+        self.log.push_str(message);
         self.log.push('\n');
     }
 }
@@ -834,6 +847,26 @@ mod tests {
         console.sprite_ex(1, 100, 100, 0, 3, 90.0, 1.0);
         console.end_frame();
         assert_eq!((at(&console, 103, 107), at(&console, 107, 103)), (9, 0));
+    }
+
+    #[test]
+    fn messages_need_debug_in_the_card() {
+        let written = |card: Option<&str>| {
+            let mut console = Console::new();
+            if let Some(text) = card {
+                console.insert_cartridge(std::sync::Arc::new([(card::CARD.to_owned(), text.as_bytes().to_vec())].into()));
+            }
+            console.log(b"secret");
+            console.log(b"secret");
+            console.take_log()
+        };
+        // Without a card, the cartridge is a trial of the console itself.
+        assert_eq!(written(None), "secret\nsecret\n");
+        assert_eq!(written(Some("debug=yes")), "secret\nsecret\n");
+        for card in ["title=x", "debug=no"] {
+            let log = written(Some(card));
+            assert!(!log.contains("secret") && log.contains("cart.txt needs the line debug=yes") && log.lines().count() == 1, "{log}");
+        }
     }
 
     #[test]
