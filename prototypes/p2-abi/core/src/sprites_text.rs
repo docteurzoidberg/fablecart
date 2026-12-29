@@ -20,6 +20,8 @@
 //! model drone      file=assets/models/drone.txt  size=9x5  materials=ship
 //! model gift       file=assets/models/gift.txt   size=7x7  materials=ship  view=front  depth=3
 //!
+//! texture grass    top=blocks.grass  side=blocks.turf   # covers the cubes of this color in a landscape
+//!
 //! map   level1     file=assets/maps/level1.txt   sheet=world
 //! ```
 //!
@@ -103,6 +105,22 @@ pub enum Tile {
     Named(String),
 }
 
+/// Textures that can be loaded at the same time.
+pub const MAX_TEXTURES: usize = 15;
+
+/// What covers the cubes of a color in a landscape.
+pub struct Texture {
+    /// The color, given by its name in a palette.
+    pub name: String,
+    /// First of its 8 colors.
+    pub color: u8,
+    /// Names of the images of the top and of the sides.
+    pub top: String,
+    pub side: String,
+    /// Where it is described, for the messages.
+    pub place: String,
+}
+
 /// The image of each character of the maps made with a sheet.
 pub struct Tiles {
     pub sheet: String,
@@ -164,6 +182,7 @@ pub struct Pictures {
     pub maps: Vec<Map>,
     pub materials: Vec<Materials>,
     pub models: Vec<Model>,
+    pub textures: Vec<Texture>,
 }
 
 impl Pictures {
@@ -179,6 +198,7 @@ impl Pictures {
         names.extend(self.maps.iter().map(|m| ("map", m.name.as_str())));
         names.extend(self.materials.iter().map(|m| ("materials", m.name.as_str())));
         names.extend(self.models.iter().map(|m| ("model", m.name.as_str())));
+        names.extend(self.textures.iter().map(|t| ("texture", t.name.as_str())));
         names
     }
 }
@@ -508,8 +528,8 @@ fn read_placed_line(pictures: &mut Pictures, line: Vec<Word>, files: &Files, nam
 
 fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names: &mut ColorNames, place: &str) -> Result<(), String> {
     let kind = line.remove(0).key;
-    if !["palette", "colors", "sheet", "anim", "image", "font", "tiles", "map", "materials", "model"].contains(&kind.as_str()) {
-        return Err(format!("\"{kind}\" is not understood: a line starts with palette, colors, sheet, anim, image, font, tiles, map, materials or model"));
+    if !["palette", "colors", "sheet", "anim", "image", "font", "tiles", "map", "materials", "model", "texture"].contains(&kind.as_str()) {
+        return Err(format!("\"{kind}\" is not understood: a line starts with palette, colors, sheet, anim, image, font, tiles, map, materials, model or texture"));
     }
     let in_sheet = kind == "anim" || kind == "image";
     let valid = |name: &str| if in_sheet { name.split_once('.').is_some_and(|(sheet, own)| is_name(sheet) && is_name(own)) } else { is_name(name) };
@@ -702,6 +722,19 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names:
             let (size, cubes) = read_model(files, &file, size, depth)?;
             pictures.models.push(Model { name, materials, size, cubes, file, place: place.into() });
         }
+        "texture" => {
+            let first = *names.get(&name).ok_or_else(|| format!("a texture has the name of a color, and no palette names \"{name}\": write for example palette day {name}=80:shades(5fae45)"))?;
+            if !(1..=255 - (SHADES - 1)).contains(&first) {
+                return Err(format!("color \"{name}\" is entry {first}: a texture needs {SHADES} colors from there, so the first one goes from 1 to {}", 256 - usize::from(SHADES)));
+            }
+            let top = settings.need("top", "blocks.grass")?;
+            let side = settings.take("side")?.unwrap_or_else(|| top.clone());
+            settings.end("top= and side=")?;
+            pictures.textures.push(Texture { name, color: first, top, side, place: place.into() });
+            if pictures.textures.len() > MAX_TEXTURES {
+                return Err(format!("at most {MAX_TEXTURES} textures at the same time"));
+            }
+        }
         "tiles" => {
             let position = pictures.tiles.iter().position(|t| t.sheet == name).unwrap_or_else(|| {
                 pictures.tiles.push(Tiles { sheet: name, legend: vec![], place: place.into() });
@@ -744,6 +777,7 @@ fn kind_name(kind: &str) -> &'static str {
         "map" => "map",
         "materials" => "materials",
         "model" => "model",
+        "texture" => "texture",
         _ => "palette",
     }
 }
@@ -836,6 +870,29 @@ pub fn colored_cubes(model: &Model, materials: &Materials) -> Result<Vec<u8>, St
     model.cubes.iter().map(color).collect()
 }
 
+/// Checks the two images of a texture, which `find` gives by their names.
+pub fn check_texture<'a>(texture: &Texture, find: &dyn Fn(&str) -> Option<&'a Cell>) -> Result<(), String> {
+    let place = &texture.place;
+    let size = |name: &str| {
+        let picture = find(name).ok_or_else(|| format!("{place}: no image is named \"{name}\""))?;
+        let picture = picture.as_ref().ok_or_else(|| format!("{place}: the image \"{name}\" is empty"))?;
+        // The sides use the colors 3 and 5 places before.
+        if let Some(color) = picture.pixels.iter().find(|c| **c < 6) {
+            return Err(format!("{place}: the image \"{name}\" has a pixel of color {color}: a texture has no hole, and is drawn with the lightest of the 8 colors of its materials"));
+        }
+        Ok((picture.width, picture.height))
+    };
+    let ((width, height), (side_width, side_height)) = (size(&texture.top)?, size(&texture.side)?);
+    if ![4, 8, 16].contains(&width) || height != width {
+        return Err(format!("{place}: the top of a texture is 4x4, 8x8 or 16x16, \"{}\" is {width}x{height}", texture.top));
+    }
+    if side_width != width || ![width, 2 * width].contains(&side_height) {
+        let double = 2 * width;
+        return Err(format!("{place}: with this top, the side is {width}x{width}, or {width}x{double} when the cubes below are different: \"{}\" is {side_width}x{side_height}", texture.side));
+    }
+    Ok(())
+}
+
 /// Number, in its sheet, of the image that a line names.
 pub fn named_image<'a>(mut animations: impl Iterator<Item = &'a Animation>, name: &str) -> Option<usize> {
     animations.find(|a| a.name == name).map(|a| a.frames[0])
@@ -896,6 +953,14 @@ pub fn check_game(files: &Files) -> Result<(), String> {
         for model in &pictures.models {
             let materials = parsed.iter().flat_map(|(_, p)| &p.materials).find(|m| m.name == model.materials);
             colored_cubes(model, materials.ok_or_else(|| format!("{}: no materials are named \"{}\"", model.place, model.materials))?)?;
+        }
+        let cell = |name: &str| {
+            let (_, pictures) = parsed.iter().find(|(_, p)| p.animations.iter().any(|a| a.name == name))?;
+            let animation = pictures.animations.iter().find(|a| a.name == name)?;
+            Some(&pictures.sheets[animation.sheet].cells[animation.frames[0]])
+        };
+        for texture in &pictures.textures {
+            check_texture(texture, &cell)?;
         }
         for tiles in &pictures.tiles {
             let sheet = parsed.iter().flat_map(|(_, p)| &p.sheets).find(|s| s.name == tiles.sheet);
@@ -1172,6 +1237,40 @@ mod tests {
         files.insert("sprites.txt".into(), b"palette day 80=shades(ff0000)\nmaterials a r=80 g=80\nmaterials b x=84".to_vec());
         let told = suspicious(&files);
         assert!(told.len() == 2 && told[0].starts_with("sprites.txt:3: material \"x\" of b has the colors 84 to 91") && told[1].contains("no palette gives color 88"), "{told:?}");
+    }
+
+    #[test]
+    fn textures_cover_a_named_color() {
+        let mut files = files(&[("sprites.txt", ""), ("blocks.txt", ""), ("small.txt", "7777\n7777\n7777\n7777\n\n....\n7777\n7777\n7777\n\n66\n66\n\n1111\n1111\n1111\n1111")]);
+        let block = ["oooooooo"; 8].join("\n");
+        let tall = [block.as_str(); 2].join("\n");
+        files.insert("blocks.txt".into(), format!("{block}\n\n{tall}\n").into_bytes());
+        let game = |line: &str| {
+            let text = format!("{line}\npalette day grass=17:shades(5fae45) low=0:000000\nsheet blocks file=blocks.txt\nimage blocks.top frame=0\nimage blocks.side frame=1\n\
+                sheet small file=small.txt\nimage small.full frame=0\nimage small.hole frame=1\nimage small.tiny frame=2\nimage small.dark frame=3");
+            [("sprites.txt".to_owned(), text.into_bytes())]
+        };
+        for line in ["texture grass top=blocks.top side=blocks.side", "texture grass top=blocks.top", "texture grass top=small.full"] {
+            files.extend(game(line));
+            assert_eq!(check_game(&files), Ok(()), "{line}");
+        }
+        for (line, expected) in [
+            ("texture gras top=blocks.top", "no palette names \"gras\""),
+            ("texture low top=blocks.top", "the first one goes from 1 to 248"),
+            ("texture grass", "top="),
+            ("texture grass top=blocks.top file=a", "top= and side="),
+            ("texture grass top=blocks.nothing", "sprites.txt:1: no image is named \"blocks.nothing\""),
+            ("texture grass top=small.tiny", "4x4, 8x8 or 16x16, \"small.tiny\" is 2x2"),
+            ("texture grass top=blocks.side", "\"blocks.side\" is 8x16"),
+            ("texture grass top=blocks.top side=small.full", "the side is 8x8, or 8x16"),
+            ("texture grass top=small.hole", "a pixel of color 0"),
+            ("texture grass top=small.dark", "a pixel of color 1"),
+            ("texture grass top=blocks.top\ntexture grass top=blocks.top", "texture \"grass\""),
+        ] {
+            files.extend(game(line));
+            let error = check_game(&files).unwrap_err();
+            assert!(error.contains(expected), "{line:?} says {error:?}");
+        }
     }
 
     #[test]

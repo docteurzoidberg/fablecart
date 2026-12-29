@@ -85,6 +85,7 @@ declare module "cart-sdk" {
    *   materials ship    r=80 y=88 w=96                       cubes: first of the 8 colors of each letter
    *   model drone       file=assets/models/drone.txt  size=9x5  materials=ship       layers of 9x5 cubes, from top to bottom
    *   model gift        file=assets/models/gift.txt   size=7x7  materials=ship  view=front  depth=3      seen from its front
+   *   texture grass     top=blocks.grass  side=blocks.turf              covers the ground cubes of this color in a landscape
    *
    * Animations and images are named SHEET.NAME, anywhere in the file of their sheet. Frames start at 0, may repeat, and
    * may go down: 3-0. Long `palette` and `tiles` lines go on with another line that has the same name.

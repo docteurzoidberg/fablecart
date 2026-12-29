@@ -21,6 +21,7 @@ CONSTANTS = [
     ("core/src/lib.rs", "MAX_TRANSFER", "128 * 1024", "memory", "128 KB at most", "128 Ko au plus par"),
     ("core/src/planes.rs", "PLANES", "5", "video", "4 scrolling planes and 1 fixed plane", "4 plans qui défilent et 1 plan fixe"),
     ("core/src/loader.rs", "MAX_MEMORY_PAGES", "256", "memory", "16 MB at most", "16 Mo au plus"),
+    ("core/src/sprites_text.rs", "MAX_TEXTURES", "15", "pictures", "15 at the same time", "15 à la fois"),
     ("core/src/sound.rs", "VOICES", "16", "sound", "16 voices", "16 voix"),
     ("core/src/sound.rs", "MAX_SAMPLES", "64", "sound", "64 samples", "64 échantillons"),
     ("core/src/sound.rs", "MAX_SOUND_BYTES", "2 * 1024 * 1024", "sound", "2 MB for all", "2 Mo pour tous"),

@@ -32,6 +32,7 @@ map   level1     file=assets/maps/level1.txt   sheet=world
 materials ship   r=red y=88
 model     drone  file=assets/models/drone.txt  size=9x5  materials=ship
 model     gift   file=assets/models/gift.txt   size=7x7  materials=ship  view=front  depth=3
+texture   red    top=blocks.brick  side=blocks.wall
 ```
 
 | Line | Effect | State |
@@ -49,6 +50,7 @@ model     gift   file=assets/models/gift.txt   size=7x7  materials=ship  view=fr
 | `map` | a text file, one character per tile, no comments; tiles of 8×8 or 16×16 | ✓ |
 | `materials` | for each letter of the models, the first of its 8 colors, from dark to light | ✓ |
 | `model` | an object made of cubes: a text file with one drawing per layer, seen from above, from top to bottom, the front in the first row; with `view=front depth=N`, a single drawing of the front, N cubes thick | ✓ |
+| `texture` | named after a color: two images that cover the ground cubes of its 8 colors in the `voxel` library; without `side=`, the top is everywhere | ✓ |
 
 - **Text pictures**: `.` is transparent, `0`-`9` then `a`-`z` are the colors 0 to 35. Images follow each other, side by side or from top
   to bottom (✓).
@@ -59,6 +61,9 @@ model     gift   file=assets/models/gift.txt   size=7x7  materials=ship  view=fr
   be used once per kind in a game. A PNG that no line names gives a warning, and so do two materials that share
   colors (✓).
 - **Models**: 128 cubes per side and 65,536 in all, at most. One pose each: animated models are to be studied (✓).
+- **Textures**: 15 at the same time, of 4×4, 8×8 or 16×16 pixels per side of a cube. A side twice as high has a second drawing, for the cubes below the
+  first one. They are drawn as seen from above, with the 3 lightest colors of any material: the library darkens the sides. Without any texture, a
+  landscape is the same as before (✓).
 - The published file has no comments in these files, and compresses them, see [cartridge.md](cartridge.md).
 
 ## In the game
@@ -96,4 +101,5 @@ model     gift   file=assets/models/gift.txt   size=7x7  materials=ship  view=fr
 | `map_cells(name, name_len, letter, ptr, len)` | writes the column and the row, one byte each, of the cells that have this character; returns their number, or -1 |
 | `plane_colors(plane, colors)` | shows a plane with a color list, -1 for its own colors |
 | `sprite_full(image, x, y, flags, priority, angle, zoom, origin, origin_x, origin_y, colors)` | sprite with an origin (0 none, 1 to 9 in reading order from the top left corner, 10 for a point) and a color list, or -1 |
+| `texture(index, part)` | the textures loaded, one after the other, for the libraries: first of the 8 colors that one covers (part 0), number of the image of its top (1), of its sides (2); -1 after the last one |
 | `text_full(ptr, len, x, y, color, font, zoom, colors)` | text with a font of the game, or the usual one with -1, enlarged 1 to 16 times; color -1 keeps the colors of the characters, replaced by a color list or not (-1) |

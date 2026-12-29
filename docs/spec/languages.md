@@ -58,7 +58,7 @@ old game.
 
 | Library | Role | Size | State |
 |---|---|---|---|
-| `voxel` | landscape to fly over, from a 256×256 height map: smooth ground, or cubes of 2 to 16 cells (`blocks`); no caves or overhangs. Objects made of cubes, turned in every direction, hidden by the ground and by each other: the `model` lines of the picture files (`drawModel`), what the game computes or breaks (`drawModelImage`), single cubes (`drawCube`) | 41 KB | ✓ trial |
+| `voxel` | landscape to fly over, from a 256×256 height map: smooth ground, or cubes of 2 to 16 cells (`blocks`), plain or with textures; no caves or overhangs. Objects made of cubes, turned in every direction, hidden by the ground and by each other: the `model` lines of the picture files (`drawModel`), what the game computes or breaks (`drawModelImage`), single cubes (`drawCube`) | 43 KB | ✓ trial |
 | 3D | triangles | | ◐ |
 
 The functions of `voxel` are described in `prototypes/p6-voxel/library/voxel.d.ts`.

@@ -3,7 +3,7 @@
 //! Its functions only take and return numbers, because its memory is not the one of the
 //! game. Larger data goes through the images of the console.
 
-use cart_sdk::{copy_model, draw_pixels, log, read_image, set_color};
+use cart_sdk::{copy_model, draw_pixels, log, read_image, set_color, texture};
 use core::fmt::{self, Write};
 use std::cell::RefCell;
 
@@ -23,6 +23,9 @@ const DEPTH_UNIT: f32 = 128.0;
 const NOTHING: u16 = u16::MAX;
 /// Models start to show this far from the eye.
 const NEAREST: f32 = 0.5;
+/// Longest side of a texture, and how many there can be. The console checks both.
+const TEXTURE_SIDE: usize = 16;
+const TEXTURES: usize = 15;
 const BAYER: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
 struct Camera {
@@ -37,7 +40,21 @@ struct Camera {
     distance: f32,
 }
 
+/// The faces of the cubes of one color, as they look from above: the sides are darkened when they are drawn.
+#[derive(Clone, Copy)]
+struct Texture {
+    /// Pixels per side of a cube: a power of two.
+    side: i32,
+    /// Drawings in `around`, one below the other: that of the first cube, and that of the next ones.
+    levels: i32,
+    top: [u8; TEXTURE_SIDE * TEXTURE_SIDE],
+    around: [u8; TEXTURE_SIDE * TEXTURE_SIDE * 2],
+}
+
 struct Engine {
+    textures: [Texture; TEXTURES],
+    /// Texture of each color of the map, counted from 1. 0 for none.
+    textured: [u8; 256],
     heights: [u8; SIZE * SIZE],
     colors: [u8; SIZE * SIZE],
     scale: f32,
@@ -60,6 +77,8 @@ thread_local! {
     // Only zeros, so that these tables take no room in the file.
     static ENGINE: RefCell<Engine> = const {
         RefCell::new(Engine {
+            textures: [Texture { side: 0, levels: 0, top: [0; TEXTURE_SIDE * TEXTURE_SIDE], around: [0; TEXTURE_SIDE * TEXTURE_SIDE * 2] }; TEXTURES],
+            textured: [0; 256],
             heights: [0; SIZE * SIZE],
             colors: [0; SIZE * SIZE],
             scale: 0.0,
@@ -87,6 +106,11 @@ fn cell(x: i32, y: i32) -> usize {
 fn floor(value: f32) -> i32 {
     let cut = value as i32;
     cut - i32::from(value < cut as f32)
+}
+
+/// The pixel that stands for its neighbors when `mask` is -2, -4, -8... With -1, itself.
+fn coarse(pixel: i32, mask: i32) -> i32 {
+    pixel & mask | -mask >> 1
 }
 
 fn packed(depth: f32) -> u16 {
@@ -165,8 +189,27 @@ impl Engine {
         (height, top as u8)
     }
 
-    /// Follows each column of the screen from cube to cube, front to back.
-    fn draw_cubes(&mut self) {
+    /// Reads the textures again for each picture: they are small, and the game may load others at any time. Tells whether there are any.
+    fn read_textures(&mut self) -> bool {
+        self.textured.fill(0);
+        for (index, slot) in self.textures.iter_mut().enumerate() {
+            let Some((color, top, side)) = texture(index as i32) else { return index > 0 };
+            // The console checked them, but the game may have replaced an image since then.
+            let sizes = (read_image(top, &mut slot.top), read_image(side, &mut slot.around));
+            if let (Some((width @ (4 | 8 | 16), height)), Some((around, rows))) = sizes
+                && height == width
+                && around == width
+                && (rows == width || rows == 2 * width)
+            {
+                (slot.side, slot.levels) = (width, rows / width);
+                self.textured[color as usize..][..SHADES].fill(index as u8 + 1);
+            }
+        }
+        true
+    }
+
+    /// Follows each column of the screen from cube to cube, front to back. Without textures, it does nothing about them.
+    fn draw_cubes<const TEXTURED: bool>(&mut self) {
         let Camera { x, y, z, sin, cos, horizon, distance, .. } = self.camera;
         self.clear();
         let size = self.block as f32;
@@ -187,6 +230,17 @@ impl Engine {
                 let (height, top) = self.cube(bx, by);
                 let haze = haze(near, distance);
                 let outlined = size * FOCAL / near > OUTLINED;
+                let texture = if TEXTURED { self.textured[usize::from(top)] } else { 0 };
+                let texture = usize::from(texture).checked_sub(1);
+                // Far away, one pixel out of 2, 4, 8... so that each one stays larger than a pixel of the screen.
+                let mask = texture.map_or(0, |t| {
+                    let (side, wide) = (self.textures[t].side, size * FOCAL / near);
+                    let mut skip = 1;
+                    while (skip as f32) * wide < side as f32 && skip < side {
+                        skip *= 2;
+                    }
+                    -skip
+                });
                 let line = |depth: f32| ((horizon + (z - height) * FOCAL / depth) as i32).clamp(0, HEIGHT as i32);
                 let edge = |v: f32| {
                     let part = v / size - floor(v / size) as f32;
@@ -198,6 +252,11 @@ impl Engine {
                 if limit < covered {
                     let along = if from_x { y + dy * near } else { x + dx * near };
                     let color = top.saturating_sub(if from_x { 3 } else { 5 });
+                    if let Some(texture) = texture {
+                        let dark = if from_x { 3 } else { 5 };
+                        self.plot_side(column, limit..covered, texture, mask, along / size, (height - z) / size, near, dark, haze);
+                        covered = limit;
+                    }
                     let upright = outlined && edge(along);
                     for row in limit..covered {
                         let level = z - (row as f32 + 0.5 - horizon) * near / FOCAL;
@@ -207,6 +266,17 @@ impl Engine {
                 }
                 let limit = line(far);
                 if limit < covered {
+                    if let Some(texture) = texture {
+                        let side = self.textures[texture].side;
+                        let scale = side as f32 / size;
+                        for row in limit..covered {
+                            let depth = (z - height) * FOCAL / (row as f32 + 0.5 - horizon);
+                            let (u, v) = (floor((x + dx * depth) * scale), floor((y + dy * depth) * scale));
+                            let pixel = coarse(v & (side - 1), mask) * side + coarse(u & (side - 1), mask);
+                            self.plot(column, row, depth, self.textures[texture].top[pixel as usize], false, haze);
+                        }
+                        covered = limit;
+                    }
                     for row in limit..covered {
                         let depth = (z - height) * FOCAL / (row as f32 + 0.5 - horizon);
                         self.plot(column, row, depth, top, outlined && (edge(x + dx * depth) || edge(y + dy * depth)), haze);
@@ -226,6 +296,24 @@ impl Engine {
             }
         }
         draw_pixels(0, 0, WIDTH as i32, HEIGHT as i32, &self.picture);
+    }
+
+    /// A column of the side of a pile. `along` and `below` are counted in cubes, `below` is the top of the pile under the eye.
+    #[allow(clippy::too_many_arguments)]
+    fn plot_side(
+        &mut self, column: usize, rows: core::ops::Range<i32>, texture: usize, mask: i32, along: f32, below: f32, near: f32, dark: u8, haze: i32,
+    ) {
+        let Texture { side, levels, .. } = self.textures[texture];
+        let u = coarse(floor(along * side as f32) & (side - 1), mask);
+        let step = near / (FOCAL * self.block as f32);
+        for row in rows {
+            let down = below + (row as f32 + 0.5 - self.camera.horizon) * step;
+            let v = floor(down * side as f32).max(0);
+            // Under the first cube, the last drawing repeats.
+            let v = (v / side).min(levels - 1) * side + coarse(v & (side - 1), mask);
+            let color = self.textures[texture].around[(v * side + u) as usize];
+            self.plot(column, row, near, color.saturating_sub(dark), false, haze);
+        }
     }
 
     fn plot(&mut self, column: usize, row: i32, depth: f32, color: u8, edge: bool, haze: i32) {
@@ -530,7 +618,13 @@ impl Engine {
 pub extern "C" fn draw(x: f32, y: f32, z: f32, angle: f32, horizon: f32, distance: f32) {
     with(|e| {
         e.place(x, y, z, angle, horizon, distance);
-        if e.block == 0 { e.draw_smooth() } else { e.draw_cubes() }
+        if e.block == 0 {
+            e.draw_smooth();
+        } else if e.read_textures() {
+            e.draw_cubes::<true>();
+        } else {
+            e.draw_cubes::<false>();
+        }
     });
 }
 

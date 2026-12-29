@@ -129,6 +129,17 @@ impl Library {
         (self.loaded[..file].iter().map(|l| list(&l.pictures).len()).sum::<usize>() + position) as i32
     }
 
+    /// First color of a texture, then the numbers of the images of its top and of its sides.
+    fn texture(&self, index: i32, part: i32) -> Option<i32> {
+        let texture = usize::try_from(index).ok().and_then(|i| self.loaded.iter().flat_map(|l| &l.pictures.textures).nth(i))?;
+        match part {
+            0 => Some(i32::from(texture.color)),
+            1 => self.animated(&texture.top, 0).ok(),
+            2 => self.animated(&texture.side, 0).ok(),
+            _ => None,
+        }
+    }
+
     fn other_bytes(&self) -> usize {
         self.loaded.iter().map(|l| other_bytes(&l.pictures)).sum()
     }
@@ -240,6 +251,9 @@ impl Console {
             if let Some(other) = self.library.loaded.iter().find(|l| l.pictures.names().contains(&name)) {
                 return Err(format!("{path}: {} \"{}\" is already defined in {}", name.0, name.1, other.path));
             }
+        }
+        if self.library.loaded.iter().map(|l| l.pictures.textures.len()).sum::<usize>() + pictures.textures.len() > sprites_text::MAX_TEXTURES {
+            return Err(format!("{path}: at most {} textures at the same time. Free a file with unloadSprites / unload_sprites", sprites_text::MAX_TEXTURES));
         }
         let new_bytes = other_bytes(&pictures) + cell_bytes(pictures.sheets.iter().flat_map(|s| &s.cells));
         let bytes = self.video_bytes() + new_bytes;
@@ -418,6 +432,12 @@ impl Console {
     pub fn read_model(&mut self, model: i32, materials: i32) -> Option<Vec<u8>> {
         let result = self.library.cubes(model, materials).map(Some);
         self.answer(result, None)
+    }
+
+    /// The textures loaded, one after the other: first of the 8 colors that one covers (part 0), number of the image of its top
+    /// (1) or of its sides (2). -1 after the last one.
+    pub fn texture(&self, index: i32, part: i32) -> i32 {
+        self.library.texture(index, part).unwrap_or(-1)
     }
 
     /// Writes with a font of the cartridge, or with the usual one when `font` is -1. (x, y) is the top left corner of
@@ -672,6 +692,19 @@ mod tests {
         assert_eq!(console.read_model(0, foe), Some(vec![8, 0, 8, 16]));
         assert_eq!((console.read_model(0, 2), console.read_model(0, 9), console.read_model(i32::MIN, 0)), (None, None, None));
         assert_eq!(console.video_bytes(), 4);
+    }
+
+    #[test]
+    fn textures_are_listed() {
+        let mut console = Console::new();
+        let text = "palette day grass=17:shades(5fae45)\nsheet b file=b.txt\nimage b.top frame=0\nimage b.side frame=1\ntexture grass top=b.top side=b.side";
+        let files = Files::from([("sprites.txt".to_owned(), text.as_bytes().to_vec()), ("b.txt".to_owned(), b"oooo\noooo\noooo\noooo\n\nnnnn\nnnnn\nnnnn\nnnnn".to_vec())]);
+        console.insert_cartridge(Arc::new(files));
+        assert_eq!(console.texture(0, 0), -1);
+        assert_eq!(console.load_sprites(b"sprites.txt"), 0, "{}", console.last_error);
+        let side = console.sheet_image(b"b.side", 0);
+        assert_eq!([0, 1, 2, 3, -1].map(|part| console.texture(0, part)), [17, console.sheet_image(b"b.top", 0), side, -1, -1]);
+        assert_eq!((console.texture(1, 0), console.texture(i32::MIN, 0), console.texture(i32::MAX, 2)), (-1, -1, -1));
     }
 
     #[test]

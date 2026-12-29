@@ -4,6 +4,35 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-29 — P8d : essai des textures sur les cubes du sol
+
+Une texture par couleur du sol : une image pour le dessus, une pour les côtés, deux
+fois plus haute si les cubes du dessous sont différents. Dessinée avec les couleurs vues d'en haut (les 3 plus claires d'une matière) ; les côtés
+s'assombrissent seuls. Pas d'arêtes sur les cubes texturés. Images sans texture inchangées (démo de vol et objets, 600 images chacune).
+
+Médiane de 12 parties de 600 images, sans fenêtre, sur PC. « Clignote » : part des pixels de l'écran qui changent pour une seule image.
+
+| Variante | Vol haut | Vol bas | Clignote, haut | Clignote, bas |
+|---|---|---|---|---|
+| sans texture | 1,11 ms | 1,30 ms | 5,9 % | 8,6 % |
+| couleur unie au loin | 1,05 ms | 1,13 ms | 5,5 % | 11,6 % |
+| texture entière partout | 1,08 ms | 1,14 ms | 5,5 % | 11,4 % |
+| de moins en moins de pixels au loin | 1,14 ms | 1,21 ms | 5,0 % | 11,4 % |
+
+La couleur unie au loin se voit : les talus de terre redeviennent verts d'un coup. La dernière variante n'a pas de rupture. 
+
+**Construit pour de bon** (accord de l'utilisateur, à condition que rien ne change sans texture). `texture grass top=blocks.grass side=blocks.turf` dans
+`sprites.txt`, 62e fonction du contrat (`texture`), 15 textures au plus, sol seulement. La librairie relit les textures à chaque image : rien à garder dans un
+état. Sans texture, un code à part s'exécute, le même qu'avant.
+
+| Sans texture, médiane de 20 parties | Avant l'essai | Version finale |
+|---|---|---|
+| vol haut | 1,126 ms | 1,109 ms |
+| vol bas | 1,315 ms | 1,298 ms |
+
+Images sans texture : 2 400 sur 2 400 identiques (vol, objets), Voxel Strike 26 300 sur 26 300, Small Time 17 300 sur 17 300, sons compris. Avec textures : 1,27 ms en
+vol haut, 1,32 ms en vol bas. `tools/check.sh` : 269 réussis. Démo : `p6-voxel/textures`.
+
 ## 2026-12-29 — P8d : corrections, ajouts, modèles en cubes, jeux dans `games/`
 
 **Correction abandonnée : le décalage d'un pixel n'était pas un défaut.** Point 1 de la liste de Small Time, classé à tort « confirmé ». Essai fait : positions en

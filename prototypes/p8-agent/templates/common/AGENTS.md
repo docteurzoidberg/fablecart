@@ -5,7 +5,7 @@ describes the game and then plays it: they do not write code. Everything you nee
 
     game/            everything that makes the game
       cart.txt       title, author, players, icon, cover
-      sprites.txt    describes the pictures: palettes, sheets, animations, maps, models made of cubes
+      sprites.txt    describes the pictures: palettes, sheets, animations, maps, models made of cubes, textures
       sounds.txt     sounds and songs
       assets/sheets/ the drawings: characters, objects, tiles, letters
       assets/maps/   the levels
@@ -208,6 +208,16 @@ For the `voxel` library, which shows landscapes and objects in relief. A model i
 - With `view=front`, the file is one drawing of what one sees in front of the object, `depth` cubes thick: a sign, a gift, a letter.
 - drawModel / draw_model shows it by its name, turned in any direction, with other materials for an enemy of another kind. readModel / read_model
   gives its cubes to the game, to break it into pieces. At most 128 cubes per side, 65536 in all.
+
+The ground of a landscape can have textures, with nothing in the code: every ground cube of the color `grass` gets these two images.
+
+    texture   grass  top=blocks.grass  side=blocks.turf
+
+- `grass` is the first of 8 colors in a palette, such as `grass=56:shades(5fae45)`. The landscape that the library invents has its own colors: give their
+  numbers the same names. 15 textures at most.
+- Images are 4x4, 8x8 or 16x16. Without `side=`, the top is everywhere. A side twice as high has a second drawing, for the cubes below the first one: grass
+  hanging over earth, then earth alone.
+- Draw them as seen from above, with the 3 lightest shades of any material: the sides get darker by themselves.
 
 ### A sprite on a map that scrolls, turns or zooms
 

@@ -53,7 +53,7 @@ save). `loadImage` stays for images computed by the game. Do not cut sheets or p
 ## Libraries
 
 `import { draw } from "voxel"` is enough: the tool adds the library to the cartridge. It is described in
-`prototypes/p6-voxel/library/voxel.d.ts`, `prototypes/p6-voxel/objects` shows models of `sprites.txt`, and `prototypes/p6-voxel/game` shows the usual layout: still sky on plane 0, landscape on
+`prototypes/p6-voxel/library/voxel.d.ts`, `prototypes/p6-voxel/objects` shows models of `sprites.txt`, `prototypes/p6-voxel/textures` textures on the ground, and `prototypes/p6-voxel/game` shows the usual layout: still sky on plane 0, landscape on
 plane 1, sprites placed by `project`. Compile with `prototypes/p6-voxel/build.sh`, which passes `--libraries`;
 `tools/try_game.sh` passes it too.
 

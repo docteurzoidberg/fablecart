@@ -25,6 +25,10 @@ try {
   await checkSameFrames("objects", file("objects"), "/extra/objects.wasm", OBJECTS);
   await checkStates("objects", file("objects"), "/extra/objects.wasm", OBJECTS);
 
+  // Textures of sprites.txt on the ground, shown, taken away and shown again.
+  await checkSameFrames("textures", file("textures"), "/extra/textures.wasm", INPUTS);
+  await checkStates("textures", file("textures"), "/extra/textures.wasm", INPUTS);
+
   // A program that was not packed asks for a library that is not there.
   copyFileSync(join(ROOT, "target/wasm32-unknown-unknown/release/voxel_rust.wasm"), file("unpacked"));
   await checkStops("missing library", file("unpacked"), "/extra/unpacked.wasm", "voxel");

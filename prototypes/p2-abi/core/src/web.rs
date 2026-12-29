@@ -69,6 +69,7 @@ forward! {
     plane_colors(plane: i32, colors: i32);
     image_size(image: i32) -> i32;
     model_size(model: i32) -> i32;
+    texture(index: i32, part: i32) -> i32;
     frame() -> i32;
     random() -> i32;
     tune_sound(sound: i32, note: f32, volume: i32, pan: i32);

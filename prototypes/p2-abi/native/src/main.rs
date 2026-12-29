@@ -261,6 +261,7 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
         wasmtime::Result::Ok(c.data_mut().console.materials(&name))
     })?;
     l.func_wrap(M, "model_size", |c: C, model: i32| c.data().console.model_size(model))?;
+    l.func_wrap(M, "texture", |c: C, index: i32, part: i32| c.data().console.texture(index, part))?;
     l.func_wrap(M, "read_model", |mut c: C, model: i32, materials: i32, ptr: i32, len: i32| {
         let Some(cubes) = c.data_mut().console.read_model(model, materials) else { return wasmtime::Result::Ok(-1) };
         give(&mut c, &cubes, ptr, len)

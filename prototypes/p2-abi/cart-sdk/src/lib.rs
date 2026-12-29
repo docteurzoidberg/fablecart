@@ -64,6 +64,7 @@ mod raw {
         pub fn model(name: *const u8, len: usize) -> i32;
         pub fn materials(name: *const u8, len: usize) -> i32;
         pub safe fn model_size(model: i32) -> i32;
+        pub safe fn texture(index: i32, part: i32) -> i32;
         pub fn read_model(model: i32, materials: i32, cubes: *mut u8, len: usize) -> i32;
         pub fn show_map(plane: i32, name: *const u8, len: usize) -> i32;
         pub fn map_cells(name: *const u8, name_len: usize, letter: i32, cells: *mut u8, len: usize) -> i32;
@@ -316,6 +317,13 @@ pub fn find_materials(name: &str) -> i32 {
 pub fn copy_model(model: i32, materials: i32, cubes: &mut [u8]) -> Option<[usize; 3]> {
     let found = unsafe { raw::read_model(model, materials, cubes.as_mut_ptr(), cubes.len()) };
     (found >= 0).then(|| [0, 8, 16].map(|shift| (raw::model_size(model) >> shift & 255) as usize))
+}
+
+/// For the libraries: a `texture` line of the loaded sprite files, counted from 0. First of the 8 colors that it covers, then
+/// numbers of the images of its top and of its sides. Nothing after the last one.
+pub fn texture(index: i32) -> Option<(i32, i32, i32)> {
+    let color = raw::texture(index, 0);
+    (color >= 0).then(|| (color, raw::texture(index, 1), raw::texture(index, 2)))
 }
 
 /// Shows a map of a sprite file on a plane, which becomes a plane of tiles. Returns its columns and rows.

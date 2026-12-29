@@ -84,9 +84,8 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
   calcule 8 nuances, ou elles sont écrites une à une ; `materials ship r=80 y=88` donne la première des 8 couleurs de chaque lettre. Liste de matières
   choisie au dessin si besoin ; `console build` signale deux matières qui se chevauchent. Syntaxe validée par l'utilisateur.
   Une seule pose par modèle pour commencer ; les modèles animés seront étudiés ensuite.
-- 2026-12-29 — À étudier après le format des modèles (idée de l'utilisateur) : textures sur les cubes, prises dans une planche. Piste : `materials x t=PLANCHE.NOM`,
-  chaque pixel de la texture étant une matière, pour garder l'éclairage. Couleurs unies d'abord, puis essai sur les sols en cubes, avec
-  mesures ; couleur unie au loin, contre le scintillement et pour la vitesse. Ordre validé par l'utilisateur.
+- 2026-12-29 — Textures sur les cubes du sol (idée de l'utilisateur, essai validé) : `texture grass top=blocks.grass side=blocks.turf`, du nom d'une couleur.
+  Rien ne change sans texture (condition de l'utilisateur). Au loin, de moins en moins de pixels, et non une couleur unie. Pas sur les modèles pour l'instant.
 - 2026-12-29 — Des outils d'import faciliteront le travail plus tard, dont MagicaVoxel (`.vox`) (décision de l'utilisateur).
 - 2026-12-29 — Après la réécriture des deux jeux (décisions de l'utilisateur). Corriger : dessins lisibles dans le fichier publié, couverture alourdie,
   images de `console test` écrasées, guide incomplet et message trompeur. Ajouter :
@@ -219,7 +218,7 @@ Demande de l'utilisateur du 2026-12-29. Lancée le même jour par la réécritur
 - Jeux complets : Lantern Keep (à ajouter au dépôt et au site), Voxel Strike, Small Time.
 - ✓ Small Time et Voxel Strike réécrits pour les formats actuels, identiques aux originaux ; les trois jeux complets sont dans `games/` (journal, P8d).
 - ✓ Corrections et ajouts du socle, format des modèles en cubes (journal, P8d).
-- À essayer ensuite : textures sur les cubes (voir Décisions), avant les démos.
+- ✓ Textures sur les sols en cubes (journal, P8d).
 - Ensuite, un agent neuf écrit un nouveau jeu de zéro, pour un essai complet du guide et des outils (demande de l'utilisateur). Jeu à choisir avec lui.
 - Démos techniques demandées : le son (la salle des sons actuelle), les voxels (simple, à faire), la 2D simple (le jeu de tir actuel, à confirmer),
   les plans (à refaire : la démo actuelle avec la voiture ne plaît pas à l'utilisateur).
@@ -336,15 +335,16 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — Format validé par l'utilisateur ; ajoutés à sa demande : `assets/`, miniature de Lantern Keep, `tests/TESTS.md` et `console test`
 - 2026-12-29 — P8d lancée : deux agents neufs réécrivent Voxel Strike et Small Time à l'identique, comparés image par image à l'original
 - 2026-12-29 — P8d : corrections et six ajouts du socle, modèles en cubes, trois jeux dans games/, images identiques ; 261 essais réussis
+- 2026-12-29 — P8d : textures sur les sols en cubes construites ; sans texture, mêmes images et même vitesse ; 269 essais réussis
 
 ## Reprise
 
 *Mise à jour : 2026-12-29*
 
 - **Où on en est :** P1 à P8c construites. P8d en cours : corrections, six ajouts et format des modèles en cubes faits ; Lantern Keep, Small Time et
-  Voxel Strike dans `games/`, identiques aux originaux ; 261 essais réussis (`tools/check.sh`).
-- **Commité sur ce poste, pas encore envoyé :** tout ce travail et les commits précédents.
-- **Prochaine action :** essai des textures sur les cubes (sols d'abord, avec mesures) ; choix des démos avec l'utilisateur, puis dossier `demos/` ;
+  Voxel Strike dans `games/`, identiques aux originaux ; textures sur les sols ; 269 essais réussis (`tools/check.sh`).
+- **Commité sur ce poste, pas encore envoyé :** tout, textures comprises.
+- **Prochaine action :** choix des démos avec l'utilisateur, puis dossier `demos/` ;
   nouveau jeu de zéro par un agent neuf ; puis P9 (spécification v0).
 - **En attente de l'utilisateur :** accord pour envoyer (dépôt et site) ; choix des démos et de la bannière ; choix à confirmer (journal,
   P8b, P8c et P8d) ; essai avec une vraie manette ; avis sur Small Time et sur le retard du son.

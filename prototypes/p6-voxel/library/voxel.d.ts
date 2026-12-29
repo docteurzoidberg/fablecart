@@ -6,7 +6,10 @@
  * z goes up. Angles are in degrees: 0 looks towards the top of the map, 90 towards its right.
  */
 declare module "voxel" {
-  /** Invents a landscape with lakes and mountains. It takes 56 palette entries, from `firstColor`. */
+  /**
+   * Invents a landscape with lakes and mountains. It takes 56 palette entries, from `firstColor`: 8 shades each for water, sand,
+   * grass, forest, earth, rock and snow.
+   */
   export function landscape(seed: number, firstColor: number): void;
   /**
    * Uses your own map: two images of 256x256 pixels, loaded with loadPixels.
@@ -18,6 +21,15 @@ declare module "voxel" {
    * With your own map, the color of a cell is the top of the cube. Its sides use the palette entries
    * 3 and 5 places before, and the edges 2 places before their face: give each material 8 entries,
    * from dark to light, and use the last one in the map.
+   *
+   * Cubes can have textures, without anything in the code: `texture` lines of a sprite file, for the colors that it names.
+   *
+   *     palette grounds  grass=56:shades(5fae45) earth=72:shades(7a6a52)
+   *     texture grass    top=blocks.grass  side=blocks.turf
+   *
+   * Every cube whose color in the map is one of these 8 is then covered with two images of the size of a cube: 4x4, 8x8 or 16x16
+   * pixels. Without `side=`, the top is everywhere. A side twice as high has a second drawing, for the cubes below the first one.
+   * Draw the images as they are seen from above, with the 3 lightest shades of any material: the sides are darkened.
    */
   export function blocks(size: 0 | 2 | 4 | 8 | 16): void;
   /** Height of the ground at (x, y), as it is drawn. */

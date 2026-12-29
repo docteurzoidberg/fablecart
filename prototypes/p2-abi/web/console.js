@@ -8,7 +8,7 @@ const MAX_TRANSFER = 128 * 1024;
 const DIRECT = [
   "clear", "set_color", "rect", "sprite", "button", "button_pressed", "frame", "random",
   "sprite_ex", "draw_to", "plane_off", "plane_bitmap", "plane_tiles", "set_tile", "tile", "scroll", "scroll_line", "transform", "floor",
-  "sprite_full", "plane_colors", "image_size", "model_size", "tune_sound", "stop_sound", "stop_music",
+  "sprite_full", "plane_colors", "image_size", "model_size", "texture", "tune_sound", "stop_sound", "stop_music",
 ];
 const MAX_SOUND_FILE = 8 * 1024 * 1024;
 // Left and right values in the sound of one frame.
