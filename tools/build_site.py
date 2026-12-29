@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 P2 = ROOT / "prototypes/p2-abi"
 QUICKJS = ROOT / "prototypes/p3-typescript/vendor"
 OUT = ROOT / "dist/site"
-PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "speaker-worklet.js"]
+PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "speaker-worklet.js"]
 PERSONAL = re.compile(rb"/home/|/Users/|/mnt/[a-z]/|[A-Z]:\\Users|/root/|" + re.escape(str(Path.home()).encode()))
 
 PAGE = """<!doctype html>
@@ -104,6 +104,36 @@ def notices() -> str:
     return ("\n\n" + "=" * 78 + "\n\n").join(parts) + "\n"
 
 
+def packed(cart: Path) -> dict[str, bytes]:
+    """The files inside a cartridge."""
+    data = cart.read_bytes()
+
+    def number(at: int) -> tuple[int, int]:
+        value = shift = 0
+        while True:
+            byte = data[at]
+            value |= (byte & 127) << shift
+            at, shift = at + 1, shift + 7
+            if byte < 128:
+                return value, at
+
+    files = {}
+    at = 8
+    while at < len(data):
+        kind = data[at]
+        size, start = number(at + 1)
+        at = start + size
+        if kind == 0:
+            length, name = number(start)
+            if data[name : name + length].startswith(b"res:"):
+                files[data[name + 4 : name + length].decode()] = data[name + length : at]
+    return files
+
+
+def card(text: str) -> dict[str, str]:
+    return dict(line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
+
+
 def main() -> int:
     shutil.rmtree(OUT, ignore_errors=True)
     (OUT / "play/carts").mkdir(parents=True)
@@ -114,6 +144,15 @@ def main() -> int:
     for game in GAMES:
         cart = OUT / f"games/{game['file']}.wasm"
         shutil.copy(ROOT / game["source"], cart)
+        files = packed(cart)
+        told = card(files.get("cart.txt", b"").decode())
+        game["title"] = told.get("title") or game["title"]
+        if int(told.get("players", 1)) > 1:
+            game["keys"] = f"1 to {told['players']} players. {game['keys']}"
+        if "*cover.png" in files:
+            cart.with_suffix(".png").write_bytes(files["*cover.png"])
+            continue
+        # Our own demos have no cover: a picture of a played game.
         inputs = ["--inputs", str(ROOT / game["inputs"])] if "inputs" in game else []
         subprocess.run([P2 / "target/release/headless", cart, *inputs, "--frames", str(game["frame"]), "--png", cart.with_suffix(".png")],
                        check=True, capture_output=True)

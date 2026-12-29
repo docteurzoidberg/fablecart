@@ -1,0 +1,2 @@
+sound hit  wave=square duty=25 note=C5 length=50 volume=50
+sound out  wave=saw notes=C4,G3,C3 step=90 length=300 volume=50

@@ -27,6 +27,9 @@ missing, in excess, or with another number of arguments. A new constant is added
 In the page, the functions that take a block are in `abiFor`: each module reads and writes its own memory. The same function
 therefore serves the game and its libraries.
 
+The files of a game (`sprites.txt`, `cart.txt`, scripted inputs) are read by the core only: the builder and the `console` command call the same
+parser, so that a mistake has one message. After a change of the core, compile **both** hosts again, or an old one runs without telling.
+
 ## Write a library
 
 Model: `prototypes/p6-voxel/library`. Functions with numbers only, exported in camelCase as in the `.d.ts`. Data goes through the
@@ -53,5 +56,5 @@ does.
 
 ## Finish
 
-`build-runtime.sh`, then the checks of the skill `console-check`. Have a game played in `tests/check.mjs` use the function: this is
+`build-runtime.sh` (it makes the engine of the games and the compiler that hides their source: always both), then the checks of the skill `console-check`. Have a game played in `tests/check.mjs` use the function: this is
 what proves that both hosts agree and that states are complete.

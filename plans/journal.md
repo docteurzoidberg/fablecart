@@ -4,6 +4,65 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-29 — plan-prototypes P8b
+
+**Format revu, construit.** Dossiers `game/{src,sheets,maps}`, `out/reports/`, `dist/TITRE.wasm` ; `anim` et `image` nommés `PLANCHE.NOM`, `tiles`
+partagé par les cartes, `mapCells` / `map_cells` (55e fonction du contrat) ; `cover=`, `icon=` en PNG, `source=`.
+
+**Code caché.** `console build` compile chaque script en bytecode par `compiler.wasm`, le même QuickJS que le moteur, exécuté par `cart hide` avec
+`wasmi` : rien ne dépend du PC. Le bytecode n'est lisible que par le moteur construit avec lui, d'où les deux fichiers toujours faits ensemble. Un jeu
+caché donne les mêmes empreintes que le jeu d'essai (démo dans les deux hôtes ; Lantern Keep sur 5000 images en natif).
+
+**Lantern Keep converti.** Sauvegardes identiques sur trois parties ; partie à deux : mêmes valeurs suivies, mêmes sons, mêmes 9 images. `world.ts`
+passe de 138 à 97 lignes, les 9 fausses tuiles « marques » disparaissent. `sprites.txt` passe de 93 à 117 lignes, plus courtes. Reste une table des
+images du château dans `light.ts`, pour trouver les quarts de tuiles.
+
+**Choix faits, à confirmer par l'utilisateur.** Small Time est en `source=open` (son code est déjà public) ; PNG d'icône de 256×256 au plus ; nom du
+fichier de `dist/` tiré du titre ; `build` signale l'absence de miniature.
+
+**Pas essayé.** Lantern Keep dans un navigateur, une vraie manette, le son à l'oreille.
+
+## 2026-12-29 — plan-prototypes P8b
+
+**Essai du format par un agent neuf.** Lantern Keep, `~/projects/console-trials/lantern-keep` : 20 fichiers `.ts`, un `sprites.txt` de 93 lignes, 11 dessins,
+7 cartes. Quatre parties enregistrées rejouées par la session, sans avertissement. Ni le son, ni le navigateur, ni une manette n'ont été essayés.
+
+**Ce qui a coincé, vérifié dans les fichiers.** 1. Légende des cartes répétée 7 fois, 21 entrées par ligne. 2. Placer lanternes et fantômes
+depuis la carte : 9 images « marques » et une table inverse de `getTile`, car le jeu ne voit que des numéros d'images. 3. Longues palettes
+enchaînées par `from=` : l'agent n'a pas vu que des lignes de même nom se suivent (absent du guide). 4. Animations d'une image pour nommer
+une case.
+
+**Signalé par l'agent.** Limite de 2 s d'`update` absente du guide ; enregistrement du robot à convertir à la main ; pas de fonction pour savoir
+si une seconde manette est branchée ; `image()` hors de la planche arrête le jeu alors que la doc parle de -1 ; un essai sans `--shots` efface
+les images du précédent ; sous-dossiers et commentaires des entrées non documentés.
+
+## 2026-12-29 — plan-prototypes P8b
+
+**Résultat.** Planches, animations, polices, palettes, listes de couleurs et cartes décrites dans `*sprites.txt`, lues par le socle seul : le
+constructeur et la commande `console` appellent le même lecteur, donc un seul message par faute. Démo : `prototypes/p8-agent/pictures`,
+en Rust et en TypeScript à partir des mêmes fichiers, mêmes empreintes sur 600 images dans les deux hôtes et après retour en arrière.
+
+**Vérifié.** Fichier et ligne donnés pour une planche absente, un nom en double, une taille fausse ; PNG oublié signalé. Limite de 4 Mo
+appliquée ; les jeux actuels passent dessous.
+
+**Choix faits, à confirmer par l'utilisateur.** Les planches prennent les derniers numéros d'images, `loadImage` garde les premiers.
+`usePalette` remplace les 256 couleurs. Couleur -1 pour une police qui garde ses propres couleurs. Une couleur `colors` incomplète laisse le
+reste inchangé. Les jeux de départ de `console new` utilisent maintenant `sprites.txt`.
+
+## 2026-12-29 — plan-prototypes P8c
+
+**Résultat.** Boutons X, Y, L et R, 1 à 4 joueurs, sauvegarde de 64 Ko, fiche `cart.txt`. Démo : `prototypes/p8-agent/duel`.
+
+**Vérifié.** Mêmes empreintes dans les deux hôtes et après retour en arrière. Vraie partie dans la page, joueur 1 au clavier et joueur 2 sur une
+manette **simulée** par le navigateur : la partie enregistrée se rejoue, avec sa sauvegarde. Sauvegarde relue après fermeture de la page
+et par une autre version du jeu. Un jeu sans `id` en reçoit un. **Pas vérifié :** une manette réelle.
+
+**Choix faits, à confirmer par l'utilisateur.** Touches S, D, E et R pour X, Y, L et R. `cart.txt` à la racine du projet. `icon=PLANCHE:NUMÉRO`.
+Moins de manettes que de joueurs : clavier pour le joueur 1, manettes pour les suivants. La sauvegarde fait partie des états.
+
+**Compatibilité.** `small-time` ne se compilait plus : il donnait un état à chaque bouton du type `Button`, qui a grandi. Une ligne corrigée.
+Le critère « les jeux actuels se compilent sans changement » n'est donc pas tenu pour ce jeu ; les autres n'ont pas changé.
+
 ## 2026-12-28 — plan-prototypes P8
 
 Correction des blocages signalés par les deux agents, avec l'accord de l'utilisateur. 160 essais réussis.

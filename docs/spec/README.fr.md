@@ -8,6 +8,7 @@ fiches disent ce qu'est la console ; l'étude garde les raisons des choix, le jo
 | Fiche | Contenu |
 |---|---|
 | [video.md](video.fr.md) | Puce graphique : écran, palette, images, plans, sprites |
+| [pictures.md](pictures.fr.md) | Fichiers d'images : planches, animations, polices, palettes, listes de couleurs, cartes |
 | [sound.md](sound.fr.md) | Puce son : voix, échantillons, musique, sortie |
 | [cpu.md](cpu.fr.md) | Processeur : exécution, rythme, instructions admises, déterminisme |
 | [memory.md](memory.fr.md) | RAM : mémoires du jeu, de la vidéo et du son, sauvegarde du joueur |

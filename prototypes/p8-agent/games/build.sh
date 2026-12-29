@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the games written by agents, with the current functions of the console: GAME/out/game.wasm.
+# Builds the games written by agents, with the current functions of the console: GAME/dist/GAME.wasm.
 set -e
 cd "$(dirname "$0")"
 for game in */; do

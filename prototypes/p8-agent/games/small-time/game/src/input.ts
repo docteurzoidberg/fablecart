@@ -2,8 +2,8 @@
 import { button, buttonPressed } from "cart-sdk";
 import type { Button } from "cart-sdk";
 
-const NAMES: readonly Button[] = ["left", "right", "up", "down", "a", "b", "start", "select"];
-type Pad = Record<Button, boolean>;
+const NAMES = ["left", "right", "up", "down", "a", "b", "start", "select"] as const;
+type Pad = Record<(typeof NAMES)[number], boolean>;
 const none = (): Pad => ({ left: false, right: false, up: false, down: false, a: false, b: false, start: false, select: false });
 
 export const held = none();

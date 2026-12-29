@@ -1,0 +1,66 @@
+//! `cart.txt`: what the console and its page must know about a game. One `key=value` per line.
+
+pub const CARD: &str = "cart.txt";
+pub const MAX_PLAYERS: u32 = 4;
+const KEYS: &str = "id, title, author, players, icon, cover and source";
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Card {
+    /// Random, given once by the tools: saves of the players belong to it.
+    pub id: String,
+    pub title: String,
+    pub author: String,
+    pub players: u32,
+    /// An image named as in the game, `SHEET`, `SHEET:NUMBER` or `SHEET.NAME`, or a PNG file.
+    pub icon: String,
+    /// A PNG file of 320x240, which shows the game on a site.
+    pub cover: String,
+    /// Whether the published game holds its TypeScript, which anyone can then read.
+    pub open_source: bool,
+}
+
+pub fn parse(text: &str) -> Result<Card, String> {
+    let mut card = Card { players: 1, ..Default::default() };
+    for (index, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
+        let error = |message: String| format!("{CARD}:{}: {message}", index + 1);
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (key, value) = line.split_once('=').ok_or_else(|| error(format!("expected key=value, got \"{line}\"")))?;
+        let value = value.trim();
+        match key.trim() {
+            "id" if value.len() <= 64 && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') => card.id = value.into(),
+            "id" => return Err(error("an id has at most 64 letters, digits and -. Remove the line to get a new one".into())),
+            "title" => card.title = value.into(),
+            "author" => card.author = value.into(),
+            "icon" => card.icon = value.into(),
+            "cover" => card.cover = value.into(),
+            "source" => match value {
+                "open" => card.open_source = true,
+                "hidden" => card.open_source = false,
+                _ => return Err(error(format!("source must be hidden or open, got \"{value}\""))),
+            },
+            "players" => {
+                let players = value.parse().ok().filter(|p| (1..=MAX_PLAYERS).contains(p));
+                card.players = players.ok_or_else(|| error(format!("players must be a number from 1 to {MAX_PLAYERS}, got \"{value}\"")))?;
+            }
+            other => return Err(error(format!("unknown key \"{other}\": use {KEYS}"))),
+        }
+    }
+    Ok(card)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cards_are_read_and_mistakes_name_their_line() {
+        let card = parse("# hello\nid=ab-12\ntitle = Zoé = 1\n\nplayers=2\n").unwrap();
+        assert_eq!(card, Card { id: "ab-12".into(), title: "Zoé = 1".into(), players: 2, ..Default::default() });
+        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("name=x", "unknown key \"name\"")] {
+            assert!(parse(text).unwrap_err().contains(expected), "{text}");
+        }
+    }
+}

@@ -21,7 +21,7 @@ Code: `prototypes/p2-abi/core/src/lib.rs` and `planes.rs`.
 |---|---|---|
 | Number | 1024 images, shared by sprites and tiles | ✓ |
 | Size | from 1×1 to 256×256 | ✓ |
-| Total video memory | 4 MB | ◐ not enforced: today, only the number and the size of the images are limited |
+| Total video memory | 4 MB for all the images and fonts: beyond, loading is refused | ✓ |
 
 ## Planes
 
@@ -60,7 +60,7 @@ places its sprites itself with this formula.
 | Duration | one frame: the game asks for them again at every `update` | ✓ |
 | Priority | the number of the plane just behind the sprite, 3 by default | ✓ |
 | Order | with the same priority, the last one requested is in front | ✓ |
-| Effects | flips, rotation and zoom around the center | ✓ |
+| Effects | flips, rotation and zoom around the center or another point, other colors | ✓ |
 | Collisions | not provided by the chip, left to the game | ○ |
 
 ## Drawing
@@ -69,7 +69,7 @@ places its sprites itself with this formula.
 that is off, they do nothing, and the console says so once in the log. Font of 3×5 pixels, one
 cell of 4 pixels per character: capitals, small letters, accents of western Europe, digits and usual punctuation (✓). The text is
 in UTF-8. Accents take the 2 lines above `y`, tails the line below the letter. A character that is missing from the font shows a full
-block, and the console says so in the log.
+block, and the console says so in the log. A game can bring its own fonts: see [pictures.md](pictures.md).
 
 ## Contract functions
 

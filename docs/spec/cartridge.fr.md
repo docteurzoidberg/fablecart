@@ -9,15 +9,45 @@ Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D
 | Format | module WebAssembly standard | ✓ |
 | Fichiers embarqués | une section personnalisée par fichier, nommée `res:CHEMIN` | ✓ |
 | Fichiers ajoutés par `cart build` | les scripts `.ts`, et tous les `.txt` et `.wav` du dossier du jeu | ✓ |
+| Images | les fichiers que cite `sprites.txt`, dans tous les langages ; les PNG déjà convertis, voir [pictures.md](pictures.fr.md) | ✓ |
 | Taille | 8 Mo au plus | ◐ non appliquée |
 | Doit exporter | `init`, `update` et `memory` | ✓ |
 | Peut importer | les fonctions du module `console_v0` et celles de ses librairies | ✓ |
 | Librairies partagées | une section personnalisée par librairie, nommée `lib:NOM`, voir [languages.md](languages.fr.md) | ✓ |
-| Titre, auteur, icône | dans la cartouche | ○ |
+| Fiche du jeu | `cart.txt`, voir plus bas | ✓ |
 
 Une cartouche ne dit rien de l'ordinateur qui l'a compilée : la commande `console` retire les chemins des sources (✓).
 
 Ordre de grandeur : un jeu TypeScript pèse environ 730 Ko, presque tout étant le moteur QuickJS.
+
+## La fiche du jeu
+
+`game/cart.txt`, une `clé=valeur` par ligne :
+
+| Clé | Valeur | État |
+|---|---|---|
+| `id` | tiré au hasard, donné par `console new`, ou par `console build` s'il manque ; la sauvegarde du joueur lui appartient | ✓ |
+| `title`, `author` | montrés par la page | ✓ |
+| `players` | 1 à 4, pour les manettes | ✓ |
+| `icon` | une image du jeu, `PLANCHE`, `PLANCHE:NUMÉRO` ou `PLANCHE.NOM`, ou un fichier PNG de 256×256 au plus | ✓ |
+| `cover` | un fichier PNG de 320×240, pour la page du jeu ; fait à la demande, jamais tout seul | ✓ |
+| `source` | `hidden`, valeur habituelle, ou `open` : voir plus bas | ✓ |
+
+Les deux images sont réécrites en entrant dans la cartouche : ce qu'un logiciel de dessin dit de son auteur ne sort pas.
+
+## Le fichier à publier
+
+`console build` fait `dist/TITRE.wasm` : c'est le seul fichier à envoyer. Les essais en utilisent un autre, `out/game.wasm`, dont les erreurs donnent leur ligne.
+
+| `source` | Un jeu TypeScript contient | État |
+|---|---|---|
+| `hidden` | des scripts compilés pour son moteur (bytecode QuickJS), sans commentaires ni numéros de ligne | ✓ |
+| `open` | son TypeScript, lisible par tous | ✓ |
+
+Des scripts compilés rendent la copie difficile, pas impossible. Dessins, cartes, sons et `cart.txt` se lisent dans les deux cas. Un jeu Rust est
+toujours compilé.
+
+Rien ne prouve encore qu'un auteur est bien celui qu'il dit : à étudier pour le futur site.
 
 ## Contrôles au chargement
 

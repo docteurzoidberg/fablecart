@@ -3,22 +3,24 @@
 //! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--png FILE]
 //!          [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
 //!          [--wav FILE] [--sound-report FILE] [--json FILE] [--log FILE] [--shots LIST --shots-dir DIR]
+//!          [--start-save FILE] [--end-save FILE]
 //!
 //! --frames is the number of the last frame, also after --load.
 //! --rewind-to saves at frame N, plays to the end, goes back and checks the replay.
 //! --wav writes the sound, --sound-report tells what was played and what went wrong.
 //! --shots writes one PNG per frame of the list, such as 60,120,200-260/20, and a sheet with all of them.
 //! --json writes everything an agent wants to know about the run, even when the cartridge fails.
+//! --start-save gives the game what it kept for its player, --end-save writes what it keeps at the end.
 //! --log writes every message of the game, one per line, with its frame.
 //! --history measures what keeping every frame in memory would cost.
 
 mod run_report;
 mod sound_report;
 
-use console_core::{Console, HEIGHT, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, STATE_GLOBAL, WIDTH, prepare, resources, state::{self, ModuleState}};
+use console_core::{Console, HEIGHT, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, STATE_GLOBAL, WIDTH, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
 use run_report::{RunReport, frame_list};
 use sound_report::SoundReport;
-use std::{collections::HashMap, error::Error, fmt, fs, sync::Arc, time::{Duration, Instant}};
+use std::{error::Error, fmt, fs, sync::Arc, time::{Duration, Instant}};
 use wasmtime::{Caller, Config, Engine, Extern, Func, Global, Instance, Linker, Memory, Module, Store, Trap, TypedFunc, Val, ValType};
 
 const TICK: Duration = Duration::from_millis(50);
@@ -42,6 +44,8 @@ struct Args {
     log: Option<String>,
     shots: Vec<u32>,
     shots_dir: String,
+    start_save: Option<String>,
+    end_save: Option<String>,
 }
 
 fn number(option: &str, value: String) -> Result<u32, String> {
@@ -52,7 +56,7 @@ fn parse_args() -> Result<Args, String> {
     let mut args = Args {
         cart: String::new(), frames: 600, inputs: None, hashes: None, png: None,
         save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
-        json: None, log: None, shots: Vec::new(), shots_dir: ".".into(),
+        json: None, log: None, shots: Vec::new(), shots_dir: ".".into(), start_save: None, end_save: None,
     };
     let mut list = std::env::args().skip(1);
     while let Some(arg) = list.next() {
@@ -70,6 +74,8 @@ fn parse_args() -> Result<Args, String> {
             "--log" => args.log = Some(value()?),
             "--shots" => args.shots = frame_list(&value()?)?,
             "--shots-dir" => args.shots_dir = value()?,
+            "--start-save" => args.start_save = Some(value()?),
+            "--end-save" => args.end_save = Some(value()?),
             "--wav" => args.wav = Some(value()?),
             "--sound-report" => args.sound_report = Some(value()?),
             "--png" => args.png = Some(value()?),
@@ -165,8 +171,6 @@ fn give(caller: &mut Caller<'_, Host>, bytes: &[u8], ptr: i32, len: i32) -> wasm
     Ok(count as i32)
 }
 
-type Files = HashMap<String, Vec<u8>>;
-
 fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtime::Result<Linker<Host>> {
     type C<'a> = Caller<'a, Host>;
     const M: &str = "console_v0";
@@ -175,8 +179,8 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
     l.func_wrap(M, "set_color", |mut c: C, index: i32, rgb: i32| c.data_mut().console.set_color(index, rgb))?;
     l.func_wrap(M, "rect", |mut c: C, x: i32, y: i32, w: i32, h: i32, color: i32| c.data_mut().console.rect(x, y, w, h, color))?;
     l.func_wrap(M, "sprite", |mut c: C, id: i32, x: i32, y: i32, flags: i32| c.data_mut().console.sprite(id, x, y, flags))?;
-    l.func_wrap(M, "button", |c: C, button: i32| c.data().console.button(button))?;
-    l.func_wrap(M, "button_pressed", |c: C, button: i32| c.data().console.button_pressed(button))?;
+    l.func_wrap(M, "button", |mut c: C, button: i32| c.data_mut().console.button(button))?;
+    l.func_wrap(M, "button_pressed", |mut c: C, button: i32| c.data_mut().console.button_pressed(button))?;
     l.func_wrap(M, "frame", |c: C| c.data().console.frame())?;
     l.func_wrap(M, "random", |mut c: C| c.data_mut().console.random())?;
     l.func_wrap(M, "sprite_ex", |mut c: C, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32| c.data_mut().console.sprite_ex(image, x, y, flags, priority, angle, zoom))?;
@@ -202,6 +206,60 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
         let bytes = block(&mut c, ptr, len)?;
         c.data_mut().console.text(&bytes, x, y, color);
         wasmtime::Result::Ok(())
+    })?;
+    l.func_wrap(M, "text_font", |mut c: C, ptr: i32, len: i32, x: i32, y: i32, color: i32, font: i32| {
+        let bytes = block(&mut c, ptr, len)?;
+        c.data_mut().console.text_font(&bytes, x, y, color, font);
+        wasmtime::Result::Ok(())
+    })?;
+    l.func_wrap(M, "load_sprites", |mut c: C, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.load_sprites(&name))
+    })?;
+    l.func_wrap(M, "unload_sprites", |mut c: C, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.unload_sprites(&name))
+    })?;
+    l.func_wrap(M, "sheet_image", |mut c: C, name: i32, name_len: i32, index: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.sheet_image(&name, index))
+    })?;
+    l.func_wrap(M, "animation_image", |mut c: C, name: i32, name_len: i32, since: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.animation_image(&name, since))
+    })?;
+    l.func_wrap(M, "color_list", |mut c: C, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.color_list(&name))
+    })?;
+    l.func_wrap(M, "font", |mut c: C, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.font(&name))
+    })?;
+    l.func_wrap(M, "use_palette", |mut c: C, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.use_palette(&name))
+    })?;
+    l.func_wrap(M, "show_map", |mut c: C, plane: i32, name: i32, name_len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        wasmtime::Result::Ok(c.data_mut().console.show_map(plane, &name))
+    })?;
+    l.func_wrap(M, "map_cells", |mut c: C, name: i32, name_len: i32, letter: i32, ptr: i32, len: i32| {
+        let name = block(&mut c, name, name_len)?;
+        let Some(cells) = c.data_mut().console.map_cells(&name, letter) else { return wasmtime::Result::Ok(-1) };
+        give(&mut c, &cells, ptr, len)?;
+        wasmtime::Result::Ok((cells.len() / 2) as i32)
+    })?;
+    l.func_wrap(M, "plane_colors", |mut c: C, plane: i32, colors: i32| c.data_mut().console.plane_colors(plane, colors))?;
+    l.func_wrap(M, "sprite_full", |mut c: C, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32, origin: i32, origin_x: i32, origin_y: i32, colors: i32| c.data_mut().console.sprite_full(image, x, y, flags, priority, angle, zoom, origin, origin_x, origin_y, colors))?;
+    l.func_wrap(M, "save", |mut c: C, ptr: i32, len: i32| {
+        let bytes = block(&mut c, ptr, len)?;
+        wasmtime::Result::Ok(c.data_mut().console.save(&bytes))
+    })?;
+    l.func_wrap(M, "load", |mut c: C, ptr: i32, len: i32| {
+        let Some(save) = c.data().console.saved().map(<[u8]>::to_vec) else { return wasmtime::Result::Ok(-1) };
+        give(&mut c, &save, ptr, len)?;
+        wasmtime::Result::Ok(save.len() as i32)
     })?;
     l.func_wrap(M, "log", |mut c: C, ptr: i32, len: i32| {
         let bytes = block(&mut c, ptr, len)?;
@@ -291,6 +349,8 @@ struct Machine {
     /// The libraries, then the cartridge.
     modules: Vec<LoadedModule>,
     cart_id: u64,
+    /// Files that the console reads by itself.
+    files: Arc<Files>,
     live: Live,
     /// What the game wrote, with the frame.
     messages: Vec<(u32, String)>,
@@ -376,8 +436,10 @@ impl Machine {
         let functions = libraries.iter().flat_map(|l| l.functions().map(|f| format!("{}.{f}", l.name))).collect();
         let linker = abi(&engine, resources(cart), functions)?;
         let mut live = Live::new(&linker, &modules).map_err(|e| describe(e, "loading"))?;
+        let files = picture_files(cart);
+        live.store.data_mut().console.insert_cartridge(files.clone());
         observe(&mut live);
-        Ok(Self { linker, modules, cart_id: state::cart_id(cart), live, messages: Vec::new() })
+        Ok(Self { linker, modules, cart_id: state::cart_id(cart), files, live, messages: Vec::new() })
     }
 
     fn init(&mut self) -> Result<(), String> {
@@ -423,7 +485,7 @@ impl Machine {
 
     /// Memory can only grow, so the state goes into fresh instances.
     fn load(&mut self, file: &[u8]) -> Result<(), Box<dyn Error>> {
-        let state = state::decode(self.cart_id, file)?;
+        let state = state::decode(self.cart_id, file, &self.files)?;
         let mut live = Live::new(&self.linker, &self.modules)?;
         let shape = state.modules.iter().map(|m| m.globals.len());
         if !shape.eq(self.modules.iter().map(|m| m.global_count)) {
@@ -500,13 +562,20 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     };
     let mut report = RunReport::new(&args.shots, &args.shots_dir);
     let mut machine = Machine::new(&fs::read(&args.cart)?)?;
+    let save = args.start_save.as_ref().map(|path| fs::read(path).map_err(|e| format!("{path}: {e}"))).transpose()?;
+    if let Some(save) = save.as_ref().or(script.save.as_ref()) {
+        machine.live.store.data_mut().console.insert_save(save);
+    }
     let result = play(args, &script, &mut machine, &mut report);
     if let Some(path) = &args.log {
         fs::write(path, machine.messages.iter().map(|(frame, text)| format!("frame {frame}: {text}\n")).collect::<String>())?;
     }
     if let Some(path) = &args.json {
         let error = result.as_ref().err().map(|e| e.to_string());
-        fs::write(path, report.json(&machine.messages, error)?)?;
+        fs::write(path, report.json(&machine.messages, error, machine.console().saved())?)?;
+    }
+    if let (Some(path), Some(save)) = (&args.end_save, machine.console().saved()) {
+        fs::write(path, save)?;
     }
     result
 }

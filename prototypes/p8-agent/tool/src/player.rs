@@ -20,7 +20,7 @@ pub fn serve(cart: &Path, player: &Path, port: Option<&str>) -> Result<Value, St
         "ok": true,
         "url": format!("http://localhost:{port}/?cart=/game.wasm&record=1"),
         "recordings": format!("{PLAYED}/N.inputs, one per game of the player, the last number is the latest"),
-        "note": "serving until stopped; after ./console build, reloading the page is enough",
+        "note": "serving until stopped; after ./console run or build, reloading the page is enough",
     }));
     let recordings = Recordings::default();
     for stream in listener.incoming().flatten() {
@@ -88,7 +88,7 @@ fn file(path: &str, cart: &Path, player: &Path) -> Option<PathBuf> {
     match path {
         "/game.wasm" => Some(cart.to_owned()),
         "/" => Some(player.join("web/index.html")),
-        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/speaker-worklet.js" => Some(player.join("web").join(&path[1..])),
+        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/gamepads.js" | "/speaker-worklet.js" => Some(player.join("web").join(&path[1..])),
         "/carts/console_core.wasm" => Some(player.join("target/wasm32-unknown-unknown/release/console_core.wasm")),
         _ => None,
     }

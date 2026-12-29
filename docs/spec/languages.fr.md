@@ -16,7 +16,7 @@
 
 | Élément | Valeur | État |
 |---|---|---|
-| Fichiers | `main.ts`, qui exporte `init` et `update`, et ceux qu'il importe avec leur extension | ✓ |
+| Fichiers | `game/src/main.ts`, qui exporte `init` et `update`, et ceux qu'il importe avec leur extension | ✓ |
 | Fonctions | module `cart-sdk`, décrit dans `prototypes/p3-typescript/sdk/cart-sdk.d.ts` | ✓ |
 | Mémoire | 12 Mo pour le jeu, 512 Ko de pile | ✓ |
 | Syntaxe refusée | celle qui produit du code : `enum`, `namespace` | ✓ |

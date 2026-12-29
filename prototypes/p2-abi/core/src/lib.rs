@@ -1,18 +1,22 @@
 //! Platform independent console core: the same code runs in the browser
 //! (compiled to WebAssembly) and in the native headless host.
 
+pub mod card;
 pub mod font;
 mod input;
 mod loader;
+mod pictures;
 mod planes;
 mod sections;
 mod sound;
+pub mod sprites_text;
 pub mod state;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
-pub use input::{InputScript, button_bit};
+pub use input::{InputScript, PLAYER_BITS};
 pub use loader::{MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
+pub use pictures::{MAX_VIDEO_BYTES, picture_files, png_colors};
 pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name};
 pub use sections::{RESOURCE_PREFIX, resources};
 
@@ -24,10 +28,14 @@ pub const MAX_TRANSFER: usize = 128 * 1024;
 /// Largest sound file: more than a full sound memory, in stereo and 24 bits.
 pub const MAX_SOUND_FILE: usize = 8 * 1024 * 1024;
 pub const MAX_IMAGES: usize = 1024;
+/// What a game can keep for its player.
+pub const MAX_SAVE: usize = 64 * 1024;
+/// Saving on this many frames in a row is a mistake.
+const SAVE_STREAK: u32 = 30;
 /// Sprites shown in one frame. The next ones are ignored.
 pub const MAX_SPRITES: usize = 512;
 
-use std::collections::HashSet;
+use std::{collections::HashSet, sync::Arc};
 
 use planes::{PLANES, Plane, WINDOW};
 
@@ -48,6 +56,29 @@ struct Sprite {
     priority: usize,
     angle: f64,
     zoom: f64,
+    origin: Origin,
+    colors: Option<pictures::Table>,
+}
+
+/// Point of the image that is placed at the position of the sprite, and that stays there when it turns.
+#[derive(Clone, Copy)]
+enum Origin {
+    /// Placed by the top left corner, turned around the center.
+    Usual,
+    /// Parts of the width and of the height, in halves.
+    Half(u8, u8),
+    /// In pixels, from the top left corner.
+    Point(i32, i32),
+}
+
+impl Origin {
+    fn new(kind: i32, x: i32, y: i32) -> Self {
+        match kind {
+            1..=9 => Self::Half((kind as u8 - 1) % 3, (kind as u8 - 1) / 3),
+            10 => Self::Point(x, y),
+            _ => Self::Usual,
+        }
+    }
 }
 
 pub struct Console {
@@ -55,12 +86,22 @@ pub struct Console {
     palette: [u32; 256],
     images: Vec<Image>,
     planes: Vec<Plane>,
+    /// Pictures loaded by name.
+    library: pictures::Library,
     sprites: Vec<Sprite>,
     /// Plane that receives `clear`, `rect` and `text`.
     target: usize,
     pub sound: sound::Sound,
-    buttons: u32,
-    previous_buttons: u32,
+    /// Buttons of all the players, 16 bits each.
+    buttons: u64,
+    previous_buttons: u64,
+    /// Players of the game, or 0 when it does not tell.
+    players: u32,
+    save: Option<Vec<u8>>,
+    /// The host has not stored the last save yet.
+    save_changed: bool,
+    /// Frames in a row that saved something, and the last one.
+    save_streak: (u32, u32),
     frame: u32,
     random_state: u32,
     log: String,
@@ -80,25 +121,32 @@ impl Default for Console {
     }
 }
 
+/// RGB 3-3-2, so every index is usable without setup.
+pub fn default_palette() -> [u32; 256] {
+    std::array::from_fn(|index| {
+        let i = index as u32;
+        let (r, g, b) = ((i >> 5) & 7, (i >> 2) & 7, i & 3);
+        ((r * 255 / 7) << 16) | ((g * 255 / 7) << 8) | (b * 255 / 3)
+    })
+}
+
 impl Console {
     pub fn new() -> Self {
-        // Default palette: RGB 3-3-2, so every index is usable without setup.
-        let mut palette = [0; 256];
-        for (index, entry) in palette.iter_mut().enumerate() {
-            let i = index as u32;
-            let (r, g, b) = ((i >> 5) & 7, (i >> 2) & 7, i & 3);
-            *entry = ((r * 255 / 7) << 16) | ((g * 255 / 7) << 8) | (b * 255 / 3);
-        }
         Self {
             screen: vec![0; PIXELS],
-            palette,
+            palette: default_palette(),
             images: vec![Image::default(); MAX_IMAGES],
             planes: (0..PLANES).map(|p| Plane::new(p == 0 || p == WINDOW)).collect(),
+            library: pictures::Library::default(),
             sprites: Vec::new(),
             target: 0,
             sound: sound::Sound::new(),
             buttons: 0,
             previous_buttons: 0,
+            players: 0,
+            save: None,
+            save_changed: false,
+            save_streak: (0, 0),
             frame: 0,
             random_state: 0x2545_f491,
             log: String::new(),
@@ -112,7 +160,7 @@ impl Console {
     // ---- host side ------------------------------------------------------
 
     /// Latches the buttons for the frame about to run.
-    pub fn begin_frame(&mut self, buttons: u32) {
+    pub fn begin_frame(&mut self, buttons: u64) {
         self.previous_buttons = self.buttons;
         self.buttons = buttons;
         self.target = 0;
@@ -160,9 +208,11 @@ impl Console {
     fn to_bytes(&self) -> Vec<u8> {
         let mut out = self.screen.clone();
         out.extend(self.palette.iter().flat_map(|c| c.to_le_bytes()));
-        for value in [self.buttons, self.previous_buttons, self.frame, self.random_state] {
-            out.extend(value.to_le_bytes());
-        }
+        out.extend([self.buttons, self.previous_buttons].iter().flat_map(|v| v.to_le_bytes()));
+        out.extend([self.frame, self.random_state].iter().flat_map(|v| v.to_le_bytes()));
+        // One more than the size, 0 when there is none.
+        out.extend((self.save.as_ref().map_or(0, |s| s.len() + 1) as u32).to_le_bytes());
+        out.extend(self.save.iter().flatten());
         for image in &self.images {
             out.extend((image.width as u32).to_le_bytes());
             out.extend((image.height as u32).to_le_bytes());
@@ -171,21 +221,29 @@ impl Console {
         for plane in &self.planes {
             plane.write(&mut out);
         }
+        self.library.write(&mut out);
         self.sound.write(&mut out);
         out
     }
 
-    fn from_bytes(bytes: &[u8]) -> Option<Self> {
+    /// `files` are those of the cartridge.
+    fn from_bytes(bytes: &[u8], files: &Arc<sprites_text::Files>) -> Option<Self> {
         let mut reader = state::Reader(bytes);
         let mut console = Self::new();
         console.screen.copy_from_slice(reader.take(PIXELS)?);
         for color in &mut console.palette {
             *color = reader.u32()?;
         }
-        console.buttons = reader.u32()?;
-        console.previous_buttons = reader.u32()?;
+        console.buttons = reader.u64()?;
+        console.previous_buttons = reader.u64()?;
         console.frame = reader.u32()?;
         console.random_state = reader.u32()?;
+        console.save = match reader.u32()? as usize {
+            0 => None,
+            size if size - 1 <= MAX_SAVE => Some(reader.take(size - 1)?.to_vec()),
+            _ => return None,
+        };
+        console.players = pictures::players(files);
         for image in &mut console.images {
             (image.width, image.height) = (reader.u32()? as usize, reader.u32()? as usize);
             if image.width > 256 || image.height > 256 {
@@ -196,6 +254,7 @@ impl Console {
         for plane in &mut console.planes {
             *plane = Plane::read(&mut reader)?;
         }
+        console.library = pictures::Library::read(&mut reader, files.clone())?;
         console.sound = sound::Sound::read(&mut reader)?;
         reader.0.is_empty().then_some(console)
     }
@@ -241,20 +300,31 @@ impl Console {
         }
     }
 
-    /// Returns false when the arguments do not describe a valid image.
+    /// Returns false when the arguments do not describe a valid image, or when the memory is full.
     pub fn load_image(&mut self, id: i32, w: i32, h: i32, pixels: &[u8]) -> bool {
-        let valid = (0..MAX_IMAGES as i32).contains(&id)
-            && (1..=256).contains(&w)
-            && (1..=256).contains(&h)
-            && pixels.len() == (w * h) as usize;
-        if valid {
+        let valid = || {
+            if !(0..MAX_IMAGES as i32).contains(&id) {
+                return Err(format!("image {id} does not exist: use 0 to {}", MAX_IMAGES - 1));
+            }
+            if !(1..=256).contains(&w) || !(1..=256).contains(&h) || pixels.len() != (w * h) as usize {
+                return Err(format!("image {id}: a size of 1 to 256 and one byte per pixel are needed, got {w}x{h} and {} pixels", pixels.len()));
+            }
+            let bytes = self.video_bytes() - self.images[id as usize].pixels.len() + pixels.len();
+            if bytes > MAX_VIDEO_BYTES {
+                return Err(format!("image {id}: the video memory is full, all the images together hold {} KB", MAX_VIDEO_BYTES / 1024));
+            }
+            Ok(true)
+        };
+        let result = valid();
+        if result.is_ok() {
+            self.check_owner(id);
             self.images[id as usize] = Image {
                 width: w as usize,
                 height: h as usize,
                 pixels: pixels.to_vec(),
             };
         }
-        valid
+        self.answer(result, false)
     }
 
     /// Width of an image in the low 16 bits, height in the high ones. 0 when there is none.
@@ -298,6 +368,16 @@ impl Console {
     /// and zoom keep the center of the image in place.
     #[allow(clippy::too_many_arguments)]
     pub fn sprite_ex(&mut self, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32) {
+        self.sprite_full(image, x, y, flags, priority, angle, zoom, 0, 0, 0, -1);
+    }
+
+    /// `origin` tells which point of the image goes to (x, y) and stays there when it turns: 0 for the rule of
+    /// `sprite_ex`, 1 to 9 for the corners, the middle of the sides and the center, in reading order (1 is the top left
+    /// corner, 5 the center, 8 the middle of the bottom), and 10 for the pixel (`origin_x`, `origin_y`). `colors` is a number given by `color_list`, or -1.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sprite_full(
+        &mut self, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32, origin: i32, origin_x: i32, origin_y: i32, colors: i32,
+    ) {
         if !(0..MAX_IMAGES as i32).contains(&image) {
             self.warn(&format!("sprite: image {image} does not exist, use 0 to {}", MAX_IMAGES - 1));
         } else if self.sprites.len() == MAX_SPRITES {
@@ -311,6 +391,8 @@ impl Console {
                 priority: priority.clamp(0, WINDOW as i32) as usize,
                 angle: planes::finite(angle),
                 zoom: planes::finite(zoom).clamp(0.0, 64.0),
+                origin: Origin::new(origin, origin_x, origin_y),
+                colors: self.library.colors(colors),
             });
         }
     }
@@ -388,12 +470,57 @@ impl Console {
         }
     }
 
-    pub fn button(&self, button: i32) -> i32 {
+    /// `button` is 0 to 11 for player 1, 16 more for each of the next players: left, right, up, down, A, B, START,
+    /// SELECT, X, Y, L, R.
+    pub fn button(&mut self, button: i32) -> i32 {
+        self.check_player(button);
         i32::from(self.buttons & button_mask(button) != 0)
     }
 
+    fn check_player(&mut self, button: i32) {
+        let player = button.max(0) as u32 / PLAYER_BITS + 1;
+        if self.players != 0 && player > self.players {
+            let players = self.players;
+            self.warn(&format!("button: player {player} has no gamepad, {} says players={players}", card::CARD));
+        }
+    }
+
+    /// Keeps up to 64 KB for the player, in place of what was kept before. Returns -1 when it is too long.
+    pub fn save(&mut self, bytes: &[u8]) -> i32 {
+        if bytes.len() > MAX_SAVE {
+            return self.answer(Err(format!("save: {} bytes, the limit is {MAX_SAVE}", bytes.len())), -1);
+        }
+        if self.save.as_deref() != Some(bytes) {
+            self.save = Some(bytes.to_vec());
+            self.save_changed = true;
+            let (count, last) = self.save_streak;
+            let count = if self.frame == last { count } else if self.frame == last.wrapping_add(1) { count + 1 } else { 1 };
+            self.save_streak = (count, self.frame);
+            if count == SAVE_STREAK {
+                self.warn("save: called on every frame with something new, save when a level or a game ends instead");
+            }
+        }
+        0
+    }
+
+    /// What `save` kept, in this game or in a previous one.
+    pub fn saved(&self) -> Option<&[u8]> {
+        self.save.as_deref()
+    }
+
+    /// Host side: the save that the game finds when it starts.
+    pub fn insert_save(&mut self, bytes: &[u8]) {
+        self.save = Some(bytes[..bytes.len().min(MAX_SAVE)].to_vec());
+    }
+
+    /// Host side: a save that must be stored.
+    pub fn new_save(&mut self) -> Option<&[u8]> {
+        std::mem::take(&mut self.save_changed).then_some(self.save.as_deref()).flatten()
+    }
+
     /// True only on the frame where the button goes down.
-    pub fn button_pressed(&self, button: i32) -> i32 {
+    pub fn button_pressed(&mut self, button: i32) -> i32 {
+        self.check_player(button);
         i32::from(self.buttons & !self.previous_buttons & button_mask(button) != 0)
     }
 
@@ -435,16 +562,32 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
     if w == 0 {
         return;
     }
+    let (flip_x, flip_y) = (sprite.flags & 1 != 0, sprite.flags & 2 != 0);
     let read = |x: usize, y: usize| {
-        let x = if sprite.flags & 1 != 0 { w - 1 - x } else { x };
-        let y = if sprite.flags & 2 != 0 { h - 1 - y } else { y };
-        image.pixels[y * w + x]
+        let x = if flip_x { w - 1 - x } else { x };
+        let y = if flip_y { h - 1 - y } else { y };
+        let color = image.pixels[y * w + x];
+        sprite.colors.as_ref().map_or(color, |table| table[usize::from(color)])
+    };
+    // Point of the shown image that does not move, and where it is on the screen.
+    let half = |parts: u8, side: usize| f64::from(parts) * side as f64 / 2.0;
+    let (pivot_x, pivot_y) = match sprite.origin {
+        Origin::Usual => (half(1, w), half(1, h)),
+        Origin::Half(x, y) => (half(x, w), half(y, h)),
+        Origin::Point(x, y) => (f64::from(x), f64::from(y)),
+    };
+    let pivot_x = if flip_x { w as f64 - pivot_x } else { pivot_x };
+    let pivot_y = if flip_y { h as f64 - pivot_y } else { pivot_y };
+    let (left, top) = match sprite.origin {
+        Origin::Usual => (sprite.x, sprite.y),
+        // Conversions from floating point numbers saturate.
+        _ => ((f64::from(sprite.x) - pivot_x).ceil() as i32, (f64::from(sprite.y) - pivot_y).ceil() as i32),
     };
     if sprite.angle == 0.0 && sprite.zoom == 1.0 {
         for sy in 0..h {
-            let Some(row) = visible(sprite.y, sy, HEIGHT) else { continue };
+            let Some(row) = visible(top, sy, HEIGHT) else { continue };
             for sx in 0..w {
-                let Some(column) = visible(sprite.x, sx, WIDTH) else { continue };
+                let Some(column) = visible(left, sx, WIDTH) else { continue };
                 let color = read(sx, sy);
                 if color != 0 {
                     screen[row * WIDTH + column] = color;
@@ -456,21 +599,23 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
     if sprite.zoom < 1.0 / 64.0 {
         return;
     }
-    // Every screen pixel around the center looks up its source pixel.
+    // Every screen pixel around the image looks up its source pixel.
     let (sin, cos) = planes::rotation(sprite.angle);
-    let (half_w, half_h) = (w as f64 / 2.0, h as f64 / 2.0);
-    let (center_x, center_y) = (f64::from(sprite.x) + half_w, f64::from(sprite.y) + half_h);
-    let reach_x = (cos.abs() * half_w + sin.abs() * half_h) * sprite.zoom;
-    let reach_y = (sin.abs() * half_w + cos.abs() * half_h) * sprite.zoom;
-    let range = |center: f64, reach: f64, limit: usize| {
+    let (center_x, center_y) = (f64::from(left) + pivot_x, f64::from(top) + pivot_y);
+    let corners = [(0.0, 0.0), (w as f64, 0.0), (0.0, h as f64), (w as f64, h as f64)].map(|(x, y)| {
+        let (dx, dy) = ((x - pivot_x) * sprite.zoom, (y - pivot_y) * sprite.zoom);
+        (center_x + dx * cos - dy * sin, center_y + dx * sin + dy * cos)
+    });
+    let range = |side: fn((f64, f64)) -> f64, limit: usize| {
         let clamp = |v: f64| v.clamp(0.0, limit as f64) as usize;
-        clamp(center - reach)..clamp(center + reach + 1.0)
+        let (low, high) = corners.iter().fold((f64::MAX, f64::MIN), |(low, high), c| (low.min(side(*c)), high.max(side(*c))));
+        clamp(low - 1.0)..clamp(high + 2.0)
     };
-    for row in range(center_y, reach_y, HEIGHT) {
-        for column in range(center_x, reach_x, WIDTH) {
+    for row in range(|c| c.1, HEIGHT) {
+        for column in range(|c| c.0, WIDTH) {
             let dx = (column as f64 + 0.5 - center_x) / sprite.zoom;
             let dy = (row as f64 + 0.5 - center_y) / sprite.zoom;
-            let (sx, sy) = (dx * cos + dy * sin + half_w, dy * cos - dx * sin + half_h);
+            let (sx, sy) = (dx * cos + dy * sin + pivot_x, dy * cos - dx * sin + pivot_y);
             if sx >= 0.0 && sy >= 0.0 && sx < w as f64 && sy < h as f64 {
                 let color = read(sx as usize, sy as usize);
                 if color != 0 {
@@ -481,8 +626,8 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
     }
 }
 
-fn button_mask(button: i32) -> u32 {
-    u32::try_from(button).ok().and_then(|b| 1u32.checked_shl(b)).unwrap_or(0)
+fn button_mask(button: i32) -> u64 {
+    u32::try_from(button).ok().and_then(|b| 1u64.checked_shl(b)).unwrap_or(0)
 }
 
 /// Clips a span to `0..limit`, without overflowing on extreme values.
@@ -591,6 +736,34 @@ mod tests {
         console.begin_frame(1);
         assert_eq!((console.button(0), console.button_pressed(0)), (1, 0));
         assert_eq!(console.button(-1) + console.button(99), 0);
+        console.begin_frame(1 << 16);
+        assert_eq!((console.button(0), console.button(16), console.button_pressed(16)), (0, 1, 1));
+        assert!(console.take_log().is_empty());
+    }
+
+    #[test]
+    fn a_save_replaces_the_last_one_and_follows_states() {
+        let mut console = Console::new();
+        let files = Arc::new(sprites_text::Files::from([(card::CARD.to_owned(), b"players=2".to_vec())]));
+        console.insert_cartridge(files.clone());
+        assert!(console.saved().is_none() && console.new_save().is_none());
+        assert_eq!((console.save(b"one"), console.save(b"")), (0, 0));
+        assert_eq!(console.new_save(), Some(&b""[..]));
+        assert_eq!(console.new_save(), None);
+        assert_eq!(console.save(&[0; MAX_SAVE + 1]), -1);
+        assert_eq!(console.last_error, "save: 65537 bytes, the limit is 65536");
+        console.save(b"two");
+        let file = state::encode(1, &console, &[]);
+        let mut again = state::decode(1, &file, &files).unwrap().console;
+        assert_eq!(again.saved(), Some(&b"two"[..]));
+        again.button(16);
+        again.button(32);
+        assert_eq!(again.take_log(), "warning: button: player 3 has no gamepad, cart.txt says players=2\n");
+        for frame in 0..40u8 {
+            again.save(&[frame]);
+            again.end_frame();
+        }
+        assert!(again.take_log().contains("save: called on every frame"));
     }
 
     #[test]

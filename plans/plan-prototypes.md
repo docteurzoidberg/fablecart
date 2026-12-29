@@ -49,6 +49,28 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-29 — Manette : disposition de la Super Nintendo (croix, A, B, X, Y, L, R, START, SELECT), 1 à 4 joueurs.
 - 2026-12-29 — Sauvegarde du joueur : un seul bloc de 64 Ko par jeu, gardé sur l'appareil du joueur, relié à l'`id` de la
   fiche `cart.txt`, attribué automatiquement et au hasard (idée de l'utilisateur). Noms d'auteurs et `id` protégés sur le futur site : à étudier plus tard (`PLAN.md`, G3).
+- 2026-12-29 — Code des jeux TypeScript : `source=hidden` (défaut) ou `source=open` dans `cart.txt`. Caché : le jeu publié contient le bytecode de
+  QuickJS, sans source ni numéros de ligne ; les essais gardent le code lisible (accord de l'utilisateur).
+- 2026-12-29 — Dossiers d'un jeu : `dist/` ne contient que le livrable (`dist/NOM-DU-JEU.wasm`), `out/` les fichiers intermédiaires du
+  développement (décision de l'utilisateur).
+- 2026-12-29 — Rapports d'essai regroupés dans `out/reports/` (`run.json`, `log.txt`, `sound.txt`), pour ne plus confondre avec `sounds.txt`
+  (idée de l'utilisateur).
+- 2026-12-29 — `cart.txt` dans `game/`, code dans `game/src/` (décision de l'utilisateur). Même disposition en Rust et en TypeScript ; images,
+  cartes et sons dans `game/`, à côté de `src/`.
+- 2026-12-29 — Sous-dossiers `game/assets/sheets/` (planches et polices) et `game/assets/maps/` (cartes), `assets/` accueillera les autres types de
+  fichiers (demande de l'utilisateur) : habitude montrée par le guide et les jeux de
+  départ, non imposée (accord de l'utilisateur).
+- 2026-12-29 — Animations : `anim PLANCHE.NOM frames=…`, n'importe où dans le fichier de la planche ; l'ancienne écriture, liée à la ligne
+  au-dessus, disparaît (demande de l'utilisateur).
+- 2026-12-29 — Miniature : `game/cover.png`, 320×240, citée par `cover=` dans `cart.txt` et mise dans la cartouche. Pas de capture automatique : l'agent
+  propose d'en faire une, ou la fait à la demande (décision de l'utilisateur). `icon=` accepte aussi un PNG.
+- 2026-12-29 — Cartes : légende partagée `tiles PLANCHE "#"=0 …` pour toutes les cartes de la planche, et `mapCells("hall", "L")` qui rend les
+  cases d'un caractère (accord de l'utilisateur).
+- 2026-12-29 — Image nommée : `image PLANCHE.NOM frame=N`, utilisable par `sprite("door.open")` et `image("castle.stone")` (accord de
+  l'utilisateur). Toutes les décisions de ce jour sont construites, et Lantern Keep est converti.
+- 2026-12-29 — Tests d'un jeu : facultatifs, décrits dans `tests/TESTS.md` par l'agent ou par l'utilisateur, avec le résultat attendu quand c'est
+  possible ; `console test` lit ce fichier et compare (demandes de l'utilisateur). Un test sans commande `Run` est du texte libre, listé à part.
+- 2026-12-29 — Format des fichiers validé par l'utilisateur, avec `assets/` ; Small Time publié avec son code (`source=open`).
 
 ## Règles
 
@@ -131,7 +153,8 @@ langage ; l'utilisateur y a joué ; les blocages de l'agent sont listés.
 - `palette NOM couleurs…` ou `palette NOM from=AUTRE N=couleur…` : `usePalette("night")` remplace les couleurs, pas les images ;
 - `colors NOM numéros…` : liste de couleurs, `sprite("enemy.walk", x, y, { colors: "red" })`, ou pour un plan entier. Le pixel `n`
   prend le numéro `n` de la liste ; la couleur 0 reste transparente ;
-- `sprite("tree", x, y, { origin: "bottom" })` : `topleft`, `topright`, `bottomleft`, `bottomright`, `center`, `bottom` (milieu du bas)
+- `sprite("tree", x, y, { origin: "bottom" })` : les 9 points de l'image, `topleft`, `top`, `topright`,
+  `left`, `center`, `right`, `bottomleft`, `bottom`, `bottomright` (`bottom` : milieu du bas ; côtés ajoutés le 2026-12-29),
   ou des coordonnées `[8, 31]`. Ce point reste fixe en rotation et en zoom, et se retourne avec l'image. Sans `origin`, règle
   actuelle : placé par le coin, tourné autour du centre. Vaut aussi pour les images de `loadImage()` ;
 - `map NOM file= sheet= "#"=3 "o"=7` : carte dessinée dans un fichier texte, montrée par `showMap(plan, "level1")`. Caractères toujours
@@ -154,7 +177,7 @@ palette et une même planche en deux listes de couleurs, charge puis libère un 
 empreintes dans les deux hôtes et après restauration d'un état ; une erreur dans `sprites.txt` donne le fichier et la ligne ;
 l'utilisateur a vu la démo.
 
-### ○ P8c — Compléments du contrat avant les autres langages
+### ● P8c — Compléments du contrat avant les autres langages
 
 - Manettes : `button("a", 2)` pour le joueur 2, joueur 1 par défaut ; boutons X, Y, L et R ajoutés ; manettes reconnues par le
   navigateur ; 4 touches de plus au clavier pour le joueur 1 ; entrées programmées et parties enregistrées pour 4 joueurs.
@@ -166,6 +189,27 @@ l'utilisateur a vu la démo.
 **Fait quand :** un jeu à deux joueurs se joue avec une manette et le clavier, et ses parties enregistrées se rejouent avec les mêmes
 empreintes dans les deux hôtes ; les jeux actuels se compilent sans changement ; une
 sauvegarde se relit après fermeture de la page et après une nouvelle version du jeu ; un jeu sans `id` en reçoit un à la compilation.
+
+### ○ P8d — Démos du README et du site
+
+Demande de l'utilisateur du 2026-12-29, **à ne pas lancer tout de suite**.
+
+- Jeux complets : Lantern Keep (à ajouter au dépôt et au site), Voxel Strike, Small Time.
+- Small Time et Voxel Strike à réécrire pour les formats actuels (demande de l'utilisateur) : seuls leurs dossiers ont changé, leurs images sont
+  encore dans le code. À prévoir : `sprites.txt`, `assets/`, cartes et images nommées là où elles conviennent, miniature, `tests/TESTS.md`.
+  Cette réécriture sert aussi d'essai du nouveau socle (idée de l'utilisateur) : noter dans le journal ce qui manque ou pose problème.
+- Démos techniques demandées : le son (la salle des sons actuelle), les voxels (simple, à faire), la 2D simple (le jeu de tir actuel, à confirmer),
+  les plans (à refaire : la démo actuelle avec la voiture ne plaît pas à l'utilisateur).
+- Démos techniques proposées par Claude, à choisir par l'utilisateur :
+  - couleurs : un paysage dont le jour, la nuit, l'eau et le feu ne changent que par la palette ;
+  - nuée de sprites : 512 sprites tournés et agrandis, avec leur nombre et le temps de calcul ;
+  - deux joueurs : le duel déjà fait (`prototypes/p8-agent/duel`), manettes et sauvegarde ;
+  - planches et cartes : la démo des formats déjà faite (`prototypes/p8-agent/pictures`), même jeu en Rust et en TypeScript ;
+  - calcul pur : un labyrinthe en 3D dessiné pixel par pixel, sans librairie.
+- Bannière du README à régénérer avec `tools/build_images.py` : l'utilisateur choisira les jeux à y montrer.
+
+**Fait quand :** l'utilisateur a choisi la liste et validé chaque démo ; Small Time et Voxel Strike réécrits se gagnent encore ; les manques du socle relevés sont soumis à l'utilisateur ; README (deux langues) et site ne montrent que celles-là ; bannière
+régénérée avec les jeux choisis.
 
 ### ○ P9 — Les autres langages
 
@@ -216,27 +260,26 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8 : grands textes écartés pour l'instant ; `text()` reste tel quel dans le socle (décision de l'utilisateur).
 - 2026-12-29 — P8 : minuscules, accents et ponctuation ajoutés à la police du socle ; même image en Rust et en TypeScript, 160 essais réussis.
 - 2026-12-29 — P8b ajoutée au plan : planches, polices, animations et palettes décrites dans `sprites.txt` (accord de l'utilisateur sur la forme).
-- 2026-12-29 — P8b : couleurs à deux niveaux retenues, palette générale et listes de couleurs par sprite et par plan (idée de l'utilisateur).
-- 2026-12-29 — P8b : plusieurs fichiers `*sprites.txt` permis, tous compilés, chargés et libérés par le jeu (accord de l'utilisateur).
-- 2026-12-29 — P8b : polices à largeur fixe retenues ; forme complète, en attente du go de l'utilisateur.
-- 2026-12-29 — P8b : point d'ancrage des sprites ajouté, choisi à l'appel (choix de l'utilisateur).
-- 2026-12-29 — P8b : cartes de tuiles en fichiers texte ajoutées, sans marquage des murs (accord de l'utilisateur).
-- 2026-12-29 — P8b : limite de 1024 images gardée, à relever selon l'usage (choix de l'utilisateur).
+- 2026-12-29 — P8b : couleurs à deux niveaux, plusieurs fichiers d'images, polices à largeur fixe, ancrage, cartes et limite de 1024 images tranchés avec l'utilisateur (voir Décisions).
 - 2026-12-29 — P8c ajoutée au plan : manette de la Super Nintendo, 1 à 4 joueurs (accord de l'utilisateur) ; sauvegardes et fiche du jeu à trancher.
 - 2026-12-29 — P8c : sauvegarde du joueur et fiche `cart.txt` décidées (accord de l'utilisateur) ; plus rien à trancher pour P8b et P8c.
 - 2026-12-29 — P8c : `id` des jeux attribué automatiquement, au hasard (idée de l'utilisateur).
 - 2026-12-29 — P8b lancée, puis P8c, puis un jeu fait par un agent neuf avec les nouveaux formats, que l'utilisateur jugera (demande de l'utilisateur).
+- 2026-12-29 — P8b construite : même démo en Rust et TypeScript, mêmes empreintes dans les deux hôtes ; reste l'avis de l'utilisateur
+- 2026-12-29 — P8c construite : jeu à deux, sauvegarde et `cart.txt` ; 226 essais réussis ; vraie manette pas encore essayée
+- 2026-12-29 — Essai du guide lancé : un agent neuf écrit un jeu de plateforme à deux joueurs avec les nouveaux formats
+- 2026-12-29 — Agent neuf : Lantern Keep livré (TypeScript, 6 niveaux, deux joueurs), 4 parties rejouées par la session sans avertissement ; format à juger par l'utilisateur
+- 2026-12-29 — Format revu avec l'utilisateur, point par point : dossiers, animations, cartes, images nommées, miniature, code caché ; construction lancée
+- 2026-12-29 — P8b et P8c : format revu construit en entier, code caché compris ; Lantern Keep converti, mêmes images et mêmes parties qu'avant ; 247 essais réussis
+- 2026-12-29 — Format validé par l'utilisateur ; ajoutés à sa demande : `assets/`, miniature de Lantern Keep, `tests/TESTS.md` et `console test`
 
 ## Reprise
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** P1 à P7 faites. P8 : deux jeux complets d'agents neufs, dans le dépôt et en ligne (Voxel Strike, Small Time) ;
-  blocages communs aux deux agents corrigés, commités (`d376f71`) et envoyés, 160 essais réussis.
-- **En cours, non terminé :** rien. Police du socle étendue (minuscules, accents), essais réussis ; commitée le 2026-12-29,
-  à envoyer (dépôt et site) quand l'utilisateur le demandera.
-- **Prochaine action :** P8b, dès le go de l'utilisateur. P8c ensuite. La forme des deux est
-  décidée. Puis essai du guide corrigé par un agent neuf (fin de P8), puis P9 (C, C++, Lua, Python).
-  Peut attendre : transparence. Site : `tools/check.sh`, `python3 tools/build_site.py`, `tools/publish_site.sh --push`.
-- **En attente de l'utilisateur :** avis sur Small Time (conduite, difficulté, musique) et sur le retard du son dans son navigateur
-  (affiché sous le jeu).
+- **Où on en est :** P1 à P7 faites. P8b et P8c construites, format des fichiers validé par l'utilisateur, documentation à jour dans les deux langues.
+  Lantern Keep converti, avec sa miniature et son `tests/TESTS.md` (`~/projects/console-trials/lantern-keep`).
+- **En cours, non terminé :** rien ne tourne. Tout est commité en local ; `main` a 3 commits d'avance sur le dépôt public.
+- **Prochaine action :** P8d (démos, quand l'utilisateur le demandera) ou P9 (C, C++, Lua, Python).
+- **En attente de l'utilisateur :** accord pour envoyer (dépôt et site) ; choix des démos et de la bannière (P8d) ; choix à
+  confirmer (journal, P8b et P8c) ; essai avec une vraie manette ; avis sur Small Time et sur le retard du son.

@@ -1,0 +1,7 @@
+# Loaded when the hero enters the cave, freed when they leave.
+
+palette cave  from=day 0=0c0a14 2=c8c0d8
+
+sheet cave    file=assets/sheets/cave-tiles.txt  size=8x8
+tiles cave    "#"=0 "="=1 "o"=2
+map   cave    file=assets/maps/cave.txt          sheet=cave

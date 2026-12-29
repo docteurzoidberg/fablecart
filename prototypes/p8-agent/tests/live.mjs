@@ -1,0 +1,115 @@
+// A real game in the page: player 1 on the keyboard, player 2 on a pretended gamepad. The recording is then replayed.
+import { spawn } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = fileURLToPath(new URL("..", import.meta.url));
+const TOOL = join(HERE, "tool/target/release/console");
+const temp = mkdtempSync(join(tmpdir(), "live-"));
+const game = join(temp, "duel");
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let failures = 0;
+const check = (name, ok, detail) => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `: ${detail}`}`);
+  if (!ok) failures++;
+};
+const until = async (test) => {
+  for (let tries = 0; tries < 100; tries++) {
+    const value = await test();
+    if (value) return value;
+    await wait(100);
+  }
+  throw new Error("nothing happened in 10 s");
+};
+
+/** Opens a page, and returns functions to drive it. */
+async function openPage(url) {
+  const profile = join(temp, "profile");
+  rmSync(join(profile, "DevToolsActivePort"), { force: true });
+  const chrome = spawn(process.env.CHROME, ["--headless", "--mute-audio", "--no-sandbox", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
+  const port = await until(() => existsSync(join(profile, "DevToolsActivePort")) && readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]);
+  const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page"));
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve) => (socket.onopen = resolve));
+  const waiting = new Map();
+  socket.onmessage = ({ data }) => {
+    const { id, result, error } = JSON.parse(data);
+    if (!id) return;
+    waiting.get(id).resolve(result ?? error);
+    waiting.delete(id);
+  };
+  let last = 0;
+  // Without this, a browser that stops leaves the test waiting forever.
+  socket.onclose = () => waiting.forEach(({ reject }) => reject(new Error("the browser has stopped")));
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    waiting.set(++last, { resolve, reject });
+    socket.send(JSON.stringify({ id: last, method, params }));
+  });
+  const run = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.value;
+  const key = (type, code) => run(`dispatchEvent(new KeyboardEvent("${type}", { code: "${code}", cancelable: true }))`);
+  await send("Page.enable");
+  await send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `window.pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+             navigator.getGamepads = () => [window.pad, null, null, null];`,
+  });
+  await send("Page.navigate", { url });
+  await until(async () => (await run("document.querySelector('#controls')?.textContent"))?.length > 0);
+  const close = async () => {
+    await send("Page.navigate", { url: "about:blank" });
+    const exited = new Promise((resolve) => chrome.once("exit", resolve));
+    // The browser may leave before it answers.
+    send("Browser.close").catch(() => {});
+    await exited;
+  };
+  return { run, key, send, close };
+}
+
+let server;
+try {
+  cpSync(join(HERE, "duel"), game, { recursive: true });
+  cpSync(join(HERE, "../p3-typescript/sdk"), join(game, "sdk"), { recursive: true });
+  server = spawn(TOOL, ["play", "--port", "8698"], { cwd: game });
+  const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
+  // Something kept by an older game.
+  const id = /^id=(.*)$/m.exec(readFileSync(join(game, "game/cart.txt"), "utf8"))[1];
+
+  let page = await openPage(url);
+  check("the page has the title and the icon of the game", (await page.run("document.title")) === "Duel, by Fablecart" && (await page.run("document.querySelector('link[rel=icon]').href")).startsWith("blob:"));
+  const controls = await page.run("document.querySelector('#controls').textContent");
+  check("the page tells who plays with what", controls.includes("Player 1: arrows") && controls.includes("Player 2: gamepad"), controls);
+  await page.run(`localStorage.setItem("fablecart:${id}", btoa('{"best":7}'))`);
+  await page.close();
+
+  page = await openPage(url);
+  await page.key("keydown", "KeyX");
+  await wait(150);
+  await page.key("keyup", "KeyX");
+  await page.run("pad.buttons[13].pressed = true; pad.buttons[3].pressed = true");
+  await page.key("keydown", "ArrowUp");
+  await wait(400);
+  await page.run("pad.buttons[13].pressed = false; pad.buttons[3].pressed = false; pad.axes[1] = -1");
+  await wait(400);
+  await page.key("keyup", "ArrowUp");
+  await wait(1500);
+  if (process.env.SHOT) writeFileSync(process.env.SHOT, Buffer.from((await page.send("Page.captureScreenshot")).data, "base64"));
+  await page.close();
+  await wait(300);
+
+  const recording = readFileSync(join(game, "out/played/1.inputs"), "utf8");
+  for (const [name, part] of [["the keyboard", "a\n"], ["both players together", "up+2:down+2:x"], ["the stick", "2:up"], ["the save", `save ${btoa('{"best":7}')}`]]) {
+    check(`the recording holds ${name}`, recording.includes(part), recording);
+  }
+  const replay = JSON.parse(await new Promise((resolve) => {
+    let text = "";
+    const run = spawn(TOOL, recording.split("\n")[0].split("./console ")[1].split(" "), { cwd: game });
+    run.stdout.on("data", (part) => (text += part));
+    run.on("close", () => resolve(text));
+  }));
+  check("the recording is replayed, with the save of the player", replay.ok && replay.warnings.length === 0 && replay.watched.best.first === 7, replay.error ?? JSON.stringify(replay.warnings));
+} finally {
+  server?.kill();
+  rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
+}
+process.exit(failures ? 1 : 0);

@@ -2,8 +2,8 @@
 //! imported by the cartridge directly. Block transfers go through `transfer`:
 //! the page copies cartridge memory there, then calls the matching function.
 
-use crate::{Console, InputScript, MAX_TRANSFER, PIXELS, Prepared, prepare, state::{self, ModuleState, Reader}};
-use std::cell::RefCell;
+use crate::{Console, InputScript, MAX_TRANSFER, PIXELS, Prepared, picture_files, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
+use std::{cell::RefCell, sync::Arc};
 
 struct Host {
     console: Console,
@@ -13,6 +13,8 @@ struct Host {
     /// Large blocks exchanged with the page: cartridges and save states.
     buffer: Vec<u8>,
     cart_id: u64,
+    /// Files of the cartridge that the console reads by itself.
+    files: Arc<Files>,
     /// The libraries, then the cartridge.
     modules: Vec<Prepared>,
 }
@@ -25,6 +27,7 @@ thread_local! {
         script: InputScript::default(),
         buffer: Vec::new(),
         cart_id: 0,
+        files: Arc::default(),
         modules: Vec::new(),
     });
 }
@@ -62,6 +65,8 @@ forward! {
     scroll_line(plane: i32, line: i32, offset: i32);
     transform(plane: i32, x: f32, y: f32, angle: f32, zoom: f32);
     floor(plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32);
+    sprite_full(image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32, origin: i32, origin_x: i32, origin_y: i32, colors: i32);
+    plane_colors(plane: i32, colors: i32);
     image_size(image: i32) -> i32;
     frame() -> i32;
     random() -> i32;
@@ -101,6 +106,80 @@ pub extern "C" fn set_map_block(plane: i32, len: usize) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn text_block(len: usize, x: i32, y: i32, color: i32) {
     with(|h| h.console.text(&h.transfer[..len], x, y, color))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn text_font_block(len: usize, x: i32, y: i32, color: i32, font: i32) {
+    with(|h| h.console.text_font(&h.transfer[..len], x, y, color, font))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn load_sprites_block(len: usize) -> i32 {
+    with(|h| h.console.load_sprites(&h.transfer[..len]))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn unload_sprites_block(len: usize) -> i32 {
+    with(|h| h.console.unload_sprites(&h.transfer[..len]))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sheet_image_block(len: usize, index: i32) -> i32 {
+    with(|h| h.console.sheet_image(&h.transfer[..len], index))
+}
+
+/// Number of bytes left in `transfer`: a column and a row for each cell, or -1.
+#[unsafe(no_mangle)]
+pub extern "C" fn map_cells_block(len: usize, letter: i32) -> i32 {
+    with(|h| match h.console.map_cells(&h.transfer[..len], letter) {
+        Some(cells) => {
+            h.transfer[..cells.len()].copy_from_slice(&cells);
+            cells.len() as i32
+        }
+        None => -1,
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn animation_image_block(len: usize, since: i32) -> i32 {
+    with(|h| h.console.animation_image(&h.transfer[..len], since))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn color_list_block(len: usize) -> i32 {
+    with(|h| h.console.color_list(&h.transfer[..len]))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn font_block(len: usize) -> i32 {
+    with(|h| h.console.font(&h.transfer[..len]))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn use_palette_block(len: usize) -> i32 {
+    with(|h| h.console.use_palette(&h.transfer[..len]))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn show_map_block(plane: i32, len: usize) -> i32 {
+    with(|h| h.console.show_map(plane, &h.transfer[..len]))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn save_block(len: usize) -> i32 {
+    with(|h| h.console.save(&h.transfer[..len]))
+}
+
+/// Copies the save of the player to `transfer`. Returns its length, or -1 when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn load_block() -> i32 {
+    with(|h| match h.console.saved() {
+        Some(save) => {
+            h.transfer[..save.len()].copy_from_slice(save);
+            save.len() as i32
+        }
+        None => -1,
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -157,8 +236,8 @@ pub extern "C" fn transfer_ptr() -> *const u8 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn begin_frame(buttons: u32) {
-    with(|h| h.console.begin_frame(buttons))
+pub extern "C" fn begin_frame(players_1_2: u32, players_3_4: u32) {
+    with(|h| h.console.begin_frame(u64::from(players_1_2) | u64::from(players_3_4) << 32))
 }
 
 #[unsafe(no_mangle)]
@@ -206,8 +285,26 @@ pub extern "C" fn load_script(len: usize) -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn script_buttons(frame: u32) -> u32 {
-    with(|h| h.script.buttons(frame))
+pub extern "C" fn script_buttons(frame: u32, half: u32) -> u32 {
+    with(|h| (h.script.buttons(frame) >> (32 * (half & 1))) as u32)
+}
+
+/// The save in the buffer is the one that the game finds when it starts.
+#[unsafe(no_mangle)]
+pub extern "C" fn insert_save() {
+    with(|h| h.console.insert_save(&h.buffer))
+}
+
+/// Moves a save that must be stored to the buffer. Returns its length, or -1 when there is nothing new.
+#[unsafe(no_mangle)]
+pub extern "C" fn new_save() -> i32 {
+    with(|h| match h.console.new_save() {
+        Some(save) => {
+            h.buffer = save.to_vec();
+            h.buffer.len() as i32
+        }
+        None => -1,
+    })
 }
 
 /// Makes room for `len` bytes and returns where the page must write them.
@@ -239,6 +336,8 @@ fn answer(h: &mut Host, result: Result<Vec<u8>, String>) -> i32 {
 pub extern "C" fn prepare_cart() -> i32 {
     with(|h| {
         h.cart_id = state::cart_id(&h.buffer);
+        h.files = picture_files(&h.buffer);
+        h.console.insert_cartridge(h.files.clone());
         match prepare(&h.buffer) {
             Ok(modules) => {
                 h.modules = modules;
@@ -299,7 +398,7 @@ pub extern "C" fn save_state() -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn load_state() -> i32 {
     with(|h| {
-        let result = state::decode(h.cart_id, &h.buffer).and_then(|state| {
+        let result = state::decode(h.cart_id, &h.buffer, &h.files).and_then(|state| {
             if !state.modules.iter().map(|m| m.globals.len()).eq(h.modules.iter().map(|m| m.globals.len())) {
                 return Err("this save state is damaged".into());
             }

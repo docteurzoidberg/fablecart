@@ -2,7 +2,10 @@
 // main.ts must export init(), called once, and update(), called 60 times per second.
 
 declare module "cart-sdk" {
-  export type Button = "left" | "right" | "up" | "down" | "a" | "b" | "start" | "select";
+  /** The gamepad of the console: a cross, four buttons on the right (A, B, X, Y), two on the shoulders (L, R), START and SELECT. */
+  export type Button = "left" | "right" | "up" | "down" | "a" | "b" | "x" | "y" | "l" | "r" | "start" | "select";
+  /** Players beyond the first need `players=` in cart.txt. */
+  export type Player = 1 | 2 | 3 | 4;
 
   /**
    * The picture is made of planes, back to front: 0, 1, 2, 3, then WINDOW, which never scrolls.
@@ -25,16 +28,78 @@ declare module "cart-sdk" {
     flipX?: boolean;
     flipY?: boolean;
   }
+  /**
+   * A point of an image: a corner, the middle of a side ("bottom" is the feet of a character), the center, or
+   * [x, y] in its pixels.
+   */
+  export type Origin =
+    | "topleft" | "top" | "topright" | "left" | "center" | "right" | "bottomleft" | "bottom" | "bottomright"
+    | readonly [number, number];
   export interface SpriteOptions extends Flip {
     /** The plane just behind the sprite. 3 by default: in front of every scrolling plane. */
     priority?: Plane;
-    /** Degrees, clockwise, around the center of the image. */
+    /** Degrees, clockwise, around the origin. Without an origin, around the center of the image. */
     angle?: number;
-    /** 1 is the normal size. The center of the image stays in place. */
+    /** 1 is the normal size. The origin stays in place. */
     zoom?: number;
+    /** The point of the image that goes to (x, y), and stays there when it turns, grows or flips. */
+    origin?: Origin;
+    /** A `colors` line of a sprite file: the same image in other colors. */
+    colors?: string;
+    /** For an animation: the frame when it started, kept from frame(). 0 by default. */
+    since?: number;
   }
-  /** Shows an image for this frame only. (x, y) is its top left corner. At most 512 per frame. */
-  export function sprite(image: number, x: number, y: number, options?: SpriteOptions): void;
+  /**
+   * Shows an image for this frame only: a number, or the name of a sheet (its first image), of an animation or of an
+   * image, such as "hero.walk". (x, y) is its top left corner, unless `origin` is given. At most 512 per frame.
+   */
+  export function sprite(image: number | string, x: number, y: number, options?: SpriteOptions): void;
+
+  /**
+   * Loads a file of the game whose name ends with "sprites.txt". One line per thing, and "#" begins a comment:
+   *
+   *   palette day    000000 1a1c2c f4f4f4 38b764       colors of the entries 0, 1, 2... in RRGGBB
+   *   palette night  from=day 3=1f6f50                 the same, except entry 3
+   *   colors  red    0 1 2 12                          pixel 1 shows entry 1, 2 shows 2, 3 shows 12
+   *   colors  hurt   all=2                             every pixel shows entry 2
+   *
+   *   sheet hero        file=assets/sheets/hero.txt   size=16x16     images of the same size, numbered from 0
+   *   anim  hero.walk   frames=0-3    speed=8                 8 images per second
+   *   anim  hero.jump   frames=4,5,5  speed=12  loop=no       stays on its last image
+   *   image hero.hurt   frame=6                               a name for one image
+   *   font  title       file=assets/sheets/title.txt  size=8x8  chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ !"
+   *
+   *   sheet world       file=assets/sheets/world.png  size=8x8
+   *   tiles world       "#"=3 "="=4 "o"=7 "S"=.               image of each character, "." for an empty cell
+   *   map   level1      file=assets/maps/level1.txt   sheet=world    drawn with these characters
+   *
+   * Animations and images are named SHEET.NAME, anywhere in the file of their sheet. Frames start at 0, may repeat, and
+   * may go down: 3-0. Long `palette` and `tiles` lines go on with another line that has the same name.
+   * A picture file is a PNG, or text: "." is transparent, 0-9 and a-z are colors 0 to 35, images follow each other
+   * from top to bottom, with an empty line or a "#" comment between two of them if wanted.
+   * A map file has one character per tile, and "." is an empty cell. It has no comments. Two characters may show the same
+   * image: one of them can then be a mark for mapCells, such as "S" where the player starts.
+   * Files are checked by "./console build", even those that the game does not load.
+   */
+  export function loadSprites(file: string): void;
+  /** Frees what a sprite file loaded, for example at the end of a level. */
+  export function unloadSprites(file: string): void;
+  /**
+   * Number of an image, for setTile, getTile and sprite: image("world", 3) is the fourth one of a sheet, and
+   * image("world.stone") the one that an `image` line names. -1 when it is empty. One that does not exist stops the game.
+   */
+  export function image(name: string, index?: number): number;
+  /** Replaces the whole palette by one of a sprite file. */
+  export function usePalette(name: string): void;
+  /** Shows a map of a sprite file on a plane, which becomes a plane of tiles. Returns its size, in tiles. */
+  export function showMap(plane: Plane, name: string): { columns: number; rows: number };
+  /**
+   * The cells that have this character in the file of a map, in reading order: mapCells("level1", "L") tells where
+   * lanterns were drawn. The map does not have to be shown.
+   */
+  export function mapCells(map: string, letter: string): { column: number; row: number }[];
+  /** Shows a whole plane with a `colors` line of a sprite file. Without a name, it has its own colors again. */
+  export function planeColors(plane: Plane, colors?: string): void;
 
   /** Hides a plane and forgets its content. */
   export function planeOff(plane: Plane): void;
@@ -71,13 +136,25 @@ declare module "cart-sdk" {
   /**
    * Each character is 4 pixels wide and 5 high, with accents in the 2 lines above `y` and tails in the line below:
    * leave 9 pixels between lines, 7 in capitals without accents.
+   * With a `font` of a sprite file, (x, y) is the top left corner of the first character, every character has the
+   * width of the font, and a color of -1 keeps the colors of the characters.
    */
-  export function text(message: string, x: number, y: number, color: number): void;
+  export function text(message: string, x: number, y: number, color: number, font?: string): void;
 
   /** True while the button is held. */
-  export function button(button: Button): boolean;
+  export function button(button: Button, player?: Player): boolean;
   /** True only on the frame where the button goes down. */
-  export function buttonPressed(button: Button): boolean;
+  export function buttonPressed(button: Button, player?: Player): boolean;
+
+  /**
+   * Keeps a value for the player (scores, progress), found again by load() the next time they play, on the same device.
+   * It replaces what was kept before, so give one object with everything: 64 KB at most, as JSON.
+   * Save when something is won, not on every frame.
+   */
+  export function save(value: unknown): void;
+  /** What save() kept, or undefined the first time: `const best = load<{ best: number }>()?.best ?? 0`. */
+  export function load<T = unknown>(): T | undefined;
+
   /**
    * Loads every sound and song of the game from a text file of its folder, usually "sounds.txt".
    * One line per sound, then songs with one line per track:
@@ -140,7 +217,7 @@ declare module "cart-sdk" {
    * Call it on every update, with the score, the lives, a position... It changes nothing for the player.
    */
   export function watch(name: string, value: number | boolean): void;
-  /** Writes a line to the log. */
+  /** Writes a line to the log. For an object, use JSON.stringify. */
   export function log(...values: unknown[]): void;
 }
 

@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [lib]
+path = "game/src/lib.rs"
 crate-type = ["cdylib"]
 test = false
 

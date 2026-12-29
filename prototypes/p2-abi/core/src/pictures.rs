@@ -1,0 +1,566 @@
+//! Pictures described by the files of the cartridge: loading, freeing, and finding them by name.
+//! The format is in `sprites_text`.
+
+use std::sync::Arc;
+
+use crate::{
+    Console, HEIGHT, Image, MAX_IMAGES, WIDTH,
+    card::{self, CARD},
+    default_palette,
+    planes::WINDOW,
+    resources,
+    sprites_text::{self, Cell, Files, Font, PNG_COLORS, Palette, Pictures, Sheet, Tiles},
+    state::Reader,
+    visible,
+};
+
+/// Pixels of all the images and fonts, one byte each.
+pub const MAX_VIDEO_BYTES: usize = 4 * 1024 * 1024;
+/// Answer of `image` for a wrong name or number. -1 is an empty image.
+pub const NO_IMAGE: i32 = -2;
+
+/// Replacement of each color of an image.
+pub(crate) type Table = Arc<[u8; 256]>;
+
+struct Loaded {
+    path: String,
+    pictures: Pictures,
+    /// Image number of each cell of each sheet, or -1 when the cell is empty.
+    images: Vec<Vec<i32>>,
+}
+
+/// What `load_sprites` keeps. Pixels of sheets are in the images of the console.
+#[derive(Default)]
+pub(crate) struct Library {
+    files: Arc<Files>,
+    loaded: Vec<Loaded>,
+}
+
+impl Library {
+    fn find<'a, T>(&'a self, kind: &str, list: impl Fn(&'a Pictures) -> &'a [T], name_of: impl Fn(&'a T) -> &'a str, name: &str) -> Result<(usize, usize, &'a T), String> {
+        for (file, loaded) in self.loaded.iter().enumerate() {
+            if let Some(position) = list(&loaded.pictures).iter().position(|item| name_of(item) == name) {
+                return Ok((file, position, &list(&loaded.pictures)[position]));
+            }
+        }
+        let known: Vec<&str> = self.loaded.iter().flat_map(|l| list(&l.pictures)).map(name_of).collect();
+        let known = if known.is_empty() { "none, call loadSprites / load_sprites first".into() } else { known.join(", ") };
+        Err(format!("no {kind} is named \"{name}\", known: {known}"))
+    }
+
+    fn sheet(&self, name: &str) -> Result<(&Sheet, &[i32]), String> {
+        let (file, position, sheet) = self.find("sheet", |p| &p.sheets, |s| &s.name, name)?;
+        Ok((sheet, &self.loaded[file].images[position]))
+    }
+
+    /// Animations are `SHEET.NAME`, a sheet alone is its first image.
+    fn animated(&self, name: &str, elapsed: i64) -> Result<i32, String> {
+        if !name.contains('.') {
+            return self.sheet(name).map(|(_, images)| images[0]);
+        }
+        let (file, _, animation) = self.find("animation or image", |p| &p.animations, |a| &a.name, name)?;
+        let step = (elapsed.max(0) * i64::from(animation.speed) / 60) as usize;
+        let count = animation.frames.len();
+        let step = if animation.looped { step % count } else { step.min(count - 1) };
+        Ok(self.loaded[file].images[animation.sheet][animation.frames[step]])
+    }
+
+    /// Numbers of the images of a sheet, or of an animation or image `SHEET.NAME`.
+    fn numbers(&self, name: &str) -> Result<Vec<i32>, String> {
+        if !name.contains('.') {
+            return self.sheet(name).map(|(_, images)| images.to_vec());
+        }
+        let (file, _, animation) = self.find("animation or image", |p| &p.animations, |a| &a.name, name)?;
+        Ok(animation.frames.iter().map(|f| self.loaded[file].images[animation.sheet][*f]).collect())
+    }
+
+    fn tiles(&self, sheet: &str) -> Option<&Tiles> {
+        self.loaded.iter().flat_map(|l| &l.pictures.tiles).find(|t| t.sheet == sheet)
+    }
+
+    fn font(&self, index: i32) -> Option<&Font> {
+        usize::try_from(index).ok().and_then(|i| self.loaded.iter().flat_map(|l| &l.pictures.fonts).nth(i))
+    }
+
+    pub fn colors(&self, index: i32) -> Option<Table> {
+        let mut lists = self.loaded.iter().flat_map(|l| &l.pictures.colors);
+        usize::try_from(index).ok().and_then(|i| lists.nth(i)).map(|list| Arc::new(list.table))
+    }
+
+    /// Position of an item among all those of its kind, for the functions that only take numbers.
+    fn index<T>(&self, list: impl Fn(&Pictures) -> &[T], (file, position): (usize, usize)) -> i32 {
+        (self.loaded[..file].iter().map(|l| list(&l.pictures).len()).sum::<usize>() + position) as i32
+    }
+
+    fn font_bytes(&self) -> usize {
+        self.loaded.iter().map(|l| font_bytes(&l.pictures)).sum()
+    }
+
+    /// Name of the sheet that uses this image.
+    fn owner(&self, image: i32) -> Option<&str> {
+        self.loaded.iter().find_map(|l| {
+            let position = l.images.iter().position(|images| images.contains(&image))?;
+            Some(l.pictures.sheets[position].name.as_str())
+        })
+    }
+
+    pub fn write(&self, out: &mut Vec<u8>) {
+        out.extend((self.loaded.len() as u32).to_le_bytes());
+        for loaded in &self.loaded {
+            out.extend((loaded.path.len() as u32).to_le_bytes());
+            out.extend(loaded.path.as_bytes());
+            let images: Vec<i32> = loaded.images.concat();
+            out.extend((images.len() as u32).to_le_bytes());
+            out.extend(images.iter().flat_map(|i| i.to_le_bytes()));
+        }
+    }
+
+    /// Only names and image numbers are saved: the files of the cartridge give the rest.
+    pub fn read(reader: &mut Reader<'_>, files: Arc<Files>) -> Option<Self> {
+        let mut library = Self { files, loaded: vec![] };
+        for _ in 0..reader.u32()? {
+            let length = reader.u32()? as usize;
+            let path = std::str::from_utf8(reader.take(length)?).ok()?.to_owned();
+            let count = (reader.u32()? as usize).checked_mul(4)?;
+            let images = reader.take(count)?.as_chunks::<4>().0.iter().map(|i| i32::from_le_bytes(*i)).collect::<Vec<_>>();
+            if library.loaded.iter().any(|l| l.path == path) || images.iter().any(|i| !(-1..MAX_IMAGES as i32).contains(i)) {
+                return None;
+            }
+            let pictures = sprites_text::parse(&path, &library.files).ok()?;
+            let mut rest = images.as_slice();
+            let mut per_sheet = Vec::new();
+            for sheet in &pictures.sheets {
+                let (own, next) = rest.split_at_checked(sheet.cells.len())?;
+                per_sheet.push(own.to_vec());
+                rest = next;
+            }
+            if !rest.is_empty() {
+                return None;
+            }
+            library.loaded.push(Loaded { path, pictures, images: per_sheet });
+        }
+        Some(library)
+    }
+}
+
+fn cell_bytes<'a>(cells: impl Iterator<Item = &'a Cell>) -> usize {
+    cells.flatten().map(Vec::len).sum()
+}
+
+fn font_bytes(pictures: &Pictures) -> usize {
+    cell_bytes(pictures.fonts.iter().flat_map(|f| &f.glyphs).map(|g| &g.1))
+}
+
+/// Files of a cartridge that `load_sprites` may need: not the scripts, nor the sounds.
+pub fn picture_files(cart: &[u8]) -> Arc<Files> {
+    let mut files = resources(cart);
+    files.retain(|path, _| path.ends_with(".txt") || path.ends_with(".png") || path == PNG_COLORS);
+    Arc::new(files)
+}
+
+fn utf8(bytes: &[u8]) -> std::borrow::Cow<'_, str> {
+    String::from_utf8_lossy(bytes)
+}
+
+impl Console {
+    /// Gives the files of the cartridge to a new console.
+    pub fn insert_cartridge(&mut self, files: Arc<Files>) {
+        for (entry, color) in png_colors(&files) {
+            self.palette[usize::from(entry)] = color;
+        }
+        self.players = players(&files);
+        self.library.files = files;
+    }
+
+    pub(crate) fn video_bytes(&self) -> usize {
+        self.images.iter().map(|i| i.pixels.len()).sum::<usize>() + self.library.font_bytes()
+    }
+
+    pub(crate) fn answer<T>(&mut self, result: Result<T, String>, failure: T) -> T {
+        result.unwrap_or_else(|message| {
+            self.last_error = message;
+            failure
+        })
+    }
+
+    /// Loads a sprite file of the cartridge. Loading it twice does nothing. Returns -1 when it is wrong.
+    pub fn load_sprites(&mut self, path: &[u8]) -> i32 {
+        let result = self.try_load_sprites(&utf8(path)).map(|()| 0);
+        self.answer(result, -1)
+    }
+
+    fn try_load_sprites(&mut self, path: &str) -> Result<(), String> {
+        if self.library.loaded.iter().any(|l| l.path == path) {
+            return Ok(());
+        }
+        if !sprites_text::is_sprite_file(path) {
+            return Err(format!("the name of a sprite file ends with sprites.txt, got \"{path}\""));
+        }
+        let pictures = sprites_text::parse(path, &self.library.files)?;
+        for name in pictures.names() {
+            if let Some(other) = self.library.loaded.iter().find(|l| l.pictures.names().contains(&name)) {
+                return Err(format!("{path}: {} \"{}\" is already defined in {}", name.0, name.1, other.path));
+            }
+        }
+        let new_bytes = font_bytes(&pictures) + cell_bytes(pictures.sheets.iter().flat_map(|s| &s.cells));
+        let bytes = self.video_bytes() + new_bytes;
+        if bytes > MAX_VIDEO_BYTES {
+            return Err(format!("{path}: the video memory is full: {} KB needed, the limit is {} KB. Free a file with unloadSprites / unload_sprites", bytes.div_ceil(1024), MAX_VIDEO_BYTES / 1024));
+        }
+        let mut images = Vec::new();
+        let mut taken: Vec<bool> = self.images.iter().map(|i| i.width > 0).collect();
+        for sheet in &pictures.sheets {
+            let wanted = sheet.cells.iter().flatten().count();
+            let free = free_images(&taken, wanted).ok_or_else(|| self.images_are_full(path, &sheet.name, wanted, &taken))?;
+            for image in &free {
+                taken[*image] = true;
+            }
+            let mut free = free.into_iter();
+            images.push(sheet.cells.iter().map(|c| if c.is_some() { free.next().map_or(-1, |i| i as i32) } else { -1 }).collect::<Vec<_>>());
+        }
+        for (sheet, images) in pictures.sheets.iter().zip(&images) {
+            for (cell, image) in sheet.cells.iter().zip(images) {
+                if let Some(pixels) = cell {
+                    self.images[*image as usize] = Image { width: sheet.width, height: sheet.height, pixels: pixels.clone() };
+                }
+            }
+        }
+        self.library.loaded.push(Loaded { path: path.to_owned(), pictures, images });
+        Ok(())
+    }
+
+    fn images_are_full(&self, path: &str, sheet: &str, wanted: usize, taken: &[bool]) -> String {
+        let mut users: Vec<String> = Vec::new();
+        let mut in_sheets = 0;
+        for loaded in &self.library.loaded {
+            for (sheet, images) in loaded.pictures.sheets.iter().zip(&loaded.images) {
+                let count = images.iter().filter(|i| **i >= 0).count();
+                in_sheets += count;
+                users.push(format!("{} {count}", sheet.name));
+            }
+        }
+        let others = self.images.iter().filter(|i| i.width > 0).count().saturating_sub(in_sheets);
+        users.push(format!("loadImage {others}"));
+        let free = taken.iter().filter(|t| !**t).count();
+        format!("{path}: sheet \"{sheet}\" needs {wanted} images, {free} are free out of {MAX_IMAGES}. Loaded before this file: {}", users.join(", "))
+    }
+
+    /// Frees the images of a sprite file, and forgets its names.
+    pub fn unload_sprites(&mut self, path: &[u8]) -> i32 {
+        let path = utf8(path);
+        let Some(position) = self.library.loaded.iter().position(|l| l.path == path) else {
+            self.warn(&format!("unloading \"{path}\" does nothing: it is not loaded"));
+            return 0;
+        };
+        for image in self.library.loaded.remove(position).images.concat() {
+            if let Some(image) = usize::try_from(image).ok().and_then(|i| self.images.get_mut(i)) {
+                *image = Image::default();
+            }
+        }
+        0
+    }
+
+    /// Number of an image of a sheet, or of an animation or image `SHEET.NAME`. -1 when it is empty, `NO_IMAGE` when it does not exist.
+    pub fn sheet_image(&mut self, sheet: &[u8], index: i32) -> i32 {
+        let name = utf8(sheet);
+        let result = self.library.numbers(&name).and_then(|images| {
+            let image = usize::try_from(index).ok().and_then(|i| images.get(i)).copied();
+            image.ok_or_else(|| format!("image {index} does not exist: \"{name}\" has {} images, from 0 to {}", images.len(), images.len() - 1))
+        });
+        self.answer(result, NO_IMAGE)
+    }
+
+    /// Image that shows an animation started at frame `since`, or the first image of a sheet.
+    pub fn animation_image(&mut self, name: &[u8], since: i32) -> i32 {
+        let result = self.library.animated(&utf8(name), i64::from(self.frame) - i64::from(since));
+        self.answer(result, NO_IMAGE)
+    }
+
+    /// Number of a color list, for `sprite_full` and `plane_colors`. -1 when it does not exist.
+    pub fn color_list(&mut self, name: &[u8]) -> i32 {
+        let library = &self.library;
+        let result = library.find("color list", |p| &p.colors, |c| &c.name, &utf8(name)).map(|(f, p, _)| library.index(|p| &p.colors, (f, p)));
+        self.answer(result, -1)
+    }
+
+    /// Number of a font, for `text_font`. -1 when it does not exist.
+    pub fn font(&mut self, name: &[u8]) -> i32 {
+        let library = &self.library;
+        let result = library.find("font", |p| &p.fonts, |f| &f.name, &utf8(name)).map(|(f, p, _)| library.index(|p| &p.fonts, (f, p)));
+        self.answer(result, -1)
+    }
+
+    /// Replaces the whole palette. Entries that the palette does not give take their value of the start.
+    pub fn use_palette(&mut self, name: &[u8]) -> i32 {
+        let name = utf8(name);
+        let find = |wanted: &str| -> Option<&Palette> { self.library.loaded.iter().flat_map(|l| &l.pictures.palettes).find(|p| p.name == wanted) };
+        let result = self
+            .library
+            .find("palette", |p| &p.palettes, |p| &p.name, &name)
+            .and_then(|_| sprites_text::palette_entries(&name, &find));
+        match result {
+            Ok(entries) => {
+                self.palette = default_palette();
+                for (entry, color) in png_colors(&self.library.files).into_iter().chain(entries) {
+                    self.palette[usize::from(entry)] = color;
+                }
+                0
+            }
+            Err(message) => self.answer(Err(message), -1),
+        }
+    }
+
+    /// Shows a whole plane with a color list, or as it is with -1.
+    pub fn plane_colors(&mut self, plane: i32, colors: i32) {
+        let table = self.library.colors(colors);
+        self.plane(plane).set_colors(table);
+    }
+
+    /// Turns a plane into a map of the cartridge. Returns its columns, and its rows in the high 16 bits.
+    pub fn show_map(&mut self, plane: i32, name: &[u8]) -> i32 {
+        let result = self.try_show_map(plane, &utf8(name));
+        self.answer(result, -1)
+    }
+
+    fn try_show_map(&mut self, plane: i32, name: &str) -> Result<i32, String> {
+        let (_, _, map) = self.library.find("map", |p| &p.maps, |m| &m.name, name)?;
+        let (sheet, images) = self.library.sheet(&map.sheet)?;
+        let tiles = sprites_text::map_images(map, sheet, self.library.tiles(&map.sheet))?;
+        let (columns, rows, size) = (map.columns as i32, map.rows as i32, sheet.width as i32);
+        let cells: Vec<u8> = tiles.iter().flat_map(|tile| (tile.map_or(-1, |t| images[t]) as i16).to_le_bytes()).collect();
+        let plane = &mut self.planes[plane.clamp(0, WINDOW as i32) as usize];
+        plane.set_tiles(columns, rows, size);
+        plane.set_map(&cells);
+        Ok(columns | rows << 16)
+    }
+
+    /// Column and row, one byte each, of every cell that has this character in the file of a map.
+    pub fn map_cells(&mut self, name: &[u8], letter: i32) -> Option<Vec<u8>> {
+        let result = self.library.find("map", |p| &p.maps, |m| &m.name, &utf8(name)).and_then(|(_, _, map)| {
+            let letter = u32::try_from(letter).ok().and_then(char::from_u32).ok_or("a map has characters, such as \"L\"")?;
+            let known = letter == '.' || self.library.tiles(&map.sheet).is_some_and(|t| t.legend.iter().any(|(l, _)| *l == letter));
+            if !known {
+                return Err(format!("\"{letter}\" is not a tile of map \"{}\": it is not on the line tiles {}", map.name, map.sheet));
+            }
+            let cells = map.letters.iter().enumerate().filter(|(_, l)| **l == letter);
+            Ok(cells.flat_map(|(i, _)| [(i % map.columns) as u8, (i / map.columns) as u8]).collect())
+        });
+        self.answer(result.map(Some), None)
+    }
+
+    /// Writes with a font of the cartridge: (x, y) is the top left corner of the first character.
+    /// With a color of -1, the characters keep their own colors.
+    pub fn text_font(&mut self, bytes: &[u8], x: i32, y: i32, color: i32, font: i32) {
+        let message = utf8(bytes);
+        let Some(found) = self.library.font(font) else {
+            return self.warn(&format!("text \"{message}\": font {font} does not exist"));
+        };
+        let known = |c: char| c == ' ' || found.glyphs.iter().any(|g| g.0 == c);
+        if let Some(missing) = message.chars().find(|c| !known(*c)) {
+            let text = format!("text \"{message}\": font \"{}\" has no character {missing:?}", found.name);
+            self.warn(&text);
+        }
+        if self.canvas("text").is_none() {
+            return;
+        }
+        let Some(font) = self.library.font(font) else { return };
+        let Some(pixels) = self.planes[self.target].pixels() else { return };
+        for (position, character) in message.chars().enumerate() {
+            let Some(glyph) = font.glyphs.iter().find(|g| g.0 == character).and_then(|g| g.1.as_ref()) else { continue };
+            let left = x.saturating_add((position * font.width) as i32);
+            for (row, line) in glyph.chunks_exact(font.width).enumerate() {
+                let Some(py) = visible(y, row, HEIGHT) else { continue };
+                for (column, pixel) in line.iter().enumerate().filter(|(_, p)| **p != 0) {
+                    if let Some(px) = visible(left, column, WIDTH) {
+                        pixels[py * WIDTH + px] = if color == -1 { *pixel } else { color as u8 };
+                    }
+                }
+            }
+        }
+    }
+
+    /// An image loaded by its number over one of a sheet is most often a mistake.
+    pub(crate) fn check_owner(&mut self, image: i32) {
+        if let Some(sheet) = self.library.owner(image) {
+            let message = format!("image {image} replaces one of sheet \"{sheet}\": sheets take the last free numbers, use the first ones");
+            self.warn(&message);
+        }
+    }
+}
+
+/// The highest run of free images, so that the numbers of a sheet follow each other, or any free ones.
+fn free_images(taken: &[bool], wanted: usize) -> Option<Vec<usize>> {
+    if wanted == 0 {
+        return Some(vec![]);
+    }
+    let run = (0..=taken.len().checked_sub(wanted)?).rev().find(|start| taken[*start..start + wanted].iter().all(|t| !t));
+    if let Some(start) = run {
+        return Some((start..start + wanted).collect());
+    }
+    let mut free: Vec<usize> = (0..taken.len()).rev().filter(|i| !taken[*i]).take(wanted).collect();
+    free.reverse();
+    (free.len() == wanted).then_some(free)
+}
+
+/// Players that `cart.txt` announces, or 0 without this file.
+pub(crate) fn players(files: &Files) -> u32 {
+    files.get(CARD).and_then(|text| card::parse(&utf8(text)).ok()).map_or(0, |card| card.players)
+}
+
+/// Colors that the PNG files add to every palette.
+pub fn png_colors(files: &Files) -> Vec<(u8, u32)> {
+    let bytes = files.get(PNG_COLORS).map(Vec::as_slice).unwrap_or_default();
+    bytes.as_chunks::<4>().0.iter().map(|[entry, r, g, b]| (*entry, u32::from_be_bytes([0, *r, *g, *b]))).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::{decode, encode};
+
+    const SPRITES: &str = "palette day 000000 111111 222222\npalette night from=day 2=0000ff\n\
+        colors red 0 5 6\nsheet hero file=hero.txt size=8x8\nimage hero.last frame=2\nanim hero.walk frames=0,2 speed=30\nanim hero.jump frames=2,0 speed=60 loop=no\n\
+        font big file=font.txt size=2x2 chars=\"AB\"\nmap one file=one.txt sheet=hero\ntiles hero \"#\"=0 \"e\"=1 \"S\"=.";
+
+    fn image(pixel: char) -> String {
+        format!("{}\n", pixel.to_string().repeat(8)).repeat(8) + "\n"
+    }
+
+    fn files() -> Arc<Files> {
+        let list = [
+            ("sprites.txt", SPRITES.to_owned()),
+            ("hero.txt", image('1') + &image('.') + &image('2')),
+            ("font.txt", "12 .3\n1. ..".to_owned()),
+            ("one.txt", "#e.\n..#".to_owned()),
+            ("two.sprites.txt", "sheet foe file=hero.txt size=8x8".to_owned()),
+            (PNG_COLORS, "\u{9}\u{1}\u{2}\u{3}".to_owned()),
+        ];
+        Arc::new(list.into_iter().map(|(name, text)| (name.to_owned(), text.into_bytes())).collect())
+    }
+
+    fn console() -> Console {
+        let mut console = Console::new();
+        console.insert_cartridge(files());
+        assert_eq!(console.load_sprites(b"sprites.txt"), 0, "{}", console.last_error);
+        console
+    }
+
+    #[test]
+    fn sheets_take_the_last_images_and_give_them_back() {
+        let mut console = console();
+        assert_eq!([0, 1, 2, 3].map(|i| console.sheet_image(b"hero", i)), [1022, -1, 1023, NO_IMAGE]);
+        assert_eq!(console.last_error, "image 3 does not exist: \"hero\" has 3 images, from 0 to 2");
+        assert_eq!([console.sheet_image(b"hero.last", 0), console.sheet_image(b"hero.jump", 1), console.sheet_image(b"hero.last", 1)], [1023, 1022, NO_IMAGE]);
+        assert_eq!(console.load_sprites(b"two.sprites.txt"), 0);
+        assert_eq!(console.sheet_image(b"foe", 0), 1020);
+        console.unload_sprites(b"sprites.txt");
+        assert_eq!((console.sheet_image(b"hero", 0), console.image_size(1022)), (NO_IMAGE, 0));
+        assert_eq!(console.last_error, "no sheet is named \"hero\", known: foe");
+        for image in 0..1020 {
+            console.load_image(image, 1, 1, &[1]);
+        }
+        console.load_image(1022, 1, 1, &[1]);
+        assert_eq!(console.load_sprites(b"sprites.txt"), -1);
+        assert_eq!(console.last_error, "sprites.txt: sheet \"hero\" needs 2 images, 1 are free out of 1024. Loaded before this file: foe 2, loadImage 1021");
+        assert_eq!(console.load_sprites(b"three.sprites.txt"), -1);
+    }
+
+    #[test]
+    fn animations_follow_the_frames() {
+        let mut console = console();
+        let mut seen = Vec::new();
+        for _ in 0..5 {
+            seen.push((console.animation_image(b"hero.walk", 0), console.animation_image(b"hero.jump", 2)));
+            console.end_frame();
+        }
+        assert_eq!(seen, [(1022, 1023), (1022, 1023), (1023, 1023), (1023, 1022), (1022, 1022)]);
+        assert_eq!(console.animation_image(b"hero", i32::MIN), 1022);
+        assert_eq!(console.animation_image(b"hero.fly", 0), NO_IMAGE);
+        assert!(console.last_error.contains("known: hero.last, hero.walk, hero.jump"));
+    }
+
+    #[test]
+    fn palettes_lists_fonts_and_maps_are_found_by_name() {
+        let mut console = console();
+        assert_eq!(console.palette[9], 0x010203);
+        console.set_color(100, 0);
+        assert_eq!(console.use_palette(b"night"), 0);
+        assert_eq!((console.palette[1], console.palette[2], console.palette[9]), (0x111111, 0x0000ff, 0x010203));
+        assert_eq!(console.palette[100], default_palette()[100]);
+        assert_eq!(console.use_palette(b"dusk"), -1);
+
+        let red = console.color_list(b"red");
+        assert_eq!((red, console.color_list(b"blue")), (0, -1));
+        console.sprite_full(1022, 0, 0, 0, 3, 0.0, 1.0, 0, 0, 0, red);
+        console.sprite_full(1022, 50, 50, 1, 3, 90.0, 1.0, 5, 0, 0, red);
+        let big = console.font(b"big");
+        console.text_font(b"A B?", 10, 0, 7, big);
+        console.text_font(b"A", 20, 0, -1, big);
+        console.end_frame();
+        let at = |c: &Console, x: usize, y: usize| c.screen()[y * WIDTH + x];
+        assert_eq!((at(&console, 0, 0), at(&console, 46, 46), at(&console, 53, 53), at(&console, 54, 50)), (5, 5, 5, 0));
+        assert_eq!([10, 11, 14, 15, 20, 21].map(|x| at(&console, x, 0)), [7, 7, 0, 7, 1, 2]);
+        assert!(console.take_log().contains("font \"big\" has no character '?'"));
+
+        assert_eq!(console.show_map(1, b"one"), 3 | 2 << 16);
+        assert_eq!([(0, 0), (1, 0), (2, 1)].map(|(x, y)| console.tile(1, x, y)), [1022, -1, 1022]);
+        assert_eq!([('#', Some(vec![0, 0, 2, 1])), ('S', Some(vec![])), ('.', Some(vec![2, 0, 0, 1, 1, 1])), ('?', None)].map(|(l, cells)| console.map_cells(b"one", l as i32) == cells), [true; 4]);
+        assert!(console.last_error.contains("\"?\" is not a tile of map \"one\""));
+        assert_eq!((console.map_cells(b"two", 35), console.map_cells(b"one", -1)), (None, None));
+        console.draw_to(0);
+        console.clear(0);
+        console.plane_colors(1, red);
+        console.end_frame();
+        assert_eq!(at(&console, 0, 0), 5);
+    }
+
+    #[test]
+    fn origins_stay_in_place() {
+        let mut console = Console::new();
+        // One marked pixel in the bottom right corner.
+        let mut pixels = [0; 16];
+        pixels[15] = 9;
+        console.load_image(0, 4, 4, &pixels);
+        let mut at = |flags, angle, origin, x, y| {
+            console.sprite_full(0, 100, 100, flags, 3, angle, 1.0, origin, x, y, -1);
+            console.end_frame();
+            let found = console.screen().iter().position(|p| *p == 9).unwrap();
+            (found % WIDTH, found / WIDTH)
+        };
+        assert_eq!(at(0, 0.0, 0, 0, 0), (103, 103));
+        let grid: Vec<_> = (1..=9).map(|origin| at(0, 0.0, origin, 0, 0)).collect();
+        let expected: Vec<_> = [103, 101, 99].into_iter().flat_map(|y| [103, 101, 99].map(|x| (x, y))).collect();
+        assert_eq!(grid, expected);
+        assert_eq!(at(0, 0.0, 10, 1, 1), (102, 102));
+        // The point is mirrored with the image, and stays in place when the image turns.
+        assert_eq!(at(1, 0.0, 10, 1, 0), (97, 103));
+        assert_eq!(at(0, 90.0, 9, 0, 0), (100, 99));
+        assert_eq!(at(0, 90.0, 0, 0, 0), (100, 103));
+        assert_eq!(at(0, 90.0, 1, 0, 0), (96, 103));
+        console.sprite_full(0, i32::MIN, i32::MAX, 3, 99, 45.0, 9.0, 10, i32::MIN, i32::MAX, 77);
+        console.sprite_full(0, i32::MIN, i32::MAX, 3, 99, 0.0, 1.0, 10, i32::MAX, i32::MIN, 77);
+        console.end_frame();
+    }
+
+    #[test]
+    fn a_state_finds_its_files_again() {
+        let mut console = console();
+        console.load_sprites(b"two.sprites.txt");
+        console.unload_sprites(b"sprites.txt");
+        console.load_sprites(b"sprites.txt");
+        console.use_palette(b"night");
+        console.show_map(1, b"one");
+        console.plane_colors(1, 0);
+        console.end_frame();
+        let file = encode(1, &console, &[]);
+        let mut again = decode(1, &file, &files()).unwrap().console;
+        for console in [&mut console, &mut again] {
+            console.sprite_full(1022, 9, 9, 0, 3, 0.0, 1.0, 0, 0, 0, -1);
+            console.end_frame();
+        }
+        assert_eq!(again.frame_hash(), console.frame_hash());
+        assert_eq!(again.sheet_image(b"hero", 2), console.sheet_image(b"hero", 2));
+        assert_eq!(again.use_palette(b"day"), 0);
+        assert!(decode(1, &file, &Arc::default()).is_err());
+    }
+}

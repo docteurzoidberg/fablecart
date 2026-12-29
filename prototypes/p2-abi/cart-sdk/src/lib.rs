@@ -48,6 +48,21 @@ mod raw {
         /// Shows a plane as a floor in perspective, below the screen line `horizon`. The camera is above
         /// pixel (x, y) and looks towards `angle`: 0 is up on the map, 90 is right.
         pub safe fn floor(plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32);
+        #[allow(clippy::too_many_arguments)]
+        pub safe fn sprite_full(
+            image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32, origin: i32, origin_x: i32, origin_y: i32, colors: i32,
+        );
+        pub fn load_sprites(file: *const u8, len: usize) -> i32;
+        pub fn unload_sprites(file: *const u8, len: usize) -> i32;
+        pub fn sheet_image(sheet: *const u8, len: usize, index: i32) -> i32;
+        pub fn animation_image(name: *const u8, len: usize, since: i32) -> i32;
+        pub fn color_list(name: *const u8, len: usize) -> i32;
+        pub fn font(name: *const u8, len: usize) -> i32;
+        pub fn use_palette(name: *const u8, len: usize) -> i32;
+        pub fn show_map(plane: i32, name: *const u8, len: usize) -> i32;
+        pub fn map_cells(name: *const u8, name_len: usize, letter: i32, cells: *mut u8, len: usize) -> i32;
+        pub safe fn plane_colors(plane: i32, colors: i32);
+        pub fn text_font(bytes: *const u8, len: usize, x: i32, y: i32, color: i32, font: i32);
         pub fn set_map(plane: i32, cells: *const u8, len: usize) -> i32;
         pub fn load_image(id: i32, w: i32, h: i32, pixels: *const u8, len: usize) -> i32;
         pub safe fn image_size(image: i32) -> i32;
@@ -64,6 +79,8 @@ mod raw {
         pub safe fn stop_music();
         pub fn last_error(bytes: *mut u8, len: usize) -> i32;
         pub fn text(bytes: *const u8, len: usize, x: i32, y: i32, color: i32);
+        pub fn save(bytes: *const u8, len: usize) -> i32;
+        pub fn load(bytes: *mut u8, len: usize) -> i32;
         pub fn log(bytes: *const u8, len: usize);
         pub fn watch(name: *const u8, len: usize, value: f64);
         pub fn fail(bytes: *const u8, len: usize);
@@ -113,24 +130,157 @@ pub struct SpriteOptions {
     pub flip_y: bool,
     /// The plane just behind the sprite. 3 by default: in front of every scrolling plane.
     pub priority: i32,
-    /// Degrees, clockwise, around the center of the image.
+    /// Degrees, clockwise, around the origin. Without an origin, around the center of the image.
     pub angle: f32,
-    /// 1 is the normal size. The center of the image stays in place.
+    /// 1 is the normal size. The origin stays in place.
     pub zoom: f32,
+    /// The point of the image that goes to (x, y). Without it, the top left corner does.
+    pub origin: Option<Origin>,
+    /// A `colors` line of a sprite file: the same image in other colors.
+    pub colors: Option<&'static str>,
+    /// For an animation: the frame when it started, kept from [`frame`]. 0 by default.
+    pub since: i32,
+}
+
+/// The point of an image that goes to the position of the sprite, and stays there when it turns, grows or flips.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Origin {
+    TopLeft,
+    /// The middle of the top side.
+    Top,
+    TopRight,
+    Left,
+    Center,
+    Right,
+    BottomLeft,
+    /// The middle of the bottom side: the feet of a character.
+    Bottom,
+    BottomRight,
+    /// A pixel of the image.
+    At(i32, i32),
+}
+
+/// What a sprite shows: the number of an image, or the name of a sheet (its first image), of an animation or of an image.
+pub trait Picture {
+    /// Number of the image, or nothing when it is empty.
+    fn number(&self, since: i32) -> Option<i32>;
+}
+
+impl Picture for i32 {
+    fn number(&self, _: i32) -> Option<i32> {
+        Some(*self)
+    }
+}
+
+impl Picture for &str {
+    #[track_caller]
+    fn number(&self, since: i32) -> Option<i32> {
+        let image = unsafe { raw::animation_image(self.as_ptr(), self.len(), since) };
+        if image < -1 {
+            stop();
+        }
+        (image >= 0).then_some(image)
+    }
 }
 
 impl Default for SpriteOptions {
     fn default() -> Self {
-        Self { flip_x: false, flip_y: false, priority: 3, angle: 0.0, zoom: 1.0 }
+        Self { flip_x: false, flip_y: false, priority: 3, angle: 0.0, zoom: 1.0, origin: None, colors: None, since: 0 }
     }
 }
 
-/// Shows an image for this frame only, turned, zoomed, flipped or between two planes.
-pub fn sprite_with(image: i32, x: i32, y: i32, options: SpriteOptions) {
+/// Shows an image or an animation for this frame only, with options:
+/// `sprite_with("hero.walk", x, y, SpriteOptions { origin: Some(Origin::Bottom), ..Default::default() })`.
+#[track_caller]
+pub fn sprite_with(picture: impl Picture, x: i32, y: i32, options: SpriteOptions) {
     let flags = i32::from(options.flip_x) | i32::from(options.flip_y) << 1;
-    sprite_ex(image, x, y, flags, options.priority, options.angle, options.zoom);
+    let (origin, left, top) = match options.origin {
+        None => (0, 0, 0),
+        Some(Origin::TopLeft) => (1, 0, 0),
+        Some(Origin::Top) => (2, 0, 0),
+        Some(Origin::TopRight) => (3, 0, 0),
+        Some(Origin::Left) => (4, 0, 0),
+        Some(Origin::Center) => (5, 0, 0),
+        Some(Origin::Right) => (6, 0, 0),
+        Some(Origin::BottomLeft) => (7, 0, 0),
+        Some(Origin::Bottom) => (8, 0, 0),
+        Some(Origin::BottomRight) => (9, 0, 0),
+        Some(Origin::At(x, y)) => (10, x, y),
+    };
+    let colors = options.colors.map_or(-1, find_colors);
+    if let Some(image) = picture.number(options.since) {
+        raw::sprite_full(image, x, y, flags, options.priority, options.angle, options.zoom, origin, left, top, colors);
+    }
 }
 
+#[track_caller]
+fn find_colors(name: &str) -> i32 {
+    checked(unsafe { raw::color_list(name.as_ptr(), name.len()) })
+}
+
+/// Loads a file whose name ends with `sprites.txt`: sheets, animations, fonts, palettes, color lists and maps.
+/// Paths start from the `game` folder. The format is described in AGENTS.md.
+#[track_caller]
+pub fn load_sprites(file: &str) {
+    checked(unsafe { raw::load_sprites(file.as_ptr(), file.len()) });
+}
+
+/// Frees what a sprite file loaded, for example at the end of a level.
+#[track_caller]
+pub fn unload_sprites(file: &str) {
+    checked(unsafe { raw::unload_sprites(file.as_ptr(), file.len()) });
+}
+
+/// Number of an image, for [`set_tile`], [`tile`] or [`sprite`]: `image("world", 3)` is the fourth one of a sheet, and
+/// `image("world.stone", 0)` the one that an `image` line names. -1 when it is empty. Asking for one that does not exist stops the game.
+#[track_caller]
+pub fn image(name: &str, index: i32) -> i32 {
+    let image = unsafe { raw::sheet_image(name.as_ptr(), name.len(), index) };
+    if image < -1 {
+        stop();
+    }
+    image
+}
+
+/// Replaces the whole palette by one of a sprite file.
+#[track_caller]
+pub fn use_palette(name: &str) {
+    checked(unsafe { raw::use_palette(name.as_ptr(), name.len()) });
+}
+
+/// Shows a map of a sprite file on a plane, which becomes a plane of tiles. Returns its columns and rows.
+#[track_caller]
+pub fn show_map(plane: i32, name: &str) -> (i32, i32) {
+    let size = checked(unsafe { raw::show_map(plane, name.as_ptr(), name.len()) });
+    (size & 0xffff, size >> 16)
+}
+
+/// Columns and rows of the cells that have this character in the file of a map: `map_cells("level1", 'L')` tells
+/// where lanterns were drawn. The map does not have to be shown.
+#[track_caller]
+pub fn map_cells(map: &str, letter: char) -> Vec<(i32, i32)> {
+    let read = |cells: &mut [u8]| unsafe { raw::map_cells(map.as_ptr(), map.len(), letter as i32, cells.as_mut_ptr(), cells.len()) };
+    let count = checked(read(&mut []));
+    let mut cells = vec![0; count as usize * 2];
+    read(&mut cells);
+    cells.chunks_exact(2).map(|c| (i32::from(c[0]), i32::from(c[1]))).collect()
+}
+
+/// Shows a whole plane with a `colors` line of a sprite file, or with its own colors again.
+#[track_caller]
+pub fn plane_colors(plane: i32, colors: Option<&str>) {
+    raw::plane_colors(plane, colors.map_or(-1, find_colors));
+}
+
+/// Writes with a font of a sprite file. (x, y) is the top left corner of the first character, and every character
+/// has the width of the font. With a color of -1, the characters keep their own colors.
+#[track_caller]
+pub fn text_with(message: &str, x: i32, y: i32, color: i32, font: &str) {
+    let font = checked(unsafe { raw::font(font.as_ptr(), font.len()) });
+    unsafe { raw::text_font(message.as_ptr(), message.len(), x, y, color, font) }
+}
+
+/// The gamepad of the console: a cross, four buttons on the right (A, B, X, Y), two on the shoulders (L, R), START and SELECT.
 #[derive(Clone, Copy)]
 pub enum Button {
     Left,
@@ -141,6 +291,10 @@ pub enum Button {
     B,
     Start,
     Select,
+    X,
+    Y,
+    L,
+    R,
 }
 
 /// True while the button is held.
@@ -151,6 +305,40 @@ pub fn button(button: Button) -> bool {
 /// True only on the frame where the button goes down.
 pub fn button_pressed(button: Button) -> bool {
     raw::button_pressed(button as i32) != 0
+}
+
+/// True while a player, from 1 to 4, holds the button. Players beyond the first need `players=` in cart.txt.
+#[track_caller]
+pub fn button_of(player: i32, button: Button) -> bool {
+    raw::button(numbered(player, button)) != 0
+}
+
+/// True only on the frame where the button of this player goes down.
+#[track_caller]
+pub fn button_pressed_of(player: i32, button: Button) -> bool {
+    raw::button_pressed(numbered(player, button)) != 0
+}
+
+#[track_caller]
+fn numbered(player: i32, button: Button) -> i32 {
+    assert!((1..=4).contains(&player), "player {player} does not exist: use 1 to 4");
+    button as i32 + (player - 1) * 16
+}
+
+/// Keeps a text for the player (scores, progress), found again by [`load`] the next time they play, on the same
+/// device. It replaces what was kept before, so give one text with everything: 64 KB at most.
+/// Save when something is won, not on every frame.
+#[track_caller]
+pub fn save(text: &str) {
+    checked(unsafe { raw::save(text.as_ptr(), text.len()) });
+}
+
+/// What [`save`] kept, or nothing the first time.
+pub fn load() -> Option<String> {
+    let size = unsafe { raw::load(std::ptr::null_mut(), 0) };
+    let mut bytes = vec![0; usize::try_from(size).ok()?];
+    unsafe { raw::load(bytes.as_mut_ptr(), bytes.len()) };
+    Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 /// Random integer in `0..limit`. Replays give the same numbers.
@@ -200,7 +388,9 @@ pub fn set_map(plane: i32, cells: &[i16]) {
 #[track_caller]
 pub fn load_pixels(id: i32, w: i32, h: i32, pixels: &[u8]) {
     let ok = unsafe { raw::load_image(id, w, h, pixels.as_ptr(), pixels.len()) };
-    assert!(ok != 0, "image {id}: use a number from 0 to 1023, a size of 1 to 256, and one byte per pixel ({w}x{h}, {} given)", pixels.len());
+    if ok == 0 {
+        stop();
+    }
 }
 
 /// Copies an image to `pixels`. Returns its width and height, or nothing when it does not exist.
@@ -216,34 +406,39 @@ pub fn draw_pixels(x: i32, y: i32, w: i32, h: i32, pixels: &[u8]) {
     assert!(ok != 0, "draw_pixels: the current plane must be a bitmap, and the size must match the pixels");
 }
 
-/// Stops the game with the message of the console when a sound function failed.
+/// Stops the game with the message of the console when a function failed.
 #[track_caller]
-fn heard(answer: i32) -> i32 {
+fn checked(answer: i32) -> i32 {
     if answer < 0 {
-        let mut message = vec![0; 1024];
-        let len = unsafe { raw::last_error(message.as_mut_ptr(), message.len()) };
-        panic!("{}", String::from_utf8_lossy(&message[..len as usize]));
+        stop();
     }
     answer
+}
+
+#[track_caller]
+fn stop() -> ! {
+    let mut message = vec![0; 1024];
+    let len = unsafe { raw::last_error(message.as_mut_ptr(), message.len()) };
+    panic!("{}", String::from_utf8_lossy(&message[..len as usize]));
 }
 
 /// Loads every sound and song of the game from text, usually with `include_str!`.
 /// The format is described in AGENTS.md.
 #[track_caller]
 pub fn load_sounds(text: &str) {
-    heard(unsafe { raw::load_sounds(text.as_ptr(), text.len()) });
+    checked(unsafe { raw::load_sounds(text.as_ptr(), text.len()) });
 }
 
 /// Loads a WAV file as sample 0 to 63, usually with `include_bytes!`. Together, samples hold 2 MB.
 #[track_caller]
 pub fn load_wav(sample: i32, file: &[u8]) {
-    heard(unsafe { raw::load_wav(sample, file.as_ptr(), file.len()) });
+    checked(unsafe { raw::load_wav(sample, file.as_ptr(), file.len()) });
 }
 
 /// Loads a computed sample, `rate` values per second.
 #[track_caller]
 pub fn load_sample(sample: i32, rate: i32, values: &[i16]) {
-    heard(unsafe { raw::load_sample(sample, rate, values.as_ptr().cast(), size_of_val(values)) });
+    checked(unsafe { raw::load_sample(sample, rate, values.as_ptr().cast(), size_of_val(values)) });
 }
 
 /// How a sound is played. What is not given keeps its usual value.
@@ -266,7 +461,7 @@ pub struct Sound(i32);
 #[track_caller]
 pub fn play_sound(name: &str, options: SoundOptions) -> Sound {
     let (note, volume, pan) = (options.note.unwrap_or(-1.0), options.volume.unwrap_or(100), options.pan.unwrap_or(0));
-    Sound(heard(unsafe { raw::play_sound(name.as_ptr(), name.len(), note, volume, pan) }))
+    Sound(checked(unsafe { raw::play_sound(name.as_ptr(), name.len(), note, volume, pan) }))
 }
 
 impl Sound {
@@ -284,13 +479,13 @@ impl Sound {
 /// Plays a song again and again, in place of the current one.
 #[track_caller]
 pub fn play_music(name: &str) {
-    heard(unsafe { raw::play_music(name.as_ptr(), name.len(), 1) });
+    checked(unsafe { raw::play_music(name.as_ptr(), name.len(), 1) });
 }
 
 /// Plays a song once, in place of the current one.
 #[track_caller]
 pub fn play_music_once(name: &str) {
-    heard(unsafe { raw::play_music(name.as_ptr(), name.len(), 0) });
+    checked(unsafe { raw::play_music(name.as_ptr(), name.len(), 0) });
 }
 
 /// Loads an image drawn as text: `.` is transparent, `0`-`9` and `a`-`z` are colors 0 to 35.

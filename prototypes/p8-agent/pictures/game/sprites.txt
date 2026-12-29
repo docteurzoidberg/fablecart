@@ -1,0 +1,24 @@
+# Pictures of the village. The cave has its own file, loaded when the hero enters it.
+
+palette day    6fb7e8 1a1c2c f4f4f4 38b764 257179 a7f070 8a5a3c 5a3a2c
+palette day    ffcd75 ef7d57 b13e53 3b5dc9 41a6f6 73eff7 94b0c2 566c86
+palette night  from=day 0=141a3a 2=a9b4d8 3=1f5f54 4=14373f 5=3b7a5c 6=4a3440 7=2e2230 14=525f80 15=333c57
+
+colors blue    0 1 2 3 4 5 6 7 8 12 11
+colors green   0 1 2 3 4 5 6 7 8 5 3
+colors hurt    all=2
+
+anim  hero.walk       frames=0-3      speed=8
+anim  hero.jump       frames=4,5      speed=6  loop=no
+anim  slime.move      frames=0,1,2,1  speed=6
+image village.flower  frame=6
+
+sheet hero     file=assets/sheets/hero.txt     size=16x16
+sheet slime    file=assets/sheets/slime.txt    size=16x16
+sheet village  file=assets/sheets/village.png  size=16x16
+
+# S is where a slime starts: the game asks for these cells.
+tiles village  "="=0 "#"=1 "|"=2 "O"=3 "H"=4 "^"=5 "*"=6 "~"=7 "S"=.
+map   village  file=assets/maps/village.txt  sheet=village
+
+font  title   file=assets/sheets/title.txt    size=8x8  chars="ACDEGHINTVY"

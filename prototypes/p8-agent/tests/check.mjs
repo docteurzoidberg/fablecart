@@ -1,11 +1,12 @@
 // The command of the agents: a new game runs at once, reports are complete, and mistakes are explained.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const TOOL = fileURLToPath(new URL("../tool/target/release/console", import.meta.url));
+const HEADLESS = fileURLToPath(new URL("../../p2-abi/target/release/headless", import.meta.url));
 const GAMES = fileURLToPath(new URL("../games/", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "agent-"));
 let failures = 0;
@@ -24,7 +25,7 @@ const answer = (program, args, cwd = temp) => {
 
 try {
   const reports = [];
-  for (const [language, source] of [["typescript", "game/main.ts"], ["rust", "src/lib.rs"]]) {
+  for (const [language, source] of [["typescript", "game/src/main.ts"], ["rust", "game/src/lib.rs"]]) {
     const folder = join(temp, language);
     const game = (...args) => answer("./console", args, folder);
     check(`${language}: new game`, answer(TOOL, ["new", folder, "--language", language]).ok);
@@ -47,7 +48,7 @@ try {
     const mistakes = language === "rust"
       ? "sprite(9, 0, 0, 0); draw_to(2); clear(1); if frame() == 20 { play_sound(\"jmp\", SoundOptions::default()); }"
       : "sprite(9, 0, 0); drawTo(2); clear(1); if (frame() === 20) playSound(\"jmp\");";
-    const broken = original.replace(end, `${mistakes}\n${end}`).replace("import { WINDOW,", "import { WINDOW, frame,");
+    const broken = original.replace(end, `${mistakes}\n${end}`);
     writeFileSync(join(folder, source), broken);
     const failed = game("run", "--shots", "5,50");
     const line = broken.split("\n").findIndex((l) => l.includes("jmp")) + 1;
@@ -65,9 +66,82 @@ try {
     const chatty = language === "rust" ? "        for _ in 0..3 { log(\"many\"); }" : "  for (let i = 0; i < 3; i++) log(\"many\");";
     writeFileSync(join(folder, source), original.replace(end, `${chatty}\n${end}`).replace("import { WINDOW,", "import { WINDOW, log,"));
     const cut = game("run", "--frames", "100");
-    check(`${language}: a long log is cut aloud`, cut.log?.length === 200 && cut.warnings.some((w) => w.includes("of 300 messages")) && readFileSync(join(folder, "out/log.txt"), "utf8").split("\n").length === 301, cut.warnings);
+    check(`${language}: a long log is cut aloud`, cut.log?.length === 200 && cut.warnings.some((w) => w.includes("of 300 messages")) && readFileSync(join(folder, "out/reports/log.txt"), "utf8").split("\n").length === 301, cut.warnings);
     writeFileSync(join(folder, source), original);
-    check(`${language}: wrong buttons are explained`, game("run", "--press", "3 jump").error.includes("left, right, up, down, a, b, start, select"));
+    check(`${language}: wrong buttons are explained`, game("run", "--press", "3 jump").error.includes("left, right, up, down, a, b, start, select, x, y, l, r"));
+
+    // Pictures: mistakes stop the build with their place, even in a file that the game does not load.
+    const folderOfSources = "game";
+    const other = join(folder, folderOfSources, "level2.sprites.txt");
+    for (const [text, message] of [
+      ["\nsheet rock file=rock.txt size=8x8", `${folderOfSources}/level2.sprites.txt:2: the file "rock.txt" is missing`],
+      ["sheet hero file=assets/sheets/hero.txt size=16x16", `sheet "hero" is already defined in sprites.txt`],
+      ["sheet hero2 file=assets/sheets/hero.txt size=16x12", `${folderOfSources}/assets/sheets/hero.txt:`],
+    ]) {
+      writeFileSync(other, text);
+      const wrong = game("build");
+      check(`${language}: ${message}`, wrong.code === 1 && wrong.error.includes(message), wrong.error);
+    }
+    rmSync(other);
+    copyFileSync(join(GAMES, "../pictures/game/assets/sheets/village.png"), join(folder, folderOfSources, "unused.png"));
+    check(`${language}: a forgotten PNG is told`, game("run", "--frames", "5").warnings.some((w) => w.includes("unused.png is not in the game")));
+    rmSync(join(folder, folderOfSources, "unused.png"));
+
+    // Two players, a save, and the card of the game.
+    const pads = language === "rust"
+      ? `        if button_pressed_of(2, Button::Y) { save(&format!("{}", self.jumps + 5)); }\n        watch("kept", load().map_or(-1, |t| t.parse::<i32>().unwrap()));`
+      : `  if (buttonPressed("y", 2)) save(jumps + 5);\n  watch("kept", load<number>() ?? -1);`;
+    writeFileSync(join(folder, source), original.replace(end, `${pads}\n${end}`).replace("import { WINDOW,", "import { WINDOW, load, save,"));
+    const alone = game("run", "--frames", "20");
+    check(`${language}: a second player must be in cart.txt`, alone.warnings.some((w) => w.includes("cart.txt says players=1")), alone.warnings);
+    const card = readFileSync(join(folder, "game/cart.txt"), "utf8");
+    check(`${language}: a new game has a card`, /^id=[a-z2-9]{16}$/m.test(card) && card.includes(`title=${language === "rust" ? "Rust" : "Typescript"}`), card);
+    writeFileSync(join(folder, "game/cart.txt"), card.replace("players=1", "players=2").replace("icon=", "icon=hero.jump").replace(/^id=.*\n/m, ""));
+    const both = game("run", "--frames", "40", "--press", "5 a; 10 2:y+2:l", "--end-save", "out/kept.save");
+    check(`${language}: a missing id is given`, both.warnings.length === 1 && both.warnings[0].includes("had no id") && /^id=[a-z2-9]{16}$/m.test(readFileSync(join(folder, "game/cart.txt"), "utf8")), both.error ?? both.warnings);
+    check(`${language}: the second player saves`, both.watched?.kept.timeline === "0=-1 10=6" && both.save.start === "6", JSON.stringify(both.save));
+    const next = game("run", "--frames", "20", "--start-save", "out/kept.save");
+    check(`${language}: the next game finds the save`, next.watched?.kept.timeline === "0=6" && next.warnings.length === 0, next.error ?? next.warnings);
+    writeFileSync(join(folder, "game/cart.txt"), "players=9\n");
+    check(`${language}: a wrong card names its line`, game("build").error.startsWith("game/cart.txt:1: players must be"));
+    writeFileSync(join(folder, "game/cart.txt"), card);
+    writeFileSync(join(folder, source), original);
+
+    // Tests described by the agent or by the player.
+    check(`${language}: tests are optional`, game("test").error.includes("tests are optional"));
+    mkdirSync(join(folder, "tests"), { recursive: true });
+    const described = (expected) => {
+      writeFileSync(join(folder, "tests/TESTS.md"), `## It runs\n- Checks: the game starts\n- Run: ./console run --frames 30\n- Expect: ${expected}\n\n## The boss\nMust be hard.\n`);
+      return game("test");
+    };
+    const [name, { last }] = Object.entries(game("run", "--frames", "30").watched)[0];
+    const good = described(`${name} = ${last}`);
+    check(`${language}: a test compares its results`, good.ok && good.passed === 1 && good.without_run[0].checks === "Must be hard.", good.error);
+    const bad = described(`${name} = ${last + 1}`);
+    check(`${language}: a wrong result is told`, !bad.ok && bad.failed === 1 && bad.tests[0].failures[0].includes(`last is ${last}`));
+    check(`${language}: a test that checks nothing is refused`, described("it works").error.startsWith("tests/TESTS.md:4:"));
+
+    // The file to publish is alone, named after the title, with a cover and without the source.
+    game("run", "--frames", "10", "--shots", "5");
+    const published = (text) => {
+      writeFileSync(join(folder, "game/cart.txt"), card.replace(/title=.*/, "title=My Game").replace("cover=", "cover=cover.png").replace("source=hidden", text));
+      return game("build");
+    };
+    const noCover = game("build");
+    check(`${language}: a missing cover is told`, noCover.note?.includes("cover.png") && noCover.warnings.length === 0, noCover.error);
+    copyFileSync(join(folder, "out/shots/frame-00005.png"), join(folder, "game/cover.png"));
+    const closed = published("source=hidden");
+    const file = join(folder, "dist/my-game.wasm");
+    check(`${language}: dist has only the game to publish`, closed.ok && closed.publish === "dist/my-game.wasm" && closed.note === "" && readdirSync(join(folder, "dist")).join() === "my-game.wasm", closed.error);
+    const bytes = readFileSync(file, "latin1");
+    check(`${language}: the published game has its cover, not its source`, bytes.includes("res:*cover.png") && !bytes.includes("A starting point") && !bytes.includes(homedir()));
+    const headless = (cart) => spawnSync(HEADLESS, [cart, "--frames", "60", "--hashes", "out/hashes"], { cwd: folder }).status === 0 && readFileSync(join(folder, "out/hashes"), "utf8");
+    check(`${language}: the published game is the tested one`, headless(file) && headless(file) === headless("out/game.wasm"));
+    if (language === "typescript") check("an open game shows its source", published("source=open").source.startsWith("readable") && readFileSync(file, "latin1").includes("A starting point"));
+    writeFileSync(join(folder, "game/cover.png"), readFileSync(join(GAMES, "../pictures/game/assets/sheets/village.png")));
+    check(`${language}: a cover has the size of the screen`, published("source=hidden").error.includes("game/cart.txt: cover=cover.png: the picture is 64x32, expected 320x240"));
+    rmSync(join(folder, "game/cover.png"));
+    writeFileSync(join(folder, "game/cart.txt"), card);
   }
   check("both starting games behave the same", reports[0] === reports[1], reports.join("\n"));
 
@@ -77,11 +151,11 @@ try {
   const bindings = readFileSync(join(voxelGame, "sdk/voxel.rs"), "utf8");
   const missing = declared.filter((name) => !bindings.includes(`fn ${name}(`) && !bindings.includes(`link_name = "${name}"`));
   check("the voxel library is complete in Rust", declared.length > 10 && missing.length === 0, missing.join());
-  const start = readFileSync(join(voxelGame, "src/lib.rs"), "utf8");
-  writeFileSync(join(voxelGame, "src/voxel.rs"), bindings);
-  writeFileSync(join(voxelGame, "src/lib.rs"), start.replace("use cart_sdk::*;", "mod voxel;\nuse cart_sdk::*;").replace("        watch(\"x\", self.x);", `        voxel::material(1, 100, 0xff0000);
+  const start = readFileSync(join(voxelGame, "game/src/lib.rs"), "utf8");
+  writeFileSync(join(voxelGame, "game/src/voxel.rs"), bindings);
+  writeFileSync(join(voxelGame, "game/src/lib.rs"), start.replace("use cart_sdk::*;", "mod voxel;\nuse cart_sdk::*;").replace("        watch(\"x\", self.x);", `        voxel::material(1, 100, 0xff0000);
         voxel::look(0.0, 0.0, 0.0, 0.0, 120.0, 300.0);
-        voxel::draw_model(HERO, 2, 0.0, -30.0, 0.0, 2.0, 45.0, 0.0, 0.0, 1);
+        voxel::draw_model(image("hero", 0), 2, 0.0, -30.0, 0.0, 2.0, 45.0, 0.0, 0.0, 1);
         voxel::draw_cube(5.0, -300.0, 0.0, 9.0, 1);
         watch("seen", voxel::project(0.0, -299.0, 0.0) as f32);`));
   const cubes = answer("./console", ["run", "--frames", "10", "--shots", "5"], voxelGame);
@@ -103,12 +177,14 @@ try {
   const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
   const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
   const status = async (path) => (await fetch(new URL(path, url))).status;
-  check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200);
+  check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200 && (await status("/gamepads.js")) === 200);
   check("play serves nothing else", (await status("/AGENTS.md")) === 404 && (await status("/%2e%2e/Cargo.toml")) === 404);
   const post = async (origin, body) => (await fetch(new URL("/played?page=one", url), { method: "POST", headers: { origin }, body })).status;
   const home = new URL(url).origin;
   check("play records the game of the player", (await post(home, "41\n30 a\n")) === 204 && (await post(home, "101\n30 a\n70 a\n")) === 204);
   check("play records nothing from another site", (await post("http://example.com", "9\n1 a\n")) === 400 && !existsSync(join(temp, "typescript/out/played/2.inputs")));
+  check("play records four players and the save", (await post(home, "5\nsave Ng==\n1-2 2:a+4:r\n")) === 204);
+  check("play records the game again", (await post(home, "101\n30 a\n70 a\n")) === 204);
   const recording = readFileSync(join(temp, "typescript/out/played/1.inputs"), "utf8");
   const again = answer("./console", recording.split("\n")[0].split("./console ")[1].split(" "), join(temp, "typescript"));
   check("the recorded game is replayed", again.ok && again.frames === 101 && again.watched.jumps.timeline === "0=0 30=1 70=2", recording);

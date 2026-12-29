@@ -1,0 +1,7 @@
+palette court  10141f f4f4f4 3b5dc9 41a6f6 b13e53 ef7d57 ffcd75 a7f070 333c57
+colors  red    0 1 4 5
+colors  gold   0 1 5 6
+
+sheet ball       file=assets/sheets/ball.txt    size=8x8
+anim  ball.spin  frames=0-3  speed=10
+sheet paddle     file=assets/sheets/paddle.txt  size=8x32

@@ -1,0 +1,14 @@
+# Walks, jumps, changes the palette, visits the cave and comes back.
+20-150 right
+60 a
+100 a
+160 b
+170-230 right
+235-245 left
+250 start
+260-330 right
+300 a
+400 start
+410-599 right
+450 b
+500 a

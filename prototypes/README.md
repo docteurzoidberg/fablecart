@@ -158,7 +158,9 @@ The `console` command, the only tool of an agent that writes a game, and what `c
 | `tool/` | the command: `new`, `build`, `run`, `play`; it relies on the compiled tools of the other prototypes |
 | `templates/` | guide for agents (common and per language) and starting games |
 | `games/` | games written by fresh agents from one sentence, and `build.sh` that compiles them: `voxel-strike` (Rust), `small-time` (TypeScript) |
-| `tests/` | a new game in each language, mistakes included, and a recorded victory of each game |
+| `pictures/` | everything that `sprites.txt` describes, in TypeScript and Rust from the same files |
+| `duel/` | two players, on the keyboard and gamepads, and a save |
+| `tests/` | a new game in each language, mistakes included, a recorded victory of each game, the two demos in both hosts, and a real game in the page with a pretended gamepad |
 
 ```bash
 cd prototypes/p8-agent/tool && cargo build --release

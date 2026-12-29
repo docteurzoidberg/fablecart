@@ -3,6 +3,21 @@
 You write a game for a small virtual console, test it without a window, look at the pictures, and fix it. The player
 describes the game and then plays it: they do not write code. Everything you need is in this folder.
 
+    game/            everything that makes the game
+      cart.txt       title, author, players, icon, cover
+      sprites.txt    describes the pictures: palettes, sheets, animations, maps
+      sounds.txt     sounds and songs
+      assets/sheets/ the drawings: characters, objects, tiles, letters
+      assets/maps/   the levels
+      src/           the code
+    tests/           optional: TESTS.md, written by you or the player, and the recorded games that it uses
+    sdk/             the functions of the console, to read
+    out/             trials: reports, pictures, recorded games. Nothing to keep
+    dist/            the game to publish, one file
+
+Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of the console, start from `game/`. The folders of
+`assets/` are habits, not rules: add others for what does not fit in these two.
+
 ## The machine
 
 - Screen of 320x240 pixels, 60 frames per second, 256 palette colors. Color 0 is transparent everywhere.
@@ -11,7 +26,9 @@ describes the game and then plays it: they do not write code. Everything you nee
 - Sprites: any image of 1x1 to 256x256, 512 per frame, turned, zoomed or flipped. A sprite lasts one frame: ask for it again
   on every update. `priority` is the plane just behind it. With the same priority, the last one asked for is in front.
 - 16 voices of sound, samples, one echo, and songs written as text.
-- Player's keys: arrows, X for A, C for B, Enter for START, right Shift for SELECT.
+- 12 buttons, those of a Super Nintendo gamepad, for 1 to 4 players. Player 1 can use the keyboard: arrows, X for A, C for B, S for X, D for Y,
+  E for L, R for R, Enter for START, right Shift for SELECT. On the screen, name the button and its key.
+- A save of 64 KB, which stays with the player from one game to the next.
 - No clock, no files, no network. The same buttons always give exactly the same game, random numbers included.
 
 {{LANGUAGE}}
@@ -26,16 +43,19 @@ builds the game, plays 600 frames with these buttons, and prints a JSON report:
 - `sheet`: one PNG with all the pictures of `--shots`. **Look at it**: only the pictures tell whether the game is readable
   and good looking. `shots` has them one by one. The picture of frame 40 is the one drawn when `frame()` is 40.
 - `watched`: how every value given to `watch(name, value)` changed. In its `timeline`, `30=1 70=2` means 1 from frame 30 and 2 from frame 70.
-- `log`: the first 200 messages of the game, all of them are in `out/log.txt`. `sprites`: the busiest frame. `sound`: details in
-  `out/sound.txt`, one line per note and effect. `speed`: see "Speed" below.
+- `log`: the first 200 messages of the game, all of them are in `out/reports/log.txt`. `sprites`: the busiest frame. `sound`: details in
+  `out/reports/sound.txt`, one line per note and effect. `speed`: see "Speed" below.
+
+Each run replaces `out/reports/` and the pictures of `out/shots/`: copy what you want to keep.
 
 The report has the same keys when the game does not compile or fails: read `ok`, then `step` (build or run) and `error`.
 
-`--press` holds buttons during frames: `30 a` for one frame, `60-120 right+a` for a range. Rules add up. A run of ten seconds
+`--press` holds buttons during frames: `30 a` for one frame, `60-120 right+a` for a range, `60-120 right+2:left` for player 2. Rules add up. A run of ten seconds
 of game takes about a second, and five minutes of game rarely more than a minute: run often, with different buttons. As runs repeat
 exactly, a bug seen at frame 412 is there again at frame 412 until you fix it.
 
-    ./console build      only checks and builds
+    ./console build      checks the game and makes dist/TITLE.wasm, the only file to publish
+    ./console test       runs the tests of tests/TESTS.md, if you wrote some
     ./console play       serves the game to the player and prints its address, until stopped
     ./console            lists every option
 
@@ -50,8 +70,34 @@ with the game that was played: replay it before changing the code.
 
 Buttons written by hand stop working at the first change. Write a small robot in the game instead, behind a constant that is off: it reads
 the state of the game and chooses the buttons that the rest of the game sees. Run with it, watch the score and the lives, then
-turn the constant off again. To keep a victory as a test, `log` the buttons of the robot when they change, and turn `out/log.txt` into
-rules for `--inputs`.
+turn the constant off again. To keep a victory as a test, `log` the buttons of the robot when they change, and turn `out/reports/log.txt` (each
+line starts with `frame N:`) into rules for `--inputs`, one per line as in `--press`. `#` starts a comment in these files.
+
+An `update` that lasts more than 2 seconds is stopped. A robot that searches its way must spread its search over several frames.
+
+### Keep tests
+
+Optional: worth it for a long game, for one that will change again, or when the player asks. Describe them in `tests/TESTS.md`, because whoever
+changes the game next, maybe you, will not remember what was tried. One title per test:
+
+    ## Solo victory
+    - Checks: one player can finish the six levels
+    - Run: ./console run --inputs tests/solo_victory.inputs --frames 7150
+    - Expect: ending = 1
+    - Expect: lost max = 0
+    - Look: the last picture shows the castle at dawn
+
+    ## By ear
+    - Checks: the music does not cover the effects
+
+`./console test` runs them all in the order of the file, and `./console test solo` those with this word in their title. `Expect` compares a value given to
+`watch`: its last one, or its `min`, `max`, `first` or number of `changes`, with `=`, `!=`, `<`, `<=`, `>` or `>=`. Put one whenever you can, and prefer
+results to exact frames, which move at the first change. `Look` is a sentence, for what you must see yourself. When the file exists, read it before
+changing the game, and keep it up to date.
+
+The player can write in this file too, or ask you for a test. Their tests are often a title and a sentence, without `Run`: the answer lists them in
+`without_run`. Complete those that a run can prove, with `Run` and `Expect` lines, and keep their words. The others are for a person: sound, real
+gamepad, difficulty. Tell the player which ones are left to them.
 
 ## How to work
 
@@ -67,16 +113,60 @@ rules for `--inputs`.
 
 ## Pictures
 
-- Images are written as text: each character is a pixel, `.` is transparent, `0`-`9` then `a`-`z` are palette colors 0 to 35.
-  All rows have the same length. 16x16 is a good size for a character. Color 0 is transparent too: for black, set another entry
-  to black.
-- Set your own palette first: 12 to 20 colors chosen together look better than the default ones. Give each material a dark, a
-  middle and a light shade, and keep the background darker or paler than the sprites.
+Draw in files, not in the code: the console cuts the sheets, plays the animations and lays out the maps. `game/sprites.txt` describes
+everything, one line per thing. `#` at the beginning of a word starts a comment.
+
+    #                   0      1      2      3      4     (color numbers: 0 to 9, then a = 10, b = 11...)
+    palette day         000000 1a1c2c f4f4f4 38b764 b13e53
+    palette night       from=day 3=1f6f50 4=5a2036
+    colors  blue        0 1 2 5 6
+    colors  hurt        all=2
+
+    sheet hero          file=assets/sheets/hero.txt   size=16x16
+    anim  hero.walk     frames=0-3  speed=8
+    anim  hero.land     frames=5,6  speed=6  loop=no
+    image hero.jump     frame=4
+
+    sheet castle        file=assets/sheets/castle.txt  size=16x16
+    image castle.stone  frame=0
+    tiles castle        "#"=0 "="=1 "o"=2 "L"=3 "S"=.
+    map   hall          file=assets/maps/hall.txt      sheet=castle
+    map   tower         file=assets/maps/tower.txt     sheet=castle
+
+    font  title         file=assets/sheets/title.txt   size=8x8  chars="ABC!"
+
+- `sheet`: a file cut into images of the same size, numbered from 0, row by row. In a text file, each character is a pixel: `.` is
+  transparent, `0`-`9` then `a`-`z` are the colors 0 to 35. Put the images one under the other, with a comment between them. A PNG file works
+  too, and gets its colors by itself. One file can be cut twice, for example into tiles of 16x16 and quarters of 8x8.
+- `anim`: named after its sheet, then its own name, which is what `sprite` takes: `"hero.walk"`. `speed` is in images per second. For an animation
+  that plays once, give the frame when it started as `since`.
+- `image`: a name for one image. Prefer names to numbers in the code: `"hero.jump"` as a sprite, `castle.stone` as a tile.
+- `tiles`: the image of each character, for all the maps of a sheet. `"S"=.` is an empty cell, as `.` always is.
+- `map`: a text file with one character per tile, without comments. Tiles are 8x8 or 16x16. The file is the drawing of the level: also put in it where the
+  player, the enemies and the objects start, with characters of their own, and ask for their cells with mapCells / map_cells. Such a mark
+  shows the tile that you choose: the wall behind a lantern, or nothing. Never write positions of a level in the code.
+- `palette`: the colors of the screen. A long one goes on with another line of the same name, and so does `tiles`. Changing it changes the whole picture at once: night, a flash, a fade.
+- `colors`: the same image in other colors, for one sprite or one plane. The first number replaces color 0, the second one color 1, and so
+  on; `all=` paints everything in one color. Enemies of several kinds and a flash when something is hit need no other image.
+- `font`: for titles and big numbers; every character has the same width. The usual font needs nothing.
+
+A long game can have several files, such as `level2.sprites.txt`, loaded and freed when needed. All of them are checked by `build`, and each
+name can only be used once per kind.
+
+By default a sprite is placed by its top left corner. `origin` chooses another point of the image: topleft, top, topright, left,
+center, right, bottomleft, bottom, bottomright, or a pixel. It is the point that you place, and it stays there when the sprite turns, grows
+or flips. `bottom` is right for whoever walks on a floor, `center` for a ship or a ball.
+
+- 16x16 is a good size for a character. Color 0 is transparent: for black, set another entry to black.
+- 12 to 20 colors chosen together look better than the starting ones. Give each material a dark, a middle and a light shade, and keep
+  the background darker or paler than the sprites.
 - Paint a fixed background once, when the game starts. WINDOW keeps its content: clear it with 0 before writing the score again.
-- The font has capitals, small letters, the accents of western Europe, digits and `. : ; - ! ¡ ? ¿ / , + ( ) ' " « » … %`. A
+- The usual font has capitals, small letters, the accents of western Europe, digits and `. : ; - ! ¡ ? ¿ / , + ( ) ' " « » … %`. A
   character is 4 pixels wide: 80 per line. Accents go 2 pixels above `y`, tails 1 pixel below: put lines 9 pixels apart.
   Capitals are easier to read for scores and short messages.
 - `clear`, `rect` and `text` draw on plane 0 at the start of each frame, or on the bitmap plane chosen with drawTo / draw_to.
+- Images computed by the game are still possible with loadImage / load_image. Give them numbers from 0: sheets take the last ones. At most
+  1024 images, and 4 MB, at the same time.
 
 ### A sprite on a map that scrolls, turns or zooms
 
@@ -87,8 +177,27 @@ rules for `--inputs`.
     screenX = 160 + (dx * cos(angle) + dy * sin(angle)) * zoom
     screenY = 120 + (dy * cos(angle) - dx * sin(angle)) * zoom
 
-Take away half of the size of the image, since a sprite is placed by its top left corner, and give the sprite the same zoom.
+Give the sprite the origin `center`, and the same zoom.
 Its angle on the screen is its angle on the map minus the one of the camera. Do not ask for sprites that are out of the screen.
+
+## The card, the players and the save
+
+`game/cart.txt` tells the page and the site what they must know:
+
+- `title`, `author`, `players`: fill them in, the page shows them. `dist/` names its file after the title.
+- `icon`: an image of the game, such as `hero:4` or `hero.jump`, or a small PNG file.
+- `cover`: a PNG file of 320x240 that makes people want to play, `game/cover.png`. Nothing makes it for you. When the game is finished, **offer to make
+  one**, and make it whenever you are asked: pick the best picture of `out/shots`, or have the game draw one on purpose, with its title and its characters.
+- `source`: with `hidden`, the published game holds compiled scripts, without comments or line numbers. With `open`, anyone can read its TypeScript. Ask
+  before opening it: what is published cannot be taken back. Drawings, maps and sounds can be read in both cases. Rust is always compiled.
+- `id`: never change it, the saves of the players belong to it. A copy that becomes another game must lose its `id` line, and gets a new one.
+
+- For two players or more, write `players=2`, and read the buttons of each player. With one gamepad, player 1 has the keyboard and player 2
+  the gamepad: the page says who plays with what.
+- `save` replaces everything that the game kept, `load` gives it back, or nothing the first time. Keep what the player would hate to lose
+  (best score, open levels), and save when it changes, not on every frame. Your next version will read the saves of this one.
+- `run` starts without a save. `--end-save out/a.save` writes the one left by the game, and `--start-save out/a.save` starts from it: prove
+  that the game finds its save again. A recording of the player holds the save that they had.
 
 ## Speed
 

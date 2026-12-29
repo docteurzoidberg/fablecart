@@ -164,7 +164,7 @@ impl RunReport {
         Ok(Some(path))
     }
 
-    pub fn json(&mut self, messages: &[(u32, String)], error: Option<String>) -> Result<String, Box<dyn Error>> {
+    pub fn json(&mut self, messages: &[(u32, String)], error: Option<String>, save: Option<&[u8]>) -> Result<String, Box<dyn Error>> {
         self.end_still(self.last + 1);
         let frames = self.first.map_or(0, |first| self.last + 1 - first);
         let average = self.total.as_secs_f64() * 1000.0 / f64::from(frames.max(1));
@@ -175,7 +175,7 @@ impl RunReport {
         let mut seen = std::collections::HashSet::new();
         warnings.retain(|w| seen.insert(w.rsplit_once(", first at").map_or(w.clone(), |(text, _)| text.to_owned())));
         if log.len() > MAX_MESSAGES {
-            warnings.push(format!("log: only the first {MAX_MESSAGES} of {} messages are in this report, out/log.txt has them all", log.len()));
+            warnings.push(format!("log: only the first {MAX_MESSAGES} of {} messages are in this report, out/reports/log.txt has them all", log.len()));
         }
         let report = self.sound.text();
         warnings.extend(report.lines().filter_map(|l| l.strip_prefix("WARNING ")).map(|l| format!("sound {l}")));
@@ -213,6 +213,8 @@ impl RunReport {
             "watched": watched,
             "shots": self.shots.iter().map(|(frame, _)| self.shot_path(*frame)).collect::<Vec<_>>(),
             "sheet": sheet,
+            // The beginning is enough to see what the game keeps.
+            "save": save.map(|s| json!({ "bytes": s.len(), "start": String::from_utf8_lossy(s).chars().take(300).collect::<String>() })),
             "sprites": { "most": self.sprites.0, "frame": self.sprites.1 },
             "sound": {
                 "peak_percent": self.sound.peak_percent().round(),

@@ -13,12 +13,22 @@
 ABI(clear) void abi_clear(int color);
 ABI(set_color) void abi_set_color(int index, int rgb);
 ABI(rect) void abi_rect(int x, int y, int w, int h, int color);
-ABI(sprite) void abi_sprite(int id, int x, int y, int flags);
 ABI(button) int abi_button(int button);
 ABI(button_pressed) int abi_button_pressed(int button);
 ABI(frame) int abi_frame(void);
 ABI(random) int abi_random(void);
-ABI(sprite_ex) void abi_sprite_ex(int image, int x, int y, int flags, int priority, float angle, float zoom);
+ABI(sprite_full) void abi_sprite_full(int image, int x, int y, int flags, int priority, float angle, float zoom, int origin, int origin_x, int origin_y, int colors);
+ABI(load_sprites) int abi_load_sprites(const char *file, size_t len);
+ABI(unload_sprites) int abi_unload_sprites(const char *file, size_t len);
+ABI(sheet_image) int abi_sheet_image(const char *sheet, size_t len, int index);
+ABI(animation_image) int abi_animation_image(const char *name, size_t len, int since);
+ABI(color_list) int abi_color_list(const char *name, size_t len);
+ABI(font) int abi_font(const char *name, size_t len);
+ABI(use_palette) int abi_use_palette(const char *name, size_t len);
+ABI(show_map) int abi_show_map(int plane, const char *name, size_t len);
+ABI(map_cells) int abi_map_cells(const char *name, size_t name_len, int letter, uint8_t *cells, size_t len);
+ABI(plane_colors) void abi_plane_colors(int plane, int colors);
+ABI(text_font) void abi_text_font(const char *bytes, size_t len, int x, int y, int color, int font);
 ABI(draw_to) void abi_draw_to(int plane);
 ABI(plane_off) void abi_plane_off(int plane);
 ABI(plane_bitmap) void abi_plane_bitmap(int plane);
@@ -32,6 +42,8 @@ ABI(floor) void abi_floor(int plane, float x, float y, float angle, float height
 ABI(set_map) int abi_set_map(int plane, const int16_t *cells, size_t len);
 ABI(load_image) int abi_load_image(int id, int w, int h, const uint8_t *pixels, size_t len);
 ABI(text) void abi_text(const char *bytes, size_t len, int x, int y, int color);
+ABI(save) int abi_save(const char *bytes, size_t len);
+ABI(load) int abi_load(char *bytes, size_t len);
 ABI(log) void abi_log(const char *bytes, size_t len);
 ABI(watch) void abi_watch(const char *name, size_t len, double value);
 ABI(fail) void abi_fail(const char *bytes, size_t len);
@@ -71,6 +83,14 @@ static _Noreturn void fail_with_exception(void) {
     if (JS_IsError(error)) stack = JS_ToCString(ctx, JS_GetPropertyStr(ctx, error, "stack"));
     snprintf(message, sizeof message, "%s\n%s", text ? text : "unknown error", stack ? stack : "");
     fail(message);
+}
+
+// The console explains what is wrong. `file` is NULL when the text did not come from a file.
+static JSValue console_error(JSContext *c, const char *file) {
+    char message[1024];
+    int len = abi_last_error(message, sizeof message - 1);
+    message[len] = 0;
+    return file ? JS_ThrowTypeError(c, "%s: %s", file, message) : JS_ThrowTypeError(c, "%s", message);
 }
 
 // ---- console functions ----------------------------------------------------
@@ -127,15 +147,99 @@ static int read_flips(JSContext *c, JSValueConst options, double *flags) {
     return 0;
 }
 
+// Calls a function of the console that takes a name. -1 when the value is not a string, or when the console
+// refuses it: the exception is then ready.
+static int find_name(JSContext *c, JSValueConst value, const char *what, int (*find)(const char *, size_t)) {
+    size_t len;
+    if (!JS_IsString(value)) { JS_ThrowTypeError(c, "%s must be a name between quotes", what); return -1; }
+    const char *name = JS_ToCStringLen(c, &len, value);
+    if (!name) return -1;
+    int found = find(name, len);
+    JS_FreeCString(c, name);
+    if (found < 0) console_error(c, NULL);
+    return found;
+}
+
+static int find_color_list(const char *name, size_t len) { return abi_color_list(name, len); }
+static int find_font(const char *name, size_t len) { return abi_font(name, len); }
+
+// The origin of a sprite: a name, or [x, y] in pixels of the image.
+static int read_origin(JSContext *c, JSValueConst options, int *kind, int *point) {
+    static const char *const names[] = {"topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright"};
+    JSValue property = JS_GetPropertyStr(c, options, "origin");
+    int failed = JS_IsException(property);
+    if (JS_IsString(property)) {
+        const char *name = JS_ToCString(c, property);
+        for (int i = 0; name && i < 9; i++) if (!strcmp(name, names[i])) *kind = i + 1;
+        if (!*kind) { JS_ThrowTypeError(c, "unknown origin \"%s\": use topleft, top, topright, left, center, right, bottomleft, bottom, bottomright or [x, y]", name ? name : ""); failed = 1; }
+        JS_FreeCString(c, name);
+    } else if (!failed && !JS_IsUndefined(property)) {
+        JSValue items[2] = {JS_GetPropertyInt64(c, property, 0), JS_GetPropertyInt64(c, property, 1)};
+        failed = read_ints(c, 2, items, 2, 2, point);
+        JS_FreeValue(c, items[0]);
+        JS_FreeValue(c, items[1]);
+        *kind = 10;
+    }
+    JS_FreeValue(c, property);
+    return failed ? -1 : 0;
+}
+
+static int read_colors(JSContext *c, JSValueConst options, int *colors) {
+    JSValue property = JS_GetPropertyStr(c, options, "colors");
+    int failed = JS_IsException(property);
+    if (!failed && !JS_IsUndefined(property) && !JS_IsNull(property)) {
+        *colors = find_name(c, property, "option \"colors\"", find_color_list);
+        failed = *colors < 0;
+    }
+    JS_FreeValue(c, property);
+    return failed ? -1 : 0;
+}
+
+// sprite(image, x, y, options): the image is a number, or the name of a sheet or of an animation.
 JS(sprite) {
-    INTS(3, 3);
-    double flags = 0, priority = 3, angle = 0, zoom = 1;
+    int a[2], image = 0, origin = 0, point[2] = {0, 0}, colors = -1;
+    double flags = 0, priority = 3, angle = 0, zoom = 1, since = 0;
+    int named = argc > 0 && JS_IsString(argv[0]);
+    if (!named && read_ints(c, argc, argv, 1, 1, &image)) return JS_EXCEPTION;
+    if (argc < 3) return JS_ThrowTypeError(c, "sprite needs an image, x and y");
+    if (read_ints(c, argc - 1, argv + 1, 2, 2, a)) return JS_EXCEPTION;
     if (argc > 3 && !JS_IsUndefined(argv[3]) &&
         (read_flips(c, argv[3], &flags) || read_option(c, argv[3], "priority", &priority) ||
-         read_option(c, argv[3], "angle", &angle) || read_option(c, argv[3], "zoom", &zoom))) return JS_EXCEPTION;
-    abi_sprite_ex(a[0], a[1], a[2], (int)flags, (int)priority, (float)angle, (float)zoom);
+         read_option(c, argv[3], "angle", &angle) || read_option(c, argv[3], "zoom", &zoom) ||
+         read_option(c, argv[3], "since", &since) || read_origin(c, argv[3], &origin, point) ||
+         read_colors(c, argv[3], &colors))) return JS_EXCEPTION;
+    if (named) {
+        size_t len;
+        const char *name = JS_ToCStringLen(c, &len, argv[0]);
+        if (!name) return JS_EXCEPTION;
+        image = abi_animation_image(name, len, (int)since);
+        JS_FreeCString(c, name);
+        if (image < -1) return console_error(c, NULL);
+        if (image < 0) return JS_UNDEFINED;
+    }
+    abi_sprite_full(image, a[0], a[1], (int)flags, (int)priority, (float)angle, (float)zoom, origin, point[0], point[1], colors);
     return JS_UNDEFINED;
 }
+
+// image("world", 3) or image("world.stone"): console number of an image, -1 when it is empty.
+JS(image) {
+    size_t len;
+    int index = 0;
+    if (argc < 1 || !JS_IsString(argv[0])) return JS_ThrowTypeError(c, "image needs the name of a sheet and a number, or the name of an image");
+    if (argc > 1 && !JS_IsUndefined(argv[1]) && read_ints(c, argc - 1, argv + 1, 1, 1, &index)) return JS_EXCEPTION;
+    const char *name = JS_ToCStringLen(c, &len, argv[0]);
+    if (!name) return JS_EXCEPTION;
+    int found = abi_sheet_image(name, len, index);
+    JS_FreeCString(c, name);
+    return found < -1 ? console_error(c, NULL) : JS_NewInt32(c, found);
+}
+
+static int load_sprites(const char *name, size_t len) { return abi_load_sprites(name, len); }
+static int unload_sprites(const char *name, size_t len) { return abi_unload_sprites(name, len); }
+static int use_palette(const char *name, size_t len) { return abi_use_palette(name, len); }
+JS(loadSprites) { return find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the file", load_sprites) < 0 ? JS_EXCEPTION : JS_UNDEFINED; }
+JS(unloadSprites) { return find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the file", unload_sprites) < 0 ? JS_EXCEPTION : JS_UNDEFINED; }
+JS(usePalette) { return find_name(c, argc > 0 ? argv[0] : JS_UNDEFINED, "the palette", use_palette) < 0 ? JS_EXCEPTION : JS_UNDEFINED; }
 
 static int check_plane(JSContext *c, int plane) {
     if (plane >= 0 && plane <= 4) return 0;
@@ -196,6 +300,68 @@ JS(setMap) {
     return JS_UNDEFINED;
 }
 
+// showMap(plane, name): the size of the map comes back.
+JS(showMap) {
+    INTS(1, 1); PLANE();
+    size_t len;
+    if (argc < 2 || !JS_IsString(argv[1])) return JS_ThrowTypeError(c, "showMap needs a plane and the name of a map");
+    const char *name = JS_ToCStringLen(c, &len, argv[1]);
+    if (!name) return JS_EXCEPTION;
+    int size = abi_show_map(a[0], name, len);
+    JS_FreeCString(c, name);
+    if (size < 0) return console_error(c, NULL);
+    JSValue result = JS_NewObject(c);
+    JS_SetPropertyStr(c, result, "columns", JS_NewInt32(c, size & 0xffff));
+    JS_SetPropertyStr(c, result, "rows", JS_NewInt32(c, size >> 16));
+    return result;
+}
+
+// The only character of a UTF-8 text, or -1.
+static int one_character(const uint8_t *text, size_t len) {
+    size_t size = len == 0 ? 1 : text[0] < 0x80 ? 1 : text[0] < 0xe0 ? 2 : text[0] < 0xf0 ? 3 : 4;
+    if (len != size) return -1;
+    int code = size == 1 ? text[0] : text[0] & (0x7f >> size);
+    for (size_t i = 1; i < size; i++) code = code << 6 | (text[i] & 0x3f);
+    return code;
+}
+
+// mapCells(map, letter): the cells drawn with this character, in reading order.
+JS(mapCells) {
+    static uint8_t cells[2 * 65536];
+    size_t len, letter_len;
+    if (argc < 2 || !JS_IsString(argv[0]) || !JS_IsString(argv[1])) return JS_ThrowTypeError(c, "mapCells needs the name of a map and a character");
+    const char *letter = JS_ToCStringLen(c, &letter_len, argv[1]);
+    if (!letter) return JS_EXCEPTION;
+    int code = one_character((const uint8_t *)letter, letter_len);
+    JS_FreeCString(c, letter);
+    if (code < 0) return JS_ThrowTypeError(c, "mapCells needs one character, such as \"L\"");
+    const char *name = JS_ToCStringLen(c, &len, argv[0]);
+    if (!name) return JS_EXCEPTION;
+    int count = abi_map_cells(name, len, code, cells, sizeof cells);
+    JS_FreeCString(c, name);
+    if (count < 0) return console_error(c, NULL);
+    JSValue result = JS_NewArray(c);
+    for (int i = 0; i < count; i++) {
+        JSValue cell = JS_NewObject(c);
+        JS_SetPropertyStr(c, cell, "column", JS_NewInt32(c, cells[i * 2]));
+        JS_SetPropertyStr(c, cell, "row", JS_NewInt32(c, cells[i * 2 + 1]));
+        JS_SetPropertyUint32(c, result, (uint32_t)i, cell);
+    }
+    return result;
+}
+
+// planeColors(plane, name): without a name, the plane has its own colors again.
+JS(planeColors) {
+    INTS(1, 1); PLANE();
+    int colors = -1;
+    if (argc > 1 && !JS_IsUndefined(argv[1]) && !JS_IsNull(argv[1])) {
+        colors = find_name(c, argv[1], "the color list", find_color_list);
+        if (colors < 0) return JS_EXCEPTION;
+    }
+    abi_plane_colors(a[0], colors);
+    return JS_UNDEFINED;
+}
+
 #define MAX_LIBRARY_ARGUMENTS 16
 static JSValue call_library(JSContext *c, JSValueConst self, int argc, JSValueConst *argv, int function, JSValueConst *data) {
     double args[MAX_LIBRARY_ARGUMENTS];
@@ -235,7 +401,7 @@ JS(loadPixels) {
         if (failed) return JS_EXCEPTION;
         pixels[i] = (uint8_t)value;
     }
-    if (!abi_load_image(a[0], a[1], a[2], pixels, (size_t)count)) return JS_ThrowRangeError(c, "image number %d is out of range", a[0]);
+    if (!abi_load_image(a[0], a[1], a[2], pixels, (size_t)count)) return console_error(c, NULL);
     return JS_UNDEFINED;
 }
 JS(frame) { return JS_NewInt32(c, abi_frame()); }
@@ -249,11 +415,17 @@ JS(random) {
 // Replaces Math.random, which QuickJS seeds from the clock.
 JS(mathRandom) { return JS_NewFloat64(c, (uint32_t)abi_random() / 4294967296.0); }
 
+// Number of a button for the console: 16 more for each player after the first.
 static int read_button(JSContext *c, int argc, JSValueConst *argv) {
-    static const char *const names[] = {"left", "right", "up", "down", "a", "b", "start", "select"};
+    static const char *const names[] = {"left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r"};
+    int player = 1;
+    if (argc > 1 && !JS_IsUndefined(argv[1])) {
+        if (read_ints(c, 1, argv + 1, 1, 1, &player)) return -1;
+        if (player < 1 || player > 4) { JS_ThrowRangeError(c, "player %d does not exist: use 1 to 4", player); return -1; }
+    }
     const char *name = argc > 0 ? JS_ToCString(c, argv[0]) : NULL;
     int found = -1;
-    for (int i = 0; name && i < 8; i++) if (!strcmp(name, names[i])) found = i;
+    for (int i = 0; name && i < 12; i++) if (!strcmp(name, names[i])) found = i + (player - 1) * 16;
     if (found < 0 && !JS_HasException(c)) JS_ThrowTypeError(c, "unknown button \"%s\"", name ? name : "");
     JS_FreeCString(c, name);
     return found;
@@ -267,11 +439,44 @@ JS(text) {
     int a[3];
     if (argc < 1) return JS_ThrowTypeError(c, "text needs a message");
     if (read_ints(c, argc - 1, argv + 1, 3, 3, a)) return JS_EXCEPTION;
+    int font = -1;
+    if (argc > 4 && !JS_IsUndefined(argv[4])) {
+        font = find_name(c, argv[4], "the font", find_font);
+        if (font < 0) return JS_EXCEPTION;
+    }
     const char *message = JS_ToCStringLen(c, &len, argv[0]);
     if (!message) return JS_EXCEPTION;
-    abi_text(message, len, a[0], a[1], a[2]);
+    if (font < 0) abi_text(message, len, a[0], a[1], a[2]);
+    else abi_text_font(message, len, a[0], a[1], a[2], font);
     JS_FreeCString(c, message);
     return JS_UNDEFINED;
+}
+
+// save(value): kept as JSON, in place of what was kept before.
+JS(save) {
+    if (argc < 1) return JS_ThrowTypeError(c, "save needs a value");
+    JSValue json = JS_JSONStringify(c, argv[0], JS_UNDEFINED, JS_UNDEFINED);
+    if (JS_IsException(json)) return JS_EXCEPTION;
+    if (!JS_IsString(json)) return JS_ThrowTypeError(c, "save needs a value that JSON can hold: a number, a text, an array or an object");
+    size_t len;
+    const char *text = JS_ToCStringLen(c, &len, json);
+    JS_FreeValue(c, json);
+    if (!text) return JS_EXCEPTION;
+    int answer = abi_save(text, len);
+    JS_FreeCString(c, text);
+    return answer < 0 ? console_error(c, NULL) : JS_UNDEFINED;
+}
+
+JS(load) {
+    int size = abi_load(NULL, 0);
+    if (size < 0) return JS_UNDEFINED;
+    char *text = malloc((size_t)size + 1);
+    if (!text) return JS_ThrowOutOfMemory(c);
+    abi_load(text, size);
+    text[size] = 0;
+    JSValue value = JS_ParseJSON(c, text, size, "save");
+    free(text);
+    return value;
 }
 
 // Writes its values on one line, separated by spaces.
@@ -335,19 +540,11 @@ JS(loadImage) {
         }
         JS_FreeCString(c, row);
     }
-    if (!abi_load_image(a[0], (int)width, (int)height, pixels, used)) return JS_ThrowRangeError(c, "image number %d is out of range", a[0]);
+    if (!abi_load_image(a[0], (int)width, (int)height, pixels, used)) return console_error(c, NULL);
     return JS_UNDEFINED;
 }
 
 // ---- sound -------------------------------------------------------------------
-
-// The console explains what is wrong. `file` is NULL when the text did not come from a file.
-static JSValue sound_error(JSContext *c, const char *file) {
-    char message[1024];
-    int len = abi_last_error(message, sizeof message - 1);
-    message[len] = 0;
-    return file ? JS_ThrowTypeError(c, "%s: %s", file, message) : JS_ThrowTypeError(c, "%s", message);
-}
 
 // Reads a file of the cartridge. The caller frees both the content and the name.
 static char *read_file(JSContext *c, JSValueConst value, const char **name, int *size) {
@@ -369,7 +566,7 @@ JS(loadSounds) {
     if (argc < 1) return JS_ThrowTypeError(c, "loadSounds needs a file name");
     char *text = read_file(c, argv[0], &name, &size);
     if (!text) return JS_EXCEPTION;
-    JSValue result = abi_load_sounds(text, size) < 0 ? sound_error(c, name) : JS_UNDEFINED;
+    JSValue result = abi_load_sounds(text, size) < 0 ? console_error(c, name) : JS_UNDEFINED;
     free(text);
     JS_FreeCString(c, name);
     return result;
@@ -382,7 +579,7 @@ JS(loadWav) {
     if (argc < 2) return JS_ThrowTypeError(c, "loadWav needs a sample number and a file name");
     char *file = read_file(c, argv[1], &name, &size);
     if (!file) return JS_EXCEPTION;
-    JSValue result = abi_load_wav(a[0], file, size) < 0 ? sound_error(c, name) : JS_UNDEFINED;
+    JSValue result = abi_load_wav(a[0], file, size) < 0 ? console_error(c, name) : JS_UNDEFINED;
     free(file);
     JS_FreeCString(c, name);
     return result;
@@ -406,7 +603,7 @@ JS(loadSample) {
     }
     int answer = abi_load_sample(a[0], a[1], values, (size_t)count * 2);
     free(values);
-    return answer < 0 ? sound_error(c, NULL) : JS_UNDEFINED;
+    return answer < 0 ? console_error(c, NULL) : JS_UNDEFINED;
 }
 
 // "C4", "F#3", "Bb2" or a number of semitones, where 60 is C4.
@@ -448,7 +645,7 @@ JS(playSound) {
     if (!name) return JS_EXCEPTION;
     int sound = abi_play_sound(name, len, note, (int)fmin(fmax(volume, 0), 100), (int)fmin(fmax(pan, -100), 100));
     JS_FreeCString(c, name);
-    return sound < 0 ? sound_error(c, NULL) : JS_NewInt32(c, sound);
+    return sound < 0 ? console_error(c, NULL) : JS_NewInt32(c, sound);
 }
 
 JS(tuneSound) {
@@ -471,7 +668,7 @@ JS(playMusic) {
     if (!name) return JS_EXCEPTION;
     int answer = abi_play_music(name, len, looped != 0);
     JS_FreeCString(c, name);
-    return answer < 0 ? sound_error(c, NULL) : JS_UNDEFINED;
+    return answer < 0 ? console_error(c, NULL) : JS_UNDEFINED;
 }
 
 JS(stopMusic) { abi_stop_music(); return JS_UNDEFINED; }
@@ -482,9 +679,11 @@ static const struct { const char *name; JSCFunction *function; int arity; } SDK[
     {"planeOff", js_planeOff, 1}, {"planeBitmap", js_planeBitmap, 1}, {"planeTiles", js_planeTiles, 4},
     {"setMap", js_setMap, 2}, {"setTile", js_setTile, 5}, {"getTile", js_getTile, 3}, {"scroll", js_scroll, 3},
     {"scrollLine", js_scrollLine, 3}, {"transform", js_transform, 5}, {"floor", js_floorView, 6},
-    {"libraryFunction", js_libraryFunction, 1}, {"text", js_text, 4}, {"button", js_button, 1},
-    {"buttonPressed", js_buttonPressed, 1}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
-    {"watch", js_watch, 2},
+    {"libraryFunction", js_libraryFunction, 1}, {"text", js_text, 5}, {"button", js_button, 2},
+    {"buttonPressed", js_buttonPressed, 2}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
+    {"watch", js_watch, 2}, {"save", js_save, 1}, {"load", js_load, 0},
+    {"loadSprites", js_loadSprites, 1}, {"unloadSprites", js_unloadSprites, 1}, {"image", js_image, 2},
+    {"usePalette", js_usePalette, 1}, {"showMap", js_showMap, 2}, {"mapCells", js_mapCells, 2}, {"planeColors", js_planeColors, 2},
     {"loadSounds", js_loadSounds, 1}, {"loadWav", js_loadWav, 2}, {"loadSample", js_loadSample, 3},
     {"playSound", js_playSound, 2}, {"tuneSound", js_tuneSound, 2}, {"stopSound", js_stopSound, 1},
     {"playMusic", js_playMusic, 2}, {"stopMusic", js_stopMusic, 0},
@@ -500,6 +699,9 @@ static int fill_sdk(JSContext *c, JSModuleDef *module) {
 
 // ---- modules ----------------------------------------------------------------
 
+// Start of a script that compiler.c already compiled, for a game that does not show its source.
+static const char COMPILED[4] = "FQJS";
+
 static JSValue compile_file(const char *name) {
     size_t name_len = strlen(name);
     int size = abi_resource_size(name, name_len);
@@ -508,7 +710,9 @@ static JSValue compile_file(const char *name) {
     if (!source) return JS_ThrowOutOfMemory(ctx);
     abi_resource_read(name, name_len, source, size);
     source[size] = 0;
-    JSValue module = JS_Eval(ctx, source, size, name, JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY);
+    JSValue module = size > (int)sizeof COMPILED && !memcmp(source, COMPILED, sizeof COMPILED)
+        ? JS_ReadObject(ctx, (const uint8_t *)source + sizeof COMPILED, (size_t)size - sizeof COMPILED, JS_READ_OBJ_BYTECODE)
+        : JS_Eval(ctx, source, size, name, JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY);
     free(source);
     return module;
 }
@@ -571,8 +775,10 @@ __attribute__((export_name("init"))) void init(void) {
     JS_FreeValue(ctx, math);
     JS_FreeValue(ctx, global);
 
-    JSValue module = compile_file("main.ts");
-    if (JS_IsException(module)) fail_with_exception();
+    // Games have their code in src/, small demos of the console do not.
+    JSValue module = compile_file(abi_resource_size("src/main.ts", 11) < 0 ? "main.ts" : "src/main.ts");
+    // A script read from its source already has its imports.
+    if (JS_IsException(module) || JS_ResolveModule(ctx, module) < 0) fail_with_exception();
     JSModuleDef *definition = JS_VALUE_GET_PTR(module);
     JSValue loaded = JS_EvalFunction(ctx, module);
     if (JS_IsException(loaded)) fail_with_exception();

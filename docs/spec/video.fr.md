@@ -21,7 +21,7 @@ Code : `prototypes/p2-abi/core/src/lib.rs` et `planes.rs`.
 |---|---|---|
 | Nombre | 1024 images, communes aux sprites et aux tuiles | ✓ |
 | Taille | de 1×1 à 256×256 | ✓ |
-| Mémoire vidéo totale | 4 Mo | ◐ non appliquée : aujourd'hui, seuls le nombre et la taille des images sont limités |
+| Mémoire vidéo totale | 4 Mo pour toutes les images et polices : au-delà, le chargement est refusé | ✓ |
 
 ## Plans
 
@@ -60,7 +60,7 @@ Le jeu place lui-même ses sprites avec cette formule.
 | Durée | une image : le jeu les redemande à chaque `update` | ✓ |
 | Priorité | le numéro du plan juste derrière le sprite, 3 par défaut | ✓ |
 | Ordre | à priorité égale, le dernier demandé est devant | ✓ |
-| Effets | retournements, rotation et zoom autour du centre | ✓ |
+| Effets | retournements, rotation et zoom autour du centre ou d'un autre point, autres couleurs | ✓ |
 | Collisions | non fournies par la puce, à la charge du jeu | ○ |
 
 ## Dessin
@@ -69,7 +69,8 @@ Le jeu place lui-même ses sprites avec cette formule.
 Sur un plan de tuiles ou éteint, ils ne font rien, et la console le signale une fois dans le journal. Police de 3×5 pixels,
 une case de 4 pixels par caractère : majuscules, minuscules, accents d'Europe de l'Ouest, chiffres et ponctuation courante (✓). Le
 texte est en UTF-8. Les accents prennent les 2 lignes au-dessus de `y`, les jambages la ligne sous la lettre. Un caractère absent de
-la police montre un bloc plein, et la console le signale dans le journal.
+la police montre un bloc plein, et la console le signale dans le journal. Un jeu peut apporter ses polices : voir
+[pictures.md](pictures.fr.md).
 
 ## Fonctions du contrat
 

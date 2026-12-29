@@ -1,0 +1,8 @@
+# Both players: colors, a few exchanges, a ball lost, and a new game served by player 2.
+10 a
+20 2:x
+30-38 2:down
+40 y
+300-340 down+l+2:up+2:r
+520 2:a
+540-560 2:up+up

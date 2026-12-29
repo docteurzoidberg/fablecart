@@ -19,7 +19,8 @@ Read `prototypes/p3-typescript/sdk/cart-sdk.d.ts`: every function is there, in o
 
 ## Structure
 
-A folder in `prototypes/p3-typescript/game/`, with a `main.ts` that exports `init` and `update`:
+A game made with the command has `game/cart.txt`, `sprites.txt`, `sounds.txt`, `assets/sheets/`, `assets/maps/` and `src/main.ts` (or `lib.rs`). Small demos of the console
+have their `main.ts` directly in their folder: both work with `cart.sh`. A folder in `prototypes/p3-typescript/game/`, with a `main.ts` that exports `init` and `update`:
 
 ```ts
 import { WINDOW, button, clear, drawTo, loadImage, sprite, text } from "cart-sdk";
@@ -41,6 +42,12 @@ export function update(): void {
 ```
 
 `update` runs 60 times per second: it moves the game forward, then draws. Local imports carry their extension (`"./art.ts"`).
+
+## Pictures
+
+`sprites.txt` in the folder of the game, loaded by `loadSprites`: sheets, animations, fonts, palettes, color lists and maps. The format is in
+`docs/spec/pictures.md`; models: `prototypes/p8-agent/pictures` (everything, in both languages) and `prototypes/p8-agent/duel` (two players and a
+save). `loadImage` stays for images computed by the game. Do not cut sheets or play animations by hand.
 
 ## Libraries
 

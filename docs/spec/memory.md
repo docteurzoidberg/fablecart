@@ -5,9 +5,9 @@
 | Memory | Size | Content | State |
 |---|---|---|---|
 | Game | 16 MB at most, in pages of 64 KB, libraries included | variables, stack and heap of the game, engine of the language | ✓ |
-| Video | 4 MB | images, planes, palette | ◐ not enforced |
+| Video | 4 MB | images and fonts | ✓ |
 | Sound | 2 MB | samples | ✓ |
-| Player save | 64 KB | progress, scores, kept between two games | ◐ nothing built |
+| Player save | 64 KB | progress, scores, kept between two games | ✓ |
 
 - The memory of the game can grow up to 16 MB, never shrink. Beyond that, growing fails (✓).
 - The game does not see the video and sound memories: it copies data into them with the functions of the contract, 128 KB at most
@@ -16,8 +16,20 @@
   receives the rest (✓).
 - A TypeScript game has 12 MB out of the 16: the rest is used by the engine (✓).
 
+## Player save
+
+One block, which each `save` replaces. A TypeScript game gives a value, kept as JSON; a Rust game gives a text.
+
+- In the browser, it stays on the device of the player, under the `id` of [cart.txt](cartridge.md): a new version of the game finds it
+  again (✓).
+- Without a window, a game starts with no save, or with a chosen file; a recording holds the save that the player had (✓).
+- It is part of the save states (✓).
+
 Going back in time is something else: see [save-states.md](save-states.md).
 
 ## Contract functions
 
-None. The player save will need two or three.
+| Function | Role |
+|---|---|
+| `save(ptr, len)` | keeps a block for the player; -1 when it is too long |
+| `load(ptr, len)` | copies its beginning; returns its size, or -1 when there is none |

@@ -1,0 +1,1 @@
+sound jump wave=square duty=25 note=C5 slide=60 length=120 volume=50

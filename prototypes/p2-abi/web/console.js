@@ -8,7 +8,7 @@ const MAX_TRANSFER = 128 * 1024;
 const DIRECT = [
   "clear", "set_color", "rect", "sprite", "button", "button_pressed", "frame", "random",
   "sprite_ex", "draw_to", "plane_off", "plane_bitmap", "plane_tiles", "set_tile", "tile", "scroll", "scroll_line", "transform", "floor",
-  "image_size", "tune_sound", "stop_sound", "stop_music",
+  "sprite_full", "plane_colors", "image_size", "tune_sound", "stop_sound", "stop_music",
 ];
 const MAX_SOUND_FILE = 8 * 1024 * 1024;
 // Left and right values in the sound of one frame.
@@ -16,7 +16,17 @@ const SOUND_VALUES = 800 * 2;
 export const WIDTH = 320;
 export const HEIGHT = 240;
 
-export async function loadConsole(coreBytes, cartBytes, onLog) {
+/** `cart.txt` of a cartridge, as an object. The build tool checked it. */
+function readCard(module) {
+  const file = WebAssembly.Module.customSections(module, "res:cart.txt")[0];
+  const lines = file ? new TextDecoder().decode(file).split("\n") : [];
+  const pairs = lines.filter((l) => l.includes("=") && !l.trim().startsWith("#")).map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]);
+  const card = Object.fromEntries(pairs);
+  return { ...card, players: Number(card.players ?? 1), icon: WebAssembly.Module.customSections(module, "res:*icon.png")[0] };
+}
+
+/** `onSave` receives what the game keeps for its player. */
+export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}) {
   const core = (await WebAssembly.instantiate(coreBytes)).instance.exports;
   // Reads the answer of the core, or throws its message. `fill` hands blocks to it.
   const answer = (length) => {
@@ -84,6 +94,26 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
       set_map: (plane, ptr, len) => core.set_map_block(plane, push(ptr, len)),
       draw_pixels: (x, y, w, h, ptr, len) => core.draw_pixels_block(x, y, w, h, push(ptr, len)),
       text: (ptr, len, x, y, color) => core.text_block(push(ptr, len), x, y, color),
+      text_font: (ptr, len, x, y, color, font) => core.text_font_block(push(ptr, len), x, y, color, font),
+      load_sprites: (ptr, len) => core.load_sprites_block(push(ptr, len)),
+      unload_sprites: (ptr, len) => core.unload_sprites_block(push(ptr, len)),
+      sheet_image: (ptr, len, index) => core.sheet_image_block(push(ptr, len), index),
+      animation_image: (ptr, len, since) => core.animation_image_block(push(ptr, len), since),
+      color_list: (ptr, len) => core.color_list_block(push(ptr, len)),
+      font: (ptr, len) => core.font_block(push(ptr, len)),
+      use_palette: (ptr, len) => core.use_palette_block(push(ptr, len)),
+      show_map: (plane, ptr, len) => core.show_map_block(plane, push(ptr, len)),
+      map_cells: (name, nameLen, letter, ptr, len) => {
+        const size = core.map_cells_block(push(name, nameLen), letter);
+        if (size >= 0) pull(size, ptr, len);
+        return size < 0 ? -1 : size / 2;
+      },
+      save: (ptr, len) => core.save_block(push(ptr, len)),
+      load: (ptr, len) => {
+        const size = core.load_block();
+        if (size >= 0) pull(size, ptr, len);
+        return size;
+      },
       log: (ptr, len) => core.log_block(push(ptr, len)),
       // For the headless host: here, nobody reads the values.
       watch: () => {},
@@ -166,16 +196,30 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
     if (len > 0) onLog(new TextDecoder().decode(new Uint8Array(core.memory.buffer, core.transfer_ptr(), len).slice()));
   };
 
+  const flushSave = () => {
+    const len = core.new_save();
+    if (len >= 0) onSave(answer(len));
+  };
+
   return {
-    init() {
+    card: readCard(cart.module),
+    /** `save` is what the game kept for this player the last time. */
+    init(save) {
+      if (save) {
+        fill([save]);
+        core.insert_save();
+      }
       cart.exports.init();
       flushLog();
+      flushSave();
     },
-    frame(buttons) {
-      core.begin_frame(buttons);
+    /** `buttons` holds players 1 and 2, then 3 and 4: 16 bits each. */
+    frame([first, second]) {
+      core.begin_frame(first, second);
       cart.exports.update();
       core.end_frame();
       flushLog();
+      flushSave();
     },
     hash: () => BigInt.asUintN(64, core.frame_hash()).toString(16).padStart(16, "0"),
     pixels: () => new Uint8ClampedArray(core.memory.buffer, core.render_rgba(), WIDTH * HEIGHT * 4).slice(),
@@ -218,6 +262,6 @@ export async function loadConsole(coreBytes, cartBytes, onLog) {
       new Uint8Array(core.memory.buffer, core.transfer_ptr(), bytes.length).set(bytes);
       if (!core.load_script(bytes.length)) throw new Error("invalid input script");
     },
-    scriptButtons: (frame) => core.script_buttons(frame) >>> 0,
+    scriptButtons: (frame) => [core.script_buttons(frame, 0) >>> 0, core.script_buttons(frame, 1) >>> 0],
   };
 }

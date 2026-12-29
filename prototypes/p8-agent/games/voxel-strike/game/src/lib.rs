@@ -52,7 +52,7 @@ game!(Shooter);
 impl Game for Shooter {
     fn new() -> Self {
         palette::load();
-        load_sounds(include_str!("sounds.txt"));
+        load_sounds(include_str!("../sounds.txt"));
         let mut painter = Painter::new();
         images::load(&mut painter);
         // The sky is painted once. Its last color goes on below the horizon.

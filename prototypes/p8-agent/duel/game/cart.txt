@@ -1,0 +1,7 @@
+# Saves of the players belong to this id: never change it, but remove it from a copy that becomes another game.
+id=qj4m7wzc2nfx8rta
+title=Duel
+author=Fablecart
+players=2
+icon=ball
+source=open

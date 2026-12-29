@@ -1,0 +1,6 @@
+# Saves of the players belong to this id: never change it, but remove it from a copy that becomes another game.
+id=v3k9d5hy7bsgp2ue
+title=Pictures
+author=Fablecart
+players=1
+icon=hero.jump

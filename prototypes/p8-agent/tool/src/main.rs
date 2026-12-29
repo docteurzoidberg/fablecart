@@ -2,25 +2,32 @@
 //!
 //! Prototype: it drives the tools of the other prototypes, where they were built.
 
+mod card;
 mod player;
+mod tests;
 
 use serde_json::{Value, json};
 use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}};
 
 const HELP: &str = "\
 console new DIR --language typescript|rust   creates a game that already runs
-console build                                checks the game and makes out/game.wasm
-console run [options]                        builds, plays without a window, prints a JSON report
+console build                                checks the game and makes dist/TITLE.wasm, the only file to publish
+console run [options]                        checks, plays without a window, prints a JSON report
     --frames N         stops after N frames (600, ten seconds, when missing)
     --press LIST       buttons to hold, such as \"30 a; 60-120 right; 90-95 right+a\"
     --inputs FILE      the same, one rule per line, or a game recorded by play
     --shots LIST       pictures to keep, such as 60,120,200-260/20 (24 at most)
     --wav FILE         keeps the sound
     --save-at N --save FILE, --load FILE     keeps and restores a moment of the same cartridge
-console play [--port N]                      builds, then serves the game to the player until stopped,
+    --start-save FILE  what save() kept for the player in a previous game: nothing when missing
+    --end-save FILE    writes what save() keeps at the end
+console test [TITLE]                         runs the tests described in tests/TESTS.md, or those with these words in their
+                                             title, and compares them with their expected results
+console play [--port N]                      checks, then serves the game to the player until stopped,
                                              and records what they play in out/played/N.inputs
 
-Every command except new works in the folder of a game. Buttons: left right up down a b start select.";
+Every command except new works in the folder of a game. Buttons: left right up down
+a b x y l r start select, and 2:left for player 2.";
 
 struct Places {
     typescript: PathBuf,
@@ -47,7 +54,7 @@ fn failure(step: &str, message: impl std::fmt::Display) -> Value {
 /// A run that did not start still answers with every key of a report.
 fn empty_report(mut failure: Value) -> Value {
     let rest = json!({
-        "frames": 0, "warnings": [], "log": [], "watched": {}, "shots": [], "sheet": null, "sprites": { "most": 0, "frame": 0 },
+        "frames": 0, "warnings": [], "log": [], "watched": {}, "shots": [], "sheet": null, "save": null, "sprites": { "most": 0, "frame": 0 },
         "sound": { "peak_percent": 0.0, "played": [] }, "speed": { "average_ms": 0.0, "slowest_ms": 0.0, "slowest_frame": 0 },
     });
     if let (Some(answer), Value::Object(rest)) = (failure.as_object_mut(), rest) {
@@ -82,7 +89,7 @@ fn new(folder: &Path, language: &str) -> Result<Value, Value> {
         fs::write(folder.join("AGENTS.md"), guide.replace("{{LANGUAGE}}\n", &fs::read_to_string(own.join("guide.md"))?))?;
         // Claude Code reads this name.
         fs::write(folder.join("CLAUDE.md"), "@AGENTS.md\n")?;
-        fs::write(folder.join(".gitignore"), "/out/\n/target/\n")?;
+        fs::write(folder.join(".gitignore"), "/dist/\n/out/\n/target/\n")?;
         fs::create_dir_all(folder.join("sdk/src"))?;
         if language == "typescript" {
             fs::remove_dir(folder.join("sdk/src"))?;
@@ -91,6 +98,8 @@ fn new(folder: &Path, language: &str) -> Result<Value, Value> {
             fs::copy(places.p2.join("cart-sdk/src/lib.rs"), folder.join("sdk/src/lib.rs"))?;
             fs::copy(places.libraries.join("game-rust/src/voxel.rs"), folder.join("sdk/voxel.rs"))?;
         }
+        let name = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        fs::write(folder.join(card::FILE), card::new(&name))?;
         fs::copy(places.libraries.join("library/voxel.d.ts"), folder.join("sdk/voxel.d.ts"))?;
         let launcher = folder.join("console");
         fs::write(&launcher, format!("#!/bin/sh\ncd \"$(dirname \"$0\")\" && exec \"{}\" \"$@\"\n", std::env::current_exe()?.display()))?;
@@ -130,9 +139,25 @@ fn text(path: &Path) -> &str {
     path.to_str().expect("paths are readable text")
 }
 
-fn build() -> Result<PathBuf, Value> {
+/// What the cartridge builder found suspicious.
+fn warnings(output: &str) -> Vec<String> {
+    output.lines().filter_map(|l| l.strip_prefix("warning: ")).map(str::to_owned).collect()
+}
+
+/// Paths are given from the folder of the project, not from the one of the game.
+fn from_project(errors: &str) -> String {
+    let named = |l: &str| [".ts:", ".txt:", ".png:"].iter().any(|end| l.split(' ').next().is_some_and(|place| place.contains(end)));
+    errors.lines().map(|l| if named(l) { format!("game/{l}") } else { l.to_owned() }).collect::<Vec<_>>().join("\n")
+}
+
+/// Makes the cartridge of the trials: its errors name their line. Returns it with the warnings.
+fn build() -> Result<(PathBuf, Vec<String>), Value> {
     let places = places();
     let out = PathBuf::from("out/game.wasm");
+    if !["game/src/main.ts", "game/src/lib.rs"].iter().any(|f| Path::new(f).exists()) {
+        return Err(failure("build", "no game here: expected game/src/main.ts or game/src/lib.rs"));
+    }
+    let mut notes: Vec<String> = card::complete().map_err(|e| failure("build", e))?.into_iter().collect();
     fs::create_dir_all("out").map_err(|e| failure("build", e))?;
     let cart = places.typescript.join("cli/target/release/cart");
     let libraries = places.libraries.join("build/libraries");
@@ -147,24 +172,45 @@ fn build() -> Result<PathBuf, Value> {
         let cargo = Path::new("cargo");
         run_command(cargo, Command::new(cargo).args(arguments).env("CARGO_ENCODED_RUSTFLAGS", anonymous_paths())).map_err(error)?;
         let program = "target/wasm32-unknown-unknown/release/game.wasm";
-        command(&cart, &["pack", program, "-o", text(&out), "--libraries", libraries]).map_err(|e| failure("build", e))?;
-    } else if Path::new("game/main.ts").exists() {
+        let output = command(&cart, &["pack", program, "-o", text(&out), "--libraries", libraries, "--files", "game"]);
+        notes.extend(warnings(&output.map_err(|e| failure("build", from_project(&e)))?));
+        Ok((out, notes))
+    } else {
         let (runtime, sdk) = (places.typescript.join("build/runtime.wasm"), places.typescript.join("sdk"));
         let tsc = places.typescript.join("vendor/typescript/lib/tsc");
         let arguments =
             ["build", "game", "-o", text(&out), "--runtime", text(&runtime), "--sdk", text(&sdk), "--tsc", text(&tsc), "--libraries", libraries];
-        // Paths are given from the folder of the project.
-        command(&cart, &arguments).map_err(|e| {
-            let in_game = |l: &str| if l.starts_with(' ') || !l.contains(".ts:") { l.to_owned() } else { format!("game/{l}") };
-            failure("build", e.lines().map(in_game).collect::<Vec<_>>().join("\n"))
-        })?;
-    } else {
-        return Err(failure("build", "no game here: expected game/main.ts or Cargo.toml"));
+        let output = command(&cart, &arguments).map_err(|e| failure("build", from_project(&e)))?;
+        notes.extend(warnings(&output));
+        Ok((out, notes))
     }
-    Ok(out)
 }
 
-fn run(options: &[String]) -> Result<Value, Value> {
+/// Makes the file to publish, alone in its folder.
+fn publish() -> Result<Value, Value> {
+    let error = |e: String| failure("build", e);
+    let (cart, notes) = build()?;
+    let card = card::read().map_err(error)?;
+    let file = PathBuf::from(format!("dist/{}.wasm", card::file_name(&card.title)));
+    fs::create_dir_all("dist").map_err(|e| error(e.to_string()))?;
+    // The title may have changed.
+    for old in fs::read_dir("dist").into_iter().flatten().flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|e| e == "wasm")) {
+        fs::remove_file(old).map_err(|e| error(e.to_string()))?;
+    }
+    let script = !Path::new("Cargo.toml").exists();
+    if script && !card.open_source {
+        let tools = places().typescript;
+        command(&tools.join("cli/target/release/cart"), &["hide", text(&cart), "-o", text(&file), "--compiler", text(&tools.join("build/compiler.wasm"))]).map_err(error)?;
+    } else {
+        fs::copy(&cart, &file).map_err(|e| error(e.to_string()))?;
+    }
+    let note = if card.cover.is_empty() { "no cover: when the game is finished, offer to make game/cover.png for its page" } else { "" };
+    let source = if script && card.open_source { "readable by anyone in the published file" } else { "not in the published file" };
+    Ok(json!({ "ok": true, "publish": file, "bytes": fs::metadata(&file).map_or(0, |m| m.len()), "source": source, "warnings": notes, "note": note }))
+}
+
+/// Options of `run`, for the console without a window.
+fn run_arguments(options: &[String]) -> Result<Vec<String>, Value> {
     let error = |e: String| failure("run", e);
     let mut arguments: Vec<String> = Vec::new();
     let mut list = options.iter();
@@ -176,26 +222,75 @@ fn run(options: &[String]) -> Result<Value, Value> {
                 fs::write("out/press.inputs", value.replace(';', "\n")).map_err(|e| error(e.to_string()))?;
                 arguments.extend(["--inputs".into(), "out/press.inputs".into()]);
             }
-            "--frames" | "--inputs" | "--shots" | "--wav" | "--save-at" | "--save" | "--load" => arguments.extend([option.clone(), value.clone()]),
+            "--frames" | "--inputs" | "--shots" | "--wav" | "--save-at" | "--save" | "--load" | "--start-save" | "--end-save" => arguments.extend([option.clone(), value.clone()]),
             _ => return Err(error(format!("unknown option {option}\n{HELP}"))),
         }
     }
-    let cart = build()?;
+    Ok(arguments)
+}
+
+fn run(options: &[String]) -> Result<Value, Value> {
+    let arguments = run_arguments(options)?;
+    let (cart, found) = build()?;
+    play_alone(&cart, found, &arguments)
+}
+
+/// Plays without a window and without a player. `found` is what the build has to say.
+fn play_alone(cart: &Path, found: Vec<String>, arguments: &[String]) -> Result<Value, Value> {
+    let error = |e: String| failure("run", e);
     // Pictures of the previous run would be misleading.
     let _ = fs::remove_dir_all("out/shots");
-    let _ = fs::remove_file("out/run.json");
-    let _ = fs::remove_file("out/log.txt");
+    let _ = fs::remove_dir_all("out/reports");
+    fs::create_dir_all("out/reports").map_err(|e| error(e.to_string()))?;
     fs::create_dir_all("out/shots").map_err(|e| error(e.to_string()))?;
-    let mut all = vec![text(&cart), "--shots-dir", "out/shots", "--json", "out/run.json", "--sound-report", "out/sound.txt", "--log", "out/log.txt"];
+    let mut all = vec![text(cart), "--shots-dir", "out/shots", "--json", "out/reports/run.json", "--sound-report", "out/reports/sound.txt", "--log", "out/reports/log.txt"];
     all.extend(arguments.iter().map(String::as_str));
     let result = command(&places().p2.join("target/release/headless"), &all);
     // Without a report, the run did not even start.
-    let report = fs::read_to_string("out/run.json").ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let mut report = fs::read_to_string("out/reports/run.json").ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    if let Some(list) = report.as_mut().and_then(|r| r["warnings"].as_array_mut()) {
+        list.splice(0..0, found.into_iter().map(Value::from));
+    }
+    // The script engine only knows the folder of the game.
+    if let Some(Value::String(message)) = report.as_mut().and_then(|r| r.get_mut("error")) {
+        *message = message.replace("(src/", "(game/src/");
+    }
     match report {
         Some(report) if report["ok"] == true => Ok(report),
         Some(report) => Err(report),
         None => Err(failure("run", result.err().unwrap_or_default().trim_start_matches("error: "))),
     }
+}
+
+/// Runs the tests that the agent described, in the order of their file: one may need the save of another.
+fn test(words: &[String]) -> Result<Value, Value> {
+    let error = |e: String| failure("test", e);
+    let file = fs::read_to_string(tests::FILE).map_err(|_| error(format!("no {}: tests are optional, AGENTS.md says how to describe them", tests::FILE)))?;
+    let wanted = words.join(" ").to_lowercase();
+    let mut chosen = tests::parse(&file).map_err(error)?;
+    chosen.retain(|t| t.title.to_lowercase().contains(&wanted));
+    if chosen.is_empty() {
+        return Err(error(format!("no test has \"{wanted}\" in its title")));
+    }
+    let (cart, found) = build()?;
+    let (mut results, mut without_run, mut failed) = (Vec::new(), Vec::new(), 0);
+    for test in chosen {
+        let Some(options) = &test.options else {
+            without_run.push(json!({ "test": test.title, "checks": test.checks }));
+            continue;
+        };
+        let answer = run_arguments(options).and_then(|arguments| play_alone(&cart, vec![], &arguments));
+        let failures: Vec<String> = match &answer {
+            Ok(report) => test.expected.iter().filter_map(|e| e.problem(report)).collect(),
+            Err(report) => vec![report["error"].as_str().unwrap_or("the game stopped").to_owned()],
+        };
+        failed += usize::from(!failures.is_empty());
+        let (Ok(report) | Err(report)) = &answer;
+        let warnings = report["warnings"].as_array().cloned().unwrap_or_default();
+        results.push(json!({ "test": test.title, "ok": failures.is_empty(), "failures": failures, "warnings": warnings, "look": test.look }));
+    }
+    let answer = json!({ "ok": failed == 0, "passed": results.len() - failed, "failed": failed, "warnings": found, "tests": results, "without_run": without_run });
+    if failed == 0 { Ok(answer) } else { Err(answer) }
 }
 
 /// Prints without a panic when the reader stops listening, as `| head` does.
@@ -213,9 +308,10 @@ fn main() -> ExitCode {
     let option = |name: &str| rest.iter().position(|a| a == name).and_then(|i| rest.get(i + 1)).map(String::as_str);
     let result = match arguments.first().map(String::as_str) {
         Some("new") if !rest.is_empty() => new(Path::new(&rest[0]), option("--language").unwrap_or_default()),
-        Some("build") => build().map(|cart| json!({ "ok": true, "cartridge": cart, "bytes": fs::metadata(&cart).map_or(0, |m| m.len()) })),
+        Some("build") => publish(),
         Some("run") => run(rest).map_err(|answer| if answer["frames"].is_null() { empty_report(answer) } else { answer }),
-        Some("play") => build().and_then(|cart| player::serve(&cart, &places().p2, option("--port")).map_err(|e| failure("play", e))),
+        Some("test") => test(rest),
+        Some("play") => build().and_then(|(cart, _)| player::serve(&cart, &places().p2, option("--port")).map_err(|e| failure("play", e))),
         _ => {
             eprintln!("{HELP}");
             return ExitCode::from(2);

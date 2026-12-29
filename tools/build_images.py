@@ -19,8 +19,8 @@ VOXEL = "prototypes/p6-voxel/build/voxel-ts.wasm"
 # (name, cartridge, inputs, first frame, last frame, step): one frame out of 4 is 15 pictures per second.
 CLIPS = [
     ("voxel", VOXEL, "prototypes/p2-abi/tests/voxel.inputs", 200, 420, 4),
-    ("voxel-strike", STRIKE + "/out/game.wasm", STRIKE + "/tests/win-and-restart.inputs", 4400, 4576, 4),
-    ("small-time", CITY + "/out/game.wasm", CITY + "/tests/win-and-restart.inputs", 4212, 4460, 4),
+    ("voxel-strike", STRIKE + "/dist/voxel-strike.wasm", STRIKE + "/tests/win-and-restart.inputs", 4400, 4576, 4),
+    ("small-time", CITY + "/dist/small-time.wasm", CITY + "/tests/win-and-restart.inputs", 4212, 4460, 4),
     ("planes", "prototypes/p3-typescript/build/planes.wasm", "prototypes/p2-abi/tests/planes.inputs", 410, 590, 4),
     ("shooter", "prototypes/p3-typescript/build/shooter-ts.wasm", "prototypes/p2-abi/tests/shooter.inputs", 20, 240, 4),
 ]

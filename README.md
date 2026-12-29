@@ -104,7 +104,7 @@ Seventeen minutes later: three stages, three bosses, a title screen, music, and 
 
 <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm"><img src="docs/images/voxel-strike.gif" alt="Voxel Strike: a boss made of cubes explodes in front of the ship" width="480"></a>
 
-**[▶ Play Voxel Strike live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [its code](prototypes/p8-agent/games/voxel-strike/src), written by the agent alone
+**[▶ Play Voxel Strike live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [its code](prototypes/p8-agent/games/voxel-strike/game/src), written by the agent alone
 
 </div>
 
@@ -121,7 +121,7 @@ About forty minutes later: a city of nine districts, eight jobs, eight models of
 
 <a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm"><img src="docs/images/small-time.gif" alt="Small Time: a stolen red car crosses a bridge and reaches the garage" width="480"></a>
 
-**[▶ Play Small Time live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [its code](prototypes/p8-agent/games/small-time/game), written by the agent alone
+**[▶ Play Small Time live](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [its code](prototypes/p8-agent/games/small-time/game/src), written by the agent alone
 
 </div>
 
@@ -135,7 +135,7 @@ You can also write a game yourself: it is the same folder and the same command.
 prototypes/p8-agent/tool/target/release/console new ~/my-game --language typescript
 ```
 
-A whole game, in `game/main.ts`:
+A whole game, in `game/src/main.ts`:
 
 ```ts
 import { button, buttonPressed, clear, loadImage, loadSounds, playSound, sprite, watch } from "cart-sdk";

@@ -1,7 +1,7 @@
 //! Planes: four scrolling planes and a fixed window plane, back to front.
 //! Color 0 is transparent everywhere. Tile maps and bitmaps repeat endlessly.
 
-use crate::{HEIGHT, Image, MAX_IMAGES, PIXELS, WIDTH, state::Reader};
+use crate::{HEIGHT, Image, MAX_IMAGES, PIXELS, WIDTH, pictures::Table, state::Reader};
 
 /// Planes 0 to 3 scroll. Plane 4 is the window: always fixed, on top.
 pub const PLANES: usize = 5;
@@ -40,11 +40,13 @@ pub struct Plane {
     offsets: Vec<i32>,
     /// Rotation, zoom or perspective. Replaces scrolling when not empty.
     lines: Vec<Line>,
+    /// Replaces the colors of the whole plane.
+    colors: Option<Table>,
 }
 
 impl Plane {
     pub fn new(bitmap: bool) -> Self {
-        let mut plane = Self { kind: Kind::Off, bitmap: vec![], cells: vec![], scroll: (0, 0), offsets: vec![], lines: vec![] };
+        let mut plane = Self { kind: Kind::Off, bitmap: vec![], cells: vec![], scroll: (0, 0), offsets: vec![], lines: vec![], colors: None };
         if bitmap {
             plane.set_bitmap();
         }
@@ -110,6 +112,16 @@ impl Plane {
     pub fn scroll(&mut self, x: i32, y: i32) {
         self.scroll = (x, y);
         self.lines.clear();
+    }
+
+    pub fn set_colors(&mut self, colors: Option<Table>) {
+        self.colors = colors;
+    }
+
+    /// Entry 0 of a list is always 0: transparent pixels stay transparent.
+    #[inline]
+    fn shown(&self, color: u8) -> u8 {
+        self.colors.as_ref().map_or(color, |table| table[usize::from(color)])
     }
 
     pub fn scroll_line(&mut self, line: i32, offset: i32) {
@@ -181,7 +193,7 @@ impl Plane {
                     let cell = self.cells[v / size * columns + u / size];
                     if cell != 0 {
                         for i in 0..span {
-                            put(&mut row[x + i], tile_pixel(images, cell, size, (u + i) % size, v % size));
+                            put(&mut row[x + i], self.shown(tile_pixel(images, cell, size, (u + i) % size, v % size)));
                         }
                     }
                     span
@@ -190,7 +202,7 @@ impl Plane {
                     let span = (width - u).min(WIDTH - x);
                     let source = &self.bitmap[v * WIDTH + u..][..span];
                     for (pixel, &color) in row[x..x + span].iter_mut().zip(source) {
-                        put(pixel, color);
+                        put(pixel, self.shown(color));
                     }
                     span
                 }
@@ -219,7 +231,7 @@ impl Plane {
                 }
                 _ => self.bitmap[y * WIDTH + x],
             };
-            put(pixel, color);
+            put(pixel, self.shown(color));
             u += du;
             if u >= w {
                 u -= w;
@@ -250,6 +262,8 @@ impl Plane {
                 out.extend(value.to_le_bytes());
             }
         }
+        out.push(u8::from(self.colors.is_some()));
+        out.extend(self.colors.iter().flat_map(|table| table.iter()));
     }
 
     pub fn read(reader: &mut Reader<'_>) -> Option<Self> {
@@ -288,6 +302,10 @@ impl Plane {
             }
             let [visible, u, v, du, dv] = values;
             plane.lines.push(Line { visible: visible != 0, u, v, du, dv });
+        }
+        if reader.take(1)? != [0] {
+            let table: [u8; 256] = reader.take(256)?.try_into().ok()?;
+            plane.colors = Some(table.into());
         }
         Some(plane)
     }

@@ -1,0 +1,50 @@
+// Who holds what: the keyboard and the gamepads of the browser, as the buttons of the console.
+// Each player has 16 bits: left, right, up, down, A, B, START, SELECT, X, Y, L, R.
+
+/** Keys with the same place and the same letter on most keyboards, for player 1. */
+export const KEYS = {
+  ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, KeyX: 4, KeyC: 5, Enter: 6, ShiftRight: 7, KeyS: 8, KeyD: 9, KeyE: 10, KeyR: 11,
+};
+// Standard layout of the browsers, with the four buttons at the places of the console: B down, A right, Y left, X up.
+const PAD = { 14: 0, 15: 1, 12: 2, 13: 3, 1: 4, 0: 5, 9: 6, 8: 7, 3: 8, 2: 9, 4: 10, 5: 11, 6: 10, 7: 11 };
+const TILT = 0.5;
+
+/** Buttons of one gamepad. The left stick is also the cross. */
+export function padButtons(pad) {
+  let mask = 0;
+  pad.buttons.forEach((button, index) => {
+    if (index in PAD && (button.pressed || button.value > TILT)) mask |= 1 << PAD[index];
+  });
+  const [x = 0, y = 0] = pad.axes;
+  if (x < -TILT) mask |= 1;
+  if (x > TILT) mask |= 2;
+  if (y < -TILT) mask |= 4;
+  if (y > TILT) mask |= 8;
+  return mask;
+}
+
+/**
+ * Player of each gamepad, from 0. With enough gamepads for everybody, the first one is for player 1, who also has the
+ * keyboard. Otherwise the keyboard is a player too, and the gamepads are for the next ones.
+ */
+export function padPlayers(count, players) {
+  const first = count < players ? 1 : 0;
+  return Array.from({ length: Math.min(count, players) }, (_, index) => index + first);
+}
+
+/** Buttons of players 1 and 2, then of players 3 and 4. */
+export function allButtons(keyboard, pads, players) {
+  const masks = [keyboard, 0, 0, 0];
+  padPlayers(pads.length, players).forEach((player, index) => (masks[player] |= padButtons(pads[index])));
+  return [(masks[0] | (masks[1] << 16)) >>> 0, (masks[2] | (masks[3] << 16)) >>> 0];
+}
+
+/** One line for the players. */
+export function describe(count, players) {
+  const keys = "arrows, X: A, C: B, S: X, D: Y, E: L, R: R, Enter: START, right Shift: SELECT";
+  const pads = padPlayers(count, players);
+  const keyboard = `${players > 1 ? "Player 1" : "Keyboard"}: ${keys}`;
+  const others = pads.map((player) => `Player ${player + 1}: gamepad`);
+  const missing = players - Math.max(1, pads.length + (pads[0] === 1 ? 1 : 0));
+  return [keyboard, ...others, ...(missing > 0 ? [`plug a gamepad and press one of its buttons for player ${players - missing + 1}`] : [])].join(" · ");
+}

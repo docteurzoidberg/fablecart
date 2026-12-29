@@ -2,12 +2,13 @@
 // ?cart=NAME plays; adding &frames=N&inputs=FILE replays and reports hashes.
 // &listen=SECONDS plays, then reports how the sound went.
 // &record=1 sends the buttons of the player to the server of `console play`.
+// &persist=1 keeps the save of the player in a replay too: it otherwise starts from nothing.
 // &state=URL starts from a save state, &save=N saves at frame N, then goes back to it.
+import { KEYS, allButtons, describe } from "./gamepads.js";
 import { openRecorder } from "./recorder.js";
 import { openSpeaker } from "./speaker.js";
 
 const WATCHDOG_MS = 2000;
-const KEYS = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, KeyX: 4, KeyC: 5, Enter: 6, ShiftRight: 7 };
 
 const query = new URLSearchParams(location.search);
 const cartName = query.get("cart") ?? "shooter";
@@ -44,11 +45,40 @@ try {
   const worker = new Worker("worker.js", { type: "module" });
   const recorder = query.has("record") ? openRecorder() : undefined;
   let watchdog;
+  let players = 1;
+  // Replays give the same result everywhere: they ignore the save of this browser.
+  const persistent = (frames === 0 && listen === 0) || query.has("persist");
+  let place;
+  let playerSave = null;
+  // Private windows and full disks refuse to store: the game goes on without.
+  const store = (action) => {
+    try {
+      return action();
+    } catch (error) {
+      log.textContent += `the save of this game cannot be kept: ${error.message}\n`;
+      return null;
+    }
+  };
+  const base64 = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+  const welcome = (card) => {
+    players = card.players;
+    if (card.title) document.title = card.author ? `${card.title}, by ${card.author}` : card.title;
+    if (card.icon) document.querySelector("link[rel=icon]").href = URL.createObjectURL(new Blob([card.icon], { type: "image/png" }));
+    if (persistent && card.id) place = `fablecart:${card.id}`;
+    playerSave = place ? store(() => localStorage.getItem(place)) : null;
+    if (playerSave !== null) recorder?.found(playerSave);
+    worker.postMessage({ type: "saved", bytes: playerSave === null ? undefined : Uint8Array.from(atob(playerSave), (c) => c.charCodeAt(0)) });
+    showControls();
+  };
   const stop = (message) => {
     clearTimeout(watchdog);
     worker.terminate();
     recorder?.stop(message);
     report({ ok: false, message });
+  };
+  const showControls = () => {
+    const count = (navigator.getGamepads?.() ?? []).filter((pad) => pad?.connected).length;
+    document.querySelector("#controls").textContent = describe(count, players);
   };
   worker.onmessage = ({ data }) => {
     if (data.type === "busy") {
@@ -57,14 +87,19 @@ try {
       watchdog = setTimeout(() => stop(`timeout: the cartridge did not return from ${data.place}`), WATCHDOG_MS);
     } else if (data.type === "idle") {
       clearTimeout(watchdog);
+    } else if (data.type === "card") {
+      welcome(data.card);
+    } else if (data.type === "save") {
+      playerSave = base64(data.bytes);
+      if (place) store(() => localStorage.setItem(place, playerSave));
     } else if (data.type === "log") {
       log.textContent += data.text;
     } else if (data.type === "error") {
       stop(`cartridge error: ${data.message}`);
     } else if (data.type === "done") {
       const { hashes, total, slowest, average, replayed, timing } = data;
-      const saved = data.saved && btoa(Array.from(data.saved, (byte) => String.fromCharCode(byte)).join(""));
-      report({ ok: true, hashes, total, slowest, average, replayed, timing, saved, message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
+      const saved = data.saved && base64(data.saved);
+      report({ ok: true, hashes, total, slowest, average, replayed, timing, saved, playerSave: playerSave === null ? null : atob(playerSave), message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
       status.textContent += `, update ${average.toFixed(3)} ms on average, ${slowest.toFixed(1)} ms at worst`;
     }
   };
@@ -77,17 +112,33 @@ try {
   worker.postMessage({ type: "start", core, cart, script, frames, canvas, state, saveAt: query.has("save") ? Number(query.get("save")) : -1, speaker: audio?.port }, [canvas, ...(audio ? [audio.port] : [])]);
   status.textContent = `running ${cartName}`;
 
-  let buttons = 0;
-  const set = (next) => {
-    if (next !== buttons) worker.postMessage({ type: "buttons", buttons: (buttons = next) });
+  let keyboard = 0;
+  let sent = "0,0";
+  const pads = () => (navigator.getGamepads?.() ?? []).filter((pad) => pad?.connected);
+  const update = () => {
+    const buttons = allButtons(keyboard, pads(), players);
+    if (String(buttons) !== sent) worker.postMessage({ type: "buttons", buttons });
+    sent = String(buttons);
   };
+  const set = (next) => {
+    keyboard = next;
+    update();
+  };
+  // Browsers do not announce the buttons of a gamepad: they are read before each picture.
+  const poll = () => {
+    if (pads().length > 0) update();
+    requestAnimationFrame(poll);
+  };
+  poll();
+  addEventListener("gamepadconnected", showControls);
+  addEventListener("gamepaddisconnected", () => (update(), showControls()));
   addEventListener("keydown", (event) => {
     if (event.code in KEYS) {
       event.preventDefault();
-      set(buttons | (1 << KEYS[event.code]));
+      set(keyboard | (1 << KEYS[event.code]));
     }
   });
-  addEventListener("keyup", (event) => event.code in KEYS && set(buttons & ~(1 << KEYS[event.code])));
+  addEventListener("keyup", (event) => event.code in KEYS && set(keyboard & ~(1 << KEYS[event.code])));
   addEventListener("blur", () => set(0));
 } catch (error) {
   report({ ok: false, message: String(error.message ?? error) });

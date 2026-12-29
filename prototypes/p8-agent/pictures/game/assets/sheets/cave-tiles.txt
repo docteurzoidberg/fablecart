@@ -1,0 +1,29 @@
+# rock
+ffffffff
+f1ff1fff
+ffffffef
+ff1fffff
+fffff1ff
+1fefffff
+ffffffff
+fff1ffff
+
+# edge
+eeeeeeee
+e2eee2ee
+ffefffef
+ffffffff
+f1ffff1f
+ffffffff
+fff1ffff
+ffffffff
+
+# crystal
+...d....
+..d2c...
+..ddc...
+.dddcc..
+.d2dcc.c
+.dddcc.c
+ddddcccc
+bbbbbbbb

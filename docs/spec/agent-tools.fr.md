@@ -11,13 +11,14 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | Commande | Effet | État |
 |---|---|---|
 | `console new DOSSIER --language typescript` (ou `rust`) | crée un jeu qui tourne déjà, avec son guide pour agents (`AGENTS.md`) et les fonctions de la console | ✓ |
-| `console build` | vérifie et assemble ; erreurs avec fichier, ligne et colonne | ✓ |
+| `console build` | vérifie, puis fait `dist/TITRE.wasm`, le seul fichier à publier ; erreurs avec fichier, ligne et colonne | ✓ |
 | `console run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
+| `console test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver | ✓ |
 | `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties | ✓ |
 
 Rapport de `console run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
 demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image. Il est
-rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/log.txt` les a tous.
+rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/reports/log.txt` les a tous.
 
 Avertissements : image jamais chargée, dessin sur un plan qui n'est pas une image, caractère absent de la police, plus de
 512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, jeu lent, messages absents du rapport (✓). Les quatre premiers viennent du cœur
@@ -27,6 +28,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 
 | Besoin | Outil | État |
 |---|---|---|
+| Se souvenir de quoi tester | `tests/TESTS.md`, facultatif, écrit par l'agent ou le joueur : ce que chaque test vérifie, comment le lancer, le résultat attendu | ✓ |
 | Vérifier sans lancer | erreurs avec fichier, ligne et colonne | ✓ TypeScript et Rust |
 | Assembler | `cart build` pour TypeScript, `cart pack` pour un programme compilé ; librairies ajoutées d'elles-mêmes | ✓ |
 | Jouer sans joueur | console sans fenêtre et entrées programmées | ✓ |
@@ -38,7 +40,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Planche d'images | une seule image à regarder pour 24 captures au plus | ✓ |
 | Différence entre deux images, plans affichés | | ○ |
 | Lire les variables du jeu | `watch(nom, nombre)` dans le jeu | ✓ |
-| Créer images, sons et musique en texte | cartes par le programme du jeu | ✓ |
+| Créer images, animations, polices, cartes, sons et musique en texte | [pictures.md](pictures.fr.md), [sound.md](sound.fr.md) ; fichiers PNG acceptés aussi | ✓ |
 | Démarrer un projet, documentation courte pour LLM | `console new`, `AGENTS.md` | ✓, éprouvé par deux agents neufs, en Rust et en TypeScript |
 | Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; partage en une commande par le joueur ◐ | ◐ |
 | Couche MCP et skill pour les agents des joueurs | | ◐ |
@@ -63,6 +65,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | `--save-at N`, `--save FICHIER` | écrit un état à l'image N |
 | `--load FICHIER` | part d'un état |
 | `--rewind-to N` | à la fin, revient à l'image N, rejoue et compare |
+| `--start-save FICHIER`, `--end-save FICHIER` | sauvegarde du joueur que le jeu trouve au départ, et celle qu'il laisse à la fin |
 | `--history` | mesure le coût d'un historique image par image |
 
 Les messages du jeu sortent sur la sortie d'erreur. Le code de retour n'est pas nul si le jeu échoue.

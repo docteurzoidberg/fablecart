@@ -11,13 +11,14 @@ A single command, in the folder of the game, with answers in JSON. Code: `protot
 | Command | Effect | State |
 |---|---|---|
 | `console new FOLDER --language typescript` (or `rust`) | creates a game that already runs, with its guide for agents (`AGENTS.md`) and the functions of the console | ✓ |
-| `console build` | checks and assembles; errors with file, line and column | ✓ |
+| `console build` | checks, then makes `dist/TITLE.wasm`, the only file to publish; errors with file, line and column | ✓ |
 | `console run` | assembles, plays without a window, returns a report | ✓ |
+| `console test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove | ✓ |
 | `console play` | assembles, serves the game to the player on their computer, and records what they play | ✓ |
 
 Report of `console run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
-and a sheet that gathers them with their number, sounds played, most sprites in a frame, time per frame. It is returned even if the
-game crashes, and has the same keys when the game does not compile. It lists 200 messages; `out/log.txt` has them all.
+and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame. It is returned even if the
+game crashes, and has the same keys when the game does not compile. It lists 200 messages; `out/reports/log.txt` has them all.
 
 Warnings: image never loaded, drawing on a plane that is not a picture, character missing from the font, more than 512 sprites,
 sound cut, refused or saturated, picture frozen for more than 2 seconds, slow game, messages left out of the report (✓). The first four come from the core and
@@ -27,6 +28,7 @@ are also written in the log of the browser, once each.
 
 | Need | Tool | State |
 |---|---|---|
+| Remember what to test | `tests/TESTS.md`, optional, written by the agent or the player: what each test checks, how to run it, the expected result | ✓ |
 | Check without running | errors with file, line and column | ✓ TypeScript and Rust |
 | Assemble | `cart build` for TypeScript, `cart pack` for a compiled program; libraries added by themselves | ✓ |
 | Play without a player | console without a window and scripted inputs | ✓ |
@@ -38,7 +40,7 @@ are also written in the log of the browser, once each.
 | Sheet of pictures | a single picture to look at for up to 24 captures | ✓ |
 | Difference between two pictures, planes shown | | ○ |
 | Read the variables of the game | `watch(name, number)` in the game | ✓ |
-| Create images, sounds and music as text | maps by the program of the game | ✓ |
+| Create images, animations, fonts, maps, sounds and music as text | [pictures.md](pictures.md), [sound.md](sound.md); PNG files accepted too | ✓ |
 | Start a project, short documentation for LLMs | `console new`, `AGENTS.md` | ✓, proven by two fresh agents, in Rust and in TypeScript |
 | Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; sharing in one command by the player ◐ | ◐ |
 | MCP layer and skill for the players' agents | | ◐ |
@@ -63,6 +65,7 @@ are also written in the log of the browser, once each.
 | `--save-at N`, `--save FILE` | writes a state at frame N |
 | `--load FILE` | starts from a state |
 | `--rewind-to N` | at the end, goes back to frame N, replays and compares |
+| `--start-save FILE`, `--end-save FILE` | save of the player found by the game at the start, and written at the end |
 | `--history` | measures the cost of a history frame by frame |
 
 The messages of the game go to the error output. The exit code is not zero if the game fails.

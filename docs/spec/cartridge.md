@@ -9,15 +9,45 @@ A game is **a single `.wasm` file**: the program and its files (study, D2).
 | Format | standard WebAssembly module | ✓ |
 | Embedded files | one custom section per file, named `res:PATH` | ✓ |
 | Files added by `cart build` | the `.ts` scripts, and every `.txt` and `.wav` of the folder of the game | ✓ |
+| Pictures | the files that `sprites.txt` names, in every language; PNG files already converted, see [pictures.md](pictures.md) | ✓ |
 | Size | 8 MB at most | ◐ not enforced |
 | Must export | `init`, `update` and `memory` | ✓ |
 | Can import | the functions of the module `console_v0` and those of its libraries | ✓ |
 | Shared libraries | one custom section per library, named `lib:NAME`, see [languages.md](languages.md) | ✓ |
-| Title, author, icon | in the cartridge | ○ |
+| Card of the game | `cart.txt`, see below | ✓ |
 
 A cartridge tells nothing about the computer that compiled it: the `console` command removes the paths of the sources (✓).
 
 Order of magnitude: a TypeScript game weighs about 730 KB, almost all of it being the QuickJS engine.
+
+## The card of the game
+
+`game/cart.txt`, one `key=value` per line:
+
+| Key | Value | State |
+|---|---|---|
+| `id` | random, given by `console new`, or by `console build` when it is missing; the save of the player belongs to it | ✓ |
+| `title`, `author` | shown by the page | ✓ |
+| `players` | 1 to 4, for the gamepads | ✓ |
+| `icon` | an image of the game, `SHEET`, `SHEET:NUMBER` or `SHEET.NAME`, or a PNG file of 256×256 at most | ✓ |
+| `cover` | a PNG file of 320×240, for the page of the game; made on request, never by itself | ✓ |
+| `source` | `hidden`, the usual value, or `open`: see below | ✓ |
+
+Both pictures are written again when they are packed: what a drawing program says about its author does not get out.
+
+## The file to publish
+
+`console build` makes `dist/TITLE.wasm`: it is the only file to send. Trials use another one, `out/game.wasm`, whose errors name their line.
+
+| `source` | A TypeScript game holds | State |
+|---|---|---|
+| `hidden` | scripts compiled for its engine (QuickJS bytecode), without comments or line numbers | ✓ |
+| `open` | its TypeScript, readable by anyone | ✓ |
+
+Compiled scripts make a copy difficult, not impossible. Drawings, maps, sounds and `cart.txt` can be read in both cases. A Rust game is always
+compiled.
+
+Nothing proves yet that an author is who they say: to be studied for the future site.
 
 ## Checks when loading
 

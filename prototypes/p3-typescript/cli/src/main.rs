@@ -1,12 +1,19 @@
 //! cart build GAME_DIR -o OUT.wasm --runtime RUNTIME.wasm --sdk SDK_DIR --tsc TSC [--libraries DIR]
-//! cart pack GAME.wasm -o OUT.wasm --libraries DIR
+//! cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR]
+//! cart hide CART.wasm -o OUT.wasm --compiler COMPILER.wasm
 //!
 //! `build` makes a cartridge from TypeScript, `pack` from a compiled program (Rust, C...).
 //! Both add the libraries that the game imports: DIR holds NAME.wasm and NAME.d.ts for each.
+//! Both check the sprite files and the `cart.txt` of GAME_DIR, and add the pictures.
+//! `hide` compiles the scripts of a cartridge made by `build`: it plays the same, without its source.
 //!
 //! Checks the types, blanks them out and packs the scripts in a copy of the
 //! runtime. Neither Node nor a C compiler is involved.
 
+mod hide;
+mod pictures;
+
+use console_core::card::{CARD, Card};
 use std::{fs, path::{Path, PathBuf}, process::{Command, ExitCode}};
 use swc_common::{FileName, GLOBALS, Globals, SourceMap, errors::{DiagnosticBuilder, Emitter, Handler}, sync::Lrc};
 use swc_ts_fast_strip::{Mode, Options, operate};
@@ -20,15 +27,17 @@ struct Args {
     sdk: PathBuf,
     tsc: PathBuf,
     libraries: Option<PathBuf>,
+    files: Option<PathBuf>,
+    compiler: PathBuf,
 }
 
 fn parse_args() -> Result<Args, String> {
     let mut list = std::env::args().skip(1);
     let command = list.next().unwrap_or_default();
-    if !["build", "pack"].contains(&command.as_str()) {
-        return Err("usage: cart build GAME_DIR -o OUT.wasm --runtime FILE --sdk DIR --tsc FILE [--libraries DIR]\n       cart pack GAME.wasm -o OUT.wasm --libraries DIR".into());
+    if !["build", "pack", "hide"].contains(&command.as_str()) {
+        return Err("usage: cart build GAME_DIR -o OUT.wasm --runtime FILE --sdk DIR --tsc FILE [--libraries DIR]\n       cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR]\n       cart hide CART.wasm -o OUT.wasm --compiler FILE".into());
     }
-    let (mut game, mut out, mut runtime, mut sdk, mut tsc, mut libraries) = (None, None, None, None, None, None);
+    let (mut game, mut out, mut runtime, mut sdk, mut tsc, mut libraries, mut data, mut compiler) = (None, None, None, None, None, None, None, None);
     while let Some(arg) = list.next() {
         let slot = match arg.as_str() {
             "-o" => &mut out,
@@ -36,6 +45,8 @@ fn parse_args() -> Result<Args, String> {
             "--sdk" => &mut sdk,
             "--tsc" => &mut tsc,
             "--libraries" => &mut libraries,
+            "--files" => &mut data,
+            "--compiler" => &mut compiler,
             _ if arg.starts_with('-') => return Err(format!("unknown option {arg}")),
             _ => {
                 game = Some(PathBuf::from(arg));
@@ -46,6 +57,7 @@ fn parse_args() -> Result<Args, String> {
     }
     let need = |value: Option<PathBuf>, name: &str| value.ok_or(format!("missing {name}"));
     let needed = |value, name| if command == "build" { need(value, name) } else { Ok(PathBuf::new()) };
+    let compiler = if command == "hide" { need(compiler, "--compiler")? } else { PathBuf::new() };
     Ok(Args {
         game: need(game, "the game")?,
         out: need(out, "-o")?,
@@ -53,6 +65,8 @@ fn parse_args() -> Result<Args, String> {
         sdk: needed(sdk, "--sdk")?,
         tsc: needed(tsc, "--tsc")?,
         libraries,
+        files: data,
+        compiler,
         command,
     })
 }
@@ -208,12 +222,56 @@ fn imports(script: &str, module: &str) -> bool {
     [format!("from \"{module}\""), format!("from '{module}'")].iter().any(|text| script.contains(text))
 }
 
+/// Checks the card and the sprite files, packs the card and the converted PNG files, and prints the warnings.
+fn add_pictures(cart: &mut Vec<u8>, folder: &Path, data: &[String]) -> Result<pictures::Pictures, String> {
+    let texts: Vec<String> = data.iter().filter(|f| f.ends_with(".txt")).cloned().collect();
+    let text = fs::read_to_string(folder.join(CARD)).ok();
+    let card = text.as_deref().map(console_core::card::parse).transpose()?;
+    // The pictures of the card are not in the game itself.
+    let own = |file: &String| card.as_ref().is_some_and(|c| [&c.icon, &c.cover].contains(&file));
+    let images: Vec<String> = files(folder, &["png"])?.into_iter().filter(|f| !own(f) || sprites_name(folder, &texts, f)).collect();
+    let found = pictures::read(folder, &texts, &images)?;
+    if let (Some(text), Some(card)) = (&text, &card) {
+        add_card(cart, folder, text, card, &found).map_err(|e| format!("{CARD}: {e}"))?;
+    }
+    for (file, content) in &found.converted {
+        pack(cart, &format!("res:{file}"), content);
+    }
+    for warning in &found.warnings {
+        println!("warning: {warning}");
+    }
+    Ok(found)
+}
+
+/// Whether a sprite file names this picture.
+fn sprites_name(folder: &Path, texts: &[String], picture: &str) -> bool {
+    let sprites = texts.iter().filter(|t| console_core::sprites_text::is_sprite_file(t));
+    sprites.filter_map(|t| fs::read_to_string(folder.join(t)).ok()).any(|t| console_core::sprites_text::named_files(&t).iter().any(|n| n == picture))
+}
+
+/// Packs `cart.txt`, and its two pictures. A star in a name keeps it apart from the files of the game.
+fn add_card(cart: &mut Vec<u8>, folder: &Path, text: &str, card: &Card, pictures: &pictures::Pictures) -> Result<(), String> {
+    if card.title.is_empty() {
+        println!("warning: {CARD}: the game has no title");
+    }
+    pack(cart, &format!("res:{CARD}"), text.as_bytes());
+    if !card.icon.is_empty() {
+        let icon = if card.icon.ends_with(".png") { pictures::file(folder, "icon", &card.icon, None)? } else { pictures.icon(&card.icon)? };
+        pack(cart, "res:*icon.png", &icon);
+    }
+    if !card.cover.is_empty() {
+        pack(cart, "res:*cover.png", &pictures::file(folder, "cover", &card.cover, Some((320, 240)))?);
+    }
+    Ok(())
+}
+
 fn build(args: &Args) -> Result<(), String> {
     let scripts = files(&args.game, &["ts"])?;
-    if !scripts.iter().any(|f| f == "main.ts") {
-        return Err("main.ts is missing".into());
+    if !scripts.iter().any(|f| f == "main.ts" || f == "src/main.ts") {
+        return Err("src/main.ts is missing".into());
     }
-    let data = files(&args.game, &DATA)?;
+    let mut data = files(&args.game, &DATA)?;
+    data.retain(|f| f != CARD);
     let libraries = libraries(args.libraries.as_deref())?;
     check_types(args, &scripts, &libraries)?;
     let mut cart = fs::read(&args.runtime).map_err(|e| format!("{}: {e}", args.runtime.display()))?;
@@ -227,7 +285,8 @@ fn build(args: &Args) -> Result<(), String> {
         let content = fs::read(args.game.join(file)).map_err(|e| format!("{file}: {e}"))?;
         pack(&mut cart, &format!("res:{file}"), &content);
     }
-    let mut packed = format!("{} files", scripts.len() + data.len());
+    let pictures = add_pictures(&mut cart, &args.game, &data)?;
+    let mut packed = format!("{} files", scripts.len() + data.len() + pictures.converted.len());
     for library in libraries.iter().filter(|l| sources.iter().any(|s| imports(s, &l.name))) {
         pack(&mut cart, &format!("res:{}", library.name), glue(library)?.as_bytes());
         pack(&mut cart, &format!("lib:{}", library.name), &library.wasm);
@@ -249,11 +308,25 @@ fn pack_program(args: &Args) -> Result<(), String> {
         }
     }
     let mut packed = String::from("program");
+    if let Some(folder) = &args.files {
+        let texts = files(folder, &["txt"])?;
+        let pictures = add_pictures(&mut cart, folder, &texts)?;
+        for (file, content) in &pictures.texts {
+            pack(&mut cart, &format!("res:{file}"), content);
+        }
+        packed += &format!(" + {} files", pictures.texts.len() + pictures.converted.len());
+    }
     for library in libraries(args.libraries.as_deref())?.iter().filter(|l| wanted.contains(&l.name)) {
         pack(&mut cart, &format!("lib:{}", library.name), &library.wasm);
         packed += &format!(" + {}", library.name);
     }
     finish(args, &cart, &packed)
+}
+
+/// Hides the source of a cartridge.
+fn hide_scripts(args: &Args) -> Result<(), String> {
+    let read = |path: &Path| fs::read(path).map_err(|e| format!("{}: {e}", path.display()));
+    finish(args, &hide::hide(&read(&args.game)?, &read(&args.compiler)?)?, "compiled scripts")
 }
 
 fn finish(args: &Args, cart: &[u8], packed: &str) -> Result<(), String> {
@@ -263,7 +336,12 @@ fn finish(args: &Args, cart: &[u8], packed: &str) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
-    match parse_args().and_then(|args| if args.command == "pack" { pack_program(&args) } else { build(&args) }) {
+    let run = |args: Args| match args.command.as_str() {
+        "pack" => pack_program(&args),
+        "hide" => hide_scripts(&args),
+        _ => build(&args),
+    };
+    match parse_args().and_then(run) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");

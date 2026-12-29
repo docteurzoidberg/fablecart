@@ -4,7 +4,10 @@
 import { loadConsole, WIDTH, HEIGHT } from "./console.js";
 
 const FRAME = 1000 / 60;
-let buttons = 0;
+// Players 1 and 2, then 3 and 4.
+let buttons = [0, 0];
+let giveSave;
+const playerSave = new Promise((resolve) => (giveSave = resolve));
 
 /** `held` is given in a real game: the frame, and its buttons. */
 const guarded = async (place, call, held) => {
@@ -16,8 +19,12 @@ const guarded = async (place, call, held) => {
 
 async function start({ core, cart, script, frames, canvas, state, saveAt, speaker }) {
   const onLog = (text) => postMessage({ type: "log", text });
-  const console_ = await guarded("loading", () => loadConsole(core, cart, onLog));
-  await guarded("init", () => console_.init());
+  const onSave = (bytes) => postMessage({ type: "save", bytes });
+  const console_ = await guarded("loading", () => loadConsole(core, cart, onLog, onSave));
+  // The page knows where the save of this game is.
+  postMessage({ type: "card", card: console_.card });
+  const save = await playerSave;
+  await guarded("init", () => console_.init(save));
   const context = canvas.getContext("2d");
   const show = () => context.putImageData(new ImageData(console_.pixels(), WIDTH, HEIGHT), 0, 0);
 
@@ -85,5 +92,6 @@ const fail = (error) => postMessage({ type: "error", message: String(error.messa
 
 onmessage = ({ data }) => {
   if (data.type === "start") start(data).catch(fail);
+  if (data.type === "saved") giveSave(data.bytes);
   if (data.type === "buttons") buttons = data.buttons;
 };

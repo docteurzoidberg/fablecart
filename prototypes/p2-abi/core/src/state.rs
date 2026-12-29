@@ -1,9 +1,11 @@
 //! Save states: everything needed to continue a game, in one portable file.
 //! A state saved by one host loads in the other.
 
-use crate::Console;
+use std::sync::Arc;
 
-const MAGIC: &[u8; 4] = b"FCS0";
+use crate::{Console, sprites_text::Files};
+
+const MAGIC: &[u8; 4] = b"FCS2";
 /// Memory is stored by pages of this size, and pages full of zeros are skipped.
 pub const PAGE: usize = 4096;
 /// Generous bound on the console part: 1024 images of 256x256, and the planes.
@@ -66,7 +68,8 @@ fn read_pages(reader: &mut Reader<'_>) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-pub fn decode(cart_id: u64, bytes: &[u8]) -> Result<State, String> {
+/// `files` are those of the cartridge, given by `picture_files`.
+pub fn decode(cart_id: u64, bytes: &[u8], files: &Arc<Files>) -> Result<State, String> {
     let mut reader = Reader(bytes);
     if reader.take(4) != Some(MAGIC) {
         return Err("this is not a save state".into());
@@ -74,11 +77,11 @@ pub fn decode(cart_id: u64, bytes: &[u8]) -> Result<State, String> {
     if reader.u64() != Some(cart_id) {
         return Err("this save state belongs to another cartridge, or to another build of it".into());
     }
-    read_body(&mut reader).ok_or_else(|| "this save state is damaged".into())
+    read_body(&mut reader, files).ok_or_else(|| "this save state is damaged".into())
 }
 
-fn read_body(reader: &mut Reader<'_>) -> Option<State> {
-    let console = Console::from_bytes(&read_pages(reader)?)?;
+fn read_body(reader: &mut Reader<'_>, files: &Arc<Files>) -> Option<State> {
+    let console = Console::from_bytes(&read_pages(reader)?, files)?;
     let mut modules = Vec::new();
     let mut total = 0;
     for _ in 0..reader.u32()? {
@@ -117,6 +120,7 @@ mod tests {
 
     #[test]
     fn a_state_survives_a_round_trip_and_damage_is_reported() {
+        let files = Arc::default();
         let mut console = Console::new();
         console.set_color(3, 0x123456);
         assert!(console.load_image(9, 2, 1, &[4, 5]));
@@ -134,7 +138,7 @@ mod tests {
         let file = encode(7, &console, &modules);
         assert!(file.len() < 32 * PAGE);
 
-        let mut state = decode(7, &file).unwrap();
+        let mut state = decode(7, &file, &files).unwrap();
         assert_eq!(state.modules, modules);
         assert_eq!(state.console.frame_hash(), console.frame_hash());
         assert_eq!(state.console.frame(), 1);
@@ -145,10 +149,10 @@ mod tests {
         state.console.end_frame();
         assert_eq!(state.console.screen()[50 * 320 + 51], 5);
 
-        assert!(decode(8, &file).err().unwrap().contains("another cartridge"));
+        assert!(decode(8, &file, &files).err().unwrap().contains("another cartridge"));
         for end in (0..file.len()).step_by(997) {
-            let _ = decode(7, &file[..end]);
+            let _ = decode(7, &file[..end], &files);
         }
-        assert!(decode(7, &file[..file.len() - 1]).is_err());
+        assert!(decode(7, &file[..file.len() - 1], &files).is_err());
     }
 }
