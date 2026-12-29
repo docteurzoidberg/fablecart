@@ -29,6 +29,12 @@
     <div id="sound"></div>
     <div id="status">loading</div>
     <pre id="log"></pre>
-    <script type="module" src="main.js"></script>
+    <script>
+      // Without this, a file refused by an ad blocker leaves the page on "loading" for ever.
+      const failed = () => {
+        document.querySelector("#status").textContent = "A file of this page could not be loaded. Reload the page, or turn off your ad blocker for this site.";
+      };
+    </script>
+    <script type="module" src="main.js" onerror="failed()"></script>
   </body>
 </html>

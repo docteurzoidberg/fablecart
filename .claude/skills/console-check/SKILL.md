@@ -53,6 +53,12 @@ and its launcher, which contains a personal path: `games/build.sh` makes both ag
 compiler writes the paths of the sources in the `.wasm`: compile with the scripts, which load `prototypes/wasm-env.sh`, never
 with `cargo` alone for a file to share.
 
+Two traps met online on 2026-12-29, invisible on this computer:
+
+- An ad blocker refuses files by their name: `fullscreen.js` kept every game on "loading". Avoid names that look like advertising (`ads`, `popup`, `banner.js`,
+  `tracker`, `fullscreen`), and try the page in the browser of the user, with its extensions, before saying that it works.
+- Browsers keep files for ten minutes and mix two versions. The site puts the scripts of each version in their own folder, `play/VERSION/`; keep it that way.
+
 ## Show it to the user
 
 ```bash

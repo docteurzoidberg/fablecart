@@ -212,7 +212,8 @@ try {
   const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
   const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
   const status = async (path) => (await fetch(new URL(path, url))).status;
-  check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200 && (await Promise.all(["gamepads", "mouse", "fullscreen"].map((name) => status(`/${name}.js`)))).every((code) => code === 200));
+  const scripts = readdirSync(new URL("../../p2-abi/web/", import.meta.url)).filter((name) => name.endsWith(".js"));
+  check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200 && (await Promise.all(scripts.map((name) => status(`/${name}`)))).every((code) => code === 200));
   check("play serves nothing else", (await status("/AGENTS.md")) === 404 && (await status("/%2e%2e/Cargo.toml")) === 404);
   const post = async (origin, body) => (await fetch(new URL("/played?page=one", url), { method: "POST", headers: { origin }, body })).status;
   const home = new URL(url).origin;

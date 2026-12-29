@@ -3,7 +3,7 @@
 /** `label` receives a short description, once per second. */
 export async function openSpeaker(label) {
   const context = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
-  await context.audioWorklet.addModule("speaker-worklet.js");
+  await context.audioWorklet.addModule(new URL("speaker-worklet.js", import.meta.url));
   const node = new AudioWorkletNode(context, "speaker", { numberOfInputs: 0, outputChannelCount: [2] });
   node.connect(context.destination);
   const { port1, port2 } = new MessageChannel();

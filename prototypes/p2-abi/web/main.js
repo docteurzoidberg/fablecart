@@ -4,7 +4,7 @@
 // &record=1 sends the buttons of the player to the server of `console play`.
 // &persist=1 keeps the save of the player in a replay too: it otherwise starts from nothing.
 // &state=URL starts from a save state, &save=N saves at frame N, then goes back to it.
-import { openFullscreen } from "./fullscreen.js";
+import { openFullscreen } from "./whole-screen.js";
 import { KEYS, allButtons, describe } from "./gamepads.js";
 import { openMouse } from "./mouse.js";
 import { openRecorder } from "./recorder.js";
@@ -16,6 +16,7 @@ const query = new URLSearchParams(location.search);
 const cartName = query.get("cart") ?? "shooter";
 const frames = Number(query.get("frames") ?? 0);
 const listen = Number(query.get("listen") ?? 0);
+const forAuthor = query.has("record") || frames > 0 || listen > 0;
 const status = document.querySelector("#status");
 const log = document.querySelector("#log");
 const picture = document.querySelector("canvas");
@@ -24,7 +25,8 @@ const picture = document.querySelector("canvas");
 const load = async (path) => {
   const url = new URL(path, location.href);
   if (url.origin !== location.origin) throw new Error(`${url.host}: games come from this site only`);
-  const response = await fetch(url);
+  // Asks the server whether the kept copy is still the right one: a new page must not get an old game.
+  const response = await fetch(url, { cache: "no-cache" });
   if (!response.ok) throw new Error(`${url.pathname}: ${response.status}`);
   return response;
 };
@@ -40,12 +42,12 @@ const report = (result) => {
 
 try {
   const [core, cart, script, state] = await Promise.all([
-    load("carts/console_core.wasm").then((r) => r.arrayBuffer()),
+    load(new URL("carts/console_core.wasm", import.meta.url)).then((r) => r.arrayBuffer()),
     load(cartName.endsWith(".wasm") ? cartName : `carts/${cartName}.wasm`).then((r) => r.arrayBuffer()),
     query.has("inputs") ? load(`/tests/${query.get("inputs")}`).then((r) => r.text()) : "",
     query.has("state") ? load(query.get("state")).then((r) => r.arrayBuffer()) : undefined,
   ]);
-  const worker = new Worker("worker.js", { type: "module" });
+  const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
   const recorder = query.has("record") ? openRecorder() : undefined;
   let watchdog;
   let players = 1;
@@ -100,7 +102,8 @@ try {
       playerSave = base64(data.bytes);
       if (place) store(() => localStorage.setItem(place, playerSave));
     } else if (data.type === "log") {
-      log.textContent += data.text;
+      // The messages of a game are for its author: nothing of them reaches the browser of a player.
+      if (forAuthor) log.textContent += data.text;
     } else if (data.type === "error") {
       stop(`cartridge error: ${data.message}`);
     } else if (data.type === "done") {

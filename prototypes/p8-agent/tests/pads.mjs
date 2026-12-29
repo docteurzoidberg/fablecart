@@ -1,5 +1,5 @@
 // The keyboard, the gamepads, the mouse and the size of the picture, without a browser.
-import { wholeWidth } from "../../p2-abi/web/fullscreen.js";
+import { wholeWidth } from "../../p2-abi/web/whole-screen.js";
 import { allButtons, describe, padButtons, padPlayers } from "../../p2-abi/web/gamepads.js";
 import { mouseButtons, toPixel } from "../../p2-abi/web/mouse.js";
 

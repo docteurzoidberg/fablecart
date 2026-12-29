@@ -6,6 +6,7 @@
 
 Refuses to finish if a file tells anything about the computer that built it.
 """
+import hashlib
 import html
 import json
 import re
@@ -18,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 P2 = ROOT / "prototypes/p2-abi"
 QUICKJS = ROOT / "prototypes/p3-typescript/vendor"
 OUT = ROOT / "dist/site"
-PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "mouse.js", "fullscreen.js", "speaker-worklet.js"]
+PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "mouse.js", "whole-screen.js", "speaker-worklet.js"]
 PERSONAL = re.compile(rb"/home/|/Users/|/mnt/[a-z]/|[A-Z]:\\Users|/root/|" + re.escape(str(Path.home()).encode()))
 
 SITE = "https://docteurzoidberg.github.io/fablecart/"
@@ -35,6 +36,24 @@ SHARE = f"""<meta name="description" content="{ABOUT}" />
     <meta property="og:image:alt" content="A shelf of game cartridges under the name Fablecart" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#ffcd75" />"""
+
+# An old page kept by the browser gets the new one before it starts, once.
+START = """<script type="module">
+      const mine = "VERSION";
+      const live = await fetch("version.txt", { cache: "no-store" }).then((r) => (r.ok ? r.text() : mine)).catch(() => mine);
+      if (live !== mine && new URLSearchParams(location.hash.slice(1)).get("updated") !== live) {
+        await fetch(location.href, { cache: "reload" }).catch(() => {});
+        location.hash = `updated=${live}`;
+        location.reload();
+      } else {
+        // The address stays the one that players share.
+        if (location.hash.startsWith("#updated=")) history.replaceState(null, "", location.pathname + location.search);
+        await import(`./${mine}/main.js`).catch((error) => {
+          console.error(error);
+          failed();
+        });
+      }
+    </script>"""
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -171,14 +190,23 @@ def shows(game: dict) -> str:
 
 def main() -> int:
     shutil.rmtree(OUT, ignore_errors=True)
-    (OUT / "play/carts").mkdir(parents=True)
+    # Browsers keep files for ten minutes: each version has its own folder, so that old and new scripts never mix.
+    core = P2 / "target/wasm32-unknown-unknown/release/console_core.wasm"
+    parts = [P2 / "web" / name for name in PLAYER]
+    version = hashlib.sha256(b"".join(part.read_bytes() for part in [*parts, core])).hexdigest()[:12]
+    folder = OUT / "play" / version
+    (folder / "carts").mkdir(parents=True)
     (OUT / "games").mkdir()
-    for name in PLAYER:
-        shutil.copy(P2 / "web" / name, OUT / "play" / name)
+    for part in parts:
+        shutil.copy(part, folder if part.name != "index.html" else OUT / "play")
+    (OUT / "play/version.txt").write_text(version)
     player = OUT / "play/index.html"
     title = "<title>Fablecart</title>"
-    player.write_text(player.read_text().replace(title, f"{title}\n    {SHARE}"))
-    shutil.copy(P2 / "target/wasm32-unknown-unknown/release/console_core.wasm", OUT / "play/carts")
+    script = '<script type="module" src="main.js" onerror="failed()"></script>'
+    page = player.read_text()
+    assert title in page and script in page, "index.html changed: correct build_site.py"
+    player.write_text(page.replace(title, f"{title}\n    {SHARE}").replace(script, START.replace("VERSION", version)))
+    shutil.copy(core, folder / "carts")
     for game in GAMES:
         cart = OUT / f"games/{game['file']}.wasm"
         shutil.copy(ROOT / game["source"], cart)

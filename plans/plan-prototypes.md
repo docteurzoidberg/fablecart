@@ -233,6 +233,16 @@ sprite, `mouse=yes` dans `cart.txt`, souris tenue par le jeu (capture). Essais :
 **Fait quand :** Sound Room se joue à la souris, une partie enregistrée se rejoue à l'identique dans les deux hôtes, et l'utilisateur a jugé le retard du
 curseur, la capture et le plein écran dans son navigateur.
 
+### ○ P8f — Messages de débogage
+
+Demande de l'utilisateur, 2026-12-29 : `log()` est du débogage. Sans la ligne `debug=true` dans `cart.txt`, la console n'en transmet rien : ni sur la page, ni dans la
+console du navigateur, à laquelle un jeu n'a jamais accès autrement. Appliqué par la console elle-même, donc dans les deux hôtes. En attendant, la page ne les montre
+qu'avec `console play`.
+À décider : ce que `log()` et `watch()` donnent dans `console run` sans `debug=true` (conseillé : tout, l'agent en a besoin) ; `true` ou `yes`, comme `mouse=yes` ; ce
+que fait `console build` d'un jeu publié avec `debug=true` (conseillé : un avertissement).
+
+**Fait quand :** un jeu sans `debug=true` n'écrit rien dans un navigateur, un essai le prouve, et guide, fiches et avertissements le disent.
+
 ### ○ P9 — Bilan et spécification v0
 
 Correction de l'étude d'après les mesures faites sur PC, puis documents d'architecture et de spécification : contrat, cartouche,
@@ -302,16 +312,7 @@ Pour chacun, étudier aussi les outils à installer : étape T4 de `plans/plan-t
 Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-28 — plan créé.
-- 2026-12-28 — P1 faite : dépôt git local, licence MIT, cartouche Rust vide compilée et chargée
-- 2026-12-28 — son absent de la spécification, signalé par l'utilisateur ; spécifié dans l'étude (D12), critères de P7 précisés
-- 2026-12-28 — P2 faite : 600 images identiques en natif, Chromium et Firefox ; jeu bloqué arrêté dans les deux hôtes
-- 2026-12-28 — P3 presque faite : TypeScript identique partout, erreurs à la bonne ligne ; reste la mesure sur téléphone
-- 2026-12-28 — P3 close : mesure sur téléphone reportée en P10 à la demande de l'utilisateur
-- 2026-12-28 — P4 faite : retour en arrière exact en 1 à 6 ms, états échangeables entre natif et navigateur
-- 2026-12-28 — P5 faite : modèle des plans validé par l'utilisateur, 0,5 à 1,4 ms par image sur PC
-- 2026-12-28 — P6 faite : même librairie voxel de 28 Ko pour Rust et TypeScript, images identiques, 1,2 à 3,1 ms par image
-- 2026-12-28 — P7 construite : même son partout, 0,2 ms par image, 34 ms d'attente ; reste l'écoute par l'utilisateur
-- 2026-12-28 — P7 validée à l'écoute par l'utilisateur sous Firefox : rendu et retard bons, aucune coupure ; Chrome mesuré seulement sans écran
+- 2026-12-28 — P1 à P7 faites : contrat, TypeScript, retour en arrière, plans, librairie voxel et son, identiques en natif et en navigateur (détail : journal)
 - 2026-12-28 — P8 : commande console, guide pour agents et jeux de départ prêts ; reste l'essai par un agent neuf
 - 2026-12-28 — P8 : essai lancé par deux agents neufs, « un jeu à la GTA (le premier) » en TypeScript et un shoot'em up voxel en Rust
 - 2026-12-28 — P8 : l'agent neuf en Rust a livré un jeu de tir en voxels complet, vérifié ; 18 blocages relevés
@@ -340,14 +341,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8d : six démos dans demos/, bannière, README et site refaits ; mêmes images dans les deux hôtes ; à valider par l'utilisateur
 - 2026-12-29 — P8d : démos validées par l'utilisateur, bannière « étagère » choisie parmi six ; site séparé en jeux et démos, avec ce que chacune montre
 - 2026-12-29 — P8e : souris, curseur, capture et plein écran construits, validés par l'utilisateur ; Sound Room à la souris ; 348 essais réussis
+- 2026-12-29 — P8e : panne en ligne corrigée (fichier refusé par un bloqueur de publicités), un dossier par version du site ; P8f ajoutée
 
 ## Reprise
 
 *Mise à jour : 2026-12-29*
 
-- **Où on en est :** P1 à P8c construites, P8d et P8e (souris) validées ; dépôt et site envoyés le 2026-12-29 ; `tools/check.sh` réussi.
+- **Où on en est :** P1 à P8c construites, P8d et P8e (souris) validées ; dépôt et site envoyés le 2026-12-29, panne du site corrigée ; `tools/check.sh` réussi.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** nouveau jeu de zéro par un agent neuf (idées dans P8d) ; puis V1 et V2 de `plan-virtual-speed.md`, avant de valider P9
-  (spécification v0).
-- **En attente de l'utilisateur :** choix du nouveau jeu ; choix à confirmer (journal, P8b à P8e) ; essai avec une vraie manette ; avis sur
-  Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.
+- **Prochaine action :** P8f (`debug=true`) ou nouveau jeu de zéro par un agent neuf (idées dans P8d) ; puis V1 et V2 de `plan-virtual-speed.md`,
+  avant de valider P9 (spécification v0).
+- **En attente de l'utilisateur :** points à décider de P8f ; choix du nouveau jeu ; choix à confirmer (journal, P8b à P8e) ; essai avec une vraie
+  manette ; avis sur Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.

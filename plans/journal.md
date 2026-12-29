@@ -4,6 +4,29 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-29 — plan-prototypes P1 à P7
+
+**Lignes du Suivi, P1 à P7, remplacées dans le plan par une seule.**
+
+- 2026-12-28 — P1 faite : dépôt git local, licence MIT, cartouche Rust vide compilée et chargée
+- 2026-12-28 — son absent de la spécification, signalé par l'utilisateur ; spécifié dans l'étude (D12), critères de P7 précisés
+- 2026-12-28 — P2 faite : 600 images identiques en natif, Chromium et Firefox ; jeu bloqué arrêté dans les deux hôtes
+- 2026-12-28 — P3 presque faite : TypeScript identique partout, erreurs à la bonne ligne ; reste la mesure sur téléphone
+- 2026-12-28 — P3 close : mesure sur téléphone reportée en P10 à la demande de l'utilisateur
+- 2026-12-28 — P4 faite : retour en arrière exact en 1 à 6 ms, états échangeables entre natif et navigateur
+- 2026-12-28 — P5 faite : modèle des plans validé par l'utilisateur, 0,5 à 1,4 ms par image sur PC
+- 2026-12-28 — P6 faite : même librairie voxel de 28 Ko pour Rust et TypeScript, images identiques, 1,2 à 3,1 ms par image
+- 2026-12-28 — P7 construite : même son partout, 0,2 ms par image, 34 ms d'attente ; reste l'écoute par l'utilisateur
+- 2026-12-28 — P7 validée à l'écoute par l'utilisateur sous Firefox : rendu et retard bons, aucune coupure ; Chrome mesuré seulement sans écran
+
+## 2026-12-29 — plan-prototypes P8e
+
+**Panne en ligne, 2026-12-29.** Tous les jeux restaient sur « loading » dans le Firefox de l'utilisateur. Cause : une extension y bloque tout fichier nommé
+`fullscreen.js`, et la page ne démarre pas s'il manque un script. Un navigateur neuf ne montrait rien. Première explication donnée, à tort : le cache.
+
+**Corrigé.** Fichier renommé `whole-screen.js` ; message clair si un script est refusé. Second défaut trouvé en cherchant : pendant dix minutes, un navigateur pouvait
+mélanger anciens et nouveaux scripts. Chaque version du site a maintenant son dossier, et une vieille page se recharge une fois d'elle-même.
+
 ## 2026-12-29 — plan-prototypes P8d
 
 **Liste des démos, telle que choisie.**
@@ -16,7 +39,7 @@ d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 ## 2026-12-29 — plan-prototypes P8e
 
 **Construit.** `core/src/mouse.rs` : place, mouvement, capture et curseur ; quatre fonctions (`mouse`, `capture_mouse`, `cursor`, `show_cursor`), 66 en tout. Clics :
-boutons 12 et 13 du joueur 1. États passés à `FCS3`. Page : `web/mouse.js`, `web/fullscreen.js`. Entrées programmées : `mouse`, `move`, `uncaptured`.
+boutons 12 et 13 du joueur 1. États passés à `FCS3`. Page : `web/mouse.js`, `web/whole-screen.js`. Entrées programmées : `mouse`, `move`, `uncaptured`.
 Guide des agents : partie « The mouse ».
 
 **Choix faits en construisant.** Position -1 tant que la souris n'a pas bougé. La flèche prend la couleur la plus claire et la plus sombre de la palette. Le clic

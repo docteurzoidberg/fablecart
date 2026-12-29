@@ -1,3 +1,4 @@
+// Not named after the feature: ad blockers refuse any script called "fullscreen", and the page would not start (2026-12-29).
 // The button that shows the picture on the whole screen. Escape leaves it: browsers do that by themselves.
 
 const WIDTH = 320, HEIGHT = 240;
