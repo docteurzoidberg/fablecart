@@ -10,6 +10,6 @@ mkdir -p "$out"
 name="$(basename "$game")"
 "$software/tests/cart.sh" "$game" "$out/$name.wasm"
 for frame in "$@"; do
-  "$software/target/release/headless" "$out/$name.wasm" --inputs "$inputs" --frames "$frame" --png "$out/$name-$frame.png"
+  "$software/target/release/fablecart" run "$out/$name.wasm" --inputs "$inputs" --frames "$frame" --png "$out/$name-$frame.png"
   echo "$out/$name-$frame.png"
 done

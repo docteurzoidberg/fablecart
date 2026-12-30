@@ -332,7 +332,7 @@ name = "fablecart-window"
 version = "0.0.0"
 dependencies = [
  "console-core",
- "headless",
+ "native",
  "libloading",
  "serde_json",
 ]
@@ -480,7 +480,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "headless"
+name = "native"
 version = "0.0.0"
 dependencies = [
  "console-core",

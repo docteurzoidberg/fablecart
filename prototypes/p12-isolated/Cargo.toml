@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 console-core = { path = "../../software/core" }
-headless = { path = "../../software/native" }
+native = { path = "../../software/native" }
 serde_json = "1"
 sdl3-sys = { version = "=0.6.8", default-features = false, features = ["build-from-source-static"] }
 

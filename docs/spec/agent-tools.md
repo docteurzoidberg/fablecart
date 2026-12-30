@@ -6,7 +6,7 @@ The main feature of the console: a player describes a game, an agent writes it, 
 
 ## The `fablecart` command
 
-A single command, in the folder of the game, with answers in JSON. Code: `prototypes/p8-agent/tool`.
+A single command, in the folder of the game, with answers in JSON. Code: `software/command`.
 
 | Command | Effect | State |
 |---|---|---|
@@ -53,11 +53,11 @@ are also written in the log of the browser, once each.
 | Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; sharing in one command by the player ◐ | ◐ |
 | MCP layer and skill for the players' agents | | ◐ |
 
-## Options of the console without a window
+## Options to play a cartridge as it is
 
-`fablecart run` relies on them; an agent does not need them directly.
+For the tests of the console: the cartridge is played as it is, from any folder, and an error goes to the error output. An agent that makes a game does not need them.
 
-`headless CARTRIDGE.wasm`, then:
+`fablecart run CARTRIDGE.wasm`, then:
 
 | Option | Effect |
 |---|---|

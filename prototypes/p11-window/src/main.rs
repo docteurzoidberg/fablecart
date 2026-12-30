@@ -16,7 +16,7 @@ mod sdl;
 mod speaker;
 
 use console_core::{HEIGHT, InputScript, TURNS_PER_SECOND, WIDTH, card, resources};
-use headless::machine::Machine;
+use native::machine::Machine;
 use pace::Pace;
 use sdl::Sdl;
 use speaker::Speaker;

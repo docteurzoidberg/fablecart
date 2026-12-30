@@ -4,7 +4,7 @@
 
 Sheets, animations, fonts, palettes, color lists, maps and models made of cubes, described by the files of the game: `load_sprites` loads them, then the
 game uses names. No cutting code. Code: `software/core/src/sprites_text.rs` and `pictures.rs`; demo in two languages from
-the same files: `prototypes/p8-agent/pictures`.
+the same files: `software/tests/carts/pictures`.
 
 ## The format
 

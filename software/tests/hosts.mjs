@@ -22,13 +22,13 @@ export const file = (name) => join(ROOT, "build/carts", `${name}.wasm`);
 let deliver;
 const server = await serve(0, (result) => deliver(result), { "/temp/": temp });
 
-/** Runs a cartridge file headless. `hashes` is only set when `inputs` is given. */
+/** Runs a cartridge file without a window. `hashes` is only set when `inputs` is given. */
 export function native(file, inputs, ...extra) {
   const [out, work, long] = ["hashes.txt", "points.txt", "turns.txt"].map((name) => join(temp, name));
   // "../extra/FILE" is in the folder EXTRA, as for the browser.
   const path = inputs?.startsWith("../extra/") ? join(process.env.EXTRA, inputs.slice(9)) : inputs && join(ROOT, "tests/inputs", inputs);
   const options = inputs ? ["--inputs", path, "--hashes", out, "--points", work, "--turns", long] : [];
-  const run = spawnSync(join(ROOT, "target/release/headless"), [file, "--frames", FRAMES, ...options, ...extra], { encoding: "utf8" });
+  const run = spawnSync(join(ROOT, "target/release/fablecart"), ["run", file, "--frames", FRAMES, ...options, ...extra], { encoding: "utf8" });
   const ok = run.status === 0;
   const message = run.stderr.trim();
   const lines = (file) => (ok && inputs ? readFileSync(file, "utf8").trim().split("\n") : []);

@@ -3,7 +3,7 @@
 
 use crate::{probe, sandbox, shared::Shared, wire::{self, Answer, MAX_CART, PICTURE_BYTES, Request, Turn}};
 use console_core::{card, resources};
-use headless::machine::Machine;
+use native::machine::Machine;
 use std::{error::Error, io::{self, Stdin, Stdout}, os::fd::{FromRawFd, OwnedFd}, path::Path, time::Instant};
 
 /// Where the window puts the shared memory.

@@ -54,7 +54,7 @@ Attente mesurée dans Chromium sans écran : 34 ms, plus celle du navigateur, af
 
 ## Pour un agent, qui n'entend pas
 
-`headless … --sound-report FICHIER` écrit un texte : niveau, voix occupées, saturation, voix coupées, sons non joués, silences,
+`fablecart run FILE.wasm … --sound-report FICHIER` écrit un texte : niveau, voix occupées, saturation, voix coupées, sons non joués, silences,
 puis chaque note et chaque bruitage avec son numéro d'image. `--wav FICHIER` écrit le son (✓).
 
 ## Fonctions du contrat

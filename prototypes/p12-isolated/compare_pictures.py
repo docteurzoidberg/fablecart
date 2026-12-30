@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as folder:
     for game, record in RECORDS.items():
         play = [GAMES / game / f"dist/{game}.wasm", "--inputs", GAMES / game / f"tests/{record}.inputs", "--frames", str(FRAMES)]
         subprocess.run([HERE / "target/release/fablecart-isolated", *play, "--mute", "--picture", raw], check=True, env=quiet)
-        subprocess.run([HERE / "../../software/target/release/headless", *play, "--png", png], check=True, capture_output=True)
+        subprocess.run([HERE / "../../software/target/release/fablecart", "run", *play, "--png", png], check=True, capture_output=True)
         rgba = raw.read_bytes()
         same = b"".join(rgba[i:i + 3] for i in range(0, len(rgba), 4)) == pixels(png)
         failed += not same

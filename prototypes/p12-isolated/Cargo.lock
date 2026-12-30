@@ -386,7 +386,7 @@ name = "fablecart-isolated"
 version = "0.0.0"
 dependencies = [
  "console-core",
- "headless",
+ "native",
  "landlock",
  "libc",
  "sdl3-sys",
@@ -537,7 +537,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "headless"
+name = "native"
 version = "0.0.0"
 dependencies = [
  "console-core",

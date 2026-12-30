@@ -1,5 +1,5 @@
 [package]
-name = "headless"
+name = "native"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,8 +7,6 @@ publish.workspace = true
 
 [dependencies]
 console-core = { path = "../core" }
-png = "0.18"
-serde_json = { version = "1", features = ["preserve_order"] }
 wasmtime = { version = "52", default-features = false, features = ["cranelift", "parallel-compilation", "runtime", "std"] }
 
 [dev-dependencies]

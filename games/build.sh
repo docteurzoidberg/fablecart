@@ -3,19 +3,19 @@
 # FOLDER=PATH builds the games of another folder: demos/build.sh does it.
 # Each folder is the project of a player, without what "fablecart new" makes: sdk/ is put back here.
 set -e
-PROTOTYPES=$(cd "$(dirname "$0")/../prototypes" && pwd)
+SOFTWARE=$(cd "$(dirname "$0")/../software" && pwd)
 cd "${FOLDER:-$(dirname "$0")}"
-FABLECART="$PROTOTYPES/p8-agent/tool/target/release/fablecart"
+FABLECART="$SOFTWARE/target/release/fablecart"
 status=0
 for game in */; do
   game=${game%/}
   if [ -f "$game/Cargo.toml" ]; then
     mkdir -p "$game/sdk/src"
-    cp "$PROTOTYPES/p8-agent/templates/rust/files/sdk/Cargo.toml" "$game/sdk/"
-    cp "$PROTOTYPES/../software/languages/rust/src/lib.rs" "$game/sdk/src/"
+    cp "$SOFTWARE/command/templates/rust/files/sdk/Cargo.toml" "$game/sdk/"
+    cp "$SOFTWARE/languages/rust/src/lib.rs" "$game/sdk/src/"
   else
     mkdir -p "$game/sdk"
-    cp "$PROTOTYPES/../software/languages/typescript/sdk/cart-sdk.d.ts" "$game/sdk/"
+    cp "$SOFTWARE/languages/typescript/sdk/cart-sdk.d.ts" "$game/sdk/"
   fi
   (cd "$game" && "$FABLECART" build)
   if [ "$1" = --test ]; then

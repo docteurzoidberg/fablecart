@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-P2 = ROOT / "software"
+SOFTWARE = ROOT / "software"
 OUT = ROOT / "docs/images"
 STRIKE = "games/voxel-strike"
 CITY = "games/small-time"
@@ -63,7 +63,7 @@ def shots(game: str, inputs: str | None, frames: list[int]) -> list[Image.Image]
     for start in range(0, len(frames), BATCH):
         part = frames[start:start + BATCH]
         with tempfile.TemporaryDirectory() as folder:
-            subprocess.run([P2 / "target/release/headless", ROOT / game / f"dist/{Path(game).name}.wasm", *script, "--frames", str(part[-1] + 1),
+            subprocess.run([SOFTWARE / "target/release/fablecart", "run", ROOT / game / f"dist/{Path(game).name}.wasm", *script, "--frames", str(part[-1] + 1),
                             "--shots", ",".join(map(str, part)), "--shots-dir", folder], check=True, capture_output=True)
             pictures += [Image.open(Path(folder) / f"frame-{frame:05}.png").convert("RGB") for frame in part]
     return pictures

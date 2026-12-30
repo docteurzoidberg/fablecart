@@ -18,7 +18,7 @@ first). Compiling the native host again takes one to two minutes: give the comma
 After a change of `engine/runtime.c`, run `software/languages/typescript/build-engine.sh` first: `check.sh` only compiles it when it
 is absent, and would therefore test the old engine.
 
-While agents use the `fablecart` command, do not compile in `prototypes/`: copy the repository elsewhere and check the copy.
+While agents use the `fablecart` command, do not compile in `software/`: copy the repository elsewhere and check the copy.
 
 ## See a game
 
@@ -27,11 +27,11 @@ tools/try_game.sh software/tests/carts/planes "$SCRATCH" software/tests/inputs/p
 ```
 
 Then read the PNG files. Hashes prove that two hosts agree, not that the picture is good: look at one picture at least of
-every screen that changed. A Rust cartridge runs directly with `headless` (options in `docs/spec/agent-tools.md`).
+every screen that changed. A Rust cartridge runs directly with `fablecart run FILE.wasm` (options in `docs/spec/agent-tools.md`).
 
 ## Hear a game
 
-`headless CARTRIDGE --inputs FILE --sound-report report.txt --wav sound.wav`. Hashes include the sound: a difference without a
+`fablecart run CARTRIDGE.wasm --inputs FILE --sound-report report.txt --wav sound.wav`. Hashes include the sound: a difference without a
 difference on the screen comes from it. Live, `&listen=SECONDS` in the address of the page measures the delay and the gaps. Only
 the user can tell if it sounds good: give them the address.
 
@@ -85,5 +85,5 @@ A headless browser with `--virtual-time-budget` makes the page announce a timeou
 ## "the cartridge did not return" in the test of the points
 
 `a_loop_that_never_ends_is_stopped_by_its_work` needs ten seconds of work of the console in less than ten real seconds. On a computer busy with something else it fails
-(met on 2026-12-30, load of 10). Run `cargo test -p headless --test points` again when the computer is quiet, before looking for a mistake. The other checks of
+(met on 2026-12-30, load of 10). Run `cargo test -p native --test points` again when the computer is quiet, before looking for a mistake. The other checks of
 `software/tests/check.sh` did not run: start this script again.

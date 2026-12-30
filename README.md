@@ -116,7 +116,7 @@ Only tried on Linux x86-64 (WSL). Your agent will download about 600 MB of tools
 
 ```text
 Clone https://github.com/docteurzoidberg/fablecart
-and compile it by following prototypes/README.md.
+and compile it by following software/README.md.
 Then create a TypeScript game in ~/my-game with "fablecart new".
 ```
 
@@ -206,7 +206,7 @@ A small Docker image with everything that Rust needs is planned, for those who d
 You can also write a game yourself: it is the same folder and the same command.
 
 ```bash
-prototypes/p8-agent/tool/target/release/fablecart new ~/my-game --language typescript
+software/target/release/fablecart new ~/my-game --language typescript
 ```
 
 Below, `fablecart` is this program: type its full path, from the folder of the game, or add its folder to your `PATH`.
@@ -324,7 +324,8 @@ cartridge is also behind the walls of the browser itself.
 | [`docs/spec/`](docs/spec/README.md) | what the console is today, one sheet per part |
 | `games/` | the complete games written by agents: their source, their pictures, their sounds and their tests |
 | `demos/` | the seven demos of this page, with the same structure |
-| [`prototypes/`](prototypes/README.md) | trial code of the study phase, with its commands |
+| [`software/`](software/README.md) | the code of the console, how to compile it and how to check it |
+| [`prototypes/`](prototypes/README.md) | trial code of the study phase, that goes away little by little |
 | `plans/` | working notebook, in French: decisions, steps, journal |
 | `tools/` | `check.sh` checks everything, `build_site.py` makes the demo site, `build_images.py` the pictures of this page |
 | `.claude/skills/` | working methods for the agents that develop the console |

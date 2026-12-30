@@ -1,4 +1,4 @@
-// Compares the browser host with the native headless host, frame by frame.
+// Compares the browser host with the command without a window, frame by frame.
 import { check, checkSameFrames, checkStates, checkStops, file, finish } from "./hosts.mjs";
 
 try {

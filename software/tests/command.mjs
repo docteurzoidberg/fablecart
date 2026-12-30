@@ -5,9 +5,8 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const TOOL = fileURLToPath(new URL("../tool/target/release/fablecart", import.meta.url));
-const HEADLESS = fileURLToPath(new URL("../../../software/target/release/headless", import.meta.url));
-const VILLAGE = fileURLToPath(new URL("../pictures/game/assets/sheets/village.png", import.meta.url));
+const TOOL = fileURLToPath(new URL("../target/release/fablecart", import.meta.url));
+const VILLAGE = fileURLToPath(new URL("./carts/pictures/game/assets/sheets/village.png", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "agent-"));
 let failures = 0;
 const check = (name, ok, detail) => {
@@ -182,8 +181,8 @@ try {
     check(`${language}: dist has only the game to publish`, closed.ok && closed.publish === "dist/my-game.wasm" && closed.note === "" && readdirSync(join(folder, "dist")).join() === "my-game.wasm", closed.error);
     const bytes = readFileSync(file, "latin1");
     check(`${language}: the published game has its cover, not its source`, bytes.includes("res:*cover.png") && !bytes.includes("A starting point") && !bytes.includes(homedir()));
-    const headless = (cart) => spawnSync(HEADLESS, [cart, "--frames", "60", "--hashes", "out/hashes"], { cwd: folder }).status === 0 && readFileSync(join(folder, "out/hashes"), "utf8");
-    check(`${language}: the published game is the tested one`, headless(file) && headless(file) === headless("out/game.wasm"));
+    const hashes = (cart) => spawnSync(TOOL, ["run", cart, "--frames", "60", "--hashes", "out/hashes"], { cwd: folder }).status === 0 && readFileSync(join(folder, "out/hashes"), "utf8");
+    check(`${language}: the published game is the tested one`, hashes(file) && hashes(file) === hashes("out/game.wasm"));
     if (language === "typescript") check("an open game shows its source", published("source=open").source.startsWith("readable") && readFileSync(file, "latin1").includes("A starting point"));
     writeFileSync(join(folder, "game/cover.png"), readFileSync(VILLAGE));
     check(`${language}: a cover has the size of the screen`, published("source=hidden").error.includes("game/cart.txt: cover=cover.png: the picture is 64x32, expected 320x240"));
@@ -242,7 +241,7 @@ try {
   const server = spawn(TOOL, ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
   const { url } = await serving(server);
   const status = async (path) => (await fetch(new URL(path, url))).status;
-  const scripts = readdirSync(new URL("../../../software/web/", import.meta.url)).filter((name) => name.endsWith(".js"));
+  const scripts = readdirSync(new URL("../web/", import.meta.url)).filter((name) => name.endsWith(".js"));
   check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200 && (await Promise.all(scripts.map((name) => status(`/${name}`)))).every((code) => code === 200));
   check("play serves nothing else", (await status("/AGENTS.md")) === 404 && (await status("/%2e%2e/Cargo.toml")) === 404);
   const post = async (origin, body) => (await fetch(new URL("/played?page=one", url), { method: "POST", headers: { origin }, body })).status;

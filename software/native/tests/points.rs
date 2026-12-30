@@ -1,6 +1,6 @@
 //! The points added by the console are compared with those that wasmtime counts by itself, with the same costs.
 
-use headless::machine::Machine;
+use native::machine::Machine;
 use console_core::{POINTS, prepare};
 use wasmtime::{Config, Engine, Instance, Module, OperatorCost, Store, Val};
 

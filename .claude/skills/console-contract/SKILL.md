@@ -18,7 +18,7 @@ A function lives in seven places. Forgetting one gives a console that works in o
 | 7 | `software/languages/typescript/sdk/cart-sdk.d.ts` | declaration and comment: this is the documentation that the agent reads |
 
 The comments of `cart-sdk/src/lib.rs` are the documentation of the agent in Rust: same care. If the function changes the way of
-working, correct `prototypes/p8-agent/templates/common/AGENTS.md` too. A call without a visible effect is reported by
+working, correct `software/command/templates/common/AGENTS.md` too. A call without a visible effect is reported by
 `Console::warn`, once: nothing helps an agent more.
 
 Then the sheet of `docs/spec/`, in both languages and in the same commit: `tools/check_spec.py` refuses a function that is

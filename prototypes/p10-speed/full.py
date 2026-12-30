@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / "build"
-HEADLESS = HERE / "../../software/target/release/headless"
+FABLECART = HERE / "../../software/target/release/fablecart"
 # Frames of a trial: in the lists as written, then in those made here.
 SHORT, HELD, WARM_UP = 120, 600, 10
 AIM = 0.95
@@ -36,7 +36,7 @@ def read(path):
 
 def points(cart, trials, frames):
     """The points of each frame, trial by trial."""
-    subprocess.run([HEADLESS, cart, "--frames", str(frames * len(trials)), "--points", BUILD / "points"], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([FABLECART, "run", cart, "--frames", str(frames * len(trials)), "--points", BUILD / "points"], check=True, stdout=subprocess.DEVNULL)
     values = [int(line) for line in (BUILD / "points").read_text().split()]
     return [values[i * frames + WARM_UP:(i + 1) * frames] for i in range(len(trials))]
 

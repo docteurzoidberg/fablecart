@@ -12,7 +12,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 GAME = HERE / "menu-lab/game"
-HEADLESS = ROOT / "software/target/release/headless"
+FABLECART = ROOT / "software/target/release/fablecart"
 
 # Name, folder, then for each picture: inputs and frame. A game with a cover has its states only.
 GAMES = [
@@ -31,7 +31,7 @@ COLORS = 216
 
 def shots(folder: str, inputs: str, frames: list[int]) -> list[Image.Image]:
     with tempfile.TemporaryDirectory() as out:
-        subprocess.run([HEADLESS, ROOT / folder / f"dist/{Path(folder).name}.wasm", "--inputs", ROOT / folder / f"tests/{inputs}.inputs", "--frames", str(frames[-1] + 1),
+        subprocess.run([FABLECART, "run", ROOT / folder / f"dist/{Path(folder).name}.wasm", "--inputs", ROOT / folder / f"tests/{inputs}.inputs", "--frames", str(frames[-1] + 1),
                         "--shots", ",".join(map(str, frames)), "--shots-dir", out], check=True, capture_output=True)
         return [Image.open(Path(out) / f"frame-{frame:05}.png").convert("RGB") for frame in frames]
 

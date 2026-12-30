@@ -12,4 +12,4 @@ CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="$CARGO_TARGET_WASM32_UNKNOWN_UNKN
   cargo build --release -p voxel --target $WASM --target-dir target/library
 cp target/library/$WASM/release/voxel.wasm libraries/voxel/typescript/voxel.d.ts libraries/voxel/typescript/voxel.js build/libraries/
 [ -f build/engine/runtime.wasm ] && [ -f build/engine/compiler.wasm ] || languages/typescript/build-engine.sh
-cargo build --release -p headless -p cart
+cargo build --release -p cart -p fablecart

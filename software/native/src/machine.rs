@@ -1,4 +1,4 @@
-//! A cartridge and its libraries, running in wasmtime. Shared by the host without a window and by the trial with one.
+//! A cartridge and its libraries, running in wasmtime. It prints nothing: the messages of the game are in `messages`.
 
 use console_core::{ABI, Console, FROZEN, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, MORE_TO_START, MouseInput, POINTS, STATE_GLOBAL, Work, frozen_message, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
 use std::{error::Error, fmt, sync::Arc, time::Duration};
@@ -448,7 +448,6 @@ impl Machine {
 
     fn keep_log(&mut self, frame: u32) {
         let log = self.live.store.data_mut().console.take_log();
-        eprint!("{log}");
         self.messages.extend(log.lines().map(|line| (frame, line.to_owned())));
     }
 

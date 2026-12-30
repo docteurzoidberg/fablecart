@@ -22,7 +22,7 @@ sheets say what the console is; the study keeps the reasons of the choices, and 
 
 | Mark | Meaning |
 |---|---|
-| ✓ | built in the prototypes and tested |
+| ✓ | built and tested |
 | ◐ | decided, not built or not enforced yet |
 | ○ | proposed, to be confirmed by the user or by a trial |
 

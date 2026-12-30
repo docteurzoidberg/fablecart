@@ -12,7 +12,7 @@ recorded there with its date, not only in the conversation.
 |---|---|
 | Code, identifiers, comments, displayed messages, file and folder names, data keys, scripts, commit messages | English |
 | `CLAUDE.md`, `.claude/skills/`, agent guides in `templates/` | English |
-| `README.md`, `prototypes/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
+| `README.md`, `software/README.md`, `prototypes/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
 | `docs/guide/` | written in French first (`NAME.fr.md`), then translated (`NAME.md`) |
 | `plans/` (working notebook) and conversations with the user | French |
 
@@ -81,8 +81,8 @@ One command per part, to run before saying that a change is finished:
 - Demo site: `python3 tools/build_site.py`, after `tools/check.sh`; fails if a file contains a personal path.
 - `games/` and `demos/`: `games/build.sh --test` and `demos/build.sh --test`, included in `tools/check.sh`. One folder per complete game or demo, as a player would have it; `sdk/`, `out/`
   and `dist/` are made by the script, never committed.
-- `prototypes/`: commands to build and try in `prototypes/README.md`. Step P8h of `plans/plan-prototypes.md` moves what the console uses to `software/`, reviewed
-  and cleaned, with the same pictures and sounds before and after; the rest is deleted at the end of step D3.
+- `software/`: the code of the console; folders, commands to build and one test alone in `software/README.md`.
+- `prototypes/`: trials that remain, with their commands in `prototypes/README.md`. Nothing in `software/`, `games/`, `demos/` or `tools/` relies on them. The folder is deleted at the end of step D3.
 
 ## Git
 

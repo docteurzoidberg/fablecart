@@ -4,7 +4,7 @@
 
 Planches, animations, polices, palettes, listes de couleurs, cartes et modèles en cubes, décrits par les fichiers du jeu : `load_sprites` les charge, puis
 le jeu utilise des noms. Aucun code de découpage. Code : `software/core/src/sprites_text.rs` et `pictures.rs` ; démo en deux
-langages à partir des mêmes fichiers : `prototypes/p8-agent/pictures`.
+langages à partir des mêmes fichiers : `software/tests/carts/pictures`.
 
 ## Le format
 

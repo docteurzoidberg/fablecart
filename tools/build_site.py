@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-P2 = ROOT / "software"
+SOFTWARE = ROOT / "software"
 QUICKJS = ROOT / "software/languages/typescript/vendor"
 OUT = ROOT / "dist/site"
 PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "mouse.js", "pace.js", "whole-screen.js", "speaker-worklet.js"]
@@ -190,8 +190,8 @@ def shows(game: dict) -> str:
 def main() -> int:
     shutil.rmtree(OUT, ignore_errors=True)
     # Browsers keep files for ten minutes: each version has its own folder, so that old and new scripts never mix.
-    core = P2 / "build/console_core.wasm"
-    parts = [P2 / "web" / name for name in PLAYER]
+    core = SOFTWARE / "build/console_core.wasm"
+    parts = [SOFTWARE / "web" / name for name in PLAYER]
     version = hashlib.sha256(b"".join(part.read_bytes() for part in [*parts, core])).hexdigest()[:12]
     folder = OUT / "play" / version
     (folder / "carts").mkdir(parents=True)
@@ -219,14 +219,14 @@ def main() -> int:
             continue
         # Our own demos have no cover: a picture of a played game.
         inputs = ["--inputs", str(ROOT / game["inputs"])] if "inputs" in game else []
-        subprocess.run([P2 / "target/release/headless", cart, *inputs, "--frames", str(game["frame"]), "--png", cart.with_suffix(".png")],
+        subprocess.run([SOFTWARE / "target/release/fablecart", "run", cart, *inputs, "--frames", str(game["frame"]), "--png", cart.with_suffix(".png")],
                        check=True, capture_output=True)
     cards = {kind: "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()} | {"shows": shows(game)}) for game in GAMES if game["kind"] == kind)
              for kind in ("game", "demo")}
     (OUT / "index.html").write_text(PAGE.format(site=SITE, share=SHARE, games=cards["game"], demos=cards["demo"]))
     shutil.copy(ROOT / "docs/images/banner.png", OUT)
     shutil.copy(ROOT / "assets/icon/fablecart.ico", OUT / "favicon.ico")
-    manifests = [P2 / "core/Cargo.toml", P2 / "libraries/voxel/Cargo.toml", *(ROOT / game["manifest"] for game in GAMES if "manifest" in game)]
+    manifests = [SOFTWARE / "core/Cargo.toml", SOFTWARE / "libraries/voxel/Cargo.toml", *(ROOT / game["manifest"] for game in GAMES if "manifest" in game)]
     (OUT / "THIRD-PARTY.txt").write_text(notices("This site", [(manifest, "wasm32-unknown-unknown") for manifest in manifests]))
     # GitHub Pages must serve the files as they are.
     (OUT / ".nojekyll").touch()

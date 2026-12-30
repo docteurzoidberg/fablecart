@@ -1,12 +1,10 @@
-//! Where the files of the console are: beside this program in an archive, or in the prototypes where they were built.
+//! Where the files of the console are: beside this program in an archive, or in the repository where they were built.
 
 use std::path::{Path, PathBuf};
 
 pub struct Places {
     /// Makes the cartridges.
     pub cart: PathBuf,
-    /// Plays without a window.
-    pub headless: PathBuf,
     pub tsc: PathBuf,
     /// The script engine inside the games in TypeScript, and the program that hides their source.
     pub runtime: PathBuf,
@@ -28,7 +26,6 @@ impl Places {
         let tool = |name: &str| root.join("tools").join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
         Self {
             cart: tool("cart"),
-            headless: tool("headless"),
             tsc: root.join("tools/typescript/lib").join(format!("tsc{}", std::env::consts::EXE_SUFFIX)),
             runtime: root.join("engine/runtime.wasm"),
             compiler: root.join("engine/compiler.wasm"),
@@ -42,12 +39,11 @@ impl Places {
         }
     }
 
-    fn prototypes(root: &Path) -> Self {
-        let software = root.with_file_name("software");
+    /// `software` is the folder of the repository.
+    fn repository(software: &Path) -> Self {
         let typescript = software.join("languages/typescript");
         Self {
             cart: software.join("target/release/cart"),
-            headless: software.join("target/release/headless"),
             tsc: typescript.join("vendor/typescript/lib/tsc"),
             runtime: software.join("build/engine/runtime.wasm"),
             compiler: software.join("build/engine/compiler.wasm"),
@@ -55,7 +51,7 @@ impl Places {
             rust_sdk: software.join("languages/rust/src/lib.rs"),
             rust_voxel: software.join("libraries/voxel/rust/voxel.rs"),
             libraries: software.join("build/libraries"),
-            templates: root.join("p8-agent/templates"),
+            templates: software.join("command/templates"),
             page: software.join("web"),
             core: software.join("build/console_core.wasm"),
         }
@@ -73,8 +69,8 @@ impl Places {
         if folder.join("engine").is_dir() {
             return Ok(Self::archive(folder));
         }
-        let prototypes = program.ancestors().find(|f| f.join("p8-agent/templates").is_dir());
-        prototypes.map(Self::prototypes).ok_or_else(|| format!("the files of the console are not beside {}: keep its folder whole, or decompress the archive again", program.display()))
+        let software = program.ancestors().find(|f| f.join("command/templates").is_dir());
+        software.map(Self::repository).ok_or_else(|| format!("the files of the console are not beside {}: keep its folder whole, or decompress the archive again", program.display()))
     }
 }
 
@@ -104,10 +100,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_files_are_beside_the_program_or_in_the_prototypes() {
+    fn the_files_are_beside_the_program_or_in_the_repository() {
         let root = std::env::temp_dir().join(format!("fablecart-places-{}", std::process::id()));
-        let (archive, built) = (root.join("fablecart"), root.join("prototypes/p8-agent/tool/target/release"));
-        for folder in [archive.join("engine"), built.clone(), root.join("prototypes/p8-agent/templates"), root.join("alone")] {
+        let (archive, built) = (root.join("fablecart"), root.join("software/target/release"));
+        for folder in [archive.join("engine"), built.clone(), root.join("software/command/templates"), root.join("alone")] {
             std::fs::create_dir_all(folder).unwrap();
         }
         assert_eq!(Places::around(&archive.join("fablecart")).unwrap().runtime, archive.join("engine/runtime.wasm"));

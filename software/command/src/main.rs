@@ -1,8 +1,11 @@
-//! The one command of an agent that makes a game. It drives the other tools of the console.
+//! The one command of an agent that makes a game. It plays without a window by itself, and drives the tools that make cartridges.
 
+mod alone;
 mod card;
 mod places;
 mod player;
+mod run_report;
+mod sound_report;
 mod tests;
 
 use places::Places;
@@ -24,6 +27,8 @@ fablecart run [options]                         checks, plays without a window, 
     --save-at N --save FILE, --load FILE     keeps and restores a moment of the same cartridge
     --start-save FILE  what save() kept for the player in a previous game: nothing when missing
     --end-save FILE    writes what save() keeps at the end
+fablecart run FILE.wasm [options]               plays a cartridge as it is, from any folder, without a report on the
+                                                screen: made for the tests of the console
 fablecart test [TITLE]                          runs the tests described in tests/TESTS.md, or those with these words in their
                                                 title, and compares them with their expected results
 fablecart play [--port N] [--load]              checks, then serves the game to the player until stopped,
@@ -252,9 +257,11 @@ fn play_alone(cart: &Path, found: Vec<String>, arguments: &[String], out: &Path)
         fs::create_dir_all(folder).map_err(|e| error(e.to_string()))?;
     }
     let [run, sound, log] = ["run.json", "sound.txt", "log.txt"].map(|file| reports.join(file));
-    let mut all = vec![text(cart), "--shots-dir", text(&shots), "--json", text(&run), "--sound-report", text(&sound), "--log", text(&log)];
-    all.extend(arguments.iter().map(String::as_str));
-    let result = command(&Places::find().map_err(error)?.headless, &all);
+    let own = [text(cart), "--shots-dir", text(&shots), "--json", text(&run), "--sound-report", text(&sound), "--log", text(&log)].map(String::from);
+    let options = alone::parse(&[&own, arguments].concat()).map_err(error)?;
+    // A mistake of the console itself must still give an answer.
+    let played = std::panic::catch_unwind(|| alone::run(&options, &mut Vec::new()).map_err(|e| e.to_string()));
+    let result = played.unwrap_or_else(|_| Err("the console itself failed: this is not a mistake of the game".into()));
     // Without a report, the run did not even start.
     let mut report = fs::read_to_string(&run).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
     if let Some(list) = report.as_mut().and_then(|r| r["warnings"].as_array_mut()) {
@@ -267,8 +274,16 @@ fn play_alone(cart: &Path, found: Vec<String>, arguments: &[String], out: &Path)
     match report {
         Some(report) if report["ok"] == true => Ok(report),
         Some(report) => Err(report),
-        None => Err(failure("run", result.err().unwrap_or_default().trim_start_matches("error: "))),
+        None => Err(failure("run", result.err().unwrap_or_default())),
     }
+}
+
+/// Plays a cartridge as it is. What happened goes to the error output, for the tests of the console.
+fn run_file(arguments: &[String]) -> Result<(), String> {
+    let mut notes = Vec::new();
+    let result = alone::parse(arguments).and_then(|options| alone::run(&options, &mut notes).map_err(|e| e.to_string()));
+    let _ = std::io::stderr().write_all(notes.iter().map(|note| format!("{note}\n")).collect::<String>().as_bytes());
+    result
 }
 
 /// Runs the tests that the agent described, in the order of their file: one may need the save of another.
@@ -322,6 +337,15 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let rest = arguments.get(1..).unwrap_or_default();
+    if arguments[0] == "run" && rest.first().is_some_and(|a| !a.starts_with("--")) {
+        return match run_file(rest) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("error: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let option = |name: &str| rest.iter().position(|a| a == name).and_then(|i| rest.get(i + 1)).map(String::as_str);
     let result = match arguments.first().map(String::as_str) {
         Some("new") if !rest.is_empty() => new(Path::new(&rest[0]), option("--language").unwrap_or_default()),

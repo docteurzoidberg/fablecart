@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Checks that docs/spec matches the prototype (ABI functions, constants, headless options), and that both languages match."""
+"""Checks that docs/spec matches the console (functions, constants, options of `fablecart run FILE.wasm`), and that both languages match."""
 import re
 import sys
 from itertools import zip_longest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROTOTYPE = ROOT / "software"
+SOFTWARE = ROOT / "software"
 SPEC = ROOT / "docs/spec"
 
 # (source file, constant, value in the code, sheet, text that states it in English, in French)
@@ -68,7 +68,7 @@ def compare_pair(english: Path, french: Path, name: str) -> list[str]:
 
 def compare_languages() -> list[str]:
     problems = []
-    for english in [ROOT / "README.md", ROOT / "prototypes/README.md", *sorted(p for p in SPEC.glob("*.md") if not p.name.endswith(".fr.md"))]:
+    for english in [ROOT / "README.md", ROOT / "prototypes/README.md", ROOT / "software/README.md", *sorted(p for p in SPEC.glob("*.md") if not p.name.endswith(".fr.md"))]:
         french = english.with_suffix(".fr.md")
         name = str(english.relative_to(ROOT))
         problems += compare_pair(english, french, name) if french.exists() else [f"{name}: no French version"]
@@ -88,7 +88,7 @@ def documented_functions(text: str, title: str) -> dict[str, int]:
 
 def main() -> int:
     problems = compare_languages()
-    host = "".join((PROTOTYPE / "native/src" / name).read_text() for name in ("main.rs", "machine.rs"))
+    host = "".join((SOFTWARE / name).read_text() for name in ("command/src/alone.rs", "native/src/machine.rs"))
     provided = {}
     for name, args in re.findall(r'func_wrap\(M, "(\w+)", (?:move )?\|([^|]*)\|', host):
         provided[name] = len(args.split(",")) - 1  # without the caller
@@ -108,12 +108,12 @@ def main() -> int:
                 problems.append(f"{name}: in docs/spec/*{suffix}, missing from the console")
             elif documented[name] != provided[name]:
                 problems.append(f"{name}: {provided[name]} arguments in the console, {documented[name]} in docs/spec/*{suffix}")
-        listed = set(re.findall(r"`(--[a-z-]+)", (SPEC / f"agent-tools{suffix}").read_text().partition("`headless ")[2]))
+        listed = set(re.findall(r"`(--[a-z-]+)", (SPEC / f"agent-tools{suffix}").read_text().partition("`fablecart run CART")[2]))
         for option in sorted(options ^ listed):
             problems.append(f"{option}: only in {'the console' if option in options else f'agent-tools{suffix}'}")
 
     for file, constant, value, sheet, *statements in CONSTANTS:
-        found = re.search(rf"const {constant}: \w+ = ([^;]+);", (PROTOTYPE / file).read_text())
+        found = re.search(rf"const {constant}: \w+ = ([^;]+);", (SOFTWARE / file).read_text())
         if not found or found[1] != value:
             problems.append(f"{constant}: {found[1] if found else 'not found'} in the code, {value} expected by {sheet}.md")
         for (suffix, _), statement in zip(LANGUAGES, statements, strict=True):

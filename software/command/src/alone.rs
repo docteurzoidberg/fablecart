@@ -1,9 +1,9 @@
-//! Headless host: runs a cartridge without a window and reports frame hashes.
+//! Plays a cartridge without a window. `fablecart run` gives it a few options; `fablecart run FILE.wasm` gives it all of them.
 //!
-//! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--picture-hashes FILE] [--png FILE]
-//!          [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
-//!          [--wav FILE] [--sound-report FILE] [--json FILE] [--log FILE] [--shots LIST --shots-dir DIR]
-//!          [--start-save FILE] [--end-save FILE] [--points FILE] [--turns FILE] [--times FILE] [--uncounted]
+//! fablecart run CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--picture-hashes FILE] [--png FILE]
+//! [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
+//! [--wav FILE] [--sound-report FILE] [--json FILE] [--log FILE] [--shots LIST --shots-dir DIR]
+//! [--start-save FILE] [--end-save FILE] [--points FILE] [--turns FILE] [--times FILE] [--uncounted]
 //!
 //! --frames is the number of the last frame, also after --load.
 //! --hashes covers the screen, the palette and the sound. --picture-hashes only covers what the player sees: two games
@@ -20,16 +20,12 @@
 //! --uncounted does not count it, to measure what counting costs.
 //! --history measures what keeping every frame in memory would cost.
 
-mod run_report;
-mod sound_report;
-
-use console_core::{FULL_LOAD, HEIGHT, InputScript, KINDS, WIDTH, state};
-use headless::machine::{Machine, Spent};
-use run_report::{RunReport, frame_list};
-use sound_report::SoundReport;
+use crate::{run_report::{self, RunReport, frame_list}, sound_report::SoundReport};
+use console_core::{HEIGHT, InputScript, WIDTH, state};
+use native::machine::Machine;
 use std::{error::Error, fs, time::{Duration, Instant}};
 
-struct Args {
+pub struct Options {
     cart: String,
     frames: u32,
     inputs: Option<String>,
@@ -59,14 +55,15 @@ fn number(option: &str, value: String) -> Result<u32, String> {
     value.parse().map_err(|_| format!("{option} needs a number"))
 }
 
-fn parse_args() -> Result<Args, String> {
-    let mut args = Args {
+/// Reads the options of a command line. The cartridge is the only word that is not one.
+pub fn parse(list: &[String]) -> Result<Options, String> {
+    let mut args = Options {
         cart: String::new(), frames: 600, inputs: None, hashes: None, picture_hashes: None, png: None,
         save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
         json: None, log: None, shots: Vec::new(), shots_dir: ".".into(), start_save: None, end_save: None,
         points: None, turns: None, times: None, counted: true,
     };
-    let mut list = std::env::args().skip(1);
+    let mut list = list.iter().cloned();
     while let Some(arg) = list.next() {
         let mut value = || list.next().ok_or(format!("{arg} needs a value"));
         match arg.as_str() {
@@ -124,7 +121,8 @@ impl History {
     }
 }
 
-fn run(args: &Args) -> Result<(), Box<dyn Error>> {
+/// Plays, writes the files that the options ask for, and tells what happened in `notes`, one line each.
+pub fn run(args: &Options, notes: &mut Vec<String>) -> Result<(), Box<dyn Error>> {
     let script = match &args.inputs {
         Some(path) => InputScript::parse(&fs::read_to_string(path)?)?,
         None => InputScript::default(),
@@ -136,7 +134,8 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     if let Some(save) = save.as_ref().or(script.save.as_ref()) {
         machine.live.store.data_mut().console.insert_save(save);
     }
-    let result = play(args, &script, &mut machine, &mut report);
+    let result = play(args, &script, &mut machine, &mut report, notes);
+    notes.splice(0..0, machine.messages.iter().map(|(_, text)| text.clone()));
     if let Some(path) = &args.log {
         fs::write(path, machine.messages.iter().map(|(frame, text)| format!("frame {frame}: {text}\n")).collect::<String>())?;
     }
@@ -150,7 +149,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     result
 }
 
-fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut RunReport) -> Result<(), Box<dyn Error>> {
+fn play(args: &Options, script: &InputScript, machine: &mut Machine, report: &mut RunReport, notes: &mut Vec<String>) -> Result<(), Box<dyn Error>> {
     machine.init()?;
     if let Some(path) = &args.load {
         machine.load(&fs::read(path)?)?;
@@ -175,7 +174,7 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
         if args.rewind_to == Some(frame) {
             let begin = Instant::now();
             let file = machine.save();
-            eprintln!("saved frame {frame}: {} bytes in {:?}", file.len(), begin.elapsed());
+            notes.push(format!("saved frame {frame}: {} bytes in {:?}", file.len(), begin.elapsed()));
             rewind = Some((file, hashes.len()));
         }
         let begin = Instant::now();
@@ -203,18 +202,18 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
             report.sound.record_wait(&mut console.sound);
         }
     }
-    eprintln!("{} frames in {:?}, slowest update {slowest:?}", hashes.len(), started.elapsed());
+    notes.push(format!("{} frames in {:?}, slowest update {slowest:?}", hashes.len(), started.elapsed()));
     if let Some(history) = &history {
         let kilobytes = (history.changed * state::PAGE) as f64 / 1024.0 / f64::from(history.frames);
-        eprintln!(
+        notes.push(format!(
             "history: {kilobytes:.1} KB per frame, {:?} per frame, {} KB of memory",
             history.time / history.frames, history.previous.len() / 1024
-        );
+        ));
     }
     if let Some((file, position)) = rewind {
         let begin = Instant::now();
         machine.load(&file)?;
-        eprintln!("restored in {:?}", begin.elapsed());
+        notes.push(format!("restored in {:?}", begin.elapsed()));
         for expected in &hashes[position..] {
             let frame = machine.console().frame();
             machine.frame(script)?;
@@ -226,7 +225,7 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
                 return Err(format!("the replay differs at frame {frame}").into());
             }
         }
-        eprintln!("replayed {} identical frames", hashes.len() - position);
+        notes.push(format!("replayed {} identical frames", hashes.len() - position));
     }
     if let Some(path) = &args.points {
         fs::write(path, points.iter().map(|p| format!("{p}\n")).collect::<String>())?;
@@ -252,12 +251,4 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
         run_report::write_png(path.as_ref(), &run_report::picture(machine.console()), WIDTH, HEIGHT)?;
     }
     Ok(())
-}
-
-fn main() {
-    let result = parse_args().map_err(Into::into).and_then(|args| run(&args));
-    if let Err(error) = result {
-        eprintln!("error: {error}");
-        std::process::exit(1);
-    }
 }

@@ -53,7 +53,7 @@ Delay measured in Chromium without a screen: 34 ms, plus that of the browser, sh
 
 ## For an agent, which cannot hear
 
-`headless … --sound-report FILE` writes a text: level, voices in use, saturation, voices cut, sounds not played, silences, then
+`fablecart run FILE.wasm … --sound-report FILE` writes a text: level, voices in use, saturation, voices cut, sounds not played, silences, then
 each note and each effect with its frame number. `--wav FILE` writes the sound (✓).
 
 ## Contract functions

@@ -119,7 +119,7 @@ def warm_up():
 
 def play_native(cart, frames, inputs, counted):
     with tempfile.TemporaryDirectory() as folder:
-        command = [HERE / f"headless-{platform.machine()}", HERE / "games" / cart, "--frames", str(frames)]
+        command = [HERE / f"fablecart-{platform.machine()}", "run", HERE / "games" / cart, "--frames", str(frames)]
         command += ["--points", f"{folder}/points", "--times", f"{folder}/times"]
         command += ["--inputs", HERE / "games" / inputs] if inputs else []
         command += [] if counted else ["--uncounted"]

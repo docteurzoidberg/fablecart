@@ -26,10 +26,10 @@ If the game keeps your progress, it stays **in this browser, on this computer**.
 
 ## A file from a friend
 
-You need the console. For now, it is [compiled from this repository](../../prototypes/README.md). Then, from the folder of the repository:
+You need the console. For now, it is [compiled from this repository](../../software/README.md). Then, from the folder of the repository:
 
 ```bash
-prototypes/p8-agent/tool/target/release/fablecart play ~/Downloads/lantern-keep.wasm
+software/target/release/fablecart play ~/Downloads/lantern-keep.wasm
 ```
 
 It prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in the terminal stops the console.

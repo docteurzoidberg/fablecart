@@ -5,12 +5,12 @@ description: Write, try or fix a game or a demo for the Fablecart fantasy consol
 
 # Write a game for the console
 
-The documentation of the players' agents is `prototypes/p8-agent/templates/common/AGENTS.md`, with one guide per language beside
+The documentation of the players' agents is `software/command/templates/common/AGENTS.md`, with one guide per language beside
 it. **When a game runs into something missing or surprising, correct that guide first**, or better, have the console report the
 mistake.
 
-For a game outside of the repository: `prototypes/p8-agent/tool/target/release/fablecart new FOLDER --language typescript` (or
-`rust`), then follow its `AGENTS.md`. What follows is about the demos kept in `prototypes/`. Three complete games
+For a game outside of the repository: `software/target/release/fablecart new FOLDER --language typescript` (or
+`rust`), then follow its `AGENTS.md`. What follows is about the small games of the tests, in `software/tests/carts/`. Three complete games
 to look at: `games/lantern-keep`, `games/small-time` (TypeScript), `games/voxel-strike` (Rust, with models made of cubes).
 One demo per ability in `demos/`: `rock-shooter` (the simplest code), `airship` (planes), `living-colors` (palettes), `swarm` (sprites),
 `sound-room` (sounds), `voxel-flight` (landscape), `benchmark` (every function, then the speed). `demos/build.sh --test` compiles them and plays their tests.
@@ -49,7 +49,7 @@ export function update(): void {
 ## Pictures
 
 `sprites.txt` in the folder of the game, loaded by `loadSprites`: sheets, animations, fonts, palettes, color lists, maps and models made of cubes. The format is in
-`docs/spec/pictures.md`; models: `prototypes/p8-agent/pictures` (everything, in both languages) and `prototypes/p8-agent/duel` (two players and a
+`docs/spec/pictures.md`; models: `software/tests/carts/pictures` (everything, in both languages) and `software/tests/carts/duel` (two players and a
 save). `loadImage` stays for images computed by the game. Do not cut sheets or play animations by hand.
 
 ## Libraries
@@ -62,7 +62,7 @@ plane 1, sprites placed by `project`. `tools/try_game.sh` compiles a game with t
 
 A `sounds.txt` file in the folder of the game, loaded by `loadSounds("sounds.txt")` in `init`, then `playMusic("theme")` and
 `playSound("coin")`. The format is described in `cart-sdk.d.ts`; models: `software/tests/carts/shooter-ts/sounds.txt` and
-`software/tests/carts/room/sounds.txt`. An agent cannot hear: play with `headless … --sound-report FILE`, then read the `WARNING`
+`software/tests/carts/room/sounds.txt`. An agent cannot hear: play with `fablecart run FILE.wasm … --sound-report FILE`, then read the `WARNING`
 lines and check that every expected sound appears at the right frame.
 
 - A music volume between 25 and 70 leaves room for the effects. Aim at a peak level of 40 to 80%.
@@ -94,5 +94,5 @@ lines and check that every expected sound appears at the right frame.
 - No DOM, `fetch`, timer or npm package. `enum` and `namespace` are refused.
 - Compute images in `init`, not at every `update`. `load` in the report of `fablecart run` tells how heavy each frame is for a
   small computer, and what costs the most: stay under 100 percent. To find which function is heavy, do it twice in a copy of the game: the difference is its
-  cost. Turning it off changes the game, and the numbers with it. After such a change, compare `headless … --hashes` before and after: a lighter game must
+  cost. Turning it off changes the game, and the numbers with it. After such a change, compare `fablecart run FILE.wasm … --hashes` before and after: a lighter game must
   play the same (`games/small-time` and `games/voxel-strike`, 2026-12-30).

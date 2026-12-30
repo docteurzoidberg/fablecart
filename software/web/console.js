@@ -131,7 +131,7 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
         return size;
       },
       log: (ptr, len) => core.log_block(push(ptr, len)),
-      // For the headless host: here, nobody reads the values.
+      // For the command without a window: here, nobody reads the values.
       watch: () => {},
       fail: (ptr, len) => {
         throw new Error(readText(ptr, len));

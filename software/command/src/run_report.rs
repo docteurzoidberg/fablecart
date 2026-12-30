@@ -1,7 +1,8 @@
 //! Everything an agent wants to know about a run: pictures, values, messages, sound and speed.
 
-use crate::{FULL_LOAD, KINDS, Spent, sound_report::SoundReport};
-use console_core::{Console, HEIGHT, PIXELS, TURNS_PER_SECOND, WIDTH, font};
+use crate::sound_report::SoundReport;
+use console_core::{Console, FULL_LOAD, HEIGHT, KINDS, PIXELS, TURNS_PER_SECOND, WIDTH, font};
+use native::machine::Spent;
 use serde_json::json;
 use std::{collections::BTreeMap, error::Error, fs, path::{Path, PathBuf}, time::Duration};
 

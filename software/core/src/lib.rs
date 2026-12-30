@@ -1,5 +1,5 @@
 //! Platform independent console core: the same code runs in the browser
-//! (compiled to WebAssembly) and in the native headless host.
+//! (compiled to WebAssembly) and in the programs for a computer.
 
 pub mod card;
 pub mod font;

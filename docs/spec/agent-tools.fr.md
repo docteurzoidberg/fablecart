@@ -6,7 +6,7 @@ La caractéristique principale de la console : un joueur décrit son jeu, un age
 
 ## La commande `fablecart`
 
-Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `prototypes/p8-agent/tool`.
+Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `software/command`.
 
 | Commande | Effet | État |
 |---|---|---|
@@ -53,11 +53,11 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; partage en une commande par le joueur ◐ | ◐ |
 | Couche MCP et skill pour les agents des joueurs | | ◐ |
 
-## Options de la console sans fenêtre
+## Options pour jouer une cartouche telle quelle
 
-`fablecart run` s'appuie dessus ; un agent n'en a pas besoin directement.
+Pour les essais de la console : la cartouche est jouée telle quelle, depuis n'importe quel dossier, et une erreur va dans la sortie d'erreur. Un agent qui fait un jeu n'en a pas besoin.
 
-`headless CARTOUCHE.wasm`, puis :
+`fablecart run CARTOUCHE.wasm`, puis :
 
 | Option | Effet |
 |---|---|

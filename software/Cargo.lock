@@ -546,6 +546,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fablecart"
+version = "0.1.0"
+dependencies = [
+ "console-core",
+ "native",
+ "png",
+ "serde_json",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -745,17 +755,6 @@ dependencies = [
  "foldhash 0.2.0",
  "serde",
  "serde_core",
-]
-
-[[package]]
-name = "headless"
-version = "0.0.0"
-dependencies = [
- "console-core",
- "png",
- "serde_json",
- "wasmtime",
- "wat",
 ]
 
 [[package]]
@@ -1039,6 +1038,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "native"
+version = "0.0.0"
+dependencies = [
+ "console-core",
+ "wasmtime",
+ "wat",
+]
+
+[[package]]
 name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1162,6 +1170,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c6fd9027e2d9319be6349febd1db4e8d02aa544921200c9b777720ac34a3aa89"
 dependencies = [
  "siphasher",
+]
+
+[[package]]
+name = "pictures-rust"
+version = "0.0.0"
+dependencies = [
+ "cart-sdk",
 ]
 
 [[package]]

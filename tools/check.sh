@@ -19,14 +19,16 @@ run() {
 }
 run "reference sheets" python3 tools/check_spec.py
 run "console" software/build.sh
-run "unit tests" cargo test -q --manifest-path software/Cargo.toml -p console-core -p headless -p cart
+run "unit tests" cargo test -q --manifest-path software/Cargo.toml -p console-core -p native -p cart -p fablecart
 run "small games of the tests" software/tests/build.sh
 run "pace" node software/tests/pace.mjs
 run "both hosts, Rust cartridges" node software/tests/compare.mjs
 run "TypeScript cartridges" node software/tests/typescript.mjs
 run "libraries" node software/tests/libraries.mjs
 run "sound" node software/tests/sound.mjs
-run "agent command" prototypes/p8-agent/tests/check.sh
+run "pictures, gamepads and saves" node software/tests/formats.mjs
+run "real games in the page" node software/tests/live.mjs
+run "agent command" node software/tests/command.mjs
 run "guide" python3 tools/check_guide.py
 run "mistakes in the guide" python3 tools/check_guide.py --self-test
 run "complete games" games/build.sh --test

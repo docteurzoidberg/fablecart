@@ -4,6 +4,7 @@ members = [
     "core",
     "native",
     "cart",
+    "command",
     "languages/rust",
     "libraries/voxel",
     "tests/carts/shooter",
@@ -11,6 +12,7 @@ members = [
     "tests/carts/heavy",
     "tests/carts/future",
     "tests/carts/voxel-rust",
+    "tests/carts/pictures/rust",
 ]
 
 [workspace.package]
@@ -22,7 +24,6 @@ publish = false
 [profile.release]
 opt-level = 3
 lto = true
-panic = "abort"
 strip = true
 
 # The checker runs once per cartridge: small matters more than fast.

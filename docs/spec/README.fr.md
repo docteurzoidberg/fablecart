@@ -22,7 +22,7 @@ fiches disent ce qu'est la console ; l'étude garde les raisons des choix, le jo
 
 | Marque | Sens |
 |---|---|
-| ✓ | construit dans les prototypes et testé |
+| ✓ | construit et testé |
 | ◐ | décidé, pas encore construit ou pas encore appliqué |
 | ○ | proposé, à confirmer par l'utilisateur ou par un essai |
 

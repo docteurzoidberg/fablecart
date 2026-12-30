@@ -16,8 +16,8 @@ cp ../../games/small-time/tests/win-and-restart.inputs "$OUT/games/small-time.in
 cp ../../games/lantern-keep/tests/friend_victory.inputs "$OUT/games/lantern-keep.inputs"
 cp ../../software/web/*.js ../../software/web/index.html "$OUT/web/"
 cp ../../software/build/console_core.wasm "$OUT/web/carts/"
-cp ../../software/target/release/headless "$OUT/headless-x86_64"
-[ ! -f build/headless-arm64 ] || cp build/headless-arm64 "$OUT/headless-aarch64"
+cp ../../software/target/release/fablecart "$OUT/fablecart-x86_64"
+[ ! -f build/fablecart-arm64 ] || cp build/fablecart-arm64 "$OUT/fablecart-aarch64"
 # The program with a window, if it was built.
 [ ! -f ../p11-window/target/release/fablecart-window ] || cp ../p11-window/target/release/fablecart-window "$OUT/fablecart-window-x86_64"
 [ ! -f ../p11-window/build/fablecart-window-aarch64 ] || cp ../p11-window/build/fablecart-window-aarch64 "$OUT/"

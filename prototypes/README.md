@@ -2,186 +2,10 @@
 
 # Prototypes
 
-Throwaway trial code of the study phase (`plans/plan-prototypes.md`): one folder per step. It is there to measure and to decide,
-and is never reused as is in `software/`.
+Throwaway trial code of the study phase (`plans/plan-prototypes.md`): one folder per step. It is there to measure and to decide. What the console uses now lives in
+[`software/`](../software/README.md); what is left here goes away with the complete program for Linux (step D3 of `plans/plan-desktop-app.md`).
 
-## Prerequisites
-
-Only tried on Linux x86-64 (WSL). You need Rust with the target `wasm32-unknown-unknown`, Node 22, clang, Python 3 and a Chrome or
-Chromium. The TypeScript tools are downloaded separately, about 600 MB:
-
-```bash
-rustup target add wasm32-unknown-unknown
-prototypes/p3-typescript/fetch-vendor.sh
-prototypes/p3-typescript/build-runtime.sh
-tools/check.sh
-```
-
-The scripts load `wasm-env.sh`, which removes the folders and the user name of the computer from the compiled code. Compiling by
-hand with `cargo` leaves them in: do not share the result.
-
-## p1-empty-cart
-
-Empty Rust cartridge, to check the compilation chain. Prerequisite:
-
-```bash
-rustup target add wasm32-unknown-unknown
-```
-
-Compilation, from the root of the repository:
-
-```bash
-cargo build --release --target wasm32-unknown-unknown --manifest-path prototypes/p1-empty-cart/Cargo.toml
-```
-
-Result: `prototypes/p1-empty-cart/target/wasm32-unknown-unknown/release/empty_cart.wasm`.
-
-## p2-abi
-
-Minimal contract between a game and the console, run in the browser (Web Worker) and without a window (wasmtime).
-
-| Folder | Role |
-|---|---|
-| `core/` | core of the console, the same code in both hosts |
-| `native/` | host without a window: scripted inputs, hashes, PNG pictures |
-| `web/` | web player |
-| `cart-sdk/` | functions of the console for Rust games |
-| `carts/` | `shooter` (the game), `hang` (endless loop), `future` (unknown contract version), `hard-state` (state that is hard to save) |
-| `tests/` | scripted inputs, local server, comparison of both hosts |
-
-Full check, with Node 22, clang and a Chrome or Chromium:
-
-```bash
-CHROME=/path/to/chrome ./prototypes/p2-abi/tests/check.sh
-```
-
-Play, after this check, on `http://localhost:8640/?cart=shooter`:
-
-```bash
-node prototypes/p2-abi/tests/server.mjs
-```
-
-Run without a window, with a picture of the last frame:
-
-```bash
-cd prototypes/p2-abi && ./target/release/headless target/wasm32-unknown-unknown/release/shooter.wasm --inputs tests/shooter.inputs --png shot.png
-```
-
-### Save states (step P4)
-
-The core checks each cartridge before running it (`core/src/loader.rs`) and writes the states (`core/src/state.rs`). Go back to frame
-300 and replay, or save to a file that the other host can load:
-
-```bash
-cd prototypes/p2-abi
-CART=target/wasm32-unknown-unknown/release/shooter.wasm
-./target/release/headless $CART --inputs tests/shooter.inputs --rewind-to 300
-./target/release/headless $CART --inputs tests/shooter.inputs --save-at 300 --save shooter.state
-./target/release/headless $CART --inputs tests/shooter.inputs --load shooter.state
-```
-
-## p3-typescript
-
-Games in TypeScript: types checked by TypeScript 7 (native program), erased without moving the code, then run by QuickJS embedded in
-the cartridge. Relies on the hosts of `p2-abi`.
-
-| Folder | Role |
-|---|---|
-| `runtime/` | QuickJS and the functions of the console, compiled once by the authors of the console |
-| `cli/` | `cart build` command: checks, erases the types, assembles the cartridge |
-| `sdk/` | TypeScript declarations of the functions of the console |
-| `game/` | `shooter` (the game of P2), `stress` (1,000 simulated objects, 512 sprites shown) and `planes` (demo of the planes, P5) |
-| `tests/` | games that are wrong on purpose, and comparison of both hosts |
-
-Compilation tools (Linux x86-64, about 600 MB in `vendor/`, ignored by git), then full check:
-
-```bash
-./prototypes/p3-typescript/fetch-vendor.sh
-CHROME=/path/to/chrome ./prototypes/p3-typescript/tests/check.sh
-```
-
-Play on `http://localhost:8640/?cart=/p3/shooter-ts.wasm` or `/?cart=/p3/planes.wasm`, measure on `http://localhost:8640/bench.html`:
-
-```bash
-node prototypes/p2-abi/tests/server.mjs
-```
-
-## p6-voxel
-
-Shared library: a landscape to fly over, smooth or made of cubes, and objects made of cubes, in a WebAssembly module copied into the cartridge. The same file
-serves the same game written in Rust and in TypeScript, which give the same pictures.
-
-| Folder | Role |
-|---|---|
-| `library/` | the `voxel` library, `voxel.d.ts` that describes it, and `voxel.js` with its functions for scripts |
-| `game/`, `game-rust/` | the same game in TypeScript and in Rust |
-| `objects/` | trial scene of the objects: they turn, hide behind the hills and burst; models described in `sprites.txt` |
-| `tests/` | comparison of both games and both hosts |
-
-Compilation alone (needs the tools of `p3-typescript`), then full check:
-
-```bash
-./prototypes/p6-voxel/build.sh
-CHROME=/path/to/chrome ./prototypes/p6-voxel/tests/check.sh
-```
-
-Play, with the same server, on `http://localhost:8640/?cart=/p6/voxel-ts.wasm` or `/?cart=/p6/voxel-rust.wasm`.
-
-## p7-sound
-
-Sound: 16 voices, samples, echo and music written as text. The computation is in the core of `p2-abi`; this folder holds what is
-needed to hear it and try it. Both shooters also have their music and their effects.
-
-| Folder | Role |
-|---|---|
-| `game/` | trial room: 12 sounds, 2 songs, a flash with each sound to judge the delay |
-| `make_samples.py` | computes the three WAV samples of `game/` |
-| `tests/` | games that are wrong on purpose, comparison of both hosts, live listening in Chromium |
-
-```bash
-./prototypes/p7-sound/build.sh
-CHROME=/path/to/chrome ./prototypes/p7-sound/tests/check.sh
-```
-
-Listen, with the same server, on `http://localhost:8640/?cart=/p7/room.wasm`. Without ears:
-
-```bash
-./prototypes/p2-abi/target/release/headless prototypes/p7-sound/build/room.wasm --inputs prototypes/p2-abi/tests/sounds.inputs --sound-report report.txt --wav room.wav
-```
-
-## p8-agent
-
-The `fablecart` command, the only tool of an agent that writes a game, and what `fablecart new` puts in a new folder.
-
-| Folder | Role |
-|---|---|
-| `tool/` | the command: `new`, `build`, `run`, `play`; it relies on the compiled tools of the other prototypes |
-| `templates/` | guide for agents (common and per language) and starting games |
-| `pictures/` | everything that `sprites.txt` describes, in TypeScript and Rust from the same files |
-| `duel/` | two players, on the keyboard and gamepads, and a save |
-| `look/` | first person: the game holds the mouse, and gives it back for its menu |
-| `tests/` | a new game in each language, mistakes included, the two demos in both hosts, and real games in the page, with a pretended gamepad and with the mouse |
-
-```bash
-cd prototypes/p8-agent/tool && cargo build --release
-FABLECART=$PWD/target/release/fablecart
-$FABLECART new ~/my-game --language typescript
-cd ~/my-game && $FABLECART run --press "30 a; 60-100 right" --shots 45,80
-```
-
-Full check:
-
-```bash
-./prototypes/p8-agent/tests/check.sh
-```
-
-The complete games are in `games/`, at the root of the repository, and the demos in `demos/`. This compiles them and plays their
-recorded tests:
-
-```bash
-./games/build.sh --test
-./demos/build.sh --test
-```
+Compile the console first: every folder relies on it.
 
 ## p10-speed
 
@@ -268,7 +92,7 @@ core, and this folder will then go away.
 
 ```bash
 cd prototypes/p13-boot && FOLDER="$PWD" ../../games/build.sh
-cd ../p2-abi && EXTRA="$PWD/../p13-boot/boot-lab/dist" node tests/server.mjs
+EXTRA="$PWD/boot-lab/dist" node ../../software/tests/server.mjs
 ```
 
 Then open `http://localhost:8640/?cart=/extra/boot-lab.wasm`.
@@ -280,7 +104,7 @@ Mockups of the menus of the console in a cartridge: start menu, game list, menu 
 
 ```bash
 cd prototypes/p14-menus && python3 make_pictures.py && FOLDER="$PWD" ../../games/build.sh
-cd ../p2-abi && EXTRA="$PWD/../p14-menus/menu-lab/dist" node tests/server.mjs
+EXTRA="$PWD/menu-lab/dist" node ../../software/tests/server.mjs
 ```
 
 Then open `http://localhost:8640/?cart=/extra/menu-lab.wasm`. E and R change the layout.
