@@ -7,7 +7,7 @@ import wave
 from pathlib import Path
 
 RATE = 32000
-OUT = Path(__file__).parent / "game"
+OUT = Path(__file__).parent
 
 
 def write(name: str, values: list[float]) -> None:

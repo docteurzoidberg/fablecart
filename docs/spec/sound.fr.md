@@ -42,7 +42,7 @@ Un temps compte 4 pas et une mesure 4 temps, sauf `steps=` ou `beats=`. Un pas e
 son, `-` pour tenir, `.` pour le silence ; `!` joue plus fort. `lead#2:` est une deuxième piste du son `lead`. Une piste
 courte se répète. Une faute donne sa ligne et les valeurs admises ; jouer un son
 dont l'échantillon n'est pas chargé est aussi une erreur. Tous les réglages et leurs valeurs par défaut sont
-décrits dans `prototypes/p3-typescript/sdk/cart-sdk.d.ts`, la page que lit l'agent.
+décrits dans `software/languages/typescript/sdk/cart-sdk.d.ts`, la page que lit l'agent.
 
 ## Dans le navigateur
 

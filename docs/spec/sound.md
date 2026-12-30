@@ -41,7 +41,7 @@ snare: . . . . x . . .     | . . . . x . . x
 A beat has 4 steps and a measure 4 beats, unless `steps=` or `beats=` is given. A step is a note, `x` for the usual note of the
 sound, `-` to hold, `.` for silence; `!` plays louder. `lead#2:` is a second track of the sound `lead`. A short track repeats. A
 mistake gives its line and the accepted values; playing a sound whose sample is not loaded is an error too. All the settings and
-their default values are described in `prototypes/p3-typescript/sdk/cart-sdk.d.ts`, the page that the agent reads.
+their default values are described in `software/languages/typescript/sdk/cart-sdk.d.ts`, the page that the agent reads.
 
 ## In the browser
 

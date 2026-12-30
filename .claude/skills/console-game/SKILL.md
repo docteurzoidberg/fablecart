@@ -17,13 +17,13 @@ One demo per ability in `demos/`: `rock-shooter` (the simplest code), `airship` 
 
 ## Before writing
 
-Read `prototypes/p3-typescript/sdk/cart-sdk.d.ts`: every function is there, in one page. Details and limits are in
+Read `software/languages/typescript/sdk/cart-sdk.d.ts`: every function is there, in one page. Details and limits are in
 `docs/spec/video.md`. Examples: `game/shooter` (small complete game), `game/planes` (planes, rotation, floor, tiles).
 
 ## Structure
 
 A game made with the command has `game/cart.txt`, `sprites.txt`, `sounds.txt`, `assets/sheets/`, `assets/maps/` and `src/main.ts` (or `lib.rs`). Small demos of the console
-have their `main.ts` directly in their folder: both work with `cart.sh`. A folder in `prototypes/p3-typescript/game/`, with a `main.ts` that exports `init` and `update`:
+have their `main.ts` directly in their folder: both work with `cart.sh`. A folder in `software/tests/carts/`, with a `main.ts` that exports `init` and `update`:
 
 ```ts
 import { WINDOW, button, clear, drawTo, loadImage, sprite, text } from "cart-sdk";
@@ -55,15 +55,14 @@ save). `loadImage` stays for images computed by the game. Do not cut sheets or p
 ## Libraries
 
 `import { draw } from "voxel"` is enough: the tool adds the library to the cartridge. It is described in
-`prototypes/p6-voxel/library/voxel.d.ts`, `prototypes/p6-voxel/objects` shows models of `sprites.txt`, `demos/voxel-flight` textures on the ground, and `prototypes/p6-voxel/game` shows the usual layout: still sky on plane 0, landscape on
-plane 1, sprites placed by `project`. Compile with `prototypes/p6-voxel/build.sh`, which passes `--libraries`;
-`tools/try_game.sh` passes it too.
+`software/libraries/voxel/typescript/voxel.d.ts`, `software/tests/carts/objects` shows models of `sprites.txt`, `demos/voxel-flight` textures on the ground, and `software/tests/carts/voxel-ts` shows the usual layout: still sky on plane 0, landscape on
+plane 1, sprites placed by `project`. `tools/try_game.sh` compiles a game with the libraries.
 
 ## Sounds and music
 
 A `sounds.txt` file in the folder of the game, loaded by `loadSounds("sounds.txt")` in `init`, then `playMusic("theme")` and
-`playSound("coin")`. The format is described in `cart-sdk.d.ts`; models: `prototypes/p3-typescript/game/shooter/sounds.txt` and
-`prototypes/p7-sound/game/sounds.txt`. An agent cannot hear: play with `headless … --sound-report FILE`, then read the `WARNING`
+`playSound("coin")`. The format is described in `cart-sdk.d.ts`; models: `software/tests/carts/shooter-ts/sounds.txt` and
+`software/tests/carts/room/sounds.txt`. An agent cannot hear: play with `headless … --sound-report FILE`, then read the `WARNING`
 lines and check that every expected sound appears at the right frame.
 
 - A music volume between 25 and 70 leaves room for the effects. Aim at a peak level of 40 to 80%.

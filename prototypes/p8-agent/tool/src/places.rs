@@ -43,20 +43,21 @@ impl Places {
     }
 
     fn prototypes(root: &Path) -> Self {
-        let (typescript, p2, voxel) = (root.join("p3-typescript"), root.with_file_name("software"), root.join("p6-voxel"));
+        let software = root.with_file_name("software");
+        let typescript = software.join("languages/typescript");
         Self {
-            cart: typescript.join("cli/target/release/cart"),
-            headless: p2.join("target/release/headless"),
+            cart: software.join("target/release/cart"),
+            headless: software.join("target/release/headless"),
             tsc: typescript.join("vendor/typescript/lib/tsc"),
-            runtime: typescript.join("build/runtime.wasm"),
-            compiler: typescript.join("build/compiler.wasm"),
+            runtime: software.join("build/engine/runtime.wasm"),
+            compiler: software.join("build/engine/compiler.wasm"),
             sdk: typescript.join("sdk"),
-            rust_sdk: p2.join("languages/rust/src/lib.rs"),
-            rust_voxel: voxel.join("game-rust/src/voxel.rs"),
-            libraries: voxel.join("build/libraries"),
+            rust_sdk: software.join("languages/rust/src/lib.rs"),
+            rust_voxel: software.join("libraries/voxel/rust/voxel.rs"),
+            libraries: software.join("build/libraries"),
             templates: root.join("p8-agent/templates"),
-            page: p2.join("web"),
-            core: p2.join("build/console_core.wasm"),
+            page: software.join("web"),
+            core: software.join("build/console_core.wasm"),
         }
     }
 

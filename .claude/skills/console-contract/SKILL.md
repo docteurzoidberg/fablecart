@@ -14,8 +14,8 @@ A function lives in seven places. Forgetting one gives a console that works in o
 | 3 | `software/web/console.js` | numbers only: a name in `DIRECT`; block of memory: a function with `push` |
 | 4 | `software/native/src/machine.rs` | `func_wrap`; a block of memory goes through `block` |
 | 5 | `software/languages/rust/src/lib.rs` | declaration, and a Rust wrapper if it takes a pointer |
-| 6 | `prototypes/p3-typescript/runtime/runtime.c` | `ABI(…)`, `JS(…)`, then the `SDK` table |
-| 7 | `prototypes/p3-typescript/sdk/cart-sdk.d.ts` | declaration and comment: this is the documentation that the agent reads |
+| 6 | `software/languages/typescript/engine/runtime.c` | `ABI(…)`, `JS(…)`, then the `SDK` table |
+| 7 | `software/languages/typescript/sdk/cart-sdk.d.ts` | declaration and comment: this is the documentation that the agent reads |
 
 The comments of `cart-sdk/src/lib.rs` are the documentation of the agent in Rust: same care. If the function changes the way of
 working, correct `prototypes/p8-agent/templates/common/AGENTS.md` too. A call without a visible effect is reported by
@@ -42,14 +42,14 @@ core reads must be set in both `insert_cartridge` and `Console::from_bytes`. Che
 
 ## Write a library
 
-Model: `prototypes/p6-voxel/library`. Functions with numbers only, exported in camelCase as in the `.d.ts`. Data goes through the
+Model: `software/libraries/voxel`. Functions with numbers only, exported in camelCase as in the `.d.ts`. Data goes through the
 images of the console (`read_image`, `draw_pixels`). No allocation, not even `format!`: its memory only grows if it
 declares a maximum, and the game stops without a clear message. Tables start
 at zero, otherwise they make the file bigger. Prove that it serves two languages by comparing their hashes, as `tests/check.mjs`
 does.
 
 A function that takes a name or options for scripts goes in `NAME.js`, beside `NAME.d.ts`, over the one that takes numbers; for Rust, in
-`game-rust/src/voxel.rs`, which `fablecart new` copies.
+`rust/voxel.rs`, which `fablecart new` copies.
 
 ## Rules
 
@@ -69,7 +69,7 @@ A function that takes a name or options for scripts goes in `NAME.js`, beside `N
 
 ## Finish
 
-`build-runtime.sh` (it makes the engine of the games and the compiler that hides their source: always both), then the checks of the skill `console-check`. Have a game played in `tests/check.mjs` use the function: this is
+`build-engine.sh` (it makes the engine of the games and the compiler that hides their source: always both), then the checks of the skill `console-check`. Have a game played in `tests/check.mjs` use the function: this is
 what proves that both hosts agree and that states are complete. Call it too in a page of `demos/benchmark/game/src/pages.ts`, which holds every function: `demos/check.mjs`
 fails otherwise.
 

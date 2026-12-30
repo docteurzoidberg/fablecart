@@ -32,7 +32,7 @@ Il n'y a pas encore de console à télécharger : aujourd'hui, elle se compile d
 | Élément | Valeur | État |
 |---|---|---|
 | Fichiers | `game/src/main.ts`, qui exporte `init` et `update`, et ceux qu'il importe avec leur extension | ✓ |
-| Fonctions | module `cart-sdk`, décrit dans `prototypes/p3-typescript/sdk/cart-sdk.d.ts` | ✓ |
+| Fonctions | module `cart-sdk`, décrit dans `software/languages/typescript/sdk/cart-sdk.d.ts` | ✓ |
 | Mémoire | 12 Mo pour le jeu, 512 Ko de pile | ✓ |
 | Syntaxe refusée | celle qui produit du code : `enum`, `namespace` | ✓ |
 | Absents | DOM, `fetch`, minuteries, paquets npm | ✓ |
@@ -62,7 +62,7 @@ version ne change aucun ancien jeu.
 | `voxel` | paysage que l'on survole, d'après une carte de hauteurs de 256×256 : relief lissé, ou cubes de 2 à 16 cases (`blocks`), unis ou avec des textures ; ni grotte ni surplomb. Objets en cubes, tournés dans tous les sens, cachés par le relief et les uns par les autres : les lignes `model` des fichiers d'images (`drawModel`), ce que le jeu calcule ou casse (`drawModelImage`), cubes seuls (`drawCube`) | 43 Ko | ✓ essai |
 | 3D | triangles | | ◐ |
 
-Les fonctions de `voxel` sont décrites dans `prototypes/p6-voxel/library/voxel.d.ts`.
+Les fonctions de `voxel` sont décrites dans `software/libraries/voxel/typescript/voxel.d.ts`.
 
 ## Fonctions du contrat
 

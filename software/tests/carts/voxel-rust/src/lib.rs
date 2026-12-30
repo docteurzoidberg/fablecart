@@ -1,5 +1,6 @@
-//! The same balloon flight as `game/main.ts`, line for line, with the same library file.
+//! The same balloon flight as `../voxel-ts/main.ts`, line for line, with the same library file.
 
+#[path = "../../../../libraries/voxel/rust/voxel.rs"]
 mod voxel;
 
 use cart_sdk::*;

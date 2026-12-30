@@ -1,6 +1,17 @@
 [workspace]
 resolver = "3"
-members = ["core", "native", "languages/rust", "tests/carts/shooter", "tests/carts/hang", "tests/carts/heavy", "tests/carts/future"]
+members = [
+    "core",
+    "native",
+    "cart",
+    "languages/rust",
+    "libraries/voxel",
+    "tests/carts/shooter",
+    "tests/carts/hang",
+    "tests/carts/heavy",
+    "tests/carts/future",
+    "tests/carts/voxel-rust",
+]
 
 [workspace.package]
 version = "0.0.0"

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the cartridges of the trials: the lists as written, then the same with nearly as much work as a frame may hold.
-# Needs the tools of p3-typescript, the library of p6-voxel and the tool without a window of software/native, built for this computer.
+# Needs what software/build.sh makes.
 set -e
 cd "$(dirname "$0")"
 . ../../software/wasm-env.sh
@@ -9,7 +9,7 @@ mkdir -p build/ts
 # rust LIST FRAMES CARTRIDGE
 rust() {
   TRIALS="$1" TRIAL_FRAMES="$2" cargo build --release --target wasm32-unknown-unknown
-  ../p3-typescript/cli/target/release/cart pack target/wasm32-unknown-unknown/release/speed.wasm -o "$3" --libraries ../p6-voxel/build/libraries
+  ../../software/target/release/cart pack target/wasm32-unknown-unknown/release/speed.wasm -o "$3" --libraries ../../software/build/libraries
 }
 
 # script LIST FRAMES CARTRIDGE
@@ -21,7 +21,7 @@ script() {
     sed -n 's/^\([a-z_0-9]*\) \([0-9]*\)$/  { name: "\1", times: \2 },/p' "$1"
     echo "];"
   } > build/ts/trials.ts
-  ../p3-typescript/cart.sh build/ts "$3"
+  ../../software/tests/cart.sh build/ts "$3"
 }
 
 # The compiler looks for the list from src/. Frames of each trial: as in speed.py.

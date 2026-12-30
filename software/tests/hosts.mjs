@@ -1,4 +1,4 @@
-// Runs cartridges in both hosts. Shared by the tests of every prototype.
+// Runs cartridges in both hosts. Shared by every test.
 // CHROME must point to a Chrome or Chromium executable.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,6 +15,9 @@ export function playFrames(frames) {
 }
 const temp = mkdtempSync(join(tmpdir(), "console-"));
 if (!process.env.CHROME) throw new Error("set CHROME to a Chrome or Chromium executable");
+
+/** Where a cartridge of the tests is, built by build.sh or by the test itself. */
+export const file = (name) => join(ROOT, "build/carts", `${name}.wasm`);
 
 let deliver;
 const server = await serve(0, (result) => deliver(result), { "/temp/": temp });

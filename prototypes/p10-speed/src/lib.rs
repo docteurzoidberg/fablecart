@@ -2,7 +2,7 @@
 //!
 //! `build.sh` gives the list and the number: `trials.txt`, or the same trials with nearly as much work as a frame may hold.
 
-#[path = "../../p6-voxel/game-rust/src/voxel.rs"]
+#[path = "../../../software/libraries/voxel/rust/voxel.rs"]
 mod voxel;
 
 use cart_sdk::*;

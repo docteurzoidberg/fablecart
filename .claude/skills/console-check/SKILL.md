@@ -12,10 +12,10 @@ tools/check.sh
 ```
 
 It finds Chromium by itself (otherwise, `CHROME=/path`), compares the sheets with the code, compiles, then plays every cartridge
-in both hosts. It needs `prototypes/p3-typescript/vendor/`; if it is missing, `fetch-vendor.sh` downloads it (600 MB: ask
+in both hosts. It needs `software/languages/typescript/vendor/`; if it is missing, `fetch-vendor.sh` downloads it (600 MB: ask
 first). Compiling the native host again takes one to two minutes: give the command 10 minutes.
 
-After a change of `runtime/runtime.c`, run `prototypes/p3-typescript/build-runtime.sh` first: `check.sh` only compiles it when it
+After a change of `engine/runtime.c`, run `software/languages/typescript/build-engine.sh` first: `check.sh` only compiles it when it
 is absent, and would therefore test the old engine.
 
 While agents use the `fablecart` command, do not compile in `prototypes/`: copy the repository elsewhere and check the copy.
@@ -23,7 +23,7 @@ While agents use the `fablecart` command, do not compile in `prototypes/`: copy 
 ## See a game
 
 ```bash
-tools/try_game.sh prototypes/p3-typescript/game/planes "$SCRATCH" software/tests/inputs/planes.inputs 110 290 450
+tools/try_game.sh software/tests/carts/planes "$SCRATCH" software/tests/inputs/planes.inputs 110 290 450
 ```
 
 Then read the PNG files. Hashes prove that two hosts agree, not that the picture is good: look at one picture at least of
@@ -75,8 +75,8 @@ node software/tests/server.mjs
 ```
 
 Run it in the background; it serves the files of the disk, so reloading the page is enough after compiling. Addresses:
-`http://localhost:8640/?cart=shooter`, `http://localhost:8640/?cart=/p3/planes.wasm`, `http://localhost:8640/?cart=/p6/voxel-ts.wasm`,
-`http://localhost:8640/?cart=/p7/room.wasm`. A new route in `server.mjs` requires a restart. To measure in their browser, add
+`http://localhost:8640/?cart=shooter`, `http://localhost:8640/?cart=planes`, `http://localhost:8640/?cart=voxel-ts`,
+`http://localhost:8640/?cart=room`. A new route in `server.mjs` requires a restart. To measure in their browser, add
 `&frames=600&inputs=planes.inputs`: the page then shows the time per frame.
 
 Start every test browser with `--mute-audio`: even headless, it plays on the speakers of the user.

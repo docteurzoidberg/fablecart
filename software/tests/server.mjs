@@ -7,10 +7,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ROUTES = {
   "/carts/": "build/carts/", "/carts/console_core.wasm": "build/console_core.wasm", "/tests/": "tests/inputs/", "/": "web/",
-  // Cartridges of the other prototypes.
-  "/p3/": "../prototypes/p3-typescript/build/", "/p6/": "../prototypes/p6-voxel/build/", "/p7/": "../prototypes/p7-sound/build/",
 };
-// EXTRA=DIR serves the cartridges of another prototype under /extra/.
+// EXTRA=DIR serves the cartridges of another folder under /extra/.
 if (process.env.EXTRA) ROUTES["/extra/"] = resolvePath(process.env.EXTRA);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };
 

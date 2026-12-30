@@ -36,7 +36,7 @@ def build(parts, cart):
     shutil.rmtree(folder, ignore_errors=True)
     shutil.copytree(GAME, folder)
     (folder / "src/amounts.ts").write_text(amounts(parts, False))
-    subprocess.run([HERE / "../p3-typescript/cart.sh", folder, cart, "--libraries", HERE / "../p6-voxel/build/libraries"], check=True)
+    subprocess.run([HERE / "../../software/tests/cart.sh", folder, cart], check=True)
 
 
 def heaviest(parts, cart):

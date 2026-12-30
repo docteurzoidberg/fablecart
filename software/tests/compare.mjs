@@ -1,8 +1,5 @@
 // Compares the browser host with the native headless host, frame by frame.
-import { fileURLToPath } from "node:url";
-import { check, checkSameFrames, checkStates, checkStops, finish } from "./hosts.mjs";
-
-const file = (cart) => fileURLToPath(new URL(`../build/carts/${cart}.wasm`, import.meta.url));
+import { check, checkSameFrames, checkStates, checkStops, file, finish } from "./hosts.mjs";
 
 try {
   await checkSameFrames("rust shooter", file("shooter"), "shooter", "shooter.inputs");

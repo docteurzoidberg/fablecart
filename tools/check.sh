@@ -18,10 +18,14 @@ run() {
   "$@" >>"$log" 2>&1 || { status=1; echo "FAILED: $*"; }
 }
 run "reference sheets" python3 tools/check_spec.py
-run "core and Rust cartridges" software/tests/check.sh
-run "TypeScript cartridges" prototypes/p3-typescript/tests/check.sh
-run "libraries" prototypes/p6-voxel/tests/check.sh
-run "sound" prototypes/p7-sound/tests/check.sh
+run "console" software/build.sh
+run "unit tests" cargo test -q --manifest-path software/Cargo.toml -p console-core -p headless -p cart
+run "small games of the tests" software/tests/build.sh
+run "pace" node software/tests/pace.mjs
+run "both hosts, Rust cartridges" node software/tests/compare.mjs
+run "TypeScript cartridges" node software/tests/typescript.mjs
+run "libraries" node software/tests/libraries.mjs
+run "sound" node software/tests/sound.mjs
 run "agent command" prototypes/p8-agent/tests/check.sh
 run "guide" python3 tools/check_guide.py
 run "mistakes in the guide" python3 tools/check_guide.py --self-test

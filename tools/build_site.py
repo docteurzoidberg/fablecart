@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 P2 = ROOT / "software"
-QUICKJS = ROOT / "prototypes/p3-typescript/vendor"
+QUICKJS = ROOT / "software/languages/typescript/vendor"
 OUT = ROOT / "dist/site"
 PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "mouse.js", "pace.js", "whole-screen.js", "speaker-worklet.js"]
 PERSONAL = re.compile(rb"/home/|/Users/|/mnt/[a-z]/|[A-Z]:\\Users|/root/|" + re.escape(str(Path.home()).encode()))
@@ -226,7 +226,7 @@ def main() -> int:
     (OUT / "index.html").write_text(PAGE.format(site=SITE, share=SHARE, games=cards["game"], demos=cards["demo"]))
     shutil.copy(ROOT / "docs/images/banner.png", OUT)
     shutil.copy(ROOT / "assets/icon/fablecart.ico", OUT / "favicon.ico")
-    manifests = [P2 / "core/Cargo.toml", ROOT / "prototypes/p6-voxel/library/Cargo.toml", *(ROOT / game["manifest"] for game in GAMES if "manifest" in game)]
+    manifests = [P2 / "core/Cargo.toml", P2 / "libraries/voxel/Cargo.toml", *(ROOT / game["manifest"] for game in GAMES if "manifest" in game)]
     (OUT / "THIRD-PARTY.txt").write_text(notices("This site", [(manifest, "wasm32-unknown-unknown") for manifest in manifests]))
     # GitHub Pages must serve the files as they are.
     (OUT / ".nojekyll").touch()

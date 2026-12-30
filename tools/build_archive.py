@@ -26,12 +26,12 @@ from pathlib import Path
 from build_site import P2, PERSONAL, PLAYER, ROOT, notices
 
 PROTOTYPES = ROOT / "prototypes"
-TYPESCRIPT = PROTOTYPES / "p3-typescript"
-VOXEL = PROTOTYPES / "p6-voxel"
+TYPESCRIPT = P2 / "languages/typescript"
+VOXEL = P2 / "libraries/voxel"
 AGENT = PROTOTYPES / "p8-agent"
 OUT = ROOT / "dist/archive"
 # Name of each program, and where it is compiled.
-PROGRAMS = {"fablecart": AGENT / "tool", "cart": TYPESCRIPT / "cli", "headless": P2 / "native"}
+PROGRAMS = {"fablecart": AGENT / "tool", "cart": P2 / "cart", "headless": P2 / "native"}
 # Kind of computer: its target for Rust, and its name for the package of TypeScript.
 SYSTEMS = {"x86_64": ("x86_64-unknown-linux-musl", "linux-x64"), "aarch64": ("aarch64-unknown-linux-musl", "linux-arm64")}
 
@@ -86,7 +86,7 @@ def compile_programs(target: str) -> dict[str, Path]:
     for name, folder in PROGRAMS.items():
         environment = os.environ | {"CARGO_ENCODED_RUSTFLAGS": flags}
         subprocess.run([*nix, "cargo", "zigbuild", "--release", "--locked", "--target", target], cwd=folder, env=environment, check=True)
-        workspace = P2 if name == "headless" else folder
+        workspace = folder if name == "fablecart" else P2
         built[name] = workspace / "target" / target / "release" / name
     return built
 
@@ -101,16 +101,16 @@ def gather(system: str) -> Path:
         "fablecart": programs["fablecart"],
         "tools/cart": programs["cart"],
         "tools/headless": programs["headless"],
-        "engine/runtime.wasm": TYPESCRIPT / "build/runtime.wasm",
-        "engine/compiler.wasm": TYPESCRIPT / "build/compiler.wasm",
+        "engine/runtime.wasm": P2 / "build/engine/runtime.wasm",
+        "engine/compiler.wasm": P2 / "build/engine/compiler.wasm",
         "sdk/typescript/cart-sdk.d.ts": TYPESCRIPT / "sdk/cart-sdk.d.ts",
         "sdk/rust/lib.rs": P2 / "languages/rust/src/lib.rs",
-        "sdk/rust/voxel.rs": VOXEL / "game-rust/src/voxel.rs",
+        "sdk/rust/voxel.rs": VOXEL / "rust/voxel.rs",
         "player/console_core.wasm": P2 / "build/console_core.wasm",
         "icon.png": ROOT / "assets/icon/fablecart-256.png",
         "LICENSE": ROOT / "LICENSE",
         **{f"player/{name}": P2 / "web" / name for name in PLAYER},
-        **{f"libraries/{file.name}": file for file in (VOXEL / "build/libraries").iterdir()},
+        **{f"libraries/{file.name}": file for file in (P2 / "build/libraries").iterdir()},
         **{f"templates/{file.relative_to(AGENT / 'templates')}": file for file in (AGENT / "templates").rglob("*") if file.is_file()},
         **{f"tools/typescript/{file.relative_to(compiler)}": file for file in compiler.rglob("*") if file.is_file()},
     }
@@ -121,7 +121,7 @@ def gather(system: str) -> Path:
         (root / name).chmod(0o755)
     (root / "README.txt").write_text(READ_ME.format(version=version(), system={"x86_64": "PC (x86-64)", "aarch64": "ARM 64 bits"}[system]))
     manifests = [(folder / "Cargo.toml", target) for folder in PROGRAMS.values()]
-    manifests += [(folder / "Cargo.toml", "wasm32-unknown-unknown") for folder in (P2 / "core", VOXEL / "library")]
+    manifests += [(folder / "Cargo.toml", "wasm32-unknown-unknown") for folder in (P2 / "core", VOXEL)]
     more = "\n\n" + "=" * 78 + "\n\nmusl (MIT), inside the programs\nhttps://musl.libc.org\n\nTypeScript (Apache-2.0), in tools/typescript, with its own licence files\nhttps://github.com/microsoft/typescript-go\n"
     (root / "THIRD-PARTY.txt").write_text(notices("This console", manifests) + more)
     return root

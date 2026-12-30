@@ -18,8 +18,8 @@ try {
   }
   const code = readFileSync(`${DEMOS}benchmark/game/src/pages.ts`, "utf8").replace(/^import[^;]*;/gm, "").replace(/\/\/.*|\/\*[^]*?\*\//g, "");
   // The name that the page gives to a function: two of them are called "load".
-  for (const [module, file, renamed] of [["cart-sdk", "p3-typescript/sdk/cart-sdk.d.ts", {}], ["voxel", "p6-voxel/library/voxel.d.ts", { load: "loadLand" }]]) {
-    const names = [...new Set([...readFileSync(`${DEMOS}../prototypes/${file}`, "utf8").matchAll(/^ *export function (\w+)/gm)].map((match) => match[1]))];
+  for (const [module, file, renamed] of [["cart-sdk", "languages/typescript/sdk/cart-sdk.d.ts", {}], ["voxel", "libraries/voxel/typescript/voxel.d.ts", { load: "loadLand" }]]) {
+    const names = [...new Set([...readFileSync(`${DEMOS}../software/${file}`, "utf8").matchAll(/^ *export function (\w+)/gm)].map((match) => match[1]))];
     const missing = names.filter((name) => !new RegExp(`(?<![\\w.])${renamed[name] ?? name}(<\\w+>)?\\(`).test(code));
     check(`benchmark, every function of ${module}`, names.length > 0 && missing.length === 0, missing.length ? `never called: ${missing.join(", ")}` : `${names.length} functions`);
   }

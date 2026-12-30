@@ -15,7 +15,7 @@ for game in */; do
     cp "$PROTOTYPES/../software/languages/rust/src/lib.rs" "$game/sdk/src/"
   else
     mkdir -p "$game/sdk"
-    cp "$PROTOTYPES/p3-typescript/sdk/cart-sdk.d.ts" "$game/sdk/"
+    cp "$PROTOTYPES/../software/languages/typescript/sdk/cart-sdk.d.ts" "$game/sdk/"
   fi
   (cd "$game" && "$FABLECART" build)
   if [ "$1" = --test ]; then

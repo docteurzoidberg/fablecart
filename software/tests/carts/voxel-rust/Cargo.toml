@@ -1,5 +1,5 @@
 [package]
-name = "voxel"
+name = "voxel-rust"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,5 +10,4 @@ crate-type = ["cdylib"]
 test = false
 
 [dependencies]
-cart-sdk = { path = "../../../software/languages/rust" }
-libm = "0.2"
+cart-sdk = { path = "../../../languages/rust" }

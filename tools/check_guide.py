@@ -24,7 +24,7 @@ from check_spec import ROOT, compare_pair
 
 GUIDE = ROOT / "docs/guide"
 FABLECART = ROOT / "prototypes/p8-agent/tool/target/release/fablecart"
-SDK = ROOT / "prototypes/p3-typescript/sdk/cart-sdk.d.ts"
+SDK = ROOT / "software/languages/typescript/sdk/cart-sdk.d.ts"
 # Code is the same in both languages, except in these blocks: what a person says to an agent, and what has no language.
 TRANSLATED = {"text", ""}
 

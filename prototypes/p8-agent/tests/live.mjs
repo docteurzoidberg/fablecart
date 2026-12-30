@@ -84,7 +84,7 @@ const replayed = async (folder, recording) => JSON.parse(await new Promise((reso
 async function playWithMouse() {
   const look = join(temp, "look");
   cpSync(join(HERE, "look"), look, { recursive: true });
-  cpSync(join(HERE, "../p3-typescript/sdk"), join(look, "sdk"), { recursive: true });
+  cpSync(join(HERE, "../../software/languages/typescript/sdk"), join(look, "sdk"), { recursive: true });
   const server = spawn(TOOL, ["play", "--port", "8697", "--load"], { cwd: look });
   try {
     const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
@@ -157,7 +157,7 @@ async function playWithMouse() {
 async function readMessages() {
   const folder = join(temp, "messages");
   cpSync(join(HERE, "duel"), folder, { recursive: true });
-  cpSync(join(HERE, "../p3-typescript/sdk"), join(folder, "sdk"), { recursive: true });
+  cpSync(join(HERE, "../../software/languages/typescript/sdk"), join(folder, "sdk"), { recursive: true });
   const [card, source] = ["game/cart.txt", "game/src/main.ts"].map((file) => join(folder, file));
   const [cardText, sourceText] = [card, source].map((file) => readFileSync(file, "utf8"));
   writeFileSync(source, sourceText.replace("export function update(): void {", 'export function update(): void {\n  console.log("secret");'));
@@ -187,7 +187,7 @@ async function readMessages() {
 let server;
 try {
   cpSync(join(HERE, "duel"), game, { recursive: true });
-  cpSync(join(HERE, "../p3-typescript/sdk"), join(game, "sdk"), { recursive: true });
+  cpSync(join(HERE, "../../software/languages/typescript/sdk"), join(game, "sdk"), { recursive: true });
   server = spawn(TOOL, ["play", "--port", "8698"], { cwd: game });
   const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
   // Something kept by an older game.
