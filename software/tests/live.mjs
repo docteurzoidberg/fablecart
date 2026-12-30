@@ -229,6 +229,6 @@ try {
   server?.kill();
   // A test that fails halfway leaves its browser open.
   await Promise.all([...browsers].map((chrome) => new Promise((resolve) => (chrome.once("exit", resolve), chrome.kill()))));
-  rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
+  rmSync(temp, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 });
 }
 process.exit(failures ? 1 : 0);

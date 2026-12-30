@@ -120,6 +120,7 @@ export async function checkStates(name, file, cart, inputs) {
 
 export function finish() {
   server.close();
-  rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
+  // The other processes of Chrome still write in its profile for a moment.
+  rmSync(temp, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 });
   process.exit(failures ? 1 : 0);
 }
