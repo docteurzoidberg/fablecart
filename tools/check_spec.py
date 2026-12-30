@@ -27,7 +27,7 @@ CONSTANTS = [
     ("core/src/sound.rs", "MAX_SOUND_BYTES", "2 * 1024 * 1024", "sound", "2 MB for all", "2 Mo pour tous"),
     ("core/src/sound.rs", "RATE", "48_000", "sound", "48 kHz stereo", "48 kHz stéréo"),
     ("core/src/lib.rs", "MAX_SOUND_FILE", "8 * 1024 * 1024", "sound", "8 MB at most", "8 Mo au plus"),
-    ("native/src/main.rs", "CALL_BUDGET", "40", "cpu", "more than 2 seconds", "plus de 2 secondes"),
+    ("native/src/machine.rs", "CALL_BUDGET", "40", "cpu", "more than 2 seconds", "plus de 2 secondes"),
 ]
 # (end of the file name, title of the contract section)
 LANGUAGES = [(".md", "## Contract functions"), (".fr.md", "## Fonctions du contrat")]
@@ -81,7 +81,7 @@ def documented_functions(text: str, title: str) -> dict[str, int]:
 
 def main() -> int:
     problems = compare_languages()
-    host = (PROTOTYPE / "native/src/main.rs").read_text()
+    host = "".join((PROTOTYPE / "native/src" / name).read_text() for name in ("main.rs", "machine.rs"))
     provided = {}
     for name, args in re.findall(r'func_wrap\(M, "(\w+)", (?:move )?\|([^|]*)\|', host):
         provided[name] = len(args.split(",")) - 1  # without the caller

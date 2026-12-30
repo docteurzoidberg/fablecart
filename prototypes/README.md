@@ -208,3 +208,23 @@ python3 speed.py window chromium
 sound included, and counts the pictures really shown: keep the window in front. `openings` opens a game many times and says whether it ever stays still.
 
 On a small computer, keep the screen awake and the power plugged in: many slow down their processor otherwise.
+
+## p11-window
+
+Plays a cartridge in a window or on the whole screen, without a browser. A trial for the future programs for Linux, Windows and Mac: no isolation, no mouse,
+no menu, and it will be thrown away. It is an ordinary Linux program, x86 or ARM 64 bits, that looks for SDL2 when it starts.
+
+| File | Role |
+|---|---|
+| `src/sdl.rs` | the few functions of SDL2: window, picture, sound, keyboard, gamepads |
+| `src/pace.rs` | how many frames to compute for each picture, whatever the rate of the screen |
+| `src/speaker.rs` | keeps a short sound queue, at most 0.5% faster or slower |
+| `pads.txt` | the buttons of the gamepads that SDL does not know |
+| `build-arm.sh`, `pack.sh`, `measure.py` | the ARM program, the folder to copy to another computer, and the measures there |
+
+```bash
+cd prototypes/p11-window && cargo build --release
+target/release/fablecart-window ../../games/lantern-keep/dist/lantern-keep.wasm --saves ~/.local/share/fablecart
+```
+
+F11 leaves the whole screen, Escape stops the game, as well as START and SELECT held for a second. `--window` begins in a window.

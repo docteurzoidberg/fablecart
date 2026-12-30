@@ -4,6 +4,61 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-prototypes P8
+
+**Suivi détaillé du 28 et du 29 décembre**, sorti du plan pour l'alléger :
+
+- 2026-12-28 — P8 : commande console, guide pour agents et jeux de départ prêts ; reste l'essai par un agent neuf
+- 2026-12-28 — P8 : essai lancé par deux agents neufs, « un jeu à la GTA (le premier) » en TypeScript et un shoot'em up voxel en Rust
+- 2026-12-28 — P8 : l'agent neuf en Rust a livré un jeu de tir en voxels complet, vérifié ; 18 blocages relevés
+- 2026-12-28 — P8 : Voxel Strike rejoint le dépôt, le site et le README (accord de l'utilisateur), avec le prompt simplifié
+- 2026-12-28 — Publié : dépôt public docteurzoidberg/fablecart, site des démos sur GitHub Pages, 5 jeux ouverts en ligne dans Chromium.
+- 2026-12-28 — Agent neuf en TypeScript : Small Time livré, trois parties rejouées par la session, 0 avertissement ; avis du joueur attendu.
+- 2026-12-28 — Small Time rejoint le dépôt, le site et le README (demande de l'utilisateur) ; partie gagnée ajoutée aux contrôles, 141 essais réussis.
+- 2026-12-28 — Correction des blocages des deux agents commencée (accord de l'utilisateur) : objets en voxels, journal, enregistrement, réponse d'échec, guide.
+- 2026-12-28 — Blocages communs corrigés : objets en voxels, parties enregistrées, journal, réponse d'échec, guide ; 160 essais réussis.
+- 2026-12-29 — P8 : avis de l'utilisateur sur Voxel Strike : « super » ; aucun changement demandé.
+- 2026-12-29 — P8 : grands textes écartés pour l'instant ; `text()` reste tel quel dans le socle (décision de l'utilisateur).
+- 2026-12-29 — P8 : minuscules, accents et ponctuation ajoutés à la police du socle ; même image en Rust et en TypeScript, 160 essais réussis.
+- 2026-12-29 — P8b ajoutée au plan : planches, polices, animations et palettes décrites dans `sprites.txt` (accord de l'utilisateur sur la forme).
+- 2026-12-29 — P8c ajoutée au plan : manette de la Super Nintendo, 1 à 4 joueurs (accord de l'utilisateur) ; sauvegardes et fiche du jeu à trancher.
+- 2026-12-29 — P8c : sauvegarde du joueur et fiche `cart.txt` décidées (accord de l'utilisateur) ; plus rien à trancher pour P8b et P8c.
+- 2026-12-29 — P8b construite : même démo en Rust et TypeScript, mêmes empreintes dans les deux hôtes ; reste l'avis de l'utilisateur
+- 2026-12-29 — P8c construite : jeu à deux, sauvegarde et `cart.txt` ; 226 essais réussis ; vraie manette pas encore essayée
+- 2026-12-29 — Essai du guide lancé : un agent neuf écrit un jeu de plateforme à deux joueurs avec les nouveaux formats
+- 2026-12-29 — Agent neuf : Lantern Keep livré (TypeScript, 6 niveaux, deux joueurs), 4 parties rejouées par la session sans avertissement ; format à juger par l'utilisateur
+- 2026-12-29 — Format revu avec l'utilisateur, point par point : dossiers, animations, cartes, images nommées, miniature, code caché ; construction lancée
+- 2026-12-29 — P8b et P8c : format revu construit en entier, code caché compris ; Lantern Keep converti, mêmes images et mêmes parties qu'avant ; 247 essais réussis
+- 2026-12-29 — Format validé par l'utilisateur ; ajoutés à sa demande : `assets/`, miniature de Lantern Keep, `tests/TESTS.md` et `console test`
+
+## 2026-12-30 — plan-virtual-speed V2b
+
+**Boutons de l'uConsole**, essayés par l'utilisateur en plein écran : A, B, Select, Start et Entrée font ce qu'il faut dans Voxel Strike ; le son paraît bon. Lus sur
+`/dev/input/js0` : Select = 8, Start = 9, comme dans `pads.txt`. X et Y non vérifiés : aucun des trois jeux ne s'en sert. L'écran titre de Voxel Strike ne nomme que
+les touches du clavier (« RIGHT SHIFT ») : avec une manette, rien ne dit que c'est Select. À voir avec les runtimes natives : donner au jeu le nom des boutons du joueur ?
+Dossier effacé de l'uConsole.
+
+## 2026-12-30 — plan-virtual-speed V2b
+
+**Mesures sur l'uConsole**, plein écran 1280x720, son compris, sur secteur, 3000 images de jeu par jeu (`results-aarch64-native-window.json`) :
+
+| Jeu | Calcul moyen (fenêtre native, Chromium, Firefox) | Images montrées (native, Chromium, Firefox) | Trous du son (native) |
+|---|---|---|---|
+| Voxel Strike | 8,0 ; 9,0 ; 9,4 ms | 2996 ; 2680 ; 2762 | 1 |
+| Small Time | 13,6 ; 16,3 ; 17,8 ms | 2834 ; 919 ; 1180 | 3 |
+| Lantern Keep | 7,6 ; 7,4 ; 8,8 ms | 2996 ; 2781 ; 2870 | 2 |
+
+Montrer l'image : 1,1 à 1,3 ms, contre 1,3 à 2,1 ms dans les navigateurs. L'utilisateur trouve le jeu nettement plus fluide que dans le navigateur.
+
+**Pourquoi.** L'écran a 59,9 images par seconde et le jeu 60. `pace.rs` mesure le rythme de l'écran et, s'il est à moins de 0,5 % de 60, calcule une image de jeu par
+image d'écran ; le son suit. `worker.js` ne regarde que l'horloge : quand les deux rythmes se croisent, un tour n'a pas d'image et le suivant en a deux. C'est l'explication
+probable des images manquées sans calcul long (V1b) ; à prouver en appliquant la même méthode à la page.
+
+**Calcul plus long que sans fenêtre** (Lantern Keep : 3,9 ms sans fenêtre, 7,6 ms avec) : sans doute parce que le processeur baisse sa fréquence quand il attend l'écran
+(réglage `schedutil`). Pour V3, mesurer aussi la fréquence. Une image à moins de 100 % reste dans les 16,7 ms.
+
+**PC.** La carte son de WSL se bloque après une vingtaine de secondes, même sans notre programme : le son ne s'y juge pas.
+
 ## 2026-12-30 — plan-virtual-speed V2
 
 **Fait.** La console compte aussi son propre travail (`core/src/work.rs`, 13 sortes : clear, rect, textes, sprites, plans, voix…), au même endroit pour les deux hôtes. `console run`

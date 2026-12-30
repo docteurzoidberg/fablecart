@@ -208,3 +208,23 @@ python3 speed.py window chromium
 compris, et compte les images vraiment montrées : garder la fenêtre devant. `openings` ouvre un jeu de nombreuses fois et dit s'il lui arrive de se figer.
 
 Sur un petit ordinateur, garder l'écran allumé et le secteur branché : sinon, beaucoup ralentissent leur processeur.
+
+## p11-window
+
+Joue une cartouche dans une fenêtre ou en plein écran, sans navigateur. Un essai pour les futurs programmes pour Linux, Windows et Mac : pas d'isolement, pas de
+souris, pas de menu, et il sera jeté. C'est un programme Linux ordinaire, x86 ou ARM 64 bits, qui cherche SDL2 au lancement.
+
+| Fichier | Rôle |
+|---|---|
+| `src/sdl.rs` | les quelques fonctions de SDL2 : fenêtre, image, son, clavier, manettes |
+| `src/pace.rs` | combien d'images de jeu calculer pour chaque image de l'écran, quel que soit son rythme |
+| `src/speaker.rs` | garde une courte file de son, au plus 0,5 % plus vite ou plus lentement |
+| `pads.txt` | les boutons des manettes que SDL ne connaît pas |
+| `build-arm.sh`, `pack.sh`, `measure.py` | le programme ARM, le dossier à copier sur un autre ordinateur, et les mesures là-bas |
+
+```bash
+cd prototypes/p11-window && cargo build --release
+target/release/fablecart-window ../../games/lantern-keep/dist/lantern-keep.wasm --saves ~/.local/share/fablecart
+```
+
+F11 quitte le plein écran, Échap arrête le jeu, comme START et SELECT tenus une seconde. `--window` commence dans une fenêtre.

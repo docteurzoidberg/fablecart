@@ -30,6 +30,11 @@ Orientations :
 - **NixOS** (décision de l'utilisateur, 2026-12-29) : le paquet est fait dans le projet NixOS de l'uConsole, à partir d'un commit d'ici ; rien de propre à NixOS dans ce
   dépôt. Nous donnons la liste des bibliothèques système et le dossier à compiler (étape T7 de `plan-toolchains.md`). À prévoir dans la runtime : la veille de l'écran
   pendant le jeu, car la manette ne compte pas comme une activité ; pas d'OpenGL récent (3.1 au plus, à vérifier).
+- **Boutons** (accord de l'utilisateur, 2026-12-30) : le jeu affiche le nom des boutons de la manette branchée, ou des touches choisies par le joueur si l'on propose de
+  les changer. Contrat : étape P8g de `plan-prototypes.md`.
+- **30 images montrées par seconde, au choix du joueur** (accord de l'utilisateur, 2026-12-30) : option de la runtime pour économiser la batterie. Le jeu calcule toujours
+  ses 60 images et garde sa vitesse ; une image sur deux n'est pas montrée. À ne pas confondre avec le `fps=30` de l'auteur (V5 de `plan-virtual-speed.md`). Gain
+  inconnu, sans doute petit (montrer prend 1 à 2 ms, calculer 8 à 14) : mesurer la consommation sur batterie, à 60 et à 30, avant de garder l'option.
 - **Technique** : fenêtre native en Rust autour du cœur existant, plutôt qu'une page web emballée (Tauri, Electron). Le cœur, les cartouches et le son
   calculé tournent déjà en natif, sans fenêtre, sous Linux ; il manque la fenêtre, la sortie son et les manettes.
 - **Outils** : regarder et écouter seulement, sans modifier. L'étude écarte un éditeur intégré ; l'agent, ou l'utilisateur, change les fichiers.

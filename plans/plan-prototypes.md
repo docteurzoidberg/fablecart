@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 study: study-console-architecture.md
 ---
 # Plan : Prototypes de la phase d'étude
@@ -240,6 +240,24 @@ cherche une erreur. Bloqué par la console elle-même, dans les deux hôtes. `co
 
 **Fait quand :** un jeu sans `debug=yes` n'écrit rien dans un navigateur, un essai le prouve, et guide, fiches et avertissements le disent.
 
+### ○ P8g — Le nom des boutons du joueur
+
+Idée acceptée par l'utilisateur le 2026-12-30, après l'essai sur l'uConsole : l'écran titre de Voxel Strike dit « RIGHT SHIFT » alors que le joueur a un bouton Select.
+Aujourd'hui, chaque jeu écrit les noms des touches en dur. La console, qui sait avec quoi l'on joue, donnerait le bon nom : touche du clavier, bouton de la manette
+branchée, et **touche choisie par le joueur si l'on propose plus tard de changer les touches**. Même contrat dans le navigateur et dans les runtimes natives.
+
+C'est un ajout au contrat, donc avant P9. À trancher avec l'utilisateur :
+
+1. Forme : une fonction qui rend le nom (`button_name("select")`), ou une marque dans le texte que la console remplace en dessinant.
+2. Même partie, mêmes images : le nom change d'un joueur à l'autre. Il ne doit pas pouvoir changer le déroulement d'une partie rejouée, et les tests gardent toujours
+   le même nom.
+3. Place à l'écran : un nom va de « X » à « RIGHT SHIFT ». Longueur maximale, ou petit dessin de taille fixe ?
+4. Quel appareil nommer quand le clavier et une manette servent ensemble : le dernier utilisé ? Et le joueur 2 ?
+
+Ensuite : les trois jeux, les démos et les modèles pour l'agent s'en servent.
+
+**Fait quand :** le même jeu affiche le bon nom au clavier et à la manette, une partie rejouée donne le même déroulement, et aucun de nos jeux n'écrit plus un nom de touche.
+
 ### ○ P9 — Bilan et spécification v0
 
 Correction de l'étude d'après les mesures faites sur PC, puis documents d'architecture et de spécification : contrat, cartouche,
@@ -310,28 +328,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-28 — plan créé.
 - 2026-12-28 — P1 à P7 faites : contrat, TypeScript, retour en arrière, plans, librairie voxel et son, identiques en natif et en navigateur (détail : journal)
-- 2026-12-28 — P8 : commande console, guide pour agents et jeux de départ prêts ; reste l'essai par un agent neuf
-- 2026-12-28 — P8 : essai lancé par deux agents neufs, « un jeu à la GTA (le premier) » en TypeScript et un shoot'em up voxel en Rust
-- 2026-12-28 — P8 : l'agent neuf en Rust a livré un jeu de tir en voxels complet, vérifié ; 18 blocages relevés
-- 2026-12-28 — P8 : Voxel Strike rejoint le dépôt, le site et le README (accord de l'utilisateur), avec le prompt simplifié
-- 2026-12-28 — Publié : dépôt public docteurzoidberg/fablecart, site des démos sur GitHub Pages, 5 jeux ouverts en ligne dans Chromium.
-- 2026-12-28 — Agent neuf en TypeScript : Small Time livré, trois parties rejouées par la session, 0 avertissement ; avis du joueur attendu.
-- 2026-12-28 — Small Time rejoint le dépôt, le site et le README (demande de l'utilisateur) ; partie gagnée ajoutée aux contrôles, 141 essais réussis.
-- 2026-12-28 — Correction des blocages des deux agents commencée (accord de l'utilisateur) : objets en voxels, journal, enregistrement, réponse d'échec, guide.
-- 2026-12-28 — Blocages communs corrigés : objets en voxels, parties enregistrées, journal, réponse d'échec, guide ; 160 essais réussis.
-- 2026-12-29 — P8 : avis de l'utilisateur sur Voxel Strike : « super » ; aucun changement demandé.
-- 2026-12-29 — P8 : grands textes écartés pour l'instant ; `text()` reste tel quel dans le socle (décision de l'utilisateur).
-- 2026-12-29 — P8 : minuscules, accents et ponctuation ajoutés à la police du socle ; même image en Rust et en TypeScript, 160 essais réussis.
-- 2026-12-29 — P8b ajoutée au plan : planches, polices, animations et palettes décrites dans `sprites.txt` (accord de l'utilisateur sur la forme).
-- 2026-12-29 — P8c ajoutée au plan : manette de la Super Nintendo, 1 à 4 joueurs (accord de l'utilisateur) ; sauvegardes et fiche du jeu à trancher.
-- 2026-12-29 — P8c : sauvegarde du joueur et fiche `cart.txt` décidées (accord de l'utilisateur) ; plus rien à trancher pour P8b et P8c.
-- 2026-12-29 — P8b construite : même démo en Rust et TypeScript, mêmes empreintes dans les deux hôtes ; reste l'avis de l'utilisateur
-- 2026-12-29 — P8c construite : jeu à deux, sauvegarde et `cart.txt` ; 226 essais réussis ; vraie manette pas encore essayée
-- 2026-12-29 — Essai du guide lancé : un agent neuf écrit un jeu de plateforme à deux joueurs avec les nouveaux formats
-- 2026-12-29 — Agent neuf : Lantern Keep livré (TypeScript, 6 niveaux, deux joueurs), 4 parties rejouées par la session sans avertissement ; format à juger par l'utilisateur
-- 2026-12-29 — Format revu avec l'utilisateur, point par point : dossiers, animations, cartes, images nommées, miniature, code caché ; construction lancée
-- 2026-12-29 — P8b et P8c : format revu construit en entier, code caché compris ; Lantern Keep converti, mêmes images et mêmes parties qu'avant ; 247 essais réussis
-- 2026-12-29 — Format validé par l'utilisateur ; ajoutés à sa demande : `assets/`, miniature de Lantern Keep, `tests/TESTS.md` et `console test`
+- 2026-12-28 et 29 — P8, P8b, P8c : Voxel Strike, Small Time et Lantern Keep écrits par des agents neufs, dépôt et site publiés, format revu et validé (détail : journal)
 - 2026-12-29 — P8d lancée : deux agents neufs réécrivent Voxel Strike et Small Time à l'identique, comparés image par image à l'original
 - 2026-12-29 — P8d : corrections et six ajouts du socle, modèles en cubes, trois jeux dans games/, images identiques ; 261 essais réussis
 - 2026-12-29 — P8d : textures sur les sols en cubes construites ; sans texture, mêmes images et même vitesse ; 269 essais réussis
@@ -340,6 +337,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8e : souris, curseur, capture et plein écran construits, validés par l'utilisateur ; Sound Room à la souris ; 348 essais réussis
 - 2026-12-29 — P8e : panne en ligne corrigée (fichier refusé par un bloqueur de publicités), un dossier par version du site ; P8f ajoutée
 - 2026-12-29 — P8f faite : sans debug=yes dans cart.txt, aucun message d'un jeu ne sort de la console ; 354 essais réussis
+- 2026-12-30 — P8g ajoutée au plan : le jeu affiche le nom des boutons du joueur, manette ou touches choisies (accord de l'utilisateur)
 
 ## Reprise
 
