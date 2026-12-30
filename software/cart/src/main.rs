@@ -105,7 +105,7 @@ fn files(root: &Path, extensions: &[&str]) -> Result<Vec<String>, String> {
 
 /// Runs the TypeScript compiler. Returns its errors as `file:line:column: message`.
 fn check_types(args: &Args, files: &[String], libraries: &[Library]) -> Result<(), String> {
-    let absolute = |p: &Path| fs::canonicalize(p).map_err(|e| format!("{}: {e}", p.display()));
+    let absolute = |p: &Path| std::path::absolute(p).map_err(|e| format!("{}: {e}", p.display()));
     let output = Command::new(absolute(&args.tsc)?)
         .current_dir(&args.game)
         .args(["--noEmit", "--strict", "--pretty", "false", "--target", "es2023", "--lib", "es2023"])

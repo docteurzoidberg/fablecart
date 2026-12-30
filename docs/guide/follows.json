@@ -1,6 +1,6 @@
 {
   "install": {
-    "software/command/src/install.rs": "1b5d7ec358ce"
+    "software/command/src/install.rs": "ee46a4566a21"
   },
   "play-a-game": {
     "software/web/index.html": "4632b0183466",

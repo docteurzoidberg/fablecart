@@ -40,8 +40,9 @@ fablecart play [--port N] [--load]              checks, then serves the game to 
 fablecart play FILE.wasm [--port N] [--load]    plays a cartridge made by someone else, from any folder; records nothing
 fablecart --version                             tells the version of the console
 
-fablecart setup [--command] [--path]            from its decompressed archive, installs the console for you alone, in ~/.local/share/fablecart;
-                                                --command adds a link in ~/.local/bin, --path adds that folder to the PATH of your shell,
+fablecart setup [--command] [--path]            from its decompressed archive, installs the console for you alone, in your own folder;
+                                                --command lets you type fablecart in your terminals: a link in ~/.local/bin, and --path adds
+                                                that folder to the PATH of your shell. On Windows, --command alone changes the PATH.
                                                 --no-command removes both
 fablecart update [VERSION|FILE.tar.gz]          downloads and installs the latest version, keeps the others, and tries the games
                                                 of this folder again, or those in its folder games
@@ -154,7 +155,7 @@ fn run_command(program: &Path, command: &mut Command) -> Result<String, String> 
 
 /// Compiler flags that keep the folders of the player out of the game they may share.
 fn anonymous_paths() -> String {
-    let home = std::env::var("CARGO_HOME").or_else(|_| std::env::var("HOME").map(|h| h + "/.cargo")).unwrap_or_default();
+    let home = std::env::var("CARGO_HOME").unwrap_or_else(|_| std::env::home_dir().map(|h| h.join(".cargo").display().to_string()).unwrap_or_default());
     let sysroot = command(Path::new("rustc"), &["--print", "sysroot"]).unwrap_or_default();
     let here = std::env::current_dir().unwrap_or_default();
     [(home.as_str(), "cargo"), (sysroot.trim(), "rust"), (text(&here), "game")]
@@ -229,7 +230,7 @@ fn slow_runs() -> Vec<String> {
     let slow = |run: &PathBuf| {
         let report: Value = serde_json::from_str(&fs::read_to_string(run).ok()?).ok()?;
         let warning = report["warnings"].as_array()?.iter().filter_map(Value::as_str).find(|w| w.starts_with(TOO_HEAVY))?;
-        Some(format!("{warning}, in {}. Players will see it on every computer: AGENTS.md says how to make a game lighter", text(run)))
+        Some(format!("{warning}, in {}. Players will see it on every computer: AGENTS.md says how to make a game lighter", places::slashes(run)))
     };
     runs.iter().filter_map(slow).collect()
 }

@@ -29,8 +29,10 @@ Si le jeu garde ta progression, elle reste **dans ce navigateur, sur cet ordinat
 Il te faut la console : [installe-la](install.fr.md) d'abord. Ensuite :
 
 ```bash
-~/.local/share/fablecart/current/fablecart play ~/Downloads/lantern-keep.wasm
+fablecart play ~/Downloads/lantern-keep.wasm
 ```
+
+Si cette commande n'est pas connue, tape à sa place le chemin complet donné dans [Installer la console](install.fr.md#linstaller).
 
 Elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans le terminal arrête la console.
 

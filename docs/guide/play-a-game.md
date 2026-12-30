@@ -29,8 +29,10 @@ If the game keeps your progress, it stays **in this browser, on this computer**.
 You need the console: [install it](install.md) first. Then:
 
 ```bash
-~/.local/share/fablecart/current/fablecart play ~/Downloads/lantern-keep.wasm
+fablecart play ~/Downloads/lantern-keep.wasm
 ```
+
+If this command is unknown, type the full path given in [Install the console](install.md#install-it) instead.
 
 It prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in the terminal stops the console.
 

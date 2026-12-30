@@ -12,7 +12,7 @@ recorded there with its date, not only in the conversation.
 |---|---|
 | Code, identifiers, comments, displayed messages, file and folder names, data keys, scripts, commit messages | English |
 | `CLAUDE.md`, `.claude/skills/`, agent guides in `templates/` | English |
-| `README.md`, `software/README.md`, `prototypes/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
+| `README.md`, `studio/README.md`, `software/README.md`, `prototypes/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
 | `docs/guide/` | written in French first (`NAME.fr.md`), then translated (`NAME.md`) |
 | `plans/` (working notebook) and conversations with the user | French |
 
@@ -77,7 +77,8 @@ One command per part, to run before saying that a change is finished:
 
 - Everything: `tools/check.sh` (documents, core, both hosts, Rust and TypeScript cartridges, libraries, sound, `fablecart`
   command).
-- Archives of the console for Linux: `python3 tools/build_archive.py`, after `tools/check.sh`; then `tools/archive_trial.sh` and `tools/install_trial.sh` in a container without network, and on the uConsole.
+- Archives of the console for Linux, Windows and Mac: `python3 tools/build_archive.py`, after `tools/check.sh`; then `tools/trial.py`, in a container without network, on the uConsole and on Windows. The Mac is only tried by GitHub.
+- Repository of the players, `fablecart-studio`: texts in `studio/`, made by `python3 tools/build_studio.py` (in `tools/check.sh`), never corrected in the result. Then `tools/trial.py --studio dist/studio` with a decompressed archive.
 - Demo site: `python3 tools/build_site.py`, after `tools/check.sh`; fails if a file contains a personal path.
 - `games/` and `demos/`: `games/build.sh --test` and `demos/build.sh --test`, included in `tools/check.sh`. One folder per complete game or demo, as a player would have it; `sdk/`, `out/`
   and `dist/` are made by the script, never committed.

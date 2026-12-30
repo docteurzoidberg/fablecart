@@ -16,7 +16,7 @@
 
 ## Compiler
 
-Essayé seulement sous Linux x86-64 (WSL). Il faut Rust et clang. Les outils de TypeScript se téléchargent à part, environ 600 Mo :
+Essayé sous Linux x86-64 (WSL) ; sur Mac, pas encore. Sous Windows, passe par WSL. Il faut Rust et clang. Les outils de TypeScript se téléchargent à part, environ 600 Mo :
 
 ```bash
 rustup target add wasm32-unknown-unknown
@@ -24,7 +24,9 @@ software/languages/typescript/fetch-vendor.sh
 software/build.sh
 ```
 
-La commande est alors `software/target/release/fablecart` :
+Pour la compiler et l'installer pour toi, comme la version à télécharger, une seule commande fait tout et nomme ce qui manque : `tools/build_here.sh`.
+
+Sinon, la commande est alors `software/target/release/fablecart` :
 
 ```bash
 FABLECART=$PWD/software/target/release/fablecart

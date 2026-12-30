@@ -11,3 +11,9 @@ native = { path = "../native" }
 png = "0.18"
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+junction = "2.1"
+self-replace = "1.5"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+winreg = "0.56"

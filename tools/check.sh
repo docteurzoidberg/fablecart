@@ -31,6 +31,7 @@ run "real games in the page" node software/tests/live.mjs
 run "agent command" node software/tests/command.mjs
 run "guide" python3 tools/check_guide.py
 run "mistakes in the guide" python3 tools/check_guide.py --self-test
+run "repository of the players" python3 tools/build_studio.py
 run "complete games" games/build.sh --test
 run "complete games in the browser" node games/check.mjs
 run "demos" demos/build.sh --test

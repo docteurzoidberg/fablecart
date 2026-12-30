@@ -60,7 +60,7 @@ impl Places {
     /// No path is known when this program is compiled: it would tell the folders of whoever built it, and stop working when it moves.
     pub fn find() -> Result<Self, String> {
         // A link to this program, in a folder of commands, leads to the real one.
-        let program = std::env::current_exe().and_then(|p| p.canonicalize()).map_err(|e| format!("cannot find where the console is: {e}"))?;
+        let program = std::env::current_exe().and_then(|p| real(&p)).map_err(|e| format!("cannot find where the console is: {e}"))?;
         Self::around(&program)
     }
 
@@ -74,11 +74,24 @@ impl Places {
     }
 }
 
+/// The real place of a file, without the start that Windows gives to it, and that other programs do not understand.
+pub fn real(path: &Path) -> std::io::Result<PathBuf> {
+    let path = path.canonicalize()?;
+    let plain = path.to_str().and_then(|p| p.strip_prefix(r"\\?\")).filter(|p| p.as_bytes().get(1) == Some(&b':'));
+    Ok(plain.map_or_else(|| path.clone(), PathBuf::from))
+}
+
+/// A path of the game for a report: the same on every system, and it can be typed as it is.
+pub fn slashes(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if cfg!(windows) { text.replace('\\', "/") } else { text.into_owned() }
+}
+
 /// What to type to call this program. It goes in the guide of a game, whose folder can be shared: the name of the user is left out,
 /// and so is the version when `current` leads to the one in use.
 pub fn typed() -> String {
-    let program = std::env::current_exe().and_then(|p| p.canonicalize()).unwrap_or_else(|_| "fablecart".into());
-    let home = std::env::var_os("HOME").and_then(|h| Path::new(&h).canonicalize().ok());
+    let program = std::env::current_exe().and_then(|p| real(&p)).unwrap_or_else(|_| "fablecart".into());
+    let home = std::env::home_dir().and_then(|h| real(&h).ok());
     typed_from(&program, home.as_deref())
 }
 
@@ -94,8 +107,9 @@ pub fn shown(program: &Path, home: Option<&Path>) -> String {
         Some(rest) => ("~/", rest),
         None => ("", program),
     };
-    let rest = rest.to_string_lossy();
-    let plain = rest.chars().all(|c| c.is_ascii_alphanumeric() || "/._-+".contains(c));
+    // PowerShell and the shell of Git both take this form on Windows.
+    let rest = slashes(rest);
+    let plain = rest.chars().all(|c| c.is_ascii_alphanumeric() || "/._-+".contains(c) || (cfg!(windows) && c == ':'));
     if plain { format!("{start}{rest}") } else { format!("{start}'{}'", rest.replace('\'', r"'\''")) }
 }
 

@@ -4,23 +4,54 @@
 
 The console makes games, and plays the ones that people send you. To play online, a browser is enough.
 
-For now, it exists for **Linux**, on a PC or on an ARM 64 bits computer. On Windows, it works in WSL. Windows and Mac will come later.
+It exists for Linux, Windows 10 and 11, and Mac from macOS 13.
 
 ## Install it
 
-1. Open the [download page](https://github.com/docteurzoidberg/fablecart/releases/latest) and take the `.tar.gz` file of your computer: `x86_64` for a PC, `aarch64` for an ARM.
-2. In a terminal, go to the folder where it arrived, then:
+1. Open the [download page](https://github.com/docteurzoidberg/fablecart/releases/latest) and take the `.tar.gz` file of your computer:
+
+| Your computer | The end of the name of the file |
+|---|---|
+| Linux, on a PC | `linux-x86_64.tar.gz` |
+| Linux, on an ARM 64 bits | `linux-aarch64.tar.gz` |
+| Windows | `windows-x86_64.tar.gz` |
+| Recent Mac, with an Apple processor | `macos-aarch64.tar.gz` |
+| Older Mac, with an Intel processor | `macos-x86_64.tar.gz` |
+
+2. Open a terminal in the folder where it arrived (on Windows: PowerShell), then type the two lines of your system.
+
+Linux:
 
 ```bash
 tar -xzf fablecart-*-linux-$(uname -m).tar.gz
 fablecart/fablecart setup
 ```
 
-3. Answer the questions. `setup` offers to add the command `fablecart` to your terminals: if you accept, you can then type `fablecart` from anywhere.
+Windows:
 
-No administrator rights are needed. Everything goes in `~/.local/share/fablecart`, and nothing else changes without your answer. The decompressed folder and the file that you downloaded can be deleted.
+```powershell
+tar -xzf (Get-Item fablecart-*-windows-x86_64.tar.gz)
+fablecart\fablecart.exe setup
+```
 
-If you refused the command, type its full path: `~/.local/share/fablecart/current/fablecart`.
+Mac:
+
+```bash
+tar -xf fablecart-*-macos-*.tar*
+fablecart/fablecart setup
+```
+
+3. Answer the question. `setup` offers to make the command `fablecart` available: if you accept, you can type it from anywhere, in a new terminal.
+
+No administrator rights are needed, and nothing changes outside of the folder of the console without your answer. The decompressed folder and the file that you downloaded can be deleted.
+
+The console is kept here. If you refused the command, type this full path:
+
+| System | Path |
+|---|---|
+| Linux | `~/.local/share/fablecart/current/fablecart` |
+| Windows | `~/AppData/Local/Fablecart/current/fablecart.exe` |
+| Mac | `~/'Library/Application Support/Fablecart/current/fablecart'` |
 
 ## Update it
 
@@ -42,7 +73,8 @@ It shows the installed versions and asks you which ones to remove. Answer `all` 
 
 | What you see | What to try |
 |---|---|
-| "command not found" | open a new terminal, or type the full path given above |
+| "command not found", or "is not recognized" | open a new terminal, or type the full path given above |
 | "already exists and is not ours" | another program is already named `fablecart` on your computer: keep it, and type the full path |
 | "curl or wget is needed" | install `curl` with the tool of your system, then try again |
 | "is damaged" | the download arrived damaged: try again, nothing was changed |
+| Windows or Mac says that the program is unknown, or that its developer is not verified | it is true: the console has no paid signature. Decompress it with the lines above, in a terminal, and not with a double click |

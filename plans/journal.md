@@ -4,6 +4,33 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-toolchains T5b
+
+**Windows.** Archive compilée depuis Linux, 19,4 Mo. Essai complet sur le Windows de l'utilisateur, dans un dossier temporaire effacé ensuite : 0 échec, du premier jeu à la désinstallation. `small-time.wasm` publié sous Windows est
+identique à celui de Linux. Le `PATH` du compte n'a pas été modifié : cette partie ne s'essaie que chez GitHub (`--real-path`).
+
+**Défaut trouvé et corrigé.** `uninstall` échouait sous Windows (« Access is denied ») : le programme se cherchait par `current` après en avoir retiré la jonction, et ne se croyait plus dans le dossier à effacer. Il se met maintenant de côté
+avant de retirer les liens. Les chemins des réponses s'écrivent avec `/` sur tous les systèmes.
+
+**Mac.** Archives compilées depuis Linux, jamais lancées. Le programme pour processeur Apple porte bien la signature gratuite, sans laquelle il ne démarre pas ; Intel n'en a pas besoin. Sans réglage, le compilateur demandait macOS 15 :
+ramené à 13, comme `tsc`.
+
+**Skill sans script.** `download.sh`, `download.ps1` et `compile.sh` retirés. Les commandes de vérification de l'empreinte ont été essayées sous Linux et Windows, avec un bon fichier et un fichier abîmé ; pas celle du Mac.
+
+## 2026-12-30 — plan-toolchains T6
+
+**Contenu de `fablecart-studio`, prêt sur le PC, pas encore créé sur GitHub.** Textes dans `studio/` ; `tools/build_studio.py` les réunit avec les neuf exemples (tous nos jeux et démos, sauf le benchmark, qui n'est pas un
+modèle) : 249 fichiers, 1,4 Mo. Il refuse de finir si les deux langues diffèrent, si un lien ou une commande n'existe pas, ou si un chemin personnel reste. Un seul skill, `fablecart-setup` ; `AGENTS.md` y renvoie par son
+chemin, pour les agents qui ne connaissent pas les skills de Claude Code. Le guide pour écrire un jeu reste celui que `fablecart new` met dans chaque jeu.
+
+**Deux chemins d'installation.** `download.sh` : empreinte vérifiée, et preuve d'origine quand `gh` est là et connecté ; sinon il dit qu'elle n'a pas été vérifiée. `compile.sh DOSSIER` : clone la version, puis lance
+`tools/build_here.sh`, qui nomme tout ce qui manque sans rien installer. Seulement à partir de la version qui suivra la 0.1.0, car le script n'existait pas avant.
+
+**Essais.** `tools/studio_trial.sh` : 17 essais sur 17 (téléchargement abîmé, installation, jeu neuf, jeu tiré d'un exemple avec son propre `id`, mise à jour, retour, retrait qui garde les jeux). Compilation complète sur PC, deux cœurs :
+4 min 50 s, 1,7 Go sur le disque, un jeu créé et lancé ensuite.
+
+**Reste.** Raccourcis après D3. Essai par un vrai agent neuf, avec le chat voleur. Dépôt privé à créer, avec l'accord de l'utilisateur.
+
 ## 2026-12-30 — plan-toolchains T6b
 
 **Première version publiée : 0.1.0.** Archives fabriquées par GitHub, identiques à l'octet près à celles du PC. 495 essais chez GitHub, puis 45 essais d'archive et d'installation sur chacune des deux machines, PC et ARM.

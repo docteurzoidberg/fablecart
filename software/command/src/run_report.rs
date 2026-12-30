@@ -1,6 +1,6 @@
 //! Everything an agent wants to know about a run: pictures, values, messages, sound and speed.
 
-use crate::sound_report::SoundReport;
+use crate::{places::slashes, sound_report::SoundReport};
 use console_core::{Console, FULL_LOAD, HEIGHT, KINDS, PIXELS, TURNS_PER_SECOND, WIDTH, font};
 use native::machine::Spent;
 use serde_json::json;
@@ -300,8 +300,8 @@ impl RunReport {
             "warnings": warnings,
             "log": log.iter().take(MAX_MESSAGES).map(|(frame, text)| format!("frame {frame}: {text}")).collect::<Vec<_>>(),
             "watched": watched,
-            "shots": self.shots.iter().map(|(frame, _)| self.shot_path(*frame)).collect::<Vec<_>>(),
-            "sheet": sheet,
+            "shots": self.shots.iter().map(|(frame, _)| slashes(&self.shot_path(*frame))).collect::<Vec<_>>(),
+            "sheet": sheet.as_deref().map(slashes),
             // The beginning is enough to see what the game keeps.
             "save": save.map(|s| json!({ "bytes": s.len(), "start": String::from_utf8_lossy(s).chars().take(300).collect::<String>() })),
             "sprites": { "most": self.sprites.0, "frame": self.sprites.1 },

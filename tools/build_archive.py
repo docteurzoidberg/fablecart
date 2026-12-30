@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Makes the archives of the whole console for Linux, in dist/archive: everything to write, try and publish a game in TypeScript.
+"""Makes the archives of the whole console, in dist/archive: everything to write, try and publish a game in TypeScript.
 
-    python3 tools/build_archive.py                  for this kind of computer and for ARM 64 bits
-    python3 tools/build_archive.py x86_64           for one of them
+    python3 tools/build_archive.py                  for every system
+    python3 tools/build_archive.py linux-x86_64     for one of them, or several
+    python3 tools/build_archive.py --here           only the folder, for this computer, with the programs of software/build.sh: see build_here.sh
 
 Needs what tools/check.sh builds (engine of the scripts, core of the page, libraries), and cargo-zigbuild with zig, or Nix, which then
-only downloads them. The programs are linked
-statically: they run on any Linux, without a library of the system. Refuses to finish if a file tells anything about the computer that built it.
+only downloads them. Everything is compiled on Linux. The programs need no library to install: on Linux they are linked statically, on Windows and Mac they only
+use those of the system. Refuses to finish if a file tells anything about the computer that built it.
 """
 import argparse
 import base64
@@ -15,6 +16,7 @@ import hashlib
 import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -31,21 +33,28 @@ VOXEL = SOFTWARE / "libraries/voxel"
 COMMAND = SOFTWARE / "command"
 OUT = ROOT / "dist/archive"
 PROGRAMS = {"fablecart": COMMAND, "cart": SOFTWARE / "cart"}
-# Kind of computer: its target for Rust, and its name for the package of TypeScript.
-SYSTEMS = {"x86_64": ("x86_64-unknown-linux-musl", "linux-x64"), "aarch64": ("aarch64-unknown-linux-musl", "linux-arm64")}
+# Name of the system, as the command knows it: its target for Rust, its name for the package of TypeScript, and what people call it.
+SYSTEMS = {
+    "linux-x86_64": ("x86_64-unknown-linux-musl", "linux-x64", "Linux on PC (x86-64)"),
+    "linux-aarch64": ("aarch64-unknown-linux-musl", "linux-arm64", "Linux on ARM 64 bits"),
+    "windows-x86_64": ("x86_64-pc-windows-gnu", "win32-x64", "Windows (x86-64, and ARM 64 bits with Windows 11)"),
+    "macos-aarch64": ("aarch64-apple-darwin", "darwin-arm64", "Mac with an Apple processor"),
+    "macos-x86_64": ("x86_64-apple-darwin", "darwin-x64", "Mac with an Intel processor"),
+}
+MUSL = "musl (MIT), inside the programs\nhttps://musl.libc.org\n\n"
 
 READ_ME = """\
-Fablecart {version}, for Linux on {system}
+Fablecart {version}, for {system}
 
 A fantasy console made for agents. This folder is complete. Install it for you alone, without administrator rights:
 
-    ./fablecart setup
+    {run} setup
 
 Or put this folder where you want, and keep it whole:
 
-    ./fablecart new ~/my-game --language typescript    a new game, that already runs
-    ./fablecart play FILE.wasm                         a game that somebody gave you
-    ./fablecart --help                                 everything else
+    {run} new ~/my-game --language typescript    a new game, that already runs
+    {run} play FILE.wasm                         a game that somebody gave you
+    {run} --help                                 everything else
 
 Then open your agent in ~/my-game and tell it your game. TypeScript needs nothing more. Rust needs its compiler: https://rustup.rs
 
@@ -86,21 +95,32 @@ def compile_programs(target: str) -> dict[str, Path]:
     flags = "\x1f".join(f"--remap-path-prefix={folder}={name}" for folder, name in names.items())
     # The compiler for both kinds of computers: the one of the computer, or Nix brings it.
     nix = [] if shutil.which("cargo-zigbuild") and shutil.which("zig") else ["nix", "--extra-experimental-features", "nix-command flakes", "shell", "nixpkgs#cargo-zigbuild", "nixpkgs#zig", "-c"]
-    environment = os.environ | {"CARGO_ENCODED_RUSTFLAGS": flags}
+    # The oldest Mac that the compiler of TypeScript accepts: without this, ours would ask for a later one.
+    environment = os.environ | {"CARGO_ENCODED_RUSTFLAGS": flags, "MACOSX_DEPLOYMENT_TARGET": "13.0"}
     packages = [word for name in PROGRAMS for word in ("-p", name)]
     subprocess.run([*nix, "cargo", "zigbuild", "--release", "--locked", *packages, "--target", target], cwd=SOFTWARE, env=environment, check=True)
-    return {name: SOFTWARE / "target" / target / "release" / name for name in PROGRAMS}
+    return {name: SOFTWARE / "target" / target / "release" / (name + suffix(target)) for name in PROGRAMS}
 
 
-def gather(system: str) -> Path:
-    target, package = SYSTEMS[system]
-    programs = compile_programs(target)
+def suffix(system: str) -> str:
+    return ".exe" if "windows" in system else ""
+
+
+def here() -> str:
+    """The name of the system of this computer, among SYSTEMS."""
+    machine = {"arm64": "aarch64"}.get(platform.machine(), platform.machine())
+    return f"{'macos' if platform.system() == 'Darwin' else 'linux'}-{machine}"
+
+
+def gather(system: str, programs: dict[str, Path]) -> Path:
+    target, package, label = SYSTEMS[system]
+    exe = suffix(system)
     compiler = typescript(package)
     root = OUT / system / "fablecart"
     shutil.rmtree(root, ignore_errors=True)
     copies = {
-        "fablecart": programs["fablecart"],
-        "tools/cart": programs["cart"],
+        f"fablecart{exe}": programs["fablecart"],
+        f"tools/cart{exe}": programs["cart"],
         "engine/runtime.wasm": SOFTWARE / "build/engine/runtime.wasm",
         "engine/compiler.wasm": SOFTWARE / "build/engine/compiler.wasm",
         "sdk/typescript/cart-sdk.d.ts": TYPESCRIPT / "sdk/cart-sdk.d.ts",
@@ -117,12 +137,12 @@ def gather(system: str) -> Path:
     for name, source in copies.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, root / name)
-    for name in ("fablecart", "tools/cart", "tools/typescript/lib/tsc"):
+    for name in (f"fablecart{exe}", f"tools/cart{exe}", f"tools/typescript/lib/tsc{exe}"):
         (root / name).chmod(0o755)
-    (root / "README.txt").write_text(READ_ME.format(version=version(), system={"x86_64": "PC (x86-64)", "aarch64": "ARM 64 bits"}[system]))
+    (root / "README.txt").write_text(READ_ME.format(version=version(), system=label, run=".\\fablecart.exe" if exe else "./fablecart"))
     manifests = [(folder / "Cargo.toml", target) for folder in PROGRAMS.values()]
     manifests += [(folder / "Cargo.toml", "wasm32-unknown-unknown") for folder in (SOFTWARE / "core", VOXEL)]
-    more = "\n\n" + "=" * 78 + "\n\nmusl (MIT), inside the programs\nhttps://musl.libc.org\n\nTypeScript (Apache-2.0), in tools/typescript, with its own licence files\nhttps://github.com/microsoft/typescript-go\n"
+    more = "\n\n" + "=" * 78 + "\n\n" + (MUSL if "linux" in system else "") + "TypeScript (Apache-2.0), in tools/typescript, with its own licence files\nhttps://github.com/microsoft/typescript-go\n"
     (root / "THIRD-PARTY.txt").write_text(notices("This console", manifests) + more)
     return root
 
@@ -141,7 +161,7 @@ def pack(root: Path, system: str) -> Path:
         entry.mode = 0o755 if entry.isdir() or entry.mode & 0o100 else 0o644
         return entry
 
-    archive = OUT / f"fablecart-{version()}-linux-{system}.tar.gz"
+    archive = OUT / f"fablecart-{version()}-{system}.tar.gz"
     with archive.open("wb") as file, gzip.GzipFile(filename="", fileobj=file, mode="wb", compresslevel=9, mtime=0) as packed, tarfile.open(fileobj=packed, mode="w") as tar:
         # tarfile adds the files of a folder in alphabetical order.
         tar.add(root, "fablecart", filter=anonymous)
@@ -150,11 +170,17 @@ def pack(root: Path, system: str) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("system", nargs="*", choices=[[], *SYSTEMS], help="kind of computer")
-    systems = parser.parse_args().system or list(SYSTEMS)
+    parser.add_argument("system", nargs="*", choices=[[], *SYSTEMS], help="such as linux-x86_64")
+    parser.add_argument("--here", action="store_true", help="a folder for this computer, that nobody else receives")
+    options = parser.parse_args()
+    if options.here:
+        root = gather(here(), {name: SOFTWARE / "target/release" / name for name in PROGRAMS})
+        print(root.relative_to(ROOT))
+        return 0
+    systems = options.system or list(SYSTEMS)
     lines = []
     for system in systems:
-        root = gather(system)
+        root = gather(system, compile_programs(SYSTEMS[system][0]))
         if problems := personal(root):
             print("\n".join(problems), "the archive is not ready to be published", sep="\n")
             return 1

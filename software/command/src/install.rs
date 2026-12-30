@@ -1,12 +1,22 @@
 //! Installs the console for one user, without administrator rights: each version in its own folder, and `current` leads to the one in use.
 //! What the games keep for their player is in `data`, which only `uninstall --all --data` removes.
 
-use crate::{copy_tree, places::shown, version::{OWN, compare, is_version}};
+#[cfg(unix)]
+mod unix;
+#[cfg(windows)]
+mod windows;
+#[cfg(unix)]
+use unix as system;
+#[cfg(windows)]
+use windows as system;
+
+use crate::{copy_tree, places::{real, shown, slashes}, version::{OWN, compare, is_version}};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{cmp::Ordering, env, fs, io::{IsTerminal, Write}, path::{Path, PathBuf}, process::Command, time::{SystemTime, UNIX_EPOCH}};
 
 const RELEASES: &str = "https://github.com/docteurzoidberg/fablecart/releases";
+#[cfg(unix)]
 const MARK: &str = "# Added by fablecart setup";
 
 pub struct Home {
@@ -34,6 +44,7 @@ fn ask(question: &str) -> Option<String> {
 }
 
 /// Removes a file or a link that may be absent.
+#[cfg(unix)]
 fn remove(file: &Path) -> Answer<()> {
     match fs::remove_file(file) {
         Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(at(file)(error)),
@@ -42,7 +53,24 @@ fn remove(file: &Path) -> Answer<()> {
 }
 
 fn remove_folder(folder: &Path) -> Answer<()> {
-    if folder.exists() { fs::remove_dir_all(folder).map_err(at(folder)) } else { Ok(()) }
+    if folder.exists() { retry(|| fs::remove_dir_all(folder)).map_err(at(folder)) } else { Ok(()) }
+}
+
+/// On Windows, an antivirus holds a new file for a moment, and nobody else can move it or remove it meanwhile.
+fn retry(action: impl Fn() -> std::io::Result<()>) -> std::io::Result<()> {
+    for _ in 0..if cfg!(windows) { 20 } else { 0 } {
+        match action() {
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => std::thread::sleep(std::time::Duration::from_millis(150)),
+            result => return result,
+        }
+    }
+    action()
+}
+
+/// Whether this program is in a folder.
+fn runs_in(folder: &Path) -> bool {
+    let program = env::current_exe().and_then(|p| p.canonicalize());
+    program.is_ok_and(|program| folder.canonicalize().is_ok_and(|folder| program.starts_with(folder)))
 }
 
 fn size(folder: &Path) -> u64 {
@@ -72,9 +100,9 @@ fn told(program: &Path) -> Answer<String> {
 /// With a program of the system: every one has curl or wget, which know its certificates.
 fn fetch(url: &str, file: &Path) -> Answer<()> {
     let safe: &[&str] = if url.starts_with("https:") { &["--proto-redir", "=https"] } else { &[] };
-    let mut curl = Command::new("curl");
+    let mut curl = Command::new(system::tool("curl"));
     curl.args(["-fsSL", "--retry", "2"]).args(safe).arg("-o").arg(file).arg(url);
-    let mut wget = Command::new("wget");
+    let mut wget = Command::new(system::tool("wget"));
     wget.args(["-q", "-O"]).arg(file).arg(url);
     for command in [&mut curl, &mut wget] {
         match command.output() {
@@ -104,15 +132,12 @@ enum Brought {
 
 impl Home {
     pub fn find() -> Answer<Self> {
-        if !cfg!(target_os = "linux") {
-            return Err("the console can only be installed on Linux for now".into());
-        }
-        let user = env::var_os("HOME").filter(|h| !h.is_empty()).ok_or("HOME is not set: the console is installed in the folder of the user")?;
-        Ok(Self::of(user.into()))
+        let user = env::home_dir().filter(|h| !h.as_os_str().is_empty()).ok_or("the folder of the user is unknown: the console is installed there")?;
+        Ok(Self::of(user))
     }
 
     fn of(user: PathBuf) -> Self {
-        Self { root: user.join(".local/share/fablecart"), user }
+        Self { root: system::root(&user), user }
     }
 
     fn shown(&self, path: &Path) -> String {
@@ -124,7 +149,7 @@ impl Home {
     }
 
     fn program(&self) -> PathBuf {
-        self.root.join("current/fablecart")
+        self.root.join("current").join(system::PROGRAM)
     }
 
     /// Installed versions, the oldest first.
@@ -139,24 +164,18 @@ impl Home {
         fs::read_link(self.root.join("current")).ok()?.file_name()?.to_str().map(str::to_owned)
     }
 
-    /// Changes the version in use, at once: a program that starts meanwhile finds one or the other.
-    fn lead_to(&self, version: &str) -> Answer<()> {
-        let link = self.root.join(".current");
-        remove(&link)?;
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(Path::new("versions").join(version), &link).map_err(at(&link))?;
-        fs::rename(&link, self.root.join("current")).map_err(at(&self.root.join("current")))
-    }
-
     /// Puts a whole console in its place, after a trial. `ready` is on the same disk.
     fn receive(&self, ready: &Path) -> Answer<String> {
-        let version = told(&ready.join("fablecart"))?;
+        let version = told(&ready.join(system::PROGRAM))?;
         let folder = self.folder(&version);
         fs::create_dir_all(self.root.join("versions")).map_err(at(&self.root))?;
+        if cfg!(windows) && runs_in(&folder) {
+            return Err(format!("{version} is running, and Windows does not let it be replaced: run setup from the decompressed archive"));
+        }
         remove_folder(&folder)?;
-        fs::rename(ready, &folder).map_err(at(&folder))?;
+        retry(|| fs::rename(ready, &folder)).map_err(at(&folder))?;
         // The files of an archive have no date: this one tells when it was installed.
-        let _ = fs::File::open(&folder).and_then(|f| f.set_modified(SystemTime::now()));
+        system::touch(&folder);
         Ok(version)
     }
 
@@ -168,85 +187,9 @@ impl Home {
         Ok(folder)
     }
 
-    fn link(&self) -> PathBuf {
-        self.user.join(".local/bin/fablecart")
-    }
-
-    fn has_command(&self) -> bool {
-        fs::read_link(self.link()).is_ok_and(|to| to == self.program())
-    }
-
-    fn in_path(&self) -> bool {
-        env::var_os("PATH").is_some_and(|path| env::split_paths(&path).any(|folder| folder == self.user.join(".local/bin")))
-    }
-
-    /// File read by the shell of the user when a terminal opens, and the line that it needs.
-    fn shell(&self) -> Option<(PathBuf, &'static str)> {
-        let export = r#"export PATH="$HOME/.local/bin:$PATH""#;
-        let shell = env::var("SHELL").ok()?;
-        let (file, line) = match shell.rsplit('/').next()? {
-            "bash" => (".bashrc", export),
-            "zsh" => (".zshrc", export),
-            "fish" => (".config/fish/config.fish", "fish_add_path ~/.local/bin"),
-            _ => return None,
-        };
-        Some((self.user.join(file), line))
-    }
-
-    fn add_command(&self) -> Answer<()> {
-        let link = self.link();
-        if self.has_command() {
-            return Ok(());
-        }
-        if link.symlink_metadata().is_ok() {
-            return Err(format!("{} already exists and is not ours: nothing was changed", self.shown(&link)));
-        }
-        let folder = link.parent().unwrap_or(&self.user);
-        fs::create_dir_all(folder).map_err(at(folder))?;
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(self.program(), &link).map_err(at(&link))?;
-        Ok(())
-    }
-
-    /// Adds the folder of the command to the configuration of the shell.
-    fn add_path(&self) -> Answer<()> {
-        let (file, line) = self.shell().ok_or("this shell is unknown: add ~/.local/bin to its PATH by hand")?;
-        let before = if file.exists() { fs::read_to_string(&file).map_err(at(&file))? } else { String::new() };
-        if before.contains(MARK) {
-            return Ok(());
-        }
-        let start = if before.is_empty() || before.ends_with('\n') { "" } else { "\n" };
-        let write = fs::OpenOptions::new().append(true).create(true).open(&file).and_then(|mut f| write!(f, "{start}{MARK}\n{line}\n"));
-        write.map_err(|e| format!("{e}. Add this line by hand to {}: {line}", self.shown(&file)))
-    }
-
-    /// Removes the command, and the line that we added.
-    fn remove_command(&self) -> Answer<()> {
-        if self.has_command() {
-            remove(&self.link())?;
-        }
-        let Some((file, line)) = self.shell() else { return Ok(()) };
-        let Ok(text) = fs::read_to_string(&file) else { return Ok(()) };
-        let ours = format!("{MARK}\n{line}\n");
-        if text.contains(&ours) {
-            fs::write(&file, text.replace(&ours, "")).map_err(at(&file))?;
-        }
-        Ok(())
-    }
-
     /// What is installed, and what the user can still choose.
     fn state(&self) -> Value {
-        let program = self.shown(&self.program());
-        let mut next = Vec::new();
-        if !self.has_command() {
-            next.push(format!("to type fablecart in a terminal: ask the user, then {program} setup --command. It only adds a link, {}", self.shown(&self.link())));
-        } else if !self.in_path() {
-            next.push(match self.shell() {
-                Some((file, _)) if fs::read_to_string(&file).is_ok_and(|t| t.contains(MARK)) => "open a new terminal: this one does not know the command yet".into(),
-                Some((file, line)) => format!("~/.local/bin is not in the PATH: ask the user, then {program} setup --path. It adds this line to {}: {line}", self.shown(&file)),
-                None => "~/.local/bin is not in the PATH of this shell: the user must add it by hand".into(),
-            });
-        }
+        let (program, next) = (self.shown(&self.program()), Vec::from_iter(self.next_step()));
         json!({ "ok": true, "version": self.current(), "installed": self.versions(), "program": program, "command": self.has_command() && self.in_path(), "next": next })
     }
 
@@ -256,30 +199,25 @@ impl Home {
             return Err(format!("unknown option {wrong}: use --command, --path or --no-command"));
         }
         let asked = |name: &str| options.iter().any(|o| o == name);
-        let program = env::current_exe().and_then(|p| p.canonicalize()).map_err(|e| e.to_string())?;
+        let program = env::current_exe().and_then(|p| real(&p)).map_err(|e| e.to_string())?;
         let folder = program.parent().unwrap_or(&program);
-        let installed = self.root.canonicalize().is_ok_and(|root| folder.starts_with(root));
+        let installed = real(&self.root).is_ok_and(|root| folder.starts_with(root));
         if !installed {
             if !folder.join("engine").is_dir() {
-                return Err("this program comes from the repository: make an archive with tools/build_archive.py, decompress it, and run setup there".into());
+                return Err("this program comes from the repository: run tools/build_here.sh, which compiles and installs it".into());
             }
             let ready = self.workshop()?.join("fablecart");
             copy_tree(folder, &ready).map_err(at(&ready))?;
             let version = self.receive(&ready)?;
             remove_folder(&self.root.join(".new"))?;
-            self.lead_to(&version)?;
+            system::lead(&self.root, &version)?;
         }
         if asked("--no-command") {
             self.remove_command()?;
             return Ok(self.state());
         }
         let yes = |question: &str| options.is_empty() && ask(question).is_some_and(|a| ["y", "yes"].contains(&a.to_lowercase().as_str()));
-        if asked("--command") || (!self.has_command() && yes("Type \"fablecart\" in your terminals? It adds a link in ~/.local/bin. [y/N]")) {
-            self.add_command()?;
-        }
-        if asked("--path") || (self.has_command() && !self.in_path() && self.shell().is_some_and(|(file, line)| yes(&format!("Add this line to {}? {line} [y/N]", self.shown(&file))))) {
-            self.add_path()?;
-        }
+        self.offer_command(asked("--command"), asked("--path"), &yes)?;
         Ok(self.state())
     }
 
@@ -334,7 +272,7 @@ impl Home {
 
     /// Decompresses an archive and puts it with the installed versions.
     fn open(&self, archive: &Path, work: &Path) -> Answer<String> {
-        let output = Command::new("tar").arg("-xzf").arg(archive).arg("-C").arg(work).output().map_err(|e| format!("tar is needed: {e}"))?;
+        let output = Command::new(system::tool("tar")).arg("-xzf").arg(archive).arg("-C").arg(work).output().map_err(|e| format!("tar is needed: {e}"))?;
         if !output.status.success() {
             return Err(format!("{}: {}", archive.display(), String::from_utf8_lossy(&output.stderr).trim()));
         }
@@ -350,14 +288,14 @@ impl Home {
 
     /// The games of this folder follow: each one receives the functions of the version and is tried again.
     fn change(&self, version: &str, before: &str) -> Answer<Value> {
-        self.lead_to(version)?;
+        system::lead(&self.root, version)?;
         let folders = fs::read_dir("games").into_iter().flatten().flatten().map(|e| e.path()).chain([PathBuf::from(".")]);
         let mut folders: Vec<PathBuf> = folders.filter(|f| f.join("sdk").is_dir() && f.join("game").is_dir()).collect();
         folders.sort();
         let try_again = |folder: &PathBuf| {
             let output = Command::new(self.program()).arg("renew").current_dir(folder).output();
             let answer = output.ok().and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok());
-            json!({ "game": folder, "answer": answer.unwrap_or_else(|| json!({ "ok": false, "error": "this version cannot try it again by itself" })) })
+            json!({ "game": slashes(folder), "answer": answer.unwrap_or_else(|| json!({ "ok": false, "error": "this version cannot try it again by itself" })) })
         };
         let games: Vec<Value> = folders.iter().map(try_again).collect();
         let good = games.iter().all(|g| g["answer"]["ok"] == true);
@@ -410,10 +348,14 @@ impl Home {
         if let (true, Some(other)) = (wanted.contains(&current), left.last()) {
             return Err(format!("{current} is in use: choose another version first, with {} use {other}", self.shown(&self.program())));
         }
+        // Before the links: this program may have been found through them.
+        for version in &wanted {
+            system::leave(&self.folder(version))?;
+        }
         if left.is_empty() {
             // The links go first: nothing must lead to a console that is gone.
             self.remove_command()?;
-            remove(&self.root.join("current"))?;
+            system::remove_link(&self.root.join("current"))?;
         }
         for version in &wanted {
             remove_folder(&self.folder(version))?;
@@ -442,7 +384,7 @@ impl Home {
         let list = self.versions();
         let version = list.iter().filter(|v| *v != OWN).find(|v| compare(v, made) != Ordering::Less)?;
         let old = if compare(version, OWN) == Ordering::Less { ". Ask the player first: mistakes that make a received cartridge dangerous may have been corrected since" } else { "" };
-        Some(format!("Fablecart {version} is installed: {} play {cart}{old}", self.shown(&self.folder(version).join("fablecart"))))
+        Some(format!("Fablecart {version} is installed: {} play {cart}{old}", self.shown(&self.folder(version).join(system::PROGRAM))))
     }
 }
 
@@ -466,8 +408,8 @@ mod tests {
     fn versions_are_removed_and_the_one_in_use_goes_last() {
         let home = home("remove", &["0.10.0", "0.9.0", "0.2.0", "not-a-version"]);
         fs::create_dir_all(home.root.join("data")).unwrap();
-        home.lead_to("0.9.0").unwrap();
-        home.lead_to("0.10.0").unwrap();
+        system::lead(&home.root, "0.9.0").unwrap();
+        system::lead(&home.root, "0.10.0").unwrap();
         assert_eq!((home.versions(), home.current().unwrap()), (words("0.2.0 0.9.0 0.10.0"), "0.10.0".into()));
         assert!(home.uninstall(&words("0.10.0")).unwrap_err().contains("use 0.9.0"));
         assert!(home.uninstall(&words("1.0.0")).unwrap_err().contains("not installed"));
@@ -479,10 +421,11 @@ mod tests {
         fs::remove_dir_all(&home.user).unwrap();
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_command_of_someone_else_is_kept() {
         let home = home("command", &["0.1.0"]);
-        home.lead_to("0.1.0").unwrap();
+        system::lead(&home.root, "0.1.0").unwrap();
         fs::create_dir_all(home.link().parent().unwrap()).unwrap();
         fs::write(home.link(), "mine").unwrap();
         assert!(home.add_command().unwrap_err().contains("not ours"));
@@ -499,9 +442,9 @@ mod tests {
     #[test]
     fn a_cartridge_finds_the_version_that_plays_it() {
         let home = home("other", &["0.0.1", "0.0.5", "9.0.0"]);
-        assert!(home.other_player("0.0.1", "a.wasm").unwrap().contains("versions/0.0.1/fablecart play a.wasm. Ask the player"));
+        assert!(home.other_player("0.0.1", "a.wasm").unwrap().contains(&format!("versions/0.0.1/{} play a.wasm. Ask the player", system::PROGRAM)));
         assert!(home.other_player("0.0.3", "a.wasm").unwrap().contains("versions/0.0.5/"));
-        assert!(home.other_player("8.0.0", "a.wasm").unwrap().ends_with("versions/9.0.0/fablecart play a.wasm"));
+        assert!(home.other_player("8.0.0", "a.wasm").unwrap().ends_with(&format!("versions/9.0.0/{} play a.wasm", system::PROGRAM)));
         assert_eq!(home.other_player("10.0.0", "a.wasm"), None);
         fs::remove_dir_all(&home.user).unwrap();
     }

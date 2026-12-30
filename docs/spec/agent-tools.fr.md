@@ -18,10 +18,10 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `fablecart play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
 | `fablecart --version` | donne la version de la console | ✓ |
 
-**L'archive.** `tools/build_archive.py` fait un fichier par sorte d'ordinateur, pour Linux sur x86-64 et ARM 64 bits. Décompressée n'importe où, sans droits d'administrateur, elle contient la
-commande, ses outils, le compilateur de TypeScript, le moteur des scripts, les librairies, la page qui joue un jeu et les modèles de projets. Les programmes sont liés statiquement : ils n'ont besoin
-d'aucune bibliothèque du système, donc tout Linux les lance, NixOS compris. La commande trouve le reste à côté d'elle, et son dossier peut être déplacé. Le guide d'un nouveau jeu (`AGENTS.md`) donne à l'agent son chemin
-complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel. `tools/archive_trial.sh` essaie une archive sur un ordinateur qui n'a rien d'autre. Publiée avec chaque version (✓).
+**L'archive.** `tools/build_archive.py` fait un fichier par sorte d'ordinateur, pour Linux sur x86-64 et ARM 64 bits, Windows sur x86-64, et Mac à processeur Apple ou Intel. Tous sont compilés sous Linux. Décompressée n'importe où, sans droits d'administrateur, elle contient la
+commande, ses outils, le compilateur de TypeScript, le moteur des scripts, les librairies, la page qui joue un jeu et les modèles de projets. Sous Linux, les programmes sont liés statiquement : ils n'ont besoin
+d'aucune bibliothèque du système, donc tout Linux les lance, NixOS compris. Sous Windows et Mac, ils n'utilisent que ce que chaque ordinateur possède. Ils n'ont pas de signature payante. La commande trouve le reste à côté d'elle, et son dossier peut être déplacé. Le guide d'un nouveau jeu (`AGENTS.md`) donne à l'agent son chemin
+complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel. `tools/trial.py` essaie une archive sur un ordinateur qui n'a rien d'autre, sur les trois systèmes. Publiée avec chaque version (✓ Linux, ◐ Windows et Mac avec la prochaine).
 
 Rapport de `fablecart run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
 demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
@@ -55,7 +55,8 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 
 ## Installer, mettre à jour, retirer
 
-Pour Linux, sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décompressée, copie la console dans `~/.local/share/fablecart` :
+Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décompressée, copie la console dans `~/.local/share/fablecart` sous Linux, `%LOCALAPPDATA%\Fablecart` sous Windows, et
+`~/Library/Application Support/Fablecart` sous Mac :
 
 | Élément | Rôle | État |
 |---|---|---|
@@ -66,7 +67,7 @@ Pour Linux, sans droits d'administrateur. `fablecart setup`, lancé depuis l'arc
 | Commande | Effet | État |
 |---|---|---|
 | `fablecart setup` | installe ; la réponse dit ce qu'il reste à demander à l'utilisateur | ✓ |
-| `fablecart setup --command`, `--path` | ajoute le lien `~/.local/bin/fablecart` ; ajoute ce dossier au `PATH` de bash, zsh ou fish. `--no-command` retire les deux | ✓ |
+| `fablecart setup --command`, `--path` | ajoute le lien `~/.local/bin/fablecart` ; ajoute ce dossier au `PATH` de bash, zsh ou fish. `--no-command` retire les deux. Sous Windows, `--command` ajoute `current` au `PATH` du compte, et `--path` est inutile | ✓ |
 | `fablecart update` | télécharge la dernière version, vérifie son empreinte, puis donne à chaque jeu son nouveau `sdk/` et rejoue ses tests. Prend aussi une version, ou une archive déjà là | ✓ |
 | `fablecart use VERSION` | revient à une version installée, ou repart en avant | ✓ |
 | `fablecart uninstall` | liste les versions installées, avec leur date et leur taille ; `VERSION…` en retire, `--all` les retire toutes avec la commande, et `--data` aussi la progression du joueur | ✓ |
@@ -75,7 +76,10 @@ Pour Linux, sans droits d'administrateur. `fablecart setup`, lancé depuis l'arc
 - Rien ne change hors de ce dossier sans `--command` ou `--path` : un agent demande d'abord à l'utilisateur. Dans un terminal, `setup` et `uninstall` posent la question eux-mêmes.
 - Une commande `fablecart` qui n'est pas la nôtre n'est jamais remplacée.
 - Quand une cartouche faite par une autre version ne se lance pas, `fablecart play` nomme la version installée qui saurait la jouer. Elle n'est jamais lancée sans demander.
-- Les téléchargements viennent des « Releases » du dépôt public, compilées par GitHub, avec une preuve de leur origine que contrôle `gh attestation verify` (✓). `tools/install_trial.sh` essaie tout cela dans un dossier à lui.
+- Les téléchargements viennent des « Releases » du dépôt public, compilées par GitHub, avec une preuve de leur origine que contrôle `gh attestation verify` (✓). `tools/trial.py` essaie tout cela dans un dossier à lui.
+- Pour ne rien exécuter de compilé ailleurs : `tools/build_here.sh` compile la console depuis ses sources et l'installe au même endroit (✓ Linux et WSL, ◐ Mac). Pas sous Windows même.
+- Les joueurs auront leur propre dépôt, `fablecart-studio` : guide de leur agent, skill `fablecart-setup`, exemples, et un dossier pour leurs jeux. `tools/build_studio.py` le fabrique depuis `studio/`,
+  `games/` et `demos/`, et `tools/trial.py --studio` suit son guide (◐ pas encore publié).
 
 ## Options pour jouer une cartouche telle quelle
 

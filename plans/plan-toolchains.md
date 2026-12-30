@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Plan : Outils à installer selon le langage, et image Docker
 
@@ -42,6 +42,12 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
 
 - 2026-12-30 — **Les archives se publient dès maintenant** dans les « Releases » du dépôt public `docteurzoidberg/fablecart`, sans attendre la v0 (décision de l'utilisateur : ce sera de toute façon la source). Leur texte dit que la
   console change encore.
+- 2026-12-30 — **T5b avancée** : l'installation et la mise à jour marchent sous Linux, Windows et Mac avant la création de `fablecart-studio` et le chat voleur (demande de l'utilisateur). Le téléchargement
+  marche sur les trois ; compiler soi-même, seulement sous Linux (WSL compris) et Mac. Aucune signature payante pour l'instant. Essais permis sur le Windows de l'utilisateur, dans un dossier temporaire effacé ensuite.
+- 2026-12-31 — **Accords de l'utilisateur** : essai GitHub sur la branche `all-systems` ; si tout passe, fusion dans `main` et version 0.1.1 ; ensuite dépôt privé `fablecart-studio` ; l'agent neuf du chat voleur installe
+  Fablecart pour de vrai dans le dossier de l'utilisateur.
+- 2026-12-31 — **Le skill `fablecart-setup` n'a pas de script** (après une question de l'utilisateur) : il dit où télécharger et quel fichier prendre, donne la commande qui compare l'empreinte sur chaque système, et l'agent
+  choisit ses outils. Seule reste `tools/build_here.sh`, dans le dépôt de la console, pour compiler soi-même.
 - 2026-12-30 — **Toutes les versions installées sont gardées** (demande de l'utilisateur), pour qu'une cartouche ancienne trouve toujours une console qui la joue. Une commande de désinstallation demande
   lesquelles supprimer. Cela s'ajoute aux règles de `PLAN.md` sans les remplacer : la dernière version doit toujours jouer les anciennes cartouches, car un ami ou le site n'ont que celle-là.
 
@@ -103,22 +109,15 @@ La part de T5b dont T6 a besoin : l'archive de la console complète, déjà comp
 
 **Fait quand :** sur un Linux sans Rust ni Node, un jeu TypeScript se crée, s'essaie et s'assemble avec la seule archive ; de même sur l'uConsole.
 
-### ○ T5b — Archives pour tous les systèmes
+### ● T5b — Archives pour tous les systèmes
 
-Aujourd'hui, la console se compile depuis le dépôt, avec Rust et un compilateur C, quel que soit le langage du jeu : l'avantage de TypeScript n'existera
-qu'avec des outils déjà compilés pour Windows, Mac et Linux. À faire avec la première version publique (G3).
+Avancée le 2026-12-30, avant la création de `fablecart-studio` : installer et mettre à jour sous Linux, Windows et Mac.
 
-- Deux archives par système (`.zip` ou `.tar.gz`), à décompresser n'importe où : la runtime seule et la console complète. Leur organisation se décide au moment venu.
-- À trancher : les « Releases » de quel dépôt. Proposé : `docteurzoidberg/fablecart`, où est le code.
-- À compiler pour chaque système : `fablecart` et `cart`. `tsc` est repris de la version native de TypeScript, à vérifier pour chaque système.
-  Systèmes : Windows, Mac, Linux, et Linux ARM 64 bits pour l'uConsole.
-- Où compiler (étudié le 2026-12-29, pas essayé) : GitHub Actions, gratuit pour un dépôt public avec ses machines standard, dont Mac ARM et Intel ;
-  les essais y tournent aussi sur le vrai système. En secours, Mac depuis Linux avec `cargo-zigbuild` : nos outils n'ont pas de bibliothèque Apple à lier (déduit des
-  dépendances). `tsc` existe déjà pour chaque système dans les paquets `@typescript/typescript-*`, version 7.1.2.
-- Mac bloque un programme téléchargé qui n'est pas signé et validé par Apple : compte développeur payant, à trancher avec l'utilisateur.
-- Communs à tous : moteur TypeScript, librairie `voxel`, page de jeu, modèles de projet.
-- Taille mesurée sous Linux (T5a), tout compris : 54 Mo sur PC et 49 sur ARM ; 20 et 18 Mo compressés (`gzip`). `tsc` en fait 27.
-- `fablecart` cherche ses outils à côté d'elle : fait en T5a.
+- Cinq archives de la console complète, toutes compilées sous Linux avec `cargo-zigbuild` : Linux x86-64 et ARM, Windows x86-64 (aussi pour Windows ARM), Mac Apple et Intel, à partir de macOS 13.
+  L'archive de la runtime seule attend D3.
+- Installation dans `%LOCALAPPDATA%\Fablecart` sous Windows (`current` est une jonction, commande par le `PATH` du compte) et `~/Library/Application Support/Fablecart` sous Mac.
+- Pas de signature payante : les documents disent que Windows et Mac peuvent prévenir que l'auteur est inconnu.
+- `tools/trial.py` remplace les trois essais en shell et tourne sur les trois systèmes. Le `PATH` de Windows et tout ce qui touche au Mac ne s'essaient que chez GitHub.
 
 **Fait quand :** sur un ordinateur sans Rust ni Node, un jeu TypeScript se crée, s'essaie et se publie.
 
@@ -158,7 +157,7 @@ se partage donc tel quel. Tant que la console n'est pas installée à cet endroi
 **Fait quand :** dans un conteneur Linux vide et sur l'uConsole, une version s'installe, une seconde la remplace, on revient à la première, une cartouche trouve la version qui la joue, et tout se retire sans toucher à
 `data/`.
 
-### ○ T6 — Dépôt des joueurs et skill `fablecart-setup`
+### ● T6 — Dépôt des joueurs et skill `fablecart-setup`
 
 Après T6b ; avant D3 de `plan-desktop-app.md`. Le dépôt `fablecart-studio` reste privé tant que l'utilisateur ne l'ouvre pas ; il dit que la console change
 encore, et qu'un jeu peut ne plus marcher après une mise à jour.
@@ -223,12 +222,16 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — T6b : archives publiées dès maintenant dans les Releases du dépôt public (décision de l'utilisateur).
 - 2026-12-30 — T6a faite : la cartouche note sa version et sa description ; une ligne inconnue de cart.txt ne fait plus oublier toute la fiche.
 - 2026-12-30 — T6b faite : Fablecart 0.1.0 publiée pour Linux x86-64 et ARM ; installation essayée sur PC, chez GitHub et sur l'uConsole.
+- 2026-12-30 — T6 : contenu de fablecart-studio prêt et essayé sur PC, par téléchargement et par compilation ; dépôt GitHub pas encore créé.
+- 2026-12-30 — T5b avancée avant fablecart-studio : installation sous Linux, Windows et Mac (demande de l'utilisateur).
+- 2026-12-31 — T5b : essai complet réussi sous Linux et sur le Windows de l'utilisateur ; archives Mac compilées, à essayer chez GitHub.
 
 ## Reprise
 
-*Mise à jour : 2026-12-30*
+*Mise à jour : 2026-12-31*
 
-- **Où on en est :** T1, T5a, T5c, T6a et T6b faites. Fablecart 0.1.0 est dans les « Releases » du dépôt public, pour Linux x86-64 et ARM 64 bits.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** T6 : le script qui remplit `fablecart-studio`, puis le skill `fablecart-setup`. Demander avant de créer le dépôt privé sur GitHub.
-- **En attente de l'utilisateur :** rien.
+- **Où on en est :** T1, T5a, T5c, T6a et T6b faites ; Fablecart 0.1.0 publiée pour Linux. T5b : cinq archives fabriquées, essai complet réussi sous Linux et Windows. T6 : contenu de `fablecart-studio` prêt dans `studio/`.
+- **En cours, non terminé :** T5b et T6, rien n'est commité depuis `918a797`. Le Mac, le `PATH` de Windows et la compilation sur Mac n'ont jamais été essayés : c'est le rôle de l'action GitHub.
+- **Prochaine action :** commit et envoi, passage à blanc de l'action, corrections, puis version 0.1.1. Le guide parle déjà de Windows et Mac : ne pas laisser longtemps entre l'envoi et la version. Ensuite, dépôt privé
+  `fablecart-studio`, puis le chat voleur par un agent neuf (P8d de `plan-prototypes.md`).
+- **En attente de l'utilisateur :** son accord pour l'envoi, la version 0.1.1, le dépôt privé, et l'endroit où l'agent neuf installera la console.

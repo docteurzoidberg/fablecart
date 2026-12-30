@@ -16,7 +16,7 @@
 
 ## Compile
 
-Only tried on Linux x86-64 (WSL). You need Rust and clang. The tools for TypeScript are downloaded separately, about 600 MB:
+Tried on Linux x86-64 (WSL); on a Mac, not yet. On Windows, use WSL. You need Rust and clang. The tools for TypeScript are downloaded separately, about 600 MB:
 
 ```bash
 rustup target add wasm32-unknown-unknown
@@ -24,7 +24,9 @@ software/languages/typescript/fetch-vendor.sh
 software/build.sh
 ```
 
-The command is then `software/target/release/fablecart`:
+To compile it and install it for you, like the version to download, one command does everything and names what is missing: `tools/build_here.sh`.
+
+Otherwise the command is then `software/target/release/fablecart`:
 
 ```bash
 FABLECART=$PWD/software/target/release/fablecart

@@ -110,9 +110,9 @@ Put some music, something sneaky.
 ```
 
 <details>
-<summary><b>Try it today</b>, on Linux</summary>
+<summary><b>Try it today</b>, on Linux, Windows or Mac</summary>
 
-For Linux on a PC or on ARM 64 bits, WSL included. The console still changes: a game made today may need to be built again with a later version. Tell your agent:
+The console still changes: a game made today may need to be built again with a later version. Tell your agent:
 
 ```text
 Download the latest console for this computer from
@@ -122,7 +122,7 @@ and ask me what it tells you to ask.
 Then create a TypeScript game in ~/my-game with "fablecart new".
 ```
 
-By hand, it is the same three commands: [install the console](docs/guide/install.md). You can also [compile it yourself](software/README.md).
+By hand, it is the same thing: [install the console](docs/guide/install.md). You can also [compile it yourself](software/README.md).
 
 Then open your agent in `~/my-game`, and go on with step 2.
 
@@ -200,9 +200,6 @@ rustup target add wasm32-unknown-unknown
 ```
 
 A small Docker image with everything that Rust needs is planned, for those who do not want to install it. To play a game, a browser is enough.
-
-> [!NOTE]
-> The console is ready to use on Linux only, for now. On Windows, it works in WSL.
 
 ## Without an agent
 
