@@ -31,6 +31,17 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
   Les deux se décompressent n'importe où, sans droits d'administrateur.
 - 2026-12-30 — Le dépôt des joueurs s'appelle **`fablecart-studio`** (choix de l'utilisateur). Il vient **avant** la runtime complète (D3 de `plan-desktop-app.md`), qui affiche ses jeux.
   T5 est donc coupée : T5a, Linux seulement, maintenant ; T5b, Windows et Mac, avec la première version publique.
+- 2026-12-30 — **Où la console s'installe** (accord de l'utilisateur) : dans le dossier de l'utilisateur, hors de `fablecart-studio` et sans droits d'administrateur. Linux : `~/.local/share/fablecart/` ;
+  Windows : `%LOCALAPPDATA%\Fablecart` ; Mac : `~/Library/Application Support/Fablecart`. Dedans : `versions/N/` (toutes sont gardées), `current` qui mène à la courante, et `data/`
+  (progression, états, options), qu'aucune mise à jour ni aucun retrait de version ne touche. Raccourcis et lanceurs des jeux passent par `current`.
+- 2026-12-30 — **Pas de paquet NixOS** (accord de l'utilisateur ; remplace sa décision du 2026-12-29) : l'uConsole prend la même archive que les autres Linux, et `fablecart update` y marche. La runtime
+  avec fenêtre demandera sans doute une liste de bibliothèques dans le projet NixOS de l'uConsole : à voir à l'étape D3 de `plan-desktop-app.md`.
+- 2026-12-30 — **Une seule commande, `fablecart`, dans le `PATH`** (demande de l'utilisateur) ; le lanceur `./console` des jeux est supprimé (son accord). **Le skill demande avant** de créer
+  la commande ou de modifier le `PATH` (sa demande) ; elle sert surtout aux personnes. **L'agent utilise toujours le chemin complet**
+  (précision de l'utilisateur), que la commande soit dans le `PATH` ou non. Linux et Mac : un lien dans `~/.local/bin` vers `current/fablecart`.
+
+- 2026-12-30 — **Toutes les versions installées sont gardées** (demande de l'utilisateur), pour qu'une cartouche ancienne trouve toujours une console qui la joue. Une commande de désinstallation demande
+  lesquelles supprimer. Cela s'ajoute aux règles de `PLAN.md` sans les remplacer : la dernière version doit toujours jouer les anciennes cartouches, car un ami ou le site n'ont que celle-là.
 
 ## Règles
 
@@ -83,7 +94,7 @@ notée ; commande d'une ligne dans le README ; utilisateur d'accord avec la tail
 
 **Fait quand :** pour chaque langage gardé, les outils sont choisis par l'utilisateur, mesurés et documentés dans le README et la fiche des langages.
 
-### ○ T5a — Archive de la console pour Linux
+### ✓ T5a — Archive de la console pour Linux
 
 La part de T5b dont T6 a besoin : l'archive de la console complète, déjà compilée, pour Linux x86-64 et ARM 64 bits. La runtime s'y ajoutera après D3. Les choix de T5b valent ici :
 `console` cherche ses outils à côté d'elle, aucun chemin personnel dans les fichiers, taille mesurée.
@@ -104,10 +115,20 @@ qu'avec des outils déjà compilés pour Windows, Mac et Linux. À faire avec la
   dépendances). `tsc` existe déjà pour chaque système dans les paquets `@typescript/typescript-*`, version 7.1.2.
 - Mac bloque un programme téléchargé qui n'est pas signé et validé par Apple : compte développeur payant, à trancher avec l'utilisateur.
 - Communs à tous : moteur TypeScript, librairie `voxel`, page de jeu, modèles de projet.
-- Taille mesurée sous Linux, sans la page de jeu ni les modèles : 46 Mo, 15 Mo compressés (`zstd`), 18 Mo (`gzip`). `tsc` en fait 27.
-- À changer : `console` cherche aujourd'hui ses outils dans le dossier où elle a été compilée ; elle devra les chercher à côté d'elle.
+- Taille mesurée sous Linux (T5a), tout compris : 54 Mo sur PC et 49 sur ARM ; 20 et 18 Mo compressés (`gzip`). `tsc` en fait 27.
+- `console` cherche ses outils à côté d'elle : fait en T5a.
 
 **Fait quand :** sur un ordinateur sans Rust ni Node, un jeu TypeScript se crée, s'essaie et se publie.
+
+### ○ T5c — Une seule commande, `fablecart`
+
+Après T5a et avant T6, pour que `fablecart-studio` parte avec le bon nom. Le programme `console` devient `fablecart` ; `new` n'écrit plus de lanceur ; guide de l'agent, messages, page de jeu, SDK, tests
+des jeux, fiches, README, guide et archive suivent. Environ 75 lignes dans une trentaine de fichiers.
+
+Le guide de l'agent (`AGENTS.md`) donne le chemin complet, écrit sans le nom de l'utilisateur (`~/.local/share/fablecart/current/fablecart`, et son équivalent sous Windows et Mac) : le dossier d'un jeu
+se partage donc tel quel. Tant que la console n'est pas installée à cet endroit (T6), dire à l'agent où elle est : à régler dans cette étape. Les documents pour les personnes écrivent `fablecart`.
+
+**Fait quand :** plus aucun `./console` hors du journal, un dossier de jeu ne contient aucun chemin de l'ordinateur, `tools/check.sh` passe et l'archive refaite passe `tools/archive_trial.sh`.
 
 ### ○ T6 — Dépôt des joueurs et skill `fablecart-setup`
 
@@ -120,20 +141,28 @@ encore, et qu'un jeu peut ne plus marcher après une mise à jour.
   l'utilisateur le souhaite (sa décision, 2026-12-29). Proposé : `games/` n'est pas ignoré par git, pour qu'il puisse enregistrer tous ses jeux
   ensemble dans sa copie du dépôt ; nous n'y mettons jamais rien, donc `git pull` n'y crée pas de conflit.
 - **Binaires** dans les « Releases » de GitHub, jamais dans l'historique de git.
-- **`console setup`** fait le travail (regarder la machine, installer, vérifier), sans agent si on veut. **Le skill** pose les questions et l'appelle. Avant
+- **`fablecart setup`** fait le travail (regarder la machine, installer, vérifier), sans agent si on veut. **Le skill** pose les questions et l'appelle. Avant
   que la console soit là, le skill ne fait que la télécharger ou la compiler.
 - **Télécharger** : archive de la machine, empreinte vérifiée, preuve d'origine de GitHub (« attestation ») contrôlable en une commande.
 - **Compiler soi-même** : le skill clone le dépôt actuel à la version voulue, hors du dossier des jeux, et lance une seule commande, à écrire. Demande Rust et
   `wasi-sdk` (560 Mo) ; les scripts ne prennent aujourd'hui que Linux x86-64. `tsc` vient tout compilé de `npm` : le dire ; le compiler demanderait Go.
-- **Langages en plus** : Rust (T2, T3), puis ceux de T4, un par entrée dans `console setup`. Rien n'est installé sans accord.
+- **Langages en plus** : Rust (T2, T3), puis ceux de T4, un par entrée dans `fablecart setup`. Rien n'est installé sans accord.
 - **Raccourcis** (demande de l'utilisateur, 2026-12-30) : à la fin, le skill propose d'en créer un, selon le système, avec l'icône de `assets/icon`. Jamais sans accord, jamais en
-  administrateur, et `console setup` sait aussi les retirer. Le raccourci ouvre la runtime sur son menu : la question n'est donc posée qu'une fois la runtime disponible (Linux après D3,
+  administrateur, et `fablecart setup` sait aussi les retirer. Le raccourci ouvre la runtime sur son menu : la question n'est donc posée qu'une fois la runtime disponible (Linux après D3,
   Windows après D5 de `plan-desktop-app.md`), et le skill, relancé, la pose à qui a installé avant.
   - Linux : un fichier `.desktop` et les icônes dans `~/.local/share` ; menus des bureaux et rofi, donc l'uConsole.
   - Windows : menu Démarrer de l'utilisateur, et bureau s'il le veut. Console installée dans WSL : le raccourci ouvre la runtime Windows.
   - Mac : une petite application dans `~/Applications`, avec T5b.
-- **`console update`** (règles du 2026-12-30, `PLAN.md`) : installe la nouvelle version à côté de l'ancienne, renouvelle le `sdk/` des jeux de `games/`, rejoue leurs tests et dit ce qui a
+- **Commande `fablecart`** (Décisions) : le skill demande, montre ce qui sera modifié, puis vérifie que la commande répond. Si `~/.local/bin` n'est pas dans le `PATH`, `fablecart setup` propose d'ajouter la ligne à la configuration du shell, ou la donne à copier.
+  Il sait aussi la retirer.
+  - Windows, proposé, à essayer avec T5b : `%LOCALAPPDATA%\Fablecart\current` ajouté au `PATH` de l'utilisateur (registre, pas `setx`, qui coupe les longs `PATH`) ; `current` est une jonction, à
+    vérifier sans droits d'administrateur. Seul `fablecart.exe` est à la racine de l'archive : rien d'autre n'entre dans le `PATH`.
+- **`fablecart update`** (règles du 2026-12-30, `PLAN.md`) : installe la nouvelle version à côté de l'ancienne, renouvelle le `sdk/` des jeux de `games/`, rejoue leurs tests et dit ce qui a
   changé ; une commande revient à la version d'avant. Jamais automatique.
+- **`fablecart uninstall`** (demande de l'utilisateur) : montre les versions avec leur date et leur taille (environ 50 Mo chacune), et demande lesquelles supprimer. La version en service ne part qu'en
+  dernier, ou en en choisissant une autre. Tout retirer enlève aussi la commande et les raccourcis ; `data/` (progression, états) n'est effacé que sur une question à part.
+- **Choisir la version pour une cartouche** (accord de l'utilisateur, 2026-12-30) : la cartouche note la version qui l'a faite ; la dernière console la joue d'abord, et si elle ne peut pas, propose une version
+  installée plus ancienne. Jamais sans le demander : une ancienne version peut avoir des failles corrigées depuis, ce qui compte pour une cartouche reçue.
 - Relancé, le skill ajoute un langage, met à jour ou cherche une panne.
 - À vérifier sur un vrai Mac : un téléchargement en ligne de commande échappe-t-il au blocage d'Apple ?
 
@@ -144,14 +173,12 @@ l'utilisateur a accepté sa publication.
 
 Demande de l'utilisateur, 2026-12-29 : en Rust **et** en TypeScript, dans le **dépôt des joueurs** (T6). Après le benchmark et l'essai avec fenêtre.
 
-**Rien de propre à NixOS dans ce dépôt** (sa décision, 2026-12-29, transmise par la session du projet NixOS de l'uConsole) : paquets, environnement de développement
-et entrée de menu sont faits là-bas, à partir d'un commit d'ici. À faire ici, utile à tout Linux :
+**Rien de propre à NixOS dans ce dépôt** (sa décision, 2026-12-29), et **pas de paquet** (2026-12-30, voir Décisions) : la console vient de l'archive, qui marche telle quelle sur l'uConsole (T5a).
+TypeScript n'y demande rien de plus. Rust demande son compilateur, installé par le projet NixOS de l'uConsole. À faire ici, utile à tout Linux :
 
-- `console` trouve `cart`, `headless`, `runtime.wasm`, le SDK et `tsc` par le `PATH` ou des variables d'environnement ; par défaut, dans le dépôt (même changement que T5) ;
 - un `Cargo.lock` par programme, et aucune connexion pendant la compilation en dehors des dépendances de Cargo ;
 - version minimale de Rust déclarée (`rust-version`) : 1.99.1, celle de la console, compile nos trois programmes et Voxel Strike (essai de l'autre session sur PC, commit
   acd5994, 2026-12-29 ; compilé seulement) ;
-- `tsc` : NixOS fournit 7.0.2 pour ARM, nous utilisons 7.1.2 ; essayer 7.0.2 sur nos jeux TypeScript ;
 - un jeu de `games/` ne compile pas seul dans un clone neuf : `games/build.sh` y remet `sdk/`. Le dire dans la documentation ;
 - liste des bibliothèques système de la runtime avec fenêtre, et dossier de chaque programme à compiler.
 
@@ -169,12 +196,16 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — dépôt des joueurs nommé fablecart-studio et avancé avant la runtime ; T5 coupée en T5a (Linux) et T5b (Windows, Mac)
 - 2026-12-30 — T6 : le skill d'installation propose un raccourci selon le système, une fois la runtime disponible
 - 2026-12-30 — T6 : console update, avec retour en arrière (règles de mise à jour dans PLAN.md)
+- 2026-12-30 — Décidé : installation dans le dossier de l'utilisateur (versions, current, data), et pas de paquet NixOS.
+- 2026-12-30 — Décidé : une seule commande, fablecart, dans le PATH ; lanceur ./console supprimé (étape T5c).
+- 2026-12-30 — Décidé : toutes les versions sont gardées ; fablecart uninstall demande lesquelles supprimer.
+- 2026-12-30 — T5a faite : archives Linux PC (19,7 Mo) et ARM (17,8 Mo), essayées sans réseau ni Rust ni Node, et sur l'uConsole.
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** documents à jour (T1). T5 coupée en T5a et T5b, T6 avancée avant D3 de `plan-desktop-app.md`.
+- **Où on en est :** T1 et T5a faites. Les archives de la console pour Linux se font avec `tools/build_archive.py` et s'essaient avec `tools/archive_trial.sh`. Pas publiées.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** T5a puis T6, après les maquettes des menus (D2 de `plan-desktop-app.md`). T2 et T3 quand l'utilisateur le demandera.
-- **En attente de l'utilisateur :** plus tard, ouverture de `fablecart-studio` au public et signature pour Mac.
+- **Prochaine action :** T5c (une seule commande, `fablecart`), puis T6 (`fablecart-studio`, privé), puis D3 de `plan-desktop-app.md`.
+- **En attente de l'utilisateur :** rien.

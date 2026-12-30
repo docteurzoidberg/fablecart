@@ -1,5 +1,6 @@
 //! Serves the web player and the game on this computer only.
 
+use crate::places::Places;
 use serde_json::{Value, json};
 use std::{collections::HashMap, fs, io::{BufRead, BufReader, ErrorKind, Read, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
 
@@ -22,7 +23,7 @@ pub fn cartridge(file: &Path) -> Result<(), String> {
 }
 
 /// `record` keeps what the player does, for the author of the game.
-pub fn serve(cart: &Path, player: &Path, port: Option<&str>, load: bool, record: bool) -> Result<Value, String> {
+pub fn serve(cart: &Path, places: Places, port: Option<&str>, load: bool, record: bool) -> Result<Value, String> {
     let wanted = port.map(|p| p.parse::<u16>().map_err(|_| "--port needs a number")).transpose()?;
     let ports = wanted.map_or(8650..=8669, |p| p..=p);
     let listener = ports.clone().find_map(|p| TcpListener::bind(("127.0.0.1", p)).ok());
@@ -34,11 +35,13 @@ pub fn serve(cart: &Path, player: &Path, port: Option<&str>, load: bool, record:
         hello["recordings"] = json!(format!("{PLAYED}/N.inputs, one per game of the player, the last number is the latest"));
         hello["note"] = json!("serving until stopped; after ./console run or build, reloading the page is enough");
     }
-    println!("{hello:#}");
-    let recordings = Recordings::default();
+    // In one write: whoever waits for the address must not read half of the answer.
+    let hello = format!("{hello:#}\n");
+    std::io::stdout().write_all(hello.as_bytes()).map_err(|e| e.to_string())?;
+    let (recordings, places) = (Recordings::default(), Arc::new(places));
     for stream in listener.incoming().flatten() {
-        let (cart, player, recordings) = (cart.to_owned(), player.to_owned(), recordings.clone());
-        std::thread::spawn(move || answer(stream, &cart, &player, port, record.then_some(&recordings)));
+        let (cart, places, recordings) = (cart.to_owned(), places.clone(), recordings.clone());
+        std::thread::spawn(move || answer(stream, &cart, &places, port, record.then_some(&recordings)));
     }
     Ok(json!({ "ok": true }))
 }
@@ -69,7 +72,7 @@ fn record(query: &str, headers: &[String], port: u16, body: &mut impl Read, reco
     Some(())
 }
 
-fn answer(mut stream: TcpStream, cart: &Path, player: &Path, port: u16, recordings: Option<&Recordings>) -> Option<()> {
+fn answer(mut stream: TcpStream, cart: &Path, places: &Places, port: u16, recordings: Option<&Recordings>) -> Option<()> {
     stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
     let mut reader = BufReader::new(stream.try_clone().ok()?);
     let mut lines = reader.by_ref().lines().map_while(Result::ok);
@@ -80,7 +83,7 @@ fn answer(mut stream: TcpStream, cart: &Path, player: &Path, port: u16, recordin
         return write!(stream, "HTTP/1.1 {status}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n").ok();
     }
     let path = request.split(' ').nth(1)?.split('?').next()?.to_owned();
-    let (status, kind, body) = match file(&path, cart, player).and_then(|f| fs::read(&f).ok().map(|body| (f, body))) {
+    let (status, kind, body) = match file(&path, cart, places).and_then(|f| fs::read(&f).ok().map(|body| (f, body))) {
         Some((file, body)) => {
             let kind = match file.extension()?.to_str()? {
                 "html" => "text/html",
@@ -97,12 +100,12 @@ fn answer(mut stream: TcpStream, cart: &Path, player: &Path, port: u16, recordin
 }
 
 /// Only these files are served: a request never becomes a path.
-fn file(path: &str, cart: &Path, player: &Path) -> Option<PathBuf> {
+fn file(path: &str, cart: &Path, places: &Places) -> Option<PathBuf> {
     match path {
         "/game.wasm" => Some(cart.to_owned()),
-        "/" => Some(player.join("web/index.html")),
-        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/gamepads.js" | "/mouse.js" | "/pace.js" | "/whole-screen.js" | "/speaker-worklet.js" => Some(player.join("web").join(&path[1..])),
-        "/carts/console_core.wasm" => Some(player.join("target/wasm32-unknown-unknown/release/console_core.wasm")),
+        "/" => Some(places.page.join("index.html")),
+        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/gamepads.js" | "/mouse.js" | "/pace.js" | "/whole-screen.js" | "/speaker-worklet.js" => Some(places.page.join(&path[1..])),
+        "/carts/console_core.wasm" => Some(places.core.clone()),
         _ => None,
     }
 }

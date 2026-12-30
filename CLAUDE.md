@@ -77,6 +77,7 @@ One command per part, to run before saying that a change is finished:
 
 - Everything: `tools/check.sh` (documents, core, both hosts, Rust and TypeScript cartridges, libraries, sound, `console`
   command).
+- Archives of the console for Linux: `python3 tools/build_archive.py`, after `tools/check.sh`; then `tools/archive_trial.sh` in a container without network, and on the uConsole.
 - Demo site: `python3 tools/build_site.py`, after `tools/check.sh`; fails if a file contains a personal path.
 - `games/` and `demos/`: `games/build.sh --test` and `demos/build.sh --test`, included in `tools/check.sh`. One folder per complete game or demo, as a player would have it; `sdk/`, `console`, `out/`
   and `dist/` are made by the script, never committed.

@@ -73,8 +73,8 @@ Orientations :
 - **Moment** : après P9 (spécification v0), pour ne pas suivre un contrat qui change encore. L'essai D1 peut se faire dans P10a, sur l'uConsole.
 - **Moment, précisé le 2026-12-29 par l'utilisateur** : un essai réduit de D1 sur l'uConsole, jetable, sans isolement et avec nos trois jeux seulement, passe avant
   l'étude. Un nouveau plan pour les runtimes complètes suit les mesures et la limite de vitesse (`plan-virtual-speed.md`), avant le nouveau jeu par un agent neuf.
-- **NixOS** (décision de l'utilisateur, 2026-12-29) : le paquet est fait dans le projet NixOS de l'uConsole, à partir d'un commit d'ici ; rien de propre à NixOS dans ce
-  dépôt. Nous donnons la liste des bibliothèques système et le dossier à compiler (étape T7 de `plan-toolchains.md`). À prévoir dans la runtime : la veille de l'écran
+- **NixOS** (accord de l'utilisateur, 2026-12-30 ; remplace la décision du 2026-12-29) : pas de paquet, l'uConsole prend la même archive que les autres Linux ; rien de propre à NixOS dans ce
+  dépôt. La fenêtre a besoin des bibliothèques du système : en donner la liste au projet NixOS de l'uConsole, qui les rend visibles (essai SDL3 du 2026-12-30). À prévoir dans la runtime : la veille de l'écran
   pendant le jeu, car la manette ne compte pas comme une activité ; pas d'OpenGL récent (3.1 au plus, à vérifier).
 - **Boutons** (accord de l'utilisateur, 2026-12-30) : le jeu affiche le nom des boutons de la manette branchée, ou des touches choisies par le joueur si l'on propose de
   les changer. Contrat : étape P8g de `plan-prototypes.md`.
@@ -130,7 +130,7 @@ du même jour) : mêmes mouvements et mêmes sons, fond bleu nuit et nom crème.
 
 **Icône de Fablecart** (demande de l'utilisateur, 2026-12-30), choisie le même jour : cartouche rouge, étiquette sombre, F en dégradé du jaune au bleu (variante 1C) ; une seule pour la runtime (menu rofi de l'uConsole, raccourcis Linux, Windows et Mac) et pour le site (favicon). Dessinée en
 32×32, avec une version 16×16 retouchée à la main. **Faite** : `tools/build_icon.py` écrit `assets/icon` (PNG de 16 à 512, `.ico`, `.icns`), et la place dans la page qui joue ; `tools/build_site.py` en fait le favicon.
-Le raccourci est créé par `console setup` (T6 de `plan-toolchains.md`).
+Le raccourci est créé par `fablecart setup` (T6 de `plan-toolchains.md`).
 Les pages de jeu gardent l'icône du jeu, et prennent celle de Fablecart quand il n'en a pas.
 
 **Fait quand :** l'utilisateur a choisi une animation, un style de menus et une icône.

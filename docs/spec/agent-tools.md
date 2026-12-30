@@ -16,6 +16,12 @@ A single command, in the folder of the game, with answers in JSON. Code: `protot
 | `console test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
 | `console play` | assembles, serves the game to the player on their computer, and records what they play; `--load` shows how heavy the game is under the picture | ✓ |
 | `console play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
+| `console --version` | tells the version of the console | ✓ |
+
+**The archive.** `tools/build_archive.py` makes one file per kind of computer, for Linux on x86-64 and ARM 64 bits. Decompressed anywhere, without administrator rights, it holds the
+command, its tools, the compiler of TypeScript, the engine of the scripts, the libraries, the page that plays a game and the models of projects. The programs are linked statically: they need no
+library of the system, so any Linux runs them, NixOS included. `console` finds the rest beside itself, and its folder can move; the launcher `./console` of a game keeps the place where the
+console was when the game was created. `tools/archive_trial.sh` tries an archive on a computer that has nothing else. Not published yet (◐).
 
 Report of `console run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
 and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame, load (average, heaviest frame, seconds lost, most

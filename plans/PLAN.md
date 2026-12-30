@@ -17,7 +17,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 - 2026-12-28 — Parties du projet choisies à la création : Logiciel (appli, web, outils, serveur).
 - 2026-12-28 — Une fiche de référence par partie importante de la console, dans `docs/spec/`, tenue à jour avec le code.
 - 2026-12-28 — Skills du projet dans `.claude/skills/`, créés et complétés au fil du travail.
-- 2026-12-28 — La console s'appelle **Fablecart**. La commande `console` et le module `console_v0` gardent leur nom.
+- 2026-12-28 — La console s'appelle **Fablecart**. Le module `console_v0` garde son nom ; la commande `console` devient `fablecart` (2026-12-30, étape T5c de
+  `plan-toolchains.md`).
 - 2026-12-28 — Langues : `README.md`, `prototypes/README.md` et `docs/spec/` en anglais avec un jumeau français `.fr.md` ;
   `CLAUDE.md`, skills et outils en anglais seulement ; `plans/` reste en français.
 - 2026-12-30 — **Mises à jour du socle** (accord de l'utilisateur) :
@@ -25,7 +26,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
   - ce qui casserait un jeu va dans `console_v1` ; la console garde les deux ;
   - une collection d'anciennes cartouches est rejouée avant chaque version : une image ou un son différent bloque la sortie ;
   - un jeu trop récent pour la console reçoit un message clair, « mets ta console à jour » ;
-  - mise à jour par `console update` ou par le skill, jamais automatique ; l'ancienne version reste à côté, pour revenir en arrière ;
+  - mise à jour par `fablecart update` ou par le skill, jamais automatique ; **toutes les versions installées sont gardées** (demande de l'utilisateur), et une commande de désinstallation demande
+    lesquelles supprimer ;
   - les sources d'un jeu ne sont pas touchées : son `sdk/` est renouvelé, ses tests rejoués, et l'utilisateur voit ce qui a changé ;
   - avant ce gel, tout peut changer. Un état dont le format a changé est refusé, dit comme tel par le menu, et jamais effacé.
 

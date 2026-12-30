@@ -112,14 +112,12 @@ CARD = """      <li>
       </li>"""
 
 
-def notices() -> str:
-    """Names and licences of everything compiled into the published files."""
-    parts = ["This site contains compiled code from the following projects.\n"]
-    manifests = [P2 / "core/Cargo.toml", ROOT / "prototypes/p6-voxel/library/Cargo.toml"]
-    manifests += [ROOT / game["manifest"] for game in GAMES if "manifest" in game]
+def notices(what: str, manifests: list[tuple[Path, str]]) -> str:
+    """Names and licences of everything compiled into the published files: each program is given with its target."""
+    parts = [f"{what} contains compiled code from the following projects.\n"]
     seen = set()
-    for manifest in manifests:
-        command = ["cargo", "metadata", "--format-version", "1", "--filter-platform", "wasm32-unknown-unknown", "--manifest-path", str(manifest)]
+    for manifest, target in manifests:
+        command = ["cargo", "metadata", "--format-version", "1", "--filter-platform", target, "--manifest-path", str(manifest)]
         data = json.loads(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
         packages = {p["id"]: p for p in data["packages"]}
         nodes = {n["id"]: n for n in data["resolve"]["nodes"]}
@@ -228,7 +226,8 @@ def main() -> int:
     (OUT / "index.html").write_text(PAGE.format(site=SITE, share=SHARE, games=cards["game"], demos=cards["demo"]))
     shutil.copy(ROOT / "docs/images/banner.png", OUT)
     shutil.copy(ROOT / "assets/icon/fablecart.ico", OUT / "favicon.ico")
-    (OUT / "THIRD-PARTY.txt").write_text(notices())
+    manifests = [P2 / "core/Cargo.toml", ROOT / "prototypes/p6-voxel/library/Cargo.toml", *(ROOT / game["manifest"] for game in GAMES if "manifest" in game)]
+    (OUT / "THIRD-PARTY.txt").write_text(notices("This site", [(manifest, "wasm32-unknown-unknown") for manifest in manifests]))
     # GitHub Pages must serve the files as they are.
     (OUT / ".nojekyll").touch()
 

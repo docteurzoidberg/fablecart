@@ -24,7 +24,8 @@ TypeScript est le langage conseillé : rien à installer en plus de la console.
 | C, C++ | `wasi-sdk` ou `emsdk` | ◐ étape P11 |
 | Lua, Python | rien : interpréteur embarqué | ◐ étape P11 |
 
-Il n'y a pas encore d'installateur de la console : aujourd'hui, elle se compile depuis le dépôt, avec Rust et un compilateur C.
+Il n'y a pas encore de console à télécharger : aujourd'hui, elle se compile depuis le dépôt, avec Rust et un compilateur C. Ses archives pour Linux sont prêtes (voir
+[agent-tools.md](agent-tools.fr.md)), et seront publiées avec le dépôt des joueurs.
 
 ### TypeScript
 

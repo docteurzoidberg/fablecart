@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Makes the archives of the whole console for Linux, in dist/archive: everything to write, try and publish a game in TypeScript.
+
+    python3 tools/build_archive.py                  for this kind of computer and for ARM 64 bits
+    python3 tools/build_archive.py x86_64           for one of them
+
+Needs what tools/check.sh builds (engine of the scripts, core of the page, libraries), and Nix, which only downloads the compiler here. The programs are linked
+statically: they run on any Linux, without a library of the system. Refuses to finish if a file tells anything about the computer that built it.
+"""
+import argparse
+import base64
+import gzip
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tomllib
+import urllib.request
+from pathlib import Path
+
+from build_site import P2, PERSONAL, PLAYER, ROOT, notices
+
+PROTOTYPES = ROOT / "prototypes"
+TYPESCRIPT = PROTOTYPES / "p3-typescript"
+VOXEL = PROTOTYPES / "p6-voxel"
+AGENT = PROTOTYPES / "p8-agent"
+OUT = ROOT / "dist/archive"
+# Name of each program, and where it is compiled.
+PROGRAMS = {"console": AGENT / "tool", "cart": TYPESCRIPT / "cli", "headless": P2 / "native"}
+# Kind of computer: its target for Rust, and its name for the package of TypeScript.
+SYSTEMS = {"x86_64": ("x86_64-unknown-linux-musl", "linux-x64"), "aarch64": ("aarch64-unknown-linux-musl", "linux-arm64")}
+
+READ_ME = """\
+Fablecart {version}, for Linux on {system}
+
+A fantasy console made for agents. This folder is complete: put it where you want, and keep it whole.
+
+    ./console new ~/my-game --language typescript    a new game, that already runs
+    ./console play FILE.wasm                         a game that somebody gave you
+    ./console --help                                 everything else
+
+Then open your agent in ~/my-game and tell it your game. TypeScript needs nothing more. Rust needs its compiler: https://rustup.rs
+
+Early version: a game made today may need to be built again with a later one.
+MIT license: LICENSE. Software used by the console: THIRD-PARTY.txt.
+https://github.com/docteurzoidberg/fablecart
+"""
+
+
+def version() -> str:
+    return tomllib.loads((AGENT / "tool/Cargo.toml").read_text())["package"]["version"]
+
+
+def typescript(name: str) -> Path:
+    """The official compiler of TypeScript for a system, checked with the fingerprint given by npm."""
+    wanted = re.search(r"^TYPESCRIPT=(.+)$", (TYPESCRIPT / "fetch-vendor.sh").read_text(), re.M)[1]
+    folder = TYPESCRIPT / f"vendor/typescript-{name}-{wanted}"
+    if folder.exists():
+        return folder
+    package = json.loads(urllib.request.urlopen(f"https://registry.npmjs.org/@typescript/typescript-{name}/{wanted}").read())
+    data = urllib.request.urlopen(package["dist"]["tarball"]).read()
+    kind, expected = package["dist"]["integrity"].split("-", 1)
+    if base64.b64encode(hashlib.new(kind, data).digest()).decode() != expected:
+        sys.exit(f"the package of TypeScript for {name} is damaged")
+    part = folder.with_suffix(".part")
+    shutil.rmtree(part, ignore_errors=True)
+    with tarfile.open(fileobj=io.BytesIO(data)) as package_file:
+        package_file.extractall(part, filter="data")
+    (part / "package").rename(folder)
+    part.rmdir()
+    return folder
+
+
+def compile_programs(target: str) -> dict[str, Path]:
+    cargo_home = os.environ.get("CARGO_HOME", str(Path.home() / ".cargo"))
+    sysroot = subprocess.run(["rustc", "--print", "sysroot"], check=True, capture_output=True, text=True).stdout.strip()
+    names = {cargo_home: "cargo", sysroot: "rust", str(ROOT): "console"}
+    flags = "\x1f".join(f"--remap-path-prefix={folder}={name}" for folder, name in names.items())
+    nix = ["nix", "--extra-experimental-features", "nix-command flakes", "shell", "nixpkgs#cargo-zigbuild", "nixpkgs#zig", "-c"]
+    built = {}
+    for name, folder in PROGRAMS.items():
+        environment = os.environ | {"CARGO_ENCODED_RUSTFLAGS": flags}
+        subprocess.run([*nix, "cargo", "zigbuild", "--release", "--locked", "--target", target], cwd=folder, env=environment, check=True)
+        workspace = P2 if name == "headless" else folder
+        built[name] = workspace / "target" / target / "release" / name
+    return built
+
+
+def gather(system: str) -> Path:
+    target, package = SYSTEMS[system]
+    programs = compile_programs(target)
+    compiler = typescript(package)
+    root = OUT / system / "fablecart"
+    shutil.rmtree(root, ignore_errors=True)
+    copies = {
+        "console": programs["console"],
+        "tools/cart": programs["cart"],
+        "tools/headless": programs["headless"],
+        "engine/runtime.wasm": TYPESCRIPT / "build/runtime.wasm",
+        "engine/compiler.wasm": TYPESCRIPT / "build/compiler.wasm",
+        "sdk/typescript/cart-sdk.d.ts": TYPESCRIPT / "sdk/cart-sdk.d.ts",
+        "sdk/rust/lib.rs": P2 / "cart-sdk/src/lib.rs",
+        "sdk/rust/voxel.rs": VOXEL / "game-rust/src/voxel.rs",
+        "player/console_core.wasm": P2 / "target/wasm32-unknown-unknown/release/console_core.wasm",
+        "icon.png": ROOT / "assets/icon/fablecart-256.png",
+        "LICENSE": ROOT / "LICENSE",
+        **{f"player/{name}": P2 / "web" / name for name in PLAYER},
+        **{f"libraries/{file.name}": file for file in (VOXEL / "build/libraries").iterdir()},
+        **{f"templates/{file.relative_to(AGENT / 'templates')}": file for file in (AGENT / "templates").rglob("*") if file.is_file()},
+        **{f"tools/typescript/{file.relative_to(compiler)}": file for file in compiler.rglob("*") if file.is_file()},
+    }
+    for name, source in copies.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, root / name)
+    for name in ("console", "tools/cart", "tools/headless", "tools/typescript/lib/tsc"):
+        (root / name).chmod(0o755)
+    (root / "README.txt").write_text(READ_ME.format(version=version(), system={"x86_64": "PC (x86-64)", "aarch64": "ARM 64 bits"}[system]))
+    manifests = [(folder / "Cargo.toml", target) for folder in PROGRAMS.values()]
+    manifests += [(folder / "Cargo.toml", "wasm32-unknown-unknown") for folder in (P2 / "core", VOXEL / "library")]
+    more = "\n\n" + "=" * 78 + "\n\nmusl (MIT), inside the programs\nhttps://musl.libc.org\n\nTypeScript (Apache-2.0), in tools/typescript, with its own licence files\nhttps://github.com/microsoft/typescript-go\n"
+    (root / "THIRD-PARTY.txt").write_text(notices("This console", manifests) + more)
+    return root
+
+
+def personal(root: Path) -> list[str]:
+    # The compiler of TypeScript is published by its authors: what it tells is not ours.
+    files = [file for file in root.rglob("*") if file.is_file() and not file.is_relative_to(root / "tools/typescript")]
+    return [f"{file.relative_to(root)}: contains {found.decode()}" for file in files for found in sorted(set(PERSONAL.findall(file.read_bytes())))]
+
+
+def pack(root: Path, system: str) -> Path:
+    """The same files always give the same archive: no date, no user name."""
+    def anonymous(entry: tarfile.TarInfo) -> tarfile.TarInfo:
+        entry.uid = entry.gid = entry.mtime = 0
+        entry.uname = entry.gname = ""
+        entry.mode = 0o755 if entry.isdir() or entry.mode & 0o100 else 0o644
+        return entry
+
+    archive = OUT / f"fablecart-{version()}-linux-{system}.tar.gz"
+    with archive.open("wb") as file, gzip.GzipFile(filename="", fileobj=file, mode="wb", compresslevel=9, mtime=0) as packed, tarfile.open(fileobj=packed, mode="w") as tar:
+        # tarfile adds the files of a folder in alphabetical order.
+        tar.add(root, "fablecart", filter=anonymous)
+    return archive
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("system", nargs="*", choices=[[], *SYSTEMS], help="kind of computer")
+    systems = parser.parse_args().system or list(SYSTEMS)
+    lines = []
+    for system in systems:
+        root = gather(system)
+        if problems := personal(root):
+            print("\n".join(problems), "the archive is not ready to be published", sep="\n")
+            return 1
+        archive = pack(root, system)
+        whole = sum(file.stat().st_size for file in root.rglob("*") if file.is_file())
+        lines.append(f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}")
+        print(f"{archive.relative_to(ROOT)}: {archive.stat().st_size / 1e6:.1f} MB, {whole / 1e6:.1f} MB once decompressed")
+    (OUT / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

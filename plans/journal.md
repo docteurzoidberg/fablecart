@@ -4,6 +4,26 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-toolchains T5a
+
+**Construit.** `tools/build_archive.py` fait `dist/archive/fablecart-0.1.0-linux-{x86_64,aarch64}.tar.gz` et leurs empreintes ; `tools/archive_trial.sh` essaie une archive avec ce qu'elle contient et
+rien d'autre. `console` cherche ses fichiers à côté d'elle (`places.rs`), ou dans les prototypes quand elle y est compilée ; aucun chemin n'est écrit dans le programme. Nouveau : `console --version`.
+
+**Choix.** Programmes liés statiquement avec musl (`cargo zigbuild`, par Nix) : la même archive va sur tout Linux, NixOS compris. `tsc` 7.1.2 officiel, déjà statique, vérifié par l'empreinte de npm.
+Archive sans date ni nom d'utilisateur ; refusée si un fichier contient un chemin personnel. Licences de tout ce qui est compilé dans `THIRD-PARTY.txt`.
+
+**Tailles.** PC : 19,7 Mo, 54,1 décompressés. ARM : 17,8 et 48,8.
+
+**Essais.** Conteneur Alpine sans réseau, sans Rust ni Node, et uConsole (NixOS) : 14 essais sur 14 des deux côtés, dont les tests de Small Time et de Lantern Keep. Leurs cartouches sont identiques à
+l'octet près à celles du dépôt, sur les deux machines. uConsole : 7 min 49 s pour tout l'essai. La page est servie, mais aucun navigateur n'y a été ouvert. Rust n'a pas été essayé depuis l'archive.
+
+**Contrôle complet.** 380 essais passés, 2 échecs, puis ces deux parties relancées seules : tout passe (25 et 196).
+- Son en direct : 3 coupures pendant qu'une indexation de la machine prenait plus de 5 cœurs (cause probable) ; 0 coupure au calme.
+- Parties jouées dans le navigateur : `console play` écrivait sa réponse ligne par ligne, et le test n'en a lu que le début. Défaut plus ancien que T5a ; la réponse part maintenant d'un seul bloc.
+Archives refaites après cette correction : PC essayé de nouveau, 14 sur 14 ; ARM recompilée, pas relancée sur l'uConsole.
+
+**À savoir pour la suite.** Le lanceur `./console` d'un jeu garde le chemin exact de la console : supprimé par T5c.
+
 ## 2026-12-30 — plan-desktop-app D2
 
 **Choix de l'utilisateur.** Animation 1 CHECK, icône 1C (cartouche rouge, F en couleurs), menus LIST (parmi SHELF, LIST et TILES), une charte graphique pour toutes les interfaces.

@@ -16,6 +16,12 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `console test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
 | `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties ; `--load` montre sous l'image la charge du jeu | ✓ |
 | `console play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
+| `console --version` | donne la version de la console | ✓ |
+
+**L'archive.** `tools/build_archive.py` fait un fichier par sorte d'ordinateur, pour Linux sur x86-64 et ARM 64 bits. Décompressée n'importe où, sans droits d'administrateur, elle contient la
+commande, ses outils, le compilateur de TypeScript, le moteur des scripts, les librairies, la page qui joue un jeu et les modèles de projets. Les programmes sont liés statiquement : ils n'ont besoin
+d'aucune bibliothèque du système, donc tout Linux les lance, NixOS compris. `console` trouve le reste à côté d'elle, et son dossier peut être déplacé ; le lanceur `./console` d'un jeu garde
+l'endroit où était la console quand le jeu a été créé. `tools/archive_trial.sh` essaie une archive sur un ordinateur qui n'a rien d'autre. Pas encore publiée (◐).
 
 Rapport de `console run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
 demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
