@@ -110,12 +110,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — page figée dans Firefox corrigée (retard du son lu pendant le jeu), site republié avec ce seul changement
 - 2026-12-30 — V2 faite : charge dans le rapport et dans console play --load, identique partout ; Voxel Strike 68 %, Small Time 131 %, Lantern Keep 44 %
 - 2026-12-30 — V2b faite : jeux natifs fluides en plein écran sur l'uConsole (2996 images sur 3000 pour deux jeux, 2834 pour Small Time), boutons et son validés
+- 2026-12-30 — Page : une image de jeu par image d'écran ; retards divisés par 3 à 5 dans Firefox ; dans Chromium, par 2 pour Lantern Keep, rien pour Voxel Strike
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** V2 faite et poussée ; V2b faite (`prototypes/p11-window`), mesures et boutons au journal.
-- **En cours, non terminé :** V2b n'est pas commitée : `prototypes/p11-window`, `p2-abi/native/src` (`machine.rs`, `lib.rs`), `tools/check_spec.py`, skill `console-contract`, `prototypes/README*.md`, `plans/`. Rien ne reste sur l'uConsole.
-- **Prochaine action :** essayer dans `worker.js` la méthode de `pace.rs` (une image de jeu par image d'écran quand l'écran est à moins de 0,5 % de 60 Hz), puis V3.
-- **En attente de l'utilisateur :** accord pour le commit de V2b, et pour essayer cette méthode dans la page avant V3.
+- **Où on en est :** V1, V1b, V2 et V2b faites, publiées avec la méthode « une image de jeu par image d'écran » dans la page (`web/pace.js`).
+- **En cours, non terminé :** rien. Rien ne reste sur l'uConsole.
+- **Prochaine action :** V3, fenêtre ouverte. Chromium est en retard dès 12 ms de travail, calcul et envoi de l'image compris : c'est lui qui fixe les 100 %.
+- **En attente de l'utilisateur :** son accord pour commencer V3, qui reprendra l'écran de l'uConsole.

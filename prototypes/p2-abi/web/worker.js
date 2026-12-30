@@ -2,8 +2,8 @@
 // cartridge never freezes it. "busy" and "idle" surround every call into the
 // cartridge: the page uses them as a watchdog.
 import { loadConsole, WIDTH, HEIGHT } from "./console.js";
+import { Pace } from "./pace.js";
 
-const FRAME = 1000 / 60;
 // Players 1 and 2, then 3 and 4.
 let buttons = [0, 0];
 // Buttons that went down since the last frame: a click can begin and end between two of them.
@@ -89,8 +89,8 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   };
   let wanted = false;
   tapped = [0, 0];
-  let next = performance.now();
-  // Replays inputs at normal speed, picture and sound included, to measure what a player would see.
+  const pace = new Pace();
+  let before;
   // Loads of the last second, for the author who asked to see them.
   let loads = [];
   const weigh = () => {
@@ -101,21 +101,20 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
     loads = [];
   };
   if (load) console_.takePoints();
+  // Replays inputs at normal speed, picture and sound included, to measure what a player would see.
   const seen = live > 0 ? { times: [], shows: [], shown: [] } : undefined;
   if (seen) console_.loadScript(script);
-  const loop = async () => {
-    const now = performance.now();
-    if (now - next > 250) next = now; // the tab was hidden: do not catch up
-    let ran = false;
-    while (next <= now) {
+  /** `now` is the time of the picture of the screen, more regular than the time of this call. */
+  const loop = async (now) => {
+    const ready = before === undefined ? 1 : pace.frames(now - before);
+    before = now;
+    for (let i = 0; i < ready; i++) {
       if (seen) {
         const begin = performance.now();
         await guarded(`update, frame ${console_.frameNumber}`, () => console_.scriptFrame());
         seen.times.push(performance.now() - begin);
         const sound = console_.sound();
         speaker?.postMessage(sound, [sound.buffer]);
-        next += FRAME;
-        ran = true;
         continue;
       }
       const held = takeInputs();
@@ -127,19 +126,18 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       }
       const sound = console_.sound();
       speaker?.postMessage(sound, [sound.buffer]);
-      next += FRAME;
-      ran = true;
     }
-    if (ran) {
+    if (ready > 0) {
       const begin = performance.now();
       show();
       seen?.shows.push(performance.now() - begin);
       seen?.shown.push(now);
     }
-    if (seen?.times.length >= live) return postMessage({ type: "seen", ...seen });
-    requestAnimationFrame(() => loop().catch(fail));
+    if (seen?.times.length >= live) return postMessage({ type: "seen", ...seen, followsScreen: pace.followsScreen });
+    requestAnimationFrame(next);
   };
-  await loop();
+  const next = (now) => loop(now).catch(fail);
+  requestAnimationFrame(next);
 }
 
 const fail = (error) => postMessage({ type: "error", message: String(error.message ?? error) });

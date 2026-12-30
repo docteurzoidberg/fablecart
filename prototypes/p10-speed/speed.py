@@ -156,7 +156,7 @@ def measure(play, cart, frames, inputs, repeats):
 
 def watch(browser):
     """What a player would see: the games at normal speed, in a window."""
-    print(f"{'game':22}{'seconds':>9}{'expected':>9}{'pictures':>10}{'missed':>8}{'longest wait':>14}{'computing':>11}{'showing':>9}")
+    print(f"{'game':22}{'seconds':>9}{'expected':>9}{'pictures':>10}{'missed':>8}{'longest wait':>14}{'computing':>11}{'showing':>9}  follows the screen")
     results = {}
     # The first game is played twice: the first time fills the profile and is not counted.
     first = next(iter(GAMES))
@@ -168,8 +168,8 @@ def watch(browser):
         seconds = (shown[-1] - shown[0]) / 1000
         missed = len(answer["times"]) - len(shown)
         print(f"{name:22}{seconds:9.1f}{frames / 60:9.1f}{len(shown):10}{missed:8}{max(waits):11.0f} ms"
-              f"{statistics.mean(answer['times']):8.2f} ms{statistics.mean(answer['shows']):6.2f} ms")
-        results[name] = {key: answer[key] for key in ("times", "shows", "shown", "sound")}
+              f"{statistics.mean(answer['times']):8.2f} ms{statistics.mean(answer['shows']):6.2f} ms  {answer.get('followsScreen')}")
+        results[name] = {key: answer[key] for key in ("times", "shows", "shown", "sound", "followsScreen")}
     return {"window": results}
 
 

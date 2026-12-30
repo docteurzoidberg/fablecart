@@ -119,7 +119,7 @@ try {
       weight.textContent = `load ${data.average.toFixed(0)} %, heaviest frame ${data.heaviest.toFixed(0)} %${heavy}`;
       weight.className = data.over > 0 ? "error" : "";
     } else if (data.type === "seen") {
-      report({ ok: true, times: data.times, shows: data.shows, shown: data.shown, sound: audio.latest(), message: `${data.shown.length} pictures for ${data.times.length} frames` });
+      report({ ok: true, times: data.times, shows: data.shows, shown: data.shown, followsScreen: data.followsScreen, sound: audio.latest(), message: `${data.shown.length} pictures for ${data.times.length} frames` });
     } else if (data.type === "done") {
       const { hashes, points, fullLoad, times, total, slowest, average, replayed, timing } = data;
       const saved = data.saved && base64(data.saved);

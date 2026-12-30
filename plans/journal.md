@@ -4,6 +4,29 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-virtual-speed V2b
+
+**Une image de jeu par image d'écran, dans la page** (`web/pace.js`, même méthode que `p11-window/src/pace.rs`, demande de l'utilisateur). Au-delà de 0,5 % d'écart avec
+60 Hz, l'horloge décide comme avant. uConsole, fenêtre ouverte, 3000 images de jeu ; images en retard = plus de 25 ms entre deux images montrées :
+
+| Navigateur, jeu | Montrées avant | après | En retard avant | après |
+|---|---|---|---|---|
+| Firefox, Voxel Strike | 2762 | 2917 | 189 | 57 |
+| Firefox, Lantern Keep | 2870 | 2980 | 88 | 16 |
+| Firefox, Small Time | 1180 | 1132 | 640 | 841 |
+| Chromium, Voxel Strike | 2680 | 2704 | 275 | 288 |
+| Chromium, Lantern Keep | 2781 | 2919 | 164 | 75 |
+| Chromium, Small Time | 919 | 1085 | 798 | 956 |
+
+- **Firefox** : cause des images manquées confirmée. Les retards restants suivent presque tous un travail de plus de 16,7 ms (médiane 22 ms avant un retard, 11 ms sinon).
+- **Chromium** : les retards commencent dès 12 ms de travail, calcul et envoi de l'image compris (29 % en retard entre 12 et 14 ms, 1 % entre 8 et 10). Il lui faut sans
+  doute 4 à 5 ms pour afficher ensuite (déduit). **À prendre en compte en V3** : c'est lui le plus lent, et 100 % = 10 ms sans fenêtre est peut-être trop haut.
+- **Small Time**, au-dessus de la limite, saccade un peu plus qu'avant : quand il est en retard, il calcule jusqu'à 4 images de suite avant d'en montrer une. Avant, au
+  bout de 250 ms, l'horloge abandonnait le retard. Rattraper garde la vitesse, ne pas rattraper garde la fluidité : règle à choisir en V5, Small Time à alléger en V4.
+- Une simulation de plusieurs règles de rattrapage a été essayée et écartée : elle ne reproduit pas les mesures.
+
+Mesures : `results-pace-firefox.json`, `results-pace-chromium.json`. Une seule série par navigateur : les petits écarts ne sont pas significatifs.
+
 ## 2026-12-30 — plan-prototypes P8
 
 **Suivi détaillé du 28 et du 29 décembre**, sorti du plan pour l'alléger :

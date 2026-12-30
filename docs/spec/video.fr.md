@@ -9,6 +9,7 @@ Code : `prototypes/p2-abi/core/src/lib.rs` et `planes.rs`.
 | Élément | Valeur | État |
 |---|---|---|
 | Définition | 320×240, 60 images par seconde | ✓ |
+| Écran proche de 60 images par seconde (à 0,5 % près) | une image de jeu par image de l'écran, son compris : 59,9 donne un jeu 0,17 % plus lent, sans saut | ✓ |
 | Pixel | 8 bits : un numéro de couleur | ✓ |
 | Palette | 256 couleurs parmi 16,7 millions, une seule pour tout l'écran, modifiable à tout moment | ✓ |
 | Palette de départ | RVB 3-3-2 | ✓ |
