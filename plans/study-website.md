@@ -4,19 +4,17 @@ status: waiting
 created: 2026-12-29
 updated: 2026-12-30
 ---
-# Étude : Le futur site web
+# Étude : Le site web
 
 > Étude seulement : aucun code, aucune modification du projet en dehors de ce fichier.
 
 ## Contexte
 
-Le site de la version publique (étape G3 de `PLAN.md`). **L'étude avance à son rythme, sans attendre la v0** (précision de l'utilisateur, 2026-12-30) ; seul ce qui dépend du format des cartouches et
-de la runtime se fixe d'après la spécification v0 (P9 de `plan-prototypes.md`). Fonctionnement, comptes et framework décidés ;
-hébergement et contrôles à étudier.
+Le vrai site de Fablecart, celui de la version publique (étape G3 de `PLAN.md`) : les joueurs y ont un compte, y publient leurs jeux, et tout le monde y joue. **L'étude avance à son rythme, sans attendre
+la v0** (précision de l'utilisateur, 2026-12-30) ; seul ce qui dépend du format des cartouches et de la runtime se fixe d'après la spécification v0 (P9 de `plan-prototypes.md`). Fonctionnement, comptes et
+framework décidés ; hébergement et contrôles à étudier.
 
-Aujourd'hui, le site est une page statique faite par `tools/build_site.py`, servie par GitHub Pages. Tous les jeux se jouent sur la même page,
-`play/?cart=../games/NOM.wasm`. Le lien du site montre une image et une description dans Discord (balises `og:`), mais un lien vers un jeu montre
-celles du site : Discord et les réseaux ne lancent pas les scripts, ils ne lisent donc que ce qui est écrit dans la page.
+La page de démos en ligne aujourd'hui est terminée et décrite à part : `history/study-demo-page.md`.
 
 ## Contraintes
 
@@ -29,7 +27,7 @@ celles du site : Discord et les réseaux ne lancent pas les scripts, ils ne lise
 
 ## Demandes
 
-- 2026-12-29 — Un lien pour chaque jeu, avec sa propre balise `og:` : son titre, sa description, son image. Ce qui existe déjà : `cart.txt` contient le
+- 2026-12-29 — Un lien pour chaque jeu, avec sa propre balise `og:` : son titre, sa description, son image. Discord et les réseaux ne lancent pas les scripts : chaque page de jeu arrive complète du serveur. Déjà dans les cartouches : `cart.txt` contient le
   titre, l'auteur et `cover` (image de 320×240). La description, courte et facultative, est ajoutée pendant T6 de `plan-toolchains.md` (accord du 2026-12-30).
 - 2026-12-30 — Envoyer ses jeux sur le site, et un catalogue. Le menu de la runtime les liste dans « Online », quand le site existe (`plan-desktop-app.md`).
 - 2026-12-30 — L'icône de Fablecart sert aussi au site (`assets/icon`) ; charte graphique : skill `console-style`.
