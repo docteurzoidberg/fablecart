@@ -1,10 +1,11 @@
 ---
 kind: plan
-status: planned
+status: in-progress
 created: 2026-12-29
-updated: 2026-12-29
+study: study-desktop-app.md
+updated: 2026-12-30
 ---
-# Plan : Application de bureau : jouer et inspecter un jeu
+# Plan : Runtime native : jouer et créer sans navigateur
 
 État des étapes : ○ à faire · ● en cours · ✓ fait · ✗ abandonné
 
@@ -22,6 +23,45 @@ planches, cartes, palettes, sons (demande de l'utilisateur, 2026-12-29). Le navi
 - 2026-12-29 — Le jeu tourne isolé du système, dans un processus séparé et privé de droits (décision de l'utilisateur). L'étude dit comment sur chaque
   système et ce que cela coûte en fluidité ; l'essai D1 le vérifie.
 
+Demandes de l'utilisateur pour l'étude D0 (2026-12-30), à compléter avec ses prochains messages :
+
+- Démarrée sans cartouche en paramètre, la runtime affiche un menu.
+- Entrées du menu : « Ouvrir » une cartouche ; « Online », la liste des cartouches hébergées sur le site, quand le site permettra d'en envoyer et aura un catalogue
+  (`study-website.md`) ; « Options » ; « Quitter ».
+- Pendant un jeu, un **menu dédié**, différent de celui du démarrage : « Save » et « Load » d'un état de la console (pas la sauvegarde du joueur) ; « Outils », avec un
+  visualisateur de planches et un outil pour la musique, tous deux à faire plus tard (étape D3).
+  À trancher dans l'étude : la touche et la combinaison de manette, le nombre d'états gardés, les autres entrées (reprendre, recommencer, quitter le jeu), ce que
+  montrent les outils d'un jeu publié. À savoir : un état ne se recharge que dans la cartouche exacte qui l'a fait ; une nouvelle version du jeu le refuse.
+- Animation de démarrage dans le style d'un BIOS, ajoutée au socle, donc la même dans le navigateur et en natif. À concevoir avec l'utilisateur. Rejoint son idée du
+  2026-12-29 (`PLAN.md`, G3) : montrer le chargement dans l'image de la console. À respecter : elle passe avant l'image 0 du jeu, sans changer une partie rejouée.
+
+Propositions de Claude, toutes acceptées par l'utilisateur (2026-12-30) :
+
+- Première version : tout se fait à la manette, choix d'une cartouche compris ; « Open » montre les jeux avec leur jaquette, les derniers joués d'abord ; le menu en jeu a aussi
+  « Continue », « Restart », « Options » et le retour au menu principal ; plusieurs états par jeu, avec une petite image et la date ; « Report a problem » écrit la partie
+  jouée dans un fichier que l'agent rejoue ; un jeu qui plante donne un message clair, puis le menu ; pas de mise en veille pendant une partie à la manette.
+- Plus tard : rechargement automatique d'un jeu recompilé ; retour en arrière de quelques secondes (mémoire à mesurer) ; capture d'écran et courte vidéo.
+- Écartés au début : filtres d'écran, jeu à plusieurs en réseau.
+- Menus dessinés par la console elle-même, en 320×240, dans le style de l'animation de démarrage ; ils peuvent alors servir aussi dans le navigateur.
+
+Réponses de l'utilisateur aux questions de cadrage (2026-12-30) :
+
+- Q1 — Linux (PC et ARM) d'abord, puis Windows ; Mac ensuite, s'il y a de quoi l'essayer.
+- Q2 — Les jeux viennent du dépôt du joueur s'il est présent (étape T6 de `plan-toolchains.md`), sinon du dossier où la runtime est lancée. Avec leurs jaquettes.
+- Q3 — Menu en jeu : Échap, ou Start + Select tenus une seconde ; modifiables dans les options.
+- Q4 — Les outils (planches, musique) **modifient** les fichiers du jeu. Ils n'existent que si le jeu est lancé depuis le dépôt du joueur, avec ses sources. Un jeu
+  publié n'a pas d'outils. Remplace l'orientation « regarder et écouter seulement » du 2026-12-29.
+- Q5 — Animation de démarrage : une fois au lancement, environ 2 secondes, passée avec un bouton ; dans le navigateur, pendant le chargement du jeu.
+
+Réponses de l'utilisateur aux questions de l'étude (2026-12-30) :
+
+- Q1 — Rust et SDL. Version à confirmer : Claude recommande SDL3, compilé dans le programme (voir l'étude).
+- Q2 — Outils faits d'abord pour la souris ; la manette suffit pour regarder et écouter.
+- Q3 — Les outils passent en **deuxième phase**, quand la runtime marche sous Linux (x86 et ARM) et sous Windows.
+- Q4 — Quatre états par jeu, plus un automatique en quittant.
+- Q5 — Le navigateur reçoit aussi l'animation et le menu en jeu, plus tard ; pas la liste des jeux.
+- Q6 — On commence maintenant, avant P8g et le nouveau jeu. Remplace le « Moment » ci-dessous.
+
 Orientations :
 
 - **Moment** : après P9 (spécification v0), pour ne pas suivre un contrat qui change encore. L'essai D1 peut se faire dans P10a, sur l'uConsole.
@@ -37,9 +77,6 @@ Orientations :
   inconnu, sans doute petit (montrer prend 1 à 2 ms, calculer 8 à 14) : mesurer la consommation sur batterie, à 60 et à 30, avant de garder l'option.
 - **Technique** : fenêtre native en Rust autour du cœur existant, plutôt qu'une page web emballée (Tauri, Electron). Le cœur, les cartouches et le son
   calculé tournent déjà en natif, sans fenêtre, sous Linux ; il manque la fenêtre, la sortie son et les manettes.
-- **Outils** : regarder et écouter seulement, sans modifier. L'étude écarte un éditeur intégré ; l'agent, ou l'utilisateur, change les fichiers.
-- **Cartouche publiée** : ses images et ses sons sont-ils visibles par tous, ou seulement ceux d'un dossier de jeu ? Les sources d'un jeu sont cachées
-  par défaut.
 
 ## Règles
 
@@ -50,7 +87,7 @@ Orientations :
 
 ## Étapes
 
-### ○ D0 — Étude
+### ✓ D0 — Étude
 
 Document `plans/study-desktop-app.md`, sans code, avec ses sources :
 
@@ -65,52 +102,81 @@ Document `plans/study-desktop-app.md`, sans code, avec ses sources :
 
 **Fait quand :** l'utilisateur a lu l'étude et validé les choix, et les étapes suivantes sont corrigées en conséquence.
 
-### ○ D1 — Essai : un jeu dans une fenêtre
+Première phase : la runtime, sous Linux puis Windows.
 
-Ouvrir une cartouche dans une fenêtre et en plein écran, avec le son, le clavier et une manette. Mesurer la fluidité et le retard du son, sur le PC et sur
-l'uConsole, et comparer au navigateur.
+### ○ D1 — Un jeu dans son processus isolé
 
-Le jeu tourne déjà dans son processus isolé, pour mesurer ce que l'isolement coûte.
+Essai dans `prototypes/` : une fenêtre SDL et, à part, un processus sans droits qui contient wasmtime, le cœur et la cartouche. Image, son et boutons passent par une mémoire partagée.
+Landlock et seccomp sous Linux (le noyau de l'uConsole, 6.12, a Landlock). Mesurer ce que l'isolement coûte, sur le PC et sur l'uConsole, face à l'essai `p11-window`.
 
-**Fait quand :** les trois jeux complets se jouent, un jeu d'essai malveillant n'atteint ni fichier ni réseau, les mesures sont notées, et l'utilisateur a choisi la technique.
+**Fait quand :** les trois jeux complets se jouent aussi bien que dans `p11-window` sur l'uConsole ; un programme d'essai placé dans le processus du jeu n'ouvre ni fichier, ni connexion, ni
+autre programme ; un jeu qui plante laisse la fenêtre en vie ; les mesures sont notées.
 
-### ○ D2 — Lecteur complet
+### ○ D2 — Maquettes du démarrage et des menus
 
-Ouvrir un fichier `.wasm`, jaquette et icône, jusqu'à 4 joueurs, réglage des boutons, sauvegarde du joueur, plein écran, message clair si le jeu s'arrête.
+Plusieurs animations de démarrage façon BIOS, menu principal, liste des jeux et menu en jeu, dessinés en 320×240 avec les fonctions de la console, visibles dans le navigateur.
 
-**Fait quand :** un jeu publié s'ouvre et se joue comme dans le navigateur, sauvegarde comprise.
+**Fait quand :** l'utilisateur a choisi une animation et un style de menus.
 
-### ○ D3 — Visualisateur
+### ○ D3 — Runtime complète sous Linux
 
-Sprites et animations, planches, cartes, palettes, polices ; effets et morceaux à écouter. Mise à jour quand un fichier du jeu change, pour regarder le
-travail de l'agent en direct.
+Démarrage, menu principal, jeux du dépôt du joueur ou du dossier courant avec leurs jaquettes, menu en jeu, états, sauvegarde du joueur, jusqu'à 4 joueurs, souris, réglage des boutons,
+plafond d'images, plein écran, pas de mise en veille, message quand un jeu plante. Icônes et jaquettes lues dans le processus sans droits. Le nom des boutons vient de P8g
+(`plan-prototypes.md`), à faire avant la fin de cette étape. Emplacement du code : à trancher avec le sort de `prototypes/` (P9).
 
-**Fait quand :** tout le contenu de Lantern Keep se voit et s'écoute.
+**Fait quand :** sur le PC et sur l'uConsole, l'utilisateur lance la runtime sans cartouche, choisit un jeu, joue, sauve un état et revient au menu, sans toucher au clavier.
 
-### ○ D4 — Outils de mise au point
+### ○ D4 — Signaler un problème, recharger
 
-Pause, image par image, retour en arrière, temps de calcul de chaque image, valeurs suivies, partie enregistrée à donner à l'agent.
+« Report a problem » : état de départ, boutons et image du moment dans un fichier que `console` rejoue. Rechargement quand le jeu est reconstruit.
 
-**Fait quand :** un problème vu par le joueur se retrouve à l'image exacte par l'agent.
+**Fait quand :** un problème vu par le joueur se retrouve à l'image exacte par l'agent, y compris après un « Load ».
 
-### ○ D5 — Paquets pour chaque système
+### ○ D5 — Windows et paquets
 
-Linux (x86-64 et ARM 64 bits), Windows et Mac. Même installation que la commande `console` si possible : étape T5 de `plans/plan-toolchains.md`. À étudier :
-avertissements de Windows et de Mac devant une application non signée, et coût d'une signature.
+Même runtime sous Windows, isolée par AppContainer. Archives Linux (x86-64, ARM 64 bits) et Windows. Lien avec la commande `console` : étape T5 de `plan-toolchains.md`. Mac : quand il y a de
+quoi l'essayer.
 
-**Fait quand :** l'application s'installe et joue sur chaque système, essayée sur une vraie machine ou signalée comme non essayée.
+**Fait quand :** la runtime joue les trois jeux sur un vrai Windows, avec les mêmes essais d'isolement que D1.
+
+Deuxième phase : les outils, seulement dans le dépôt du joueur, avec les sources.
+
+### ○ D6 — Outil pour les planches
+
+Règles d'écriture des fichiers : voir l'étude, partie 4. Dessin dans une planche texte avec la palette du jeu, zoom, animations. Ensuite : PNG, cartes, palettes.
+
+**Fait quand :** un dessin changé dans l'outil se voit dans le jeu, le fichier garde ses commentaires, et un fichier changé par l'agent n'est jamais écrasé.
+
+### ○ D7 — Outil pour la musique
+
+Écouter chaque piste de `sounds.txt`, changer notes et tempo, voir la lecture avancer. Ensuite : réglage des sons, nouvelle piste.
+
+**Fait quand :** une musique changée dans l'outil s'entend dans le jeu, avec les mêmes garanties que D6.
+
+### ○ D8 — Retour en arrière, captures et vidéos
+
+Mesurer d'abord sur l'uConsole le temps d'écriture d'un état.
+
+**Fait quand :** les trois marchent sur le PC et sur l'uConsole, ou l'obstacle est décrit et soumis à l'utilisateur.
+
+Plus tard, sans étape : « Online », quand le site a son catalogue.
 
 ## Suivi
 
 Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-29 — plan créé.
+- 2026-12-30 — l'utilisateur donne ses demandes pour l'étude D0, avancée avant P9
+- 2026-12-30 — demandes de l'utilisateur et propositions acceptées notées dans les Décisions
+- 2026-12-30 — questions de cadrage tranchées ; les outils modifieront les fichiers du jeu, seulement dans le dépôt du joueur
+- 2026-12-30 — étude écrite, six questions posées
+- 2026-12-30 — D0 faite : étude validée ; runtime Linux puis Windows d'abord, outils en deuxième phase ; départ immédiat
 
 ## Reprise
 
-*Mise à jour : 2026-12-29*
+*Mise à jour : 2026-12-30*
 
-- **Où on en est :** plan créé, aucune étape commencée.
+- **Où on en est :** étude validée (D0), étapes réécrites en deux phases.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** D0 (étude), après P9 de `plans/plan-prototypes.md`, ou plus tôt si l'utilisateur le demande.
-- **En attente de l'utilisateur :** rien.
+- **Prochaine action :** D1, un jeu dans son processus isolé.
+- **En attente de l'utilisateur :** SDL3 plutôt que SDL2 (recommandé).
