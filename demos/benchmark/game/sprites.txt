@@ -1,0 +1,21 @@
+# Entries 100 to 155 are those of the landscape: water, sand, grass, forest, earth, rock, snow.
+palette day    000000 back=101018 green=38b764 dark=257179 blue=3b5dc9 orange=ef7d57 yellow=ffcd75 white=f4f4f4
+palette day    red=8:e83c3c dim=9:8790b0 night=10:1b1a42
+palette day    steel=80:shades(8aa0c0) flame=88:shades(ff9030)
+palette day    water=100:shades(3078c8) sand=108:shades(d8c080) grass=116:shades(58a848) forest=124:shades(2c7040)
+palette day    earth=132:shades(8a6240) rock=140:shades(808890) snow=148:shades(e8f0f8)
+palette dusk   from=day tint=a06890
+
+sheet robot       file=assets/sheets/robot.txt   size=16x16
+anim  robot.walk  frames=0-1  speed=8
+image robot.still frame=0
+colors painted  4=red
+sheet spark       file=assets/sheets/spark.txt   size=8x8
+sheet arrow       file=assets/sheets/arrow.txt   size=8x8
+font  title       file=assets/sheets/title.txt   size=8x8  chars="BENCHMARK"
+sheet blocks      file=assets/sheets/blocks.txt  size=16x16
+tiles blocks      "#"=0 "="=1 "S"=.
+map   level       file=assets/maps/level.txt     sheet=blocks
+
+materials ship    r=steel y=flame
+model     drone   file=assets/models/drone.txt   size=5x4  materials=ship

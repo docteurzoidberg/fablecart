@@ -13,7 +13,7 @@ For a game outside of the repository: `prototypes/p8-agent/tool/target/release/c
 `rust`), then follow its `AGENTS.md`. What follows is about the demos kept in `prototypes/`. Three complete games
 to look at: `games/lantern-keep`, `games/small-time` (TypeScript), `games/voxel-strike` (Rust, with models made of cubes).
 One demo per ability in `demos/`: `rock-shooter` (the simplest code), `airship` (planes), `living-colors` (palettes), `swarm` (sprites),
-`sound-room` (sounds), `voxel-flight` (landscape). `demos/build.sh --test` compiles them and plays their tests.
+`sound-room` (sounds), `voxel-flight` (landscape), `benchmark` (every function, then the speed). `demos/build.sh --test` compiles them and plays their tests.
 
 ## Before writing
 

@@ -51,7 +51,7 @@ Ce qui a été demandé aux agents, et le temps passé, est [plus bas](#est-ce-q
 
 ### Les démos techniques
 
-Chacune montre une capacité de la console. Leur code est dans [`demos/`](demos), un dossier chacune.
+Chacune montre une capacité de la console, et la dernière les vérifie toutes. Leur code est dans [`demos/`](demos), un dossier chacune.
 
 <table>
   <tr>
@@ -73,6 +73,12 @@ Chacune montre une capacité de la console. Leur code est dans [`demos/`](demos)
     <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm"><b>▶ Swarm</b></a><br><b>Sprites</b> : 512 à la fois, tournés, agrandis et recolorés</td>
     <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm"><b>▶ Rock Shooter</b></a><br><b>Un jeu entier</b> en un court fichier, avec le meilleur score gardé</td>
     <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm"><b>▶ Sound Room</b></a><br><b>Son</b> : 16 voix, ondes, échantillons, écho, musiques en texte</td>
+  </tr>
+  <tr>
+    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/benchmark.wasm"><img src="docs/images/benchmark.gif" alt="Des robots marchent sur des plans qui défilent, puis un vol au-dessus de cubes" width="260"></a></td>
+  </tr>
+  <tr>
+    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/benchmark.wasm"><b>▶ Benchmark</b></a><br><b>Tout</b> : chaque fonction vérifiée, puis la vitesse de cet appareil</td>
   </tr>
 </table>
 
@@ -285,7 +291,7 @@ Tous les détails, avec ce qui est construit et ce qui est seulement prévu : [f
 |---|---|
 | [`docs/spec/`](docs/spec/README.fr.md) | ce qu'est la console aujourd'hui, une fiche par partie |
 | `games/` | les jeux complets écrits par des agents : leur code, leurs images, leurs sons et leurs tests |
-| `demos/` | les six démos de cette page, une par capacité de la console, avec la même structure |
+| `demos/` | les sept démos de cette page, avec la même structure |
 | [`prototypes/`](prototypes/README.fr.md) | code d'essai de la phase d'étude, avec ses commandes |
 | `plans/` | carnet de travail, en français : décisions, étapes, journal |
 | `tools/` | `check.sh` vérifie tout, `build_site.py` assemble le site des démos, `build_images.py` les images de cette page |

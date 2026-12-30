@@ -30,6 +30,15 @@ Réponses de l'utilisateur du 2026-12-29 aux questions de l'étude.
   réduit de `plan-desktop-app.md`), puis V3 à V5. Ensuite seulement, un nouveau plan pour les runtimes natives complètes, puis le nouveau jeu par un agent neuf.
 - 2026-12-29 — Accordé par l'utilisateur : cible ARM ajoutée à Rust sur ce PC ; dossier `~/fablecart-bench` copié sur l'uConsole, rien d'installé, effacé à la fin.
 - 2026-12-30 — La runtime de V2b est jetable et ne vise pas l'uConsole en particulier : à terme, une seule runtime Linux ARM générique (décision de l'utilisateur).
+- 2026-12-30 — Référence : l'uConsole avec la runtime native, fenêtre ouverte, et non plus le plus lent des navigateurs (proposition de l'utilisateur). Les navigateurs sont mesurés
+  pour information : un jeu proche de 100 % peut y saccader sur l'uConsole.
+- 2026-12-30 — Aucun réglage du système d'exploitation, ni demandé au joueur ni fait par la runtime : la console doit marcher partout, sur les machines telles qu'elles sont
+  (décision de l'utilisateur). L'essai `--speed` de `p11-window`, propre à Linux, est retiré.
+- 2026-12-30 — Un étalon, `demos/benchmark` (idée de l'utilisateur) : une démo qui appelle toutes les fonctions du socle et vérifie leurs réponses, puis cinq scènes proches de
+  vrais jeux, remplies à une charge connue. Une machine qui les montre sans retard à 100 % tient tous les jeux sous 100 %. Mesurée aussi sur le PC.
+- 2026-12-30 — Plafond d'images par seconde au choix dans la runtime, par exemple 30 pour économiser la batterie, en plus de celui de la cartouche (accord de l'utilisateur).
+- 2026-12-30 — Limite gardée à 20 millions de points par image, avec de rares ralentissements acceptés sur une machine dont le processeur reste coincé à basse vitesse.
+- 2026-12-30 — La lecture au hasard dans plus de 128 Ko de mémoire échappe au compte : écart accepté, aucun des trois jeux complets n'est touché.
 - 2026-12-29 — L'uConsole peut servir librement aux essais (« tu peux utiliser la uconsole comme tu veux pour les test »), à condition de tout nettoyer après.
 
 ## Règles
@@ -73,11 +82,12 @@ La vraie runtime viendra du plan des runtimes natives. Comparer au navigateur : 
 
 **Fait quand :** les trois jeux complets se jouent en plein écran sur l'uConsole, et les mesures sont notées à côté de celles des navigateurs.
 
-### ○ V3 — Réglage sur l'uConsole
+### ✓ V3 — Réglage sur l'uConsole
 
-Avec P10a de `plans/plan-prototypes.md`. Mesurer les trois jeux et de petits essais (calcul, mémoire, sprites, plans, voxels), sans fenêtre et dans le navigateur ;
-régler sur le plus lent des deux, **fenêtre ouverte** : le calcul y prend 2 à 3 ms de plus par image que sans fenêtre (V1b). En déduire la table de coûts et le total permis, avec la marge de Q4. Ajouter au benchmark une petite boucle en TypeScript, et une lecture
-en désordre plus proche d'un vrai jeu : ce sont les deux écarts connus de V2.
+Avec P10a de `plans/plan-prototypes.md`. Mesurer les trois jeux et de petits essais (calcul, mémoire, sprites, plans, voxels), sans fenêtre et dans la fenêtre native ;
+régler sur la **fenêtre native**, plein écran (décision du 2026-12-30). En déduire la table de coûts et le total permis, avec la marge de Q4. Navigateurs mesurés pour
+information. Ajouter au benchmark de petits essais en TypeScript, et une lecture en désordre plus proche d'un vrai jeu : ce sont les deux écarts connus de V2.
+Écrire l'étalon `demos/benchmark` et le mesurer sur l'uConsole et sur le PC.
 
 **Fait quand :** pour chaque essai, écart noté entre les points et le temps réel ; aucun essai sous 100 % ne dépasse 16,7 ms sur l'uConsole.
 
@@ -92,6 +102,8 @@ Comprendre aussi pourquoi `voxel` en cubes passe de 50 à 235 % selon la directi
 
 - Image trop lourde : attendre 1 tour de plus, ou davantage ; décider ce que deviennent le son et la musique pendant l'attente.
 - 30 images par seconde au choix dans `cart.txt`.
+- Plafond d'images montrées par seconde au choix du joueur dans la runtime, pour la batterie. Le jeu garde sa vitesse et ses points : seules des images ne sont pas
+  montrées (à confirmer avec l'utilisateur).
 - Lecture par le jeu de ses images par seconde : à trancher avec l'utilisateur.
 - Arrêt d'un jeu bloqué selon les points, et non selon le temps réel.
 - Avertissement de `console publish` pour un jeu qui dépasse souvent.
@@ -111,12 +123,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — V2 faite : charge dans le rapport et dans console play --load, identique partout ; Voxel Strike 68 %, Small Time 131 %, Lantern Keep 44 %
 - 2026-12-30 — V2b faite : jeux natifs fluides en plein écran sur l'uConsole (2996 images sur 3000 pour deux jeux, 2834 pour Small Time), boutons et son validés
 - 2026-12-30 — Page : une image de jeu par image d'écran ; retards divisés par 3 à 5 dans Firefox ; dans Chromium, par 2 pour Lantern Keep, rien pour Voxel Strike
+- 2026-12-30 — V3 mesurée : 100 % = 20 millions de points tient sur l'uConsole, sauf processeur coincé à 600 MHz ; étalon demos/benchmark, PC à 9 fois la limite
+- 2026-12-30 — V3 faite : limite de 20 millions de points et écart de la lecture au hasard acceptés par l'utilisateur
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** V1, V1b, V2 et V2b faites, publiées avec la méthode « une image de jeu par image d'écran » dans la page (`web/pace.js`).
-- **En cours, non terminé :** rien. Rien ne reste sur l'uConsole.
-- **Prochaine action :** V3, fenêtre ouverte. Chromium est en retard dès 12 ms de travail, calcul et envoi de l'image compris : c'est lui qui fixe les 100 %.
-- **En attente de l'utilisateur :** son accord pour commencer V3, qui reprendra l'écran de l'uConsole.
+- **Où on en est :** V3 faite et commitée. Limite de 20 millions de points confirmée, étalon `demos/benchmark` prêt, uConsole nettoyée.
+- **En cours, non terminé :** rien. Commit pas encore poussé ; site construit, pas publié : le lien du README vers le benchmark ne marchera qu'ensuite.
+- **Prochaine action :** V4, alléger Small Time (131 % en moyenne) et comprendre `voxel` en cubes. Pour mesurer, `prototypes/p10-speed/pack.sh` refait le dossier de l'uConsole.
+- **En attente de l'utilisateur :** accord pour pousser le commit et publier le site.

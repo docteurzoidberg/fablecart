@@ -1,4 +1,6 @@
-//! Speed of the console: each trial of `trials.txt` does a single kind of work, many times, for 60 frames.
+//! Speed of the console: each trial of a list does a single kind of work, many times, for a number of frames.
+//!
+//! `build.sh` gives the list and the number: `trials.txt`, or the same trials with nearly as much work as a frame may hold.
 
 #[path = "../../p6-voxel/game-rust/src/voxel.rs"]
 mod voxel;
@@ -6,13 +8,15 @@ mod voxel;
 use cart_sdk::*;
 use std::hint::black_box;
 
-const TRIAL_FRAMES: i32 = 60;
+/// What moves in a trial starts again after this number of frames.
+const TURN: i32 = 120;
 const SMALL: i32 = 0;
 const MEDIUM: i32 = 1;
 const LARGE: i32 = 2;
 /// Changed by the trial that loads images.
 const SCRATCH: i32 = 3;
 const LAND: i32 = 100;
+const OBJECTS: usize = 2048;
 
 struct Trial {
     name: &'static str,
@@ -20,11 +24,17 @@ struct Trial {
 }
 
 struct Speed {
+    trial_frames: i32,
     trials: Vec<Trial>,
     bytes: Vec<u8>,
     copy: Vec<u8>,
     /// Each entry gives the place of the next one: the memory cannot guess where the next read goes.
     chain: Vec<u32>,
+    /// The same, small enough for the data of a game: 128 KB.
+    short_chain: Vec<u32>,
+    /// Things of a game, 64 bytes each, and the order in which they are visited.
+    objects: Vec<[f32; 16]>,
+    order: Vec<u16>,
     sounds: Vec<Sound>,
 }
 
@@ -42,12 +52,11 @@ impl Game for Speed {
         }
         load_sounds(include_str!("../sounds.txt"));
         voxel::landscape(7, LAND);
-        // A single cycle through every entry (Sattolo).
-        let mut chain: Vec<u32> = (0..1 << 18).collect();
-        for i in (1..chain.len()).rev() {
-            chain.swap(i, random(i as u32) as usize);
+        let mut order: Vec<u16> = (0..OBJECTS as u16).collect();
+        for i in (1..OBJECTS).rev() {
+            order.swap(i, random(i as u32 + 1) as usize);
         }
-        let trials = include_str!("../trials.txt")
+        let trials = include_str!(env!("TRIALS"))
             .lines()
             .filter(|line| !line.is_empty() && !line.starts_with('#'))
             .map(|line| {
@@ -55,16 +64,25 @@ impl Game for Speed {
                 Trial { name, times: times.parse().expect("a number") }
             })
             .collect();
-        Self { trials, bytes: (0..76800).map(|i| (i % 97) as u8).collect(), copy: vec![0; 76800], chain, sounds: Vec::new() }
+        Self { trial_frames: env!("TRIAL_FRAMES").parse().expect("a number"), trials, bytes: (0..76800).map(|i| (i % 97) as u8).collect(), copy: vec![0; 76800], chain: cycle(1 << 18), short_chain: cycle(1 << 15), objects: vec![[1.0; 16]; OBJECTS], order, sounds: Vec::new() }
     }
 
     fn update(&mut self) {
-        let Some(&Trial { name, times }) = self.trials.get((frame() / TRIAL_FRAMES) as usize) else { return };
-        if frame() % TRIAL_FRAMES == 0 {
+        let Some(&Trial { name, times }) = self.trials.get((frame() / self.trial_frames) as usize) else { return };
+        if frame() % self.trial_frames == 0 {
             self.prepare(name, times);
         }
         self.run(name, times);
     }
+}
+
+/// A single cycle through every entry (Sattolo).
+fn cycle(length: u32) -> Vec<u32> {
+    let mut chain: Vec<u32> = (0..length).collect();
+    for i in (1..chain.len()).rev() {
+        chain.swap(i, random(i as u32) as usize);
+    }
+    chain
 }
 
 #[inline(never)]
@@ -105,13 +123,16 @@ impl Speed {
         }
         let map: Vec<i16> = (0..64 * 64).map(|i| if i % 5 == 0 { -1 } else { (i % 2) as i16 }).collect();
         match name {
-            "clear" | "rect_8x8" | "rect_320x240" | "text_40" | "draw_pixels_320x240" | "plane_bitmap" => plane_bitmap(0),
-            "plane_bitmap_4" => (0..times).for_each(|plane| plane_bitmap(plane)),
+            "clear" | "rect_8x8" | "rect_320x240" | "text_40" | "draw_pixels_320x240" => plane_bitmap(0),
+            "plane_bitmap" | "plane_bitmap_4" => (0..times).for_each(|plane| plane_bitmap(plane)),
             "plane_tiles_16" | "plane_turned" | "plane_floor" | "set_tile" | "plane_tiles_8" => {
                 let (size, shift) = if name == "plane_tiles_8" { (8, 0) } else { (16, 1) };
-                plane_tiles(0, 64, 64, size);
                 // The images of a map have the size of its cells.
-                set_map(0, &map.iter().map(|&image| if image < 0 { -1 } else { shift }).collect::<Vec<_>>());
+                let map: Vec<i16> = map.iter().map(|&image| if image < 0 { -1 } else { shift }).collect();
+                for plane in 0..if name == "set_tile" { 1 } else { times } {
+                    plane_tiles(plane, 64, 64, size);
+                    set_map(plane, &map);
+                }
             }
             "sound_1" | "sound_16" | "sound_echo_16" => {
                 let sound = if name == "sound_echo_16" { "far" } else { "tone" };
@@ -132,7 +153,7 @@ impl Speed {
     }
 
     fn run(&mut self, name: &str, times: i32) {
-        let turn = (frame() % TRIAL_FRAMES) as f32;
+        let turn = (frame() % TURN) as f32;
         let place = |i: i32| (i * 37 % 256, i * 53 % 176);
         match name {
             "empty" | "plane_bitmap" | "plane_bitmap_4" | "sound_1" | "sound_16" | "sound_echo_16" => {}
@@ -149,6 +170,21 @@ impl Speed {
             "read_anywhere" => {
                 let chain = black_box(&self.chain[..1 << 18]);
                 repeat(times, 0, |x, _| chain[(x & 0x3ffff) as usize]);
+            }
+            "read_anywhere_128k" => {
+                let chain = black_box(&self.short_chain[..1 << 15]);
+                repeat(times, 0, |x, _| chain[(x & 0x7fff) as usize]);
+            }
+            "read_objects" => {
+                let objects = black_box(&mut self.objects[..OBJECTS]);
+                for i in 0..times as usize {
+                    let object = &mut objects[usize::from(self.order[i % OBJECTS]) % OBJECTS];
+                    object[0] += object[2];
+                    object[1] += object[3];
+                    if object[0] > 320.0 {
+                        object[0] = object[9];
+                    }
+                }
             }
             "write" => {
                 let copy = black_box(&mut self.copy[..65536]);
@@ -191,11 +227,11 @@ impl Speed {
             "sprite_outside" => (0..times).for_each(|i| sprite(MEDIUM, -100, place(i).1, 0)),
             "sprite_turned_16x16" => (0..times).for_each(|i| sprite_ex(MEDIUM, place(i).0, place(i).1, 0, 3, turn * 6.0 + 1.0, 1.0)),
             "sprite_turned_64x64" => (0..times).for_each(|i| sprite_ex(LARGE, place(i).0, place(i).1, 0, 3, turn * 6.0 + 1.0, 1.0)),
-            "plane_tiles_8" | "plane_tiles_16" => scroll(0, turn as i32, turn as i32),
-            "plane_turned" => transform(0, 512.0, 512.0, turn * 6.0 + 1.0, 1.0),
-            "plane_floor" => floor(0, 512.0, 512.0, turn * 6.0, 40.0, 60),
-            "voxel_smooth_200" | "voxel_blocks_200" => voxel::draw(128.0, 128.0 - turn, 60.0, turn, 90.0, 200.0),
-            "voxel_smooth_400" => voxel::draw(128.0, 128.0 - turn, 60.0, turn, 90.0, 400.0),
+            "plane_tiles_8" | "plane_tiles_16" => (0..times).for_each(|plane| scroll(plane, turn as i32, turn as i32)),
+            "plane_turned" => (0..times).for_each(|plane| transform(plane, 512.0, 512.0, turn * 6.0 + 1.0, 1.0)),
+            "plane_floor" => (0..times).for_each(|plane| floor(plane, 512.0, 512.0, turn * 6.0, 40.0, 60)),
+            "voxel_smooth_200" | "voxel_blocks_200" => (0..times).for_each(|_| voxel::draw(128.0, 128.0 - turn, 60.0, turn, 90.0, 200.0)),
+            "voxel_smooth_400" => (0..times).for_each(|_| voxel::draw(128.0, 128.0 - turn, 60.0, turn, 90.0, 400.0)),
             "voxel_cubes" => {
                 voxel::look(128.0, 128.0, 40.0, 0.0, 120.0, 200.0);
                 for i in 0..times {

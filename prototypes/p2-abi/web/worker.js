@@ -102,7 +102,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   };
   if (load) console_.takePoints();
   // Replays inputs at normal speed, picture and sound included, to measure what a player would see.
-  const seen = live > 0 ? { times: [], shows: [], shown: [] } : undefined;
+  const seen = live > 0 ? { times: [], shows: [], shown: [], upTo: [] } : undefined;
   if (seen) console_.loadScript(script);
   /** `now` is the time of the picture of the screen, more regular than the time of this call. */
   const loop = async (now) => {
@@ -132,6 +132,8 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       show();
       seen?.shows.push(performance.now() - begin);
       seen?.shown.push(now);
+      // The number of frames computed so far: which ones a picture ends.
+      seen?.upTo.push(seen.times.length);
     }
     if (seen?.times.length >= live) return postMessage({ type: "seen", ...seen, followsScreen: pace.followsScreen });
     requestAnimationFrame(next);

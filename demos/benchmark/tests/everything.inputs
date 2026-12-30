@@ -1,0 +1,7 @@
+# The page of the buttons comes at frame 720: presses there, then the mouse. Then START goes from one scene to the next.
+730-740 left+up
+742-750 a+b
+752-760 l+r+x+y
+740 mouse 100,100
+760-800 mouse 100,100 to 220,150
+780-785 click

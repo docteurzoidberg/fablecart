@@ -11,6 +11,7 @@ const TOOL = join(HERE, "tool/target/release/console");
 const temp = mkdtempSync(join(tmpdir(), "live-"));
 const game = join(temp, "duel");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const browsers = new Set();
 let failures = 0;
 const check = (name, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `: ${detail}`}`);
@@ -30,6 +31,8 @@ async function openPage(url) {
   const profile = join(temp, "profile");
   rmSync(join(profile, "DevToolsActivePort"), { force: true });
   const chrome = spawn(process.env.CHROME, ["--headless", "--mute-audio", "--no-sandbox", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
+  browsers.add(chrome);
+  chrome.once("exit", () => browsers.delete(chrome));
   const port = await until(() => existsSync(join(profile, "DevToolsActivePort")) && readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]);
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page"));
   const socket = new WebSocket(target.webSocketDebuggerUrl);
@@ -224,6 +227,8 @@ try {
   check("the games are played to the end", false, error.message);
 } finally {
   server?.kill();
+  // A test that fails halfway leaves its browser open.
+  await Promise.all([...browsers].map((chrome) => new Promise((resolve) => (chrome.once("exit", resolve), chrome.kill()))));
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
 }
 process.exit(failures ? 1 : 0);

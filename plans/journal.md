@@ -4,6 +4,34 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-virtual-speed V3
+
+**Limite et coûts réglés sur l'uConsole, fenêtre native, plein écran.** Les 100 % restent à 20 millions de points (accord de l'utilisateur).
+
+- **Table de coûts** : opérations sur flottants 3 → 4, `draw_pixels` ×2, chargement d'image ×3. Points par jeu : Voxel Strike 0,38 ns, Small Time 0,50, Lantern Keep 0,44 (cible 0,5).
+  À 5 pour les flottants, Voxel Strike serait compté trop haut (0,35). Laissés trop hauts, car les jeux complets tombent juste : petites boucles TypeScript, petits rectangles, sprites droits.
+- **Étalon `demos/benchmark`** : sept pages (48 fonctions du SDK, 13 de la bibliothèque de paysages, 19 réponses vérifiées), puis cinq scènes remplies par `standard.py`.
+  Charge pleine, sans fenêtre : uConsole 10,6 ms en moyenne (de 9,2 à 12,1), PC 1,8 ms. Soit 1,6 et 9,2 fois ce que la console autorise.
+- **Durée des essais** : 2 s étaient trop courtes, chaque essai héritait de la vitesse du processeur du précédent. Passés à 10 s, mesurés sur les 2 dernières.
+- **Cause des retards à 100 %** : processeur resté à 600 MHz (relevé pendant une scène à 27 ms par image). `schedutil/rate_limit_us` = 6442450, défaut du noyau corrigé dans
+  Linux 6.12.54 (commit f97aef092e19, trouvé par la session uconsole-nixos). Essai avec 1500, commande lancée par l'utilisateur :
+
+| Charge | Scènes à plus de 20 retards, machine telle quelle | avec 1500 | Retards par scène avant | après |
+|---|---|---|---|---|
+| vers 75 % | 1 sur 20 | 0 sur 10 | 4,6 | 0 |
+| vers 100 % | 3 sur 20 | 0 sur 10 | 5,2 | 0 |
+| vers 115 % | 14 sur 20 | 1 sur 10 | 47,9 | 6,9 |
+| vers 135 % | 10 sur 20 | 6 sur 10 | 59,8 | 59,3 |
+
+- **Jeux** (images montrées sur 3000) : Voxel Strike 2995, Lantern Keep 2992, Small Time 2597 ; avec 1500 : 2998, 2996, 2750.
+- **PC, plein écran par WSL** : aucun retard notable jusqu'à 135 %. À 155 %, des retards sans rapport avec le calcul (moins de 3 ms sans fenêtre).
+- **Chromium sur l'uConsole** : en retard dès 9 ms de calcul environ (mesuré avec des essais de 2 s).
+- **Essais au-dessus de 16,7 ms sous 100 %** : `read_anywhere_128k` 27 ms et `read_anywhere` (1 Mo) 90 ms, que le compteur ne peut pas voir ; `clear` à 84 % une fois à 17,4 ms, sans doute le même blocage du processeur (12 ms à l'autre passage).
+- **Abandonné** : demander une vitesse minimale au noyau (`--speed`, `sched_setattr`), propre à Linux et presque sans effet.
+- `live.mjs` ferme maintenant ses navigateurs même quand un essai échoue : cinq Chromium étaient restés ouverts.
+
+Mesures : `prototypes/p10-speed/build/measures/` (hors git), `results-standard-window*.json`, `results-after-*.json`, `results-final-*.json`, `results-held-*.json`.
+
 ## 2026-12-30 — plan-virtual-speed V2b
 
 **Une image de jeu par image d'écran, dans la page** (`web/pace.js`, même méthode que `p11-window/src/pace.rs`, demande de l'utilisateur). Au-delà de 0,5 % d'écart avec

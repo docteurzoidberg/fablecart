@@ -68,6 +68,8 @@ struct Measures {
     waiting: Vec<f64>,
     /// When each picture was given to the screen.
     shown: Vec<f64>,
+    /// Frames computed so far, for each picture.
+    up_to: Vec<usize>,
 }
 
 fn milliseconds(time: Duration) -> f64 {
@@ -164,6 +166,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
             measures.showing.push(milliseconds(drawn - begin));
             measures.waiting.push(milliseconds(drawn.elapsed()));
             measures.shown.push(milliseconds(started.elapsed()));
+            measures.up_to.push(measures.computing.len());
         }
     }
     if let Some(path) = &args.report {
@@ -172,7 +175,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
             "computer": { "video": about.video, "renderer": about.renderer, "vsync": about.vsync, "screen": about.size, "rate": about.rate, "sound": about.audio },
             "follows_screen": pace.follows_screen, "seconds": started.elapsed().as_secs_f64(),
             "sound": { "gaps": speaker.gaps, "dropped": speaker.dropped, "waiting_ms": speaker.average() / 48.0 },
-            "queued": measures.queued, "times": measures.computing, "shows": measures.showing, "waits": measures.waiting, "shown": measures.shown,
+            "queued": measures.queued, "times": measures.computing, "shows": measures.showing, "waits": measures.waiting, "shown": measures.shown, "up_to": measures.up_to,
         });
         fs::write(path, report.to_string())?;
     }

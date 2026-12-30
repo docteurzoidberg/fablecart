@@ -39,6 +39,7 @@ CLIPS = [
     ("demos/swarm", "shapes", [(190, 410)]),
     ("demos/rock-shooter", "one-game", [(400, 620)]),
     ("demos/sound-room", "every-sound", [(120, 340)]),
+    ("demos/benchmark", "everything", [(1340, 1440), (3140, 3240)]),
 ]
 STEP = 4
 # The command takes at most this many pictures per run.

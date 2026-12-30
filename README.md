@@ -51,7 +51,7 @@ What the agents were asked, and how long it took, is [further down](#does-it-wor
 
 ### Technical demos
 
-Each one shows one ability of the console. Their code is in [`demos/`](demos), one folder each.
+Each one shows one ability of the console, and the last one checks them all. Their code is in [`demos/`](demos), one folder each.
 
 <table>
   <tr>
@@ -73,6 +73,12 @@ Each one shows one ability of the console. Their code is in [`demos/`](demos), o
     <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm"><b>▶ Swarm</b></a><br><b>Sprites</b>: 512 at once, turned, enlarged and recolored</td>
     <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm"><b>▶ Rock Shooter</b></a><br><b>A whole game</b> in one short file, with a saved best score</td>
     <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm"><b>▶ Sound Room</b></a><br><b>Sound</b>: 16 voices, waves, samples, echo, songs as text</td>
+  </tr>
+  <tr>
+    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/benchmark.wasm"><img src="docs/images/benchmark.gif" alt="Robots walk on scrolling maps, then a flight over cubes" width="260"></a></td>
+  </tr>
+  <tr>
+    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/benchmark.wasm"><b>▶ Benchmark</b></a><br><b>Everything</b>: each function checked, then the speed of this device</td>
   </tr>
 </table>
 
@@ -283,7 +289,7 @@ Every detail, with what is built and what is only planned: [reference sheets](do
 |---|---|
 | [`docs/spec/`](docs/spec/README.md) | what the console is today, one sheet per part |
 | `games/` | the complete games written by agents: their source, their pictures, their sounds and their tests |
-| `demos/` | the six demos of this page, one per ability of the console, with the same structure |
+| `demos/` | the seven demos of this page, with the same structure |
 | [`prototypes/`](prototypes/README.md) | trial code of the study phase, with its commands |
 | `plans/` | working notebook, in French: decisions, steps, journal |
 | `tools/` | `check.sh` checks everything, `build_site.py` makes the demo site, `build_images.py` the pictures of this page |

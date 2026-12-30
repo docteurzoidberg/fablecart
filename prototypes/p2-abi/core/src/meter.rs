@@ -32,8 +32,8 @@ const BYTES_PER_POINT_LOG2: i32 = 1;
 /// Points of an instruction: about half nanoseconds on the reference machine, a Raspberry Pi CM4.
 ///
 /// These costs come from the trials of `p10-speed` and three complete games, whose real time they follow. Two things cannot be seen
-/// here: reading memory in any order takes much longer than in order, and a jump takes longer when the processor cannot guess
-/// where it leads.
+/// here: reading more than 128 KB in any order takes 3 to 9 times longer than counted, and a jump takes longer when the processor cannot
+/// guess where it leads. Operations on floats are between those of a real game, about 3, and a chain where each one waits for the last, 5.
 fn cost(operator: &Operator, imports: &[bool]) -> u32 {
     use Operator::*;
     match operator {
@@ -45,14 +45,14 @@ fn cost(operator: &Operator, imports: &[bool]) -> u32 {
         I32DivS | I32DivU | I32RemS | I32RemU | I64DivS | I64DivU | I64RemS | I64RemU => 12,
         F32Div | F64Div | F32x4Div | F64x2Div => 12,
         F32Sqrt | F64Sqrt | F32x4Sqrt | F64x2Sqrt => 26,
-        F32Add | F32Sub | F32Mul | F32Min | F32Max | F32Abs | F32Neg | F32Copysign | F32Ceil | F32Floor | F32Trunc | F32Nearest => 3,
-        F64Add | F64Sub | F64Mul | F64Min | F64Max | F64Abs | F64Neg | F64Copysign | F64Ceil | F64Floor | F64Trunc | F64Nearest => 3,
-        F32Eq | F32Ne | F32Lt | F32Gt | F32Le | F32Ge | F64Eq | F64Ne | F64Lt | F64Gt | F64Le | F64Ge => 3,
-        F32ConvertI32S | F32ConvertI32U | F32ConvertI64S | F32ConvertI64U | F32DemoteF64 => 3,
-        F64ConvertI32S | F64ConvertI32U | F64ConvertI64S | F64ConvertI64U | F64PromoteF32 => 3,
-        I32TruncF32S | I32TruncF32U | I32TruncF64S | I32TruncF64U | I64TruncF32S | I64TruncF32U | I64TruncF64S | I64TruncF64U => 3,
-        I32TruncSatF32S | I32TruncSatF32U | I32TruncSatF64S | I32TruncSatF64U => 3,
-        I64TruncSatF32S | I64TruncSatF32U | I64TruncSatF64S | I64TruncSatF64U => 3,
+        F32Add | F32Sub | F32Mul | F32Min | F32Max | F32Abs | F32Neg | F32Copysign | F32Ceil | F32Floor | F32Trunc | F32Nearest => 4,
+        F64Add | F64Sub | F64Mul | F64Min | F64Max | F64Abs | F64Neg | F64Copysign | F64Ceil | F64Floor | F64Trunc | F64Nearest => 4,
+        F32Eq | F32Ne | F32Lt | F32Gt | F32Le | F32Ge | F64Eq | F64Ne | F64Lt | F64Gt | F64Le | F64Ge => 4,
+        F32ConvertI32S | F32ConvertI32U | F32ConvertI64S | F32ConvertI64U | F32DemoteF64 => 4,
+        F64ConvertI32S | F64ConvertI32U | F64ConvertI64S | F64ConvertI64U | F64PromoteF32 => 4,
+        I32TruncF32S | I32TruncF32U | I32TruncF64S | I32TruncF64U | I64TruncF32S | I64TruncF32U | I64TruncF64S | I64TruncF64U => 4,
+        I32TruncSatF32S | I32TruncSatF32U | I32TruncSatF64S | I32TruncSatF64U => 4,
+        I64TruncSatF32S | I64TruncSatF32U | I64TruncSatF64S | I64TruncSatF64U => 4,
         GlobalGet { .. } | GlobalSet { .. } => 12,
         Call { .. } | ReturnCall { .. } => 10,
         CallIndirect { .. } | ReturnCallIndirect { .. } => 14,

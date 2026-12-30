@@ -1,0 +1,10 @@
+# Trials in TypeScript (`ts/main.ts`), in the same form as trials.txt.
+ts_empty 1
+ts_loop 20000
+ts_floats 20000
+ts_calls 10000
+ts_numbers 20000
+ts_bytes 20000
+ts_objects 4000
+ts_new_objects 2000
+ts_text 4000

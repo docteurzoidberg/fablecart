@@ -184,14 +184,16 @@ tests enregistrés :
 
 ## p10-speed
 
-Mesure la vitesse de la console sur un ordinateur : 42 petits essais, chacun avec un seul genre de travail (`trials.txt`), puis trois
-jeux complets rejoués, en comptant ou non leur travail en points.
+Mesure la vitesse de la console sur un ordinateur : de petits essais, chacun avec un seul genre de travail (`trials.txt`, et `trials-ts.txt` en
+TypeScript), trois jeux complets rejoués, et les scènes de `demos/benchmark`, le jeu étalon, à plusieurs charges.
 
 | Fichier | Rôle |
 |---|---|
-| `src/`, `trials.txt` | la cartouche des essais, et combien de fois chacun fait son travail |
-| `speed.py` | joue tout, sans fenêtre ou dans un navigateur, et écrit un tableau et un fichier de résultats |
-| `build.sh`, `build-arm.sh` | la cartouche, puis l'outil sans fenêtre pour Linux sur ARM 64 bits |
+| `src/`, `ts/`, `trials.txt`, `trials-ts.txt` | les cartouches des essais, et combien de fois chacun fait son travail |
+| `full.py` | les mêmes essais avec presque autant de travail qu'une image peut en contenir, de plus en plus chargés, ou après un repos |
+| `standard.py` | remplit les scènes de `demos/benchmark` jusqu'à une charge choisie. À relancer quand un coût ou la limite change |
+| `speed.py` | joue tout, sans fenêtre, dans un navigateur ou dans la fenêtre native, et écrit un tableau et un fichier de résultats |
+| `build.sh`, `build-arm.sh` | les cartouches, puis l'outil sans fenêtre pour Linux sur ARM 64 bits |
 | `pack.sh` | rassemble dans un dossier ce qu'il faut pour mesurer, à copier sur un autre ordinateur : Python 3 y suffit |
 
 `build-arm.sh` demande clang et `rustup target add aarch64-unknown-linux-musl`. Après `tools/check.sh` :
@@ -200,12 +202,16 @@ jeux complets rejoués, en comptant ou non leur travail en points.
 cd prototypes/p10-speed && ./build.sh && ./build-arm.sh && ./pack.sh
 cd build/fablecart-bench
 python3 speed.py native
+python3 speed.py standard
+python3 speed.py standard native
 python3 speed.py browser chromium
 python3 speed.py window chromium
 ```
 
 `native` et `browser` calculent les images le plus vite possible et n'en montrent aucune. `window` joue les trois jeux à vitesse normale, image et son
-compris, et compte les images vraiment montrées : garder la fenêtre devant. `openings` ouvre un jeu de nombreuses fois et dit s'il lui arrive de se figer.
+compris, et compte les images vraiment montrées : garder la fenêtre devant. `full`, `curve`, `jump` et `standard` font de même avec
+les essais et le jeu étalon ; avec `native` au lieu d'un navigateur, ils utilisent le programme de `p11-window`. `standard` seul calcule sans fenêtre, pour comparer
+deux ordinateurs. `openings` ouvre un jeu de nombreuses fois et dit s'il lui arrive de se figer.
 
 Sur un petit ordinateur, garder l'écran allumé et le secteur branché : sinon, beaucoup ralentissent leur processeur.
 

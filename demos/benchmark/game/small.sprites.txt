@@ -1,0 +1,2 @@
+# Only there to be loaded, then forgotten.
+sheet guest  file=assets/sheets/spark.txt  size=8x8

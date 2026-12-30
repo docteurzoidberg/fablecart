@@ -64,4 +64,7 @@ A function that takes a name or options for scripts goes in `NAME.js`, beside `N
 ## Finish
 
 `build-runtime.sh` (it makes the engine of the games and the compiler that hides their source: always both), then the checks of the skill `console-check`. Have a game played in `tests/check.mjs` use the function: this is
-what proves that both hosts agree and that states are complete.
+what proves that both hosts agree and that states are complete. Call it too in a page of `demos/benchmark/game/src/pages.ts`, which holds every function: `demos/check.mjs`
+fails otherwise.
+
+After a change of a cost or of the limit of a frame, `prototypes/p10-speed/build.sh` fills the scenes of the benchmark again.

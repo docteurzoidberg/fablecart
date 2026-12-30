@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Measures the speed of this computer with the trials and three complete games.
 
+  python3 speed.py standard native                the standard game, in a window: up to which load does this computer show every picture?
+  python3 speed.py standard                       the same without a window: how many times faster than needed is this computer?
   python3 speed.py native                         without a window
   python3 speed.py browser chromium               in a browser, without a window either
   python3 speed.py browser firefox
+  python3 speed.py curve chromium                 a few trials at more and more load: from which one are pictures late?
+  python3 speed.py jump chromium                  from a rest to a heavy load at once
+  python3 speed.py window|full|curve|jump native  the same without a browser, with the program of p11-window
   python3 speed.py openings firefox               opens a game many times: does it always start and go on?
   python3 speed.py window firefox                 plays the games at normal speed in a window: keep it in front
+  python3 speed.py full chromium                  the same with trials that nearly fill a frame: none may be late
 
 Every measure is done with and without counting the work, several times: the same frames are played, so the fastest
 time of each frame is kept. Writes a table, and everything in results-NAME.json. See pack.sh for the files it needs.
@@ -25,8 +31,20 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TRIAL_FRAMES = 60
+TRIAL_FRAMES = 120
 WARM_UP = 10
+# Trials at normal speed last longer: a processor may change its speed only every few seconds, 6.4 on the uConsole. Their work is
+# measured once it is settled; late pictures before that are counted apart.
+HELD_FRAMES, SETTLED = 600, 480
+# A cartridge and its list, for each language.
+TRIALS = {"speed.wasm": "trials.txt", "speed-ts.wasm": "trials-ts.txt"}
+FULL = {"speed-full.wasm": "full.txt", "speed-ts-full.wasm": "full-ts.txt"}
+CURVE = {"speed-curve.wasm": "curve.txt", "speed-ts-curve.wasm": "curve-ts.txt"}
+JUMP = {"speed-jump.wasm": "jump.txt"}
+STANDARD = {"speed-standard.wasm": "standard.txt"}
+FRAME_MS = 1000 / 60
+# Longer than this between two pictures: the player waited for one.
+LATE_MS = 25
 GAMES = {"voxel-strike": 3000, "small-time": 3000, "lantern-keep": 3000}
 # A new profile makes a browser download and store many things: it would be measured with the game.
 CHROMIUM_QUIET = ["--no-first-run", "--disable-background-networking", "--disable-component-update", "--disable-sync"]
@@ -53,9 +71,43 @@ user_pref("network.connectivity-service.enabled", false);
 """
 
 
-def trials():
-    lines = (HERE / "trials.txt").read_text().splitlines()
+def trials(name):
+    lines = (HERE / name).read_text().splitlines()
     return [(name, int(times)) for name, times in (line.split() for line in lines if line and not line.startswith("#"))]
+
+
+class Machine:
+    """Reads the speed and the temperature of the processor during a measure, where Linux gives them."""
+
+    SPEEDS = sorted(Path("/sys/devices/system/cpu").glob("cpu[0-9]*/cpufreq/scaling_cur_freq"))
+    HEAT = Path("/sys/class/thermal/thermal_zone0/temp")
+
+    def __enter__(self):
+        self.mhz, self.degrees, self.stopped = [], [], threading.Event()
+        self.started, self.times = time.monotonic(), []
+        self.thread = threading.Thread(target=self.watch, daemon=True)
+        self.thread.start()
+        return self
+
+    def watch(self):
+        while not self.stopped.wait(0.1):
+            if self.SPEEDS:
+                self.times.append(time.monotonic() - self.started)
+                self.mhz.append(max(int(path.read_text()) for path in self.SPEEDS) / 1000)
+            if self.HEAT.exists():
+                self.degrees.append(int(self.HEAT.read_text()) / 1000)
+
+    def __exit__(self, *_):
+        self.lasted = time.monotonic() - self.started
+        self.stopped.set()
+        self.thread.join()
+
+    def between(self, begin, end):
+        """Average speed between two moments, in seconds since the start."""
+        return statistics.mean([mhz for at, mhz in zip(self.times, self.mhz) if begin <= at < end] or [0])
+
+    def summary(self):
+        return {"mhz": statistics.mean(self.mhz) if self.mhz else None, "degrees": max(self.degrees, default=None)}
 
 
 def warm_up():
@@ -117,6 +169,12 @@ class Browser:
         answer = self.open(cart, f"&frames={frames}" + (f"&inputs={inputs}" if inputs else "") + ("" if counted else "&uncounted=1"))
         return answer["points"], answer["times"]
 
+    def replay(self, cart, frames, inputs=None):
+        """Plays at normal speed in a window. A late picture comes after the work that delayed it."""
+        answer = self.open(cart, f"&live={frames}" + (f"&inputs={inputs}" if inputs else ""), hidden=False)
+        kept = {key: answer[key] for key in ("times", "shows", "shown", "upTo", "sound", "followsScreen")}
+        return kept | {"waits": list(zip(answer["upTo"], answer["shown"], answer["shown"][1:]))}
+
     def open(self, cart, query, hidden=True, patience=600):
         url = f"http://127.0.0.1:{self.server.server_port}/?cart=/games/{cart}{query}"
         headless = ["--headless"] if hidden else []
@@ -142,6 +200,24 @@ class Browser:
         return answer
 
 
+class Window:
+    """The program of p11-window, on the whole screen. It needs SDL2: give LD_LIBRARY_PATH where the system does not find it."""
+
+    program, agent = "window", None
+
+    def replay(self, cart, frames, inputs=None):
+        """The time of a picture is taken once it is on the screen: after the work that delayed it."""
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder, "report.json")
+            command = [str(HERE / f"fablecart-window-{platform.machine()}"), str(HERE / "games" / cart)]
+            command += ["--mute", "--frames", str(frames), "--report", str(report)] + (["--inputs", str(HERE / "games" / inputs)] if inputs else [])
+            subprocess.run(command, check=True, stderr=None if self.agent is None else subprocess.DEVNULL)
+            answer = json.loads(report.read_text())
+        self.agent = answer["computer"]
+        kept = {"times": answer["times"], "shows": answer["shows"], "shown": answer["shown"], "upTo": answer["up_to"], "sound": answer["sound"]}
+        return kept | {"followsScreen": answer["follows_screen"], "waits": list(zip(answer["up_to"][1:], answer["shown"], answer["shown"][1:]))}
+
+
 def measure(play, cart, frames, inputs, repeats):
     """Points of each frame, then its best time with and without counting. Turn by turn: a slow moment touches both."""
     best = {}
@@ -160,17 +236,72 @@ def watch(browser):
     results = {}
     # The first game is played twice: the first time fills the profile and is not counted.
     first = next(iter(GAMES))
-    browser.open(f"{first}.wasm", f"&live=1200&inputs={first}.inputs", hidden=False)
+    browser.replay(f"{first}.wasm", 1200, f"{first}.inputs")
     for name, frames in GAMES.items():
-        answer = browser.open(f"{name}.wasm", f"&live={frames}&inputs={name}.inputs", hidden=False)
+        with Machine() as machine:
+            answer = browser.replay(f"{name}.wasm", frames, f"{name}.inputs")
         shown = answer["shown"]
         waits = [after - before for before, after in zip(shown, shown[1:])]
         seconds = (shown[-1] - shown[0]) / 1000
         missed = len(answer["times"]) - len(shown)
         print(f"{name:22}{seconds:9.1f}{frames / 60:9.1f}{len(shown):10}{missed:8}{max(waits):11.0f} ms"
-              f"{statistics.mean(answer['times']):8.2f} ms{statistics.mean(answer['shows']):6.2f} ms  {answer.get('followsScreen')}")
-        results[name] = {key: answer[key] for key in ("times", "shows", "shown", "sound", "followsScreen")}
+              f"{statistics.mean(answer['times']):8.2f} ms{statistics.mean(answer['shows']):6.2f} ms  {answer.get('followsScreen')}  {machine.summary()}")
+        results[name] = answer | machine.summary()
     return {"window": results}
+
+
+def watch_trials(browser, carts):
+    """Heavy trials, at normal speed in a window. Their loads come from full.py."""
+    loads = json.loads((HERE / "loads.json").read_text())
+    print(f"{'trial':22}{'load':>7}{'usual':>9}{'slow':>9}{'slowest':>9}{'showing':>9}{'late':>6}{'late at first':>15}{'full load would be':>20}{'MHz':>7}")
+    results = {}
+    first = next(iter(GAMES))
+    browser.replay(f"{first}.wasm", 1200, f"{first}.inputs")
+    for cart, listed in carts.items():
+        played = trials(listed)
+        with Machine() as machine:
+            answer = browser.replay(cart, HELD_FRAMES * len(played))
+        for index, ((name, times), load) in enumerate(zip(played, loads[cart])):
+            start = index * HELD_FRAMES
+            begin, end = start + SETTLED, start + HELD_FRAMES
+            spent = sorted(answer["times"][begin:end])
+            shows = [show for show, last in zip(answer["shows"], answer["upTo"]) if begin < last <= end]
+            late = [last for last, before, after in answer["waits"] if start + WARM_UP < last <= end and after - before > LATE_MS]
+            settled = sum(last > begin for last in late)
+            usual, slow = statistics.median(spent), spent[len(spent) * 95 // 100]
+            shown = statistics.median(shows)
+            # A program takes seconds to start on a small computer, and none to stop: its last picture is the end of the measure.
+            when = [machine.lasted + (at - answer["shown"][-1]) / 1000 for at, last in zip(answer["shown"], answer["upTo"]) if begin < last <= end]
+            mhz = machine.between(when[0], when[-1])
+            print(f"{name:22}{load * 100:6.0f}%{usual:9.2f}{slow:9.2f}{spent[-1]:9.2f}{shown:9.2f}{settled:6}{len(late) - settled:15}{usual / load:17.1f} ms{mhz:7.0f}")
+            # A curve has the same trial several times.
+            results[f"{index} {name}"] = {"times": times, "load": load, "usual_ms": usual, "slow_ms": slow, "slowest_ms": spent[-1], "show_ms": shown, "late": settled, "late_first": len(late) - settled, "mhz": mhz}
+        print(f"{cart}: {machine.summary()}, follows the screen: {answer['followsScreen']}", flush=True)
+        results[cart] = machine.summary() | {"seconds": machine.times, "speeds": machine.mhz}
+    if carts in (CURVE, STANDARD):
+        print(f"\n{'load':>5}{'late':>7}")
+        measured = [trial for trial in results.values() if "load" in trial]
+        for load in sorted({round(trial["load"], 1) for trial in measured}):
+            late = [trial["late"] for trial in measured if round(trial["load"], 1) == load]
+            print(f"{load * 100:4.0f}%{sum(late) / len(late) / (HELD_FRAMES - SETTLED) * 100:6.1f}%")
+    return {"trials": results}
+
+
+def compute_standard(repeats):
+    """The standard game without a window: only what the processor does, to compare two computers."""
+    (cart, listed), = STANDARD.items()
+    played, loads = trials(listed), json.loads((HERE / "loads.json").read_text())[cart]
+    _, times, _ = measure(play_native, cart, HELD_FRAMES * len(played), None, repeats)
+    results = {}
+    print(f"{'scene':22}{'load':>7}{'usual':>9}{'slow':>9}{'full load would be':>20}")
+    for index, ((name, count), load) in enumerate(zip(played, loads)):
+        spent = sorted(times[index * HELD_FRAMES + WARM_UP:(index + 1) * HELD_FRAMES])
+        usual, slow = statistics.median(spent), spent[len(spent) * 95 // 100]
+        print(f"{name:22}{load * 100:6.0f}%{usual:9.2f}{slow:9.2f}{usual / load:17.1f} ms")
+        results[f"{index} {name}"] = {"times": count, "load": load, "usual_ms": usual, "slow_ms": slow}
+    full = statistics.mean(trial["usual_ms"] / trial["load"] for trial in results.values())
+    print(f"a full load takes {full:.1f} ms on average: this computer could do {FRAME_MS / full:.1f} times what the console allows")
+    return {"trials": results, "full_load_ms": full}
 
 
 def openings(browser, times=12):
@@ -189,40 +320,46 @@ def openings(browser, times=12):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("host", choices=["native", "browser", "openings", "window"])
-    parser.add_argument("program", nargs="?", help="the browser")
+    parser.add_argument("host", choices=["native", "browser", "openings", "window", "full", "curve", "jump", "standard"])
+    parser.add_argument("program", nargs="?", help="the browser, or native")
     parser.add_argument("--name", help="name of the results")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--option", action="append", default=[], help="given to the browser")
     args = parser.parse_args()
-    if args.host == "native":
+    if args.host == "native" or args.host == "standard" and not args.program:
         # A single core, for this command and those it starts: moving from one to another costs time.
         os.sched_setaffinity(0, {max(os.sched_getaffinity(0))})
     browser = None
-    if args.host != "native":
+    if args.program == "native":
+        browser = Window()
+    elif args.host != "native" and (args.program or args.host != "standard"):
         program = shutil.which(args.program or "chromium")
         if not program:
             raise SystemExit(f"{args.program or 'chromium'} was not found")
         browser = Browser(program, args.option)
-    play = browser.play if browser else play_native
 
     if args.host == "openings":
         openings(browser)
         return
-    if args.host == "window":
-        write(args, browser, watch(browser))
+    if args.host == "standard" and not browser:
+        write(args, None, compute_standard(args.repeats))
         return
-    listed = trials()
-    work, counted, plain = measure(play, "speed.wasm", TRIAL_FRAMES * len(listed), None, args.repeats)
+    if args.host in ("window", "full", "curve", "jump", "standard"):
+        write(args, browser, watch(browser) if args.host == "window" else watch_trials(browser, {"full": FULL, "curve": CURVE, "jump": JUMP, "standard": STANDARD}[args.host]))
+        return
+    play = browser.play if browser else play_native
     results = {"trials": {}, "games": {}}
-    for index, (name, times) in enumerate(listed):
-        kept = slice(index * TRIAL_FRAMES + WARM_UP, (index + 1) * TRIAL_FRAMES)
-        points, slow, fast = (statistics.median(values[kept]) for values in (work, counted, plain))
-        results["trials"][name] = {"times": times, "points": points, "counted_ms": slow, "plain_ms": fast}
-    empty = results["trials"]["empty"]["plain_ms"]
+    for cart, name in TRIALS.items():
+        listed = trials(name)
+        work, counted, plain = measure(play, cart, TRIAL_FRAMES * len(listed), None, args.repeats)
+        for index, (name, times) in enumerate(listed):
+            kept = slice(index * TRIAL_FRAMES + WARM_UP, (index + 1) * TRIAL_FRAMES)
+            points, slow, fast = (statistics.median(values[kept]) for values in (work, counted, plain))
+            results["trials"][name] = {"times": times, "points": points, "counted_ms": slow, "plain_ms": fast}
     print(f"{'trial':22}{'ms a frame':>12}{'ns each time':>14}{'points':>12}{'counting':>10}")
     for name, trial in results["trials"].items():
-        alone = trial["plain_ms"] - (0 if name == "empty" else empty)
+        empty = "ts_empty" if name.startswith("ts_") else "empty"
+        alone = trial["plain_ms"] - (0 if name == empty else results["trials"][empty]["plain_ms"])
         cost = (trial["counted_ms"] / trial["plain_ms"] - 1) * 100
         print(f"{name:22}{trial['plain_ms']:12.3f}{alone * 1e6 / trial['times']:14.1f}{trial['points']:12.0f}{cost:+9.1f}%")
 
@@ -230,7 +367,7 @@ def main():
     for name, frames in GAMES.items():
         work, counted, plain = measure(play, f"{name}.wasm", frames, f"{name}.inputs", args.repeats)
         results["games"][name] = {"points": work, "counted_ms": counted, "plain_ms": plain}
-        late = sum(time > 1000 / 60 for time in counted)
+        late = sum(time > FRAME_MS for time in counted)
         cost = (sum(counted) / sum(plain) - 1) * 100
         print(f"{name:22}{statistics.mean(counted):12.3f}{max(counted):12.3f}{late:12}{statistics.mean(work):12.0f}{cost:+9.1f}%")
 

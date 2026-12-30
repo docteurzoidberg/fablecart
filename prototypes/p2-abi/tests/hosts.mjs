@@ -8,7 +8,11 @@ import { fileURLToPath } from "node:url";
 import { serve } from "./server.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const FRAMES = 600;
+let FRAMES = 600;
+/** For a cartridge that needs more frames to show everything. */
+export function playFrames(frames) {
+  FRAMES = frames;
+}
 const temp = mkdtempSync(join(tmpdir(), "console-"));
 if (!process.env.CHROME) throw new Error("set CHROME to a Chrome or Chromium executable");
 

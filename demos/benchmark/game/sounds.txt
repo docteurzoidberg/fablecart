@@ -1,0 +1,16 @@
+echo delay=250 feedback=35 volume=40
+sound lead wave=square duty=25 decay=80 sustain=60 release=100 echo=30
+sound bass wave=triangle decay=200 sustain=50
+sound chord wave=saw volume=30 sustain=40 release=200
+sound hat wave=noise volume=25 length=40
+sound shot wave=square volume=30 slide=-60 length=120
+sound drum sample=0
+sound buzz sample=1
+sound hold wave=sine note=A3 volume=40 length=hold
+
+song theme tempo=132
+lead: C4 - E4 . G4! - - - A4 - - - G4 - - .
+bass: C2 - - - C2 - G2 - A2 - - - F2 - G2 -
+chord: C3 - - - - - - - F3 - - - G3 - - -
+chord#2: E3 - - - - - - - A3 - - - B3 - - -
+hat: x . x . x . x x x . x . x . x x

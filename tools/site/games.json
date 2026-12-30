@@ -25,5 +25,8 @@
     "inputs": "demos/rock-shooter/tests/one-game.inputs", "frame": 640 },
   { "file": "sound-room", "kind": "demo", "shows": "Sound: 16 voices, waves, samples, echo, songs written as text. Played with the mouse", "source": "demos/sound-room/dist/sound-room.wasm", "title": "Sound Room", "language": "TypeScript",
     "text": "Twelve sounds and two songs, all written as text. The notes go by while they play.", "keys": "Mouse, or arrows and X: play. Hold on ENGINE. C: next song.",
-    "inputs": "demos/sound-room/tests/every-sound.inputs", "frame": 133 }
+    "inputs": "demos/sound-room/tests/every-sound.inputs", "frame": 133 },
+  { "file": "benchmark", "kind": "demo", "shows": "Every function of the console, then its speed: five scenes that nearly fill a frame", "source": "demos/benchmark/dist/benchmark.wasm", "title": "Benchmark", "language": "TypeScript",
+    "text": "Checks every function of the console, then plays five heavy scenes. If they are smooth, every game within the limits will be.", "keys": "It plays alone. Enter: next part.",
+    "inputs": "demos/benchmark/tests/everything.inputs", "frame": 1400 }
 ]

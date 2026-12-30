@@ -6,8 +6,8 @@
 
 use crate::{Console, planes::Shape};
 
-/// Points of a frame for a load of 100 percent. Provisional: 10 ms on the reference machine without a window. A frame has 16.7 ms, but
-/// a browser that shows its window computes more slowly there, and also needs time to show the picture.
+/// Points of a frame for a load of 100 percent: 10 ms on the reference machine at its full speed. A frame has 16.7 ms, but its processor
+/// often runs slower to save power, and the picture must be shown too. Above 115 percent, late pictures are usual there.
 pub const FULL_LOAD: u64 = 20_000_000;
 
 /// A kind of work, with the name that reports give to it.
@@ -67,11 +67,11 @@ pub(crate) fn rect(width: usize, height: usize) -> u64 {
 }
 
 pub(crate) fn pixels_drawn(width: usize, height: usize) -> u64 {
-    (300 + height * 60 + width * height * 5 / 4) as u64
+    (300 + height * 120 + width * height * 5 / 2) as u64
 }
 
 pub(crate) fn image_loaded(pixels: usize) -> u64 {
-    (1000 + pixels * 3) as u64
+    (1000 + pixels * 9) as u64
 }
 
 pub(crate) fn image_read(pixels: usize) -> u64 {

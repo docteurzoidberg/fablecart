@@ -184,14 +184,16 @@ recorded tests:
 
 ## p10-speed
 
-Measures the speed of the console on a computer: 42 small trials, each one with a single kind of work (`trials.txt`), then three
-complete games replayed, with and without counting their work in points.
+Measures the speed of the console on a computer: small trials, each one with a single kind of work (`trials.txt`, and `trials-ts.txt` in
+TypeScript), three complete games replayed, and the scenes of `demos/benchmark`, the standard game, at several loads.
 
 | File | Role |
 |---|---|
-| `src/`, `trials.txt` | the cartridge of the trials, and how many times each one does its work |
-| `speed.py` | plays everything, without a window or in a browser, and writes a table and a results file |
-| `build.sh`, `build-arm.sh` | the cartridge, then the tool without a window for Linux on ARM 64 bits |
+| `src/`, `ts/`, `trials.txt`, `trials-ts.txt` | the cartridges of the trials, and how many times each one does its work |
+| `full.py` | the same trials with nearly as much work as a frame may hold, at more and more load, or after a rest |
+| `standard.py` | fills the scenes of `demos/benchmark` up to a chosen load. Run it again when a cost or the limit changes |
+| `speed.py` | plays everything, without a window, in a browser or in the native window, and writes a table and a results file |
+| `build.sh`, `build-arm.sh` | the cartridges, then the tool without a window for Linux on ARM 64 bits |
 | `pack.sh` | gathers what the measures need in one folder, to copy to another computer: only Python 3 is needed there |
 
 `build-arm.sh` needs clang and `rustup target add aarch64-unknown-linux-musl`. After `tools/check.sh`:
@@ -200,12 +202,16 @@ complete games replayed, with and without counting their work in points.
 cd prototypes/p10-speed && ./build.sh && ./build-arm.sh && ./pack.sh
 cd build/fablecart-bench
 python3 speed.py native
+python3 speed.py standard
+python3 speed.py standard native
 python3 speed.py browser chromium
 python3 speed.py window chromium
 ```
 
 `native` and `browser` compute the frames as fast as possible and show none of them. `window` plays the three games at normal speed, picture and
-sound included, and counts the pictures really shown: keep the window in front. `openings` opens a game many times and says whether it ever stays still.
+sound included, and counts the pictures really shown: keep the window in front. `full`, `curve`, `jump` and `standard` do the same with
+the trials and the standard game; with `native` instead of a browser, they use the program of `p11-window`. `standard` alone computes without a window, to compare
+two computers. `openings` opens a game many times and says whether it ever stays still.
 
 On a small computer, keep the screen awake and the power plugged in: many slow down their processor otherwise.
 

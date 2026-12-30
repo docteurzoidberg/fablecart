@@ -1,4 +1,4 @@
-# One trial per line: its name, and how many times it does its work in a frame. They run in this order, 60 frames each.
+# One trial per line: its name, and how many times it does its work in a frame. They run in this order, one after the other.
 # "empty" is what a frame costs without anything: the reports subtract it from the others.
 empty 1
 
@@ -11,6 +11,8 @@ float_divide 200000
 square_root 200000
 read_in_order 1000000
 read_anywhere 200000
+read_anywhere_128k 200000
+read_objects 100000
 write 1000000
 branches 500000
 calls 500000

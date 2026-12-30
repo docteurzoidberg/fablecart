@@ -15,7 +15,7 @@ assembler specific to the console will be studied later (decision of 2026-12-28)
 | Entry points | `init` once, then `update` at every frame | ✓ |
 | Pace | 60 calls of `update` per second, that is 16.7 ms per frame, console included | ✓ |
 | Frequency, cycles | none: the speed is that of the player's device. The work of each frame is counted in points, without limiting anything yet | ◐ |
-| Recommended budget per frame | 20 million points, called a load of 100 percent; the value is provisional, see below | ◐ |
+| Recommended budget per frame | 20 million points, called a load of 100 percent, see below | ✓ |
 | Freeze | a call that lasts more than 2 seconds stops the cartridge | ✓ |
 
 Consequence of having no frequency: a game that is too heavy slows down on a small device, and stays identical frame by frame.
@@ -29,18 +29,22 @@ then give every player the same speed (○).
 | Item | Value | State |
 |---|---|---|
 | Method | when a cartridge is loaded, the console adds the count to its code, once per run of instructions without a jump | ✓ |
-| Unit | 1 point is about half a nanosecond on a Raspberry Pi CM4, without a window | ◐ |
+| Unit | 1 point is about half a nanosecond on a Raspberry Pi CM4, without a window | ✓ |
 | Cost of an instruction | 1 point; 0 for constants, local variables and blocks | ◐ |
-| Heavier ones | reading memory and jumps 2, floats 3, call 10, division and global variable 12, call through a table 14, jump through a table 16, square root 26, call of the console 80, growing the memory 2000 | ◐ |
+| Heavier ones | reading memory and jumps 2, floats 4, call 10, division and global variable 12, call through a table 14, jump through a table 16, square root 26, call of the console 80, growing the memory 2000 | ◐ |
 | Copying or filling memory | 8 points, then 1 for 2 bytes | ◐ |
-| Drawing | by the pixels really drawn: straight sprite 1000 + 10 per pixel, turned or zoomed 1000 + 42 per pixel of the box around it, plane of tiles 1.3 million, bitmap 0.3 million, plane with `transform` or `floor` 48 per pixel | ◐ |
+| Drawing | by the pixels really drawn: straight sprite 1000 + 10 per pixel, turned or zoomed 1000 + 42 per pixel of the box around it, plane of tiles 1.3 million, bitmap 0.3 million, plane with `transform` or `floor` 48 per pixel, `drawPixels` 2.5 per pixel, loading an image 9 per pixel | ◐ |
 | Sound | 62,000 for each voice that plays, 45,000 for the echo | ◐ |
-| Load of 100 percent | 20 million points in a frame, 10 ms on the Raspberry Pi CM4 without a window. The rest of the 16.7 ms is for the browser and the picture | ◐ |
+| Load of 100 percent | 20 million points in a frame, 10 ms on the Raspberry Pi CM4 at its full speed. The rest of the 16.7 ms is for the picture, and for a processor that runs slower to save power | ✓ |
 | Exceptions | the functions that an exception leaves lose their points, in the same way everywhere | ✓ |
 
-These costs come from measurements on a Raspberry Pi CM4. On three complete games, the real time is between 16% below and 32% above
-the count, without a window and in two browsers (Firefox is the slowest). They stay provisional until they are checked with a window open. Known gaps: memory read in any
-order takes about 8 times longer than counted, and up to 25 times in Firefox; a small loop in TypeScript is probably counted too high. The count is not in save states.
+These costs come from measurements on a Raspberry Pi CM4 (✓). On three complete games, the real time is up to 24% below the count, and on the five scenes of
+`demos/benchmark`, the standard game, a full load takes 10 to 12 ms. Known gaps: memory read in any order over more than 128 KB takes 3 to 9 times longer than
+counted, and the count cannot see it; a small loop in TypeScript, small rectangles and straight sprites are counted up to twice too high. The count is not in save states.
+
+In a native window on the same computer, without any setting, nearly every scene shows all its pictures up to a load of 100 percent, and late pictures become usual from 115.
+The cause is most often a processor that stays at its lowest speed for some seconds, a fault of Linux before 6.12.54 on this machine. Chromium is late earlier, from about 9 ms of work.
+The PC used to write the console can do 9 times what the console allows: an author does not feel there that a game is too heavy, only the load tells it.
 The table is in `core/src/meter.rs` for the code, and in `core/src/work.rs` for the console.
 
 ## Determinism
