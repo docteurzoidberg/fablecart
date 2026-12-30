@@ -61,7 +61,7 @@ personal data gets out.
 Compiled files count too: the compiler writes the paths of the sources in them. Compile with the scripts of the repository, which
 load `prototypes/wasm-env.sh`. `tools/publish_site.sh` checks, shows what would be sent, and only sends with `--push`.
 
-The pictures of the README come from `tools/build_images.py`.
+The pictures of the README come from `tools/build_images.py`, its diagrams from `tools/build_diagrams.py`: not Mermaid, whose texts are cut and covered by the buttons of GitHub.
 
 ## Checks
 

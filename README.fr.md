@@ -118,14 +118,7 @@ Mets de la musique, quelque chose de discret.
 
 ### Ce qui se passe entre-temps
 
-```mermaid
-flowchart LR
-    You([Toi]) -->|une phrase| Agent[Ton agent]
-    Agent -->|écrit| Game[Fichiers du jeu]
-    Game --> Run["console run"]
-    Run -->|"images, sons, valeurs, erreurs"| Agent
-    Run -->|ça marche| Play([Tu joues])
-```
+<img src="docs/images/loop.fr.svg" alt="Tu décris ton jeu, ton agent l'écrit, la console y joue seule et répond avec des images, des sons, des valeurs et des erreurs jusqu'à ce que ça marche, puis tu joues." width="100%">
 
 Un LLM écrit bien du code, mais il ne voit pas l'écran, n'entend pas le son et ne tient pas de manette. Fablecart lui donne les trois :
 
@@ -288,18 +281,7 @@ Tous les détails, avec ce qui est construit et ce qui est seulement prévu : [f
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph Cartridge["Cartouche : un seul fichier .wasm"]
-        Game["Jeu, en TypeScript ou en Rust"]
-        Files["Images, sons, cartes"]
-        Libraries["Librairies"]
-    end
-    Cartridge -->|"une liste fermée de fonctions"| Core["Cœur de la console, en Rust : dessine, joue les sons, compte le travail"]
-    Core --> Browser["Navigateur"]
-    Core --> Tool["Sans fenêtre, pour les agents"]
-    Core --> Window["Fenêtre sous Linux : essai"]
-```
+<img src="docs/images/architecture.fr.svg" alt="La cartouche contient le jeu, ses fichiers et ses librairies. Elle n'atteint que le cœur de la console, qui donne son image et son son à un navigateur, à un programme sans fenêtre ou à une fenêtre." width="100%">
 
 - **Un seul cœur pour tout.** Le même code Rust tourne dans le navigateur, compilé en WebAssembly, et dans les programmes de l'ordinateur. Il dessine chaque image et
   calcule chaque son lui-même : un jeu donne donc exactement le même résultat partout.

@@ -117,14 +117,7 @@ Put some music, something sneaky.
 
 ### What happens in between
 
-```mermaid
-flowchart LR
-    You([You]) -->|a sentence| Agent[Your agent]
-    Agent -->|writes| Game[Game files]
-    Game --> Run["console run"]
-    Run -->|"pictures, sounds, values, errors"| Agent
-    Run -->|it works| Play([You play])
-```
+<img src="docs/images/loop.svg" alt="You describe your game, your agent writes it, the console plays it alone and answers with pictures, sounds, values and errors until it works, then you play." width="100%">
 
 An LLM writes code well, but it cannot see the screen, hear the sound or hold a gamepad. Fablecart gives it all three:
 
@@ -286,18 +279,7 @@ Every detail, with what is built and what is only planned: [reference sheets](do
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph Cartridge["Cartridge: one .wasm file"]
-        Game["Game, in TypeScript or Rust"]
-        Files["Images, sounds, maps"]
-        Libraries["Libraries"]
-    end
-    Cartridge -->|"a closed list of functions"| Core["Core of the console, in Rust: draws, plays the sounds, counts the work"]
-    Core --> Browser["Browser"]
-    Core --> Tool["Without a window, for agents"]
-    Core --> Window["Window on Linux: trial"]
-```
+<img src="docs/images/architecture.svg" alt="The cartridge holds the game, its files and its libraries. It only reaches the core of the console, which gives its picture and its sound to a browser, to a program without a window or to a window." width="100%">
 
 - **One core for everything.** The same Rust code runs in the browser, compiled to WebAssembly, and in the programs of the computer. It draws each picture and
   computes each sound itself, so that a game gives exactly the same result everywhere.

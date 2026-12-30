@@ -1,6 +1,6 @@
 ---
 kind: plan
-status: planned
+status: in-progress
 created: 2026-12-30
 updated: 2026-12-30
 ---
@@ -35,7 +35,7 @@ Réponses de l'utilisateur du 2026-12-30.
 
 ## Étapes
 
-### ○ DC1 — Le cadre et le contrôle
+### ● DC1 — Le cadre et le contrôle
 
 - Dossier `docs/guide/`, une page `NAME.fr.md` et sa traduction `NAME.md`, avec un sommaire. Le noter dans le tableau des langues de `CLAUDE.md`.
 - Chaque page dit de quels fichiers du socle elle dépend, dans un commentaire invisible.
