@@ -1,0 +1,4 @@
+[env]
+CMAKE_TOOLCHAIN_FILE = { value = "sdl-options.cmake", relative = true }
+# Read before the file that cargo-zigbuild makes, and loads it.
+"CMAKE_TOOLCHAIN_FILE_aarch64-unknown-linux-gnu" = { value = "sdl-options.cmake", relative = true }

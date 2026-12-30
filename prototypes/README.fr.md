@@ -234,3 +234,40 @@ target/release/fablecart-window ../../games/lantern-keep/dist/lantern-keep.wasm 
 ```
 
 F11 quitte le plein écran, Échap arrête le jeu, comme START et SELECT tenus une seconde. `--window` commence dans une fenêtre.
+
+## p12-isolated
+
+La même fenêtre, avec le jeu dans un autre processus qui n'a aucun droit : ni fichier, ni connexion, ni autre programme. La fenêtre vérifie tout ce que ce
+processus répond, et reste ouverte quand il plante, se bloque ou ment. SDL3 est compilé dans le programme. Pour Linux seulement, x86 ou ARM 64 bits ; il sera jeté lui aussi.
+
+| Fichier | Rôle |
+|---|---|
+| `src/sandbox.rs` | retire les droits, avec deux murs de Linux : Landlock et une liste d'appels système permis |
+| `src/probe.rs` | ce qu'essaierait du code échappé du jeu, sans et avec les murs |
+| `src/game.rs`, `src/link.rs` | le processus du jeu, et la fenêtre qui lui demande chaque image |
+| `src/wire.rs`, `src/shared.rs` | les messages entre les deux, et la mémoire partagée pour l'image et le son |
+| `src/sdl.rs`, `sdl-options.cmake` | les fonctions de SDL3, et ses parties laissées de côté |
+| `compare_pictures.py` | l'image doit être celle de l'hôte sans fenêtre |
+| `build-arm.sh`, `pack.sh` | le programme ARM, et le dossier pour le comparer à `p11-window` sur un autre ordinateur |
+
+Il faut cmake, et les paquets de développement de X11, de Wayland et d'ALSA. La première compilation de SDL3 prend plusieurs minutes.
+
+```bash
+cd prototypes/p12-isolated && cargo build --release && cargo test --release && ./compare_pictures.py
+target/release/fablecart-isolated --probe
+target/release/fablecart-isolated ../../games/lantern-keep/dist/lantern-keep.wasm --trial crash
+```
+
+Les autres essais sont `hang`, `garbage`, `endless` et `half`. Les touches sont celles de `p11-window`.
+
+## p13-boot
+
+Maquettes de l'animation de démarrage de la console, avec leurs sons, dans une cartouche pour les essayer vite. Celle qui est retenue, `1 CHECK`, sera réécrite dans le
+cœur, et ce dossier disparaîtra ensuite.
+
+```bash
+cd prototypes/p13-boot && FOLDER="$PWD" ../../games/build.sh
+cd ../p2-abi && EXTRA="$PWD/../p13-boot/boot-lab/dist" node tests/server.mjs
+```
+
+Puis ouvrir `http://localhost:8640/?cart=/extra/boot-lab.wasm`.

@@ -20,6 +20,7 @@ You never have to write a line of code.
 [Choose a language](#choose-a-language) ·
 [Without an agent](#without-an-agent) ·
 [The machine](docs/spec/README.md) ·
+[Architecture](#architecture) ·
 [Roadmap](#roadmap)
 
 </div>
@@ -283,6 +284,46 @@ cartridge error in update, frame 30: TypeError: no sound is named "jmp", known s
 
 Every detail, with what is built and what is only planned: [reference sheets](docs/spec/README.md).
 
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Cartridge["Cartridge: one .wasm file"]
+        Game["Game, in TypeScript or Rust"]
+        Files["Images, sounds, maps"]
+        Libraries["Libraries"]
+    end
+    Cartridge -->|"a closed list of functions"| Core["Core of the console, in Rust: draws, plays the sounds, counts the work"]
+    Core --> Browser["Browser"]
+    Core --> Tool["Without a window, for agents"]
+    Core --> Window["Window on Linux: trial"]
+```
+
+- **One core for everything.** The same Rust code runs in the browser, compiled to WebAssembly, and in the programs of the computer. It draws each picture and
+  computes each sound itself, so that a game gives exactly the same result everywhere.
+- **The cartridge holds all it needs**: the game, its images, its sounds, its libraries and, for TypeScript, the engine that runs it.
+- **The rest only shows and listens**: it gives the buttons to the core sixty times per second, and takes back a picture and some sound.
+- **The speed is the one of the console**, not the one of your computer. The core counts the work of each frame, with the same limit for everybody: a game that is smooth
+  on a big computer does not become too heavy for a small one without a warning.
+
+### Play a game from someone you do not know
+
+A cartridge is a program, written by someone else or by their agent. The console does not trust it.
+
+| Wall | What it does | State |
+|---|---|---|
+| **Closed list of functions** | a cartridge can only call the console: draw, play a sound, read the buttons. No function opens a file, the network or another program, and a cartridge that asks for anything else is refused before it starts | ✓ |
+| **Limits** | its memory, its pictures, its sounds and its save are bounded, and a game that never gives the picture back is stopped | ✓ |
+| **Closed process** | in the coming programs for Linux and Windows, the game runs apart, in a process that has no right on the computer. If a flaw let it through the first wall, it would still reach nothing | trial on Linux |
+
+The trial plays the attacker: code put in the place of the game tries 13 ways out, such as reading a file, connecting or starting a program. Linux refuses all of
+them, on a PC and on a small ARM computer. A game that crashes, hangs or answers nonsense does not close the window. In a browser, the
+cartridge is also behind the walls of the browser itself.
+
+> [!IMPORTANT]
+> This protects you when you **play** a compiled cartridge, a `.wasm` file. **Compiling** the sources of someone else is another matter: a project in Rust can run
+> its own code on your computer while it compiles. Read it first, as you would for any program.
+
 ## Find your way
 
 | Folder | Content |
@@ -307,6 +348,7 @@ the computer that compiled it.
 - [x] A fresh agent makes a whole game from one sentence, in Rust and in TypeScript
 - [ ] Fix what slowed these agents down
 - [ ] An installer
+- [ ] Programs for Linux and Windows, without a browser, with each game closed in its own process
 - [x] Gamepads and mouse
 - [ ] Phones
 - [ ] Specification v0, then a first real version

@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 # Plan : Fantasy Console
 
@@ -47,6 +47,8 @@ Plan à écrire après G2.
 
 Site web complet : étude ouverte, `study-website.md`, qui rassemble les demandes (un lien et une image de partage par jeu, 2026-12-29).
 
+Documentation : `plan-documentation.md`. Ses pages s'écrivent au fur et à mesure (décision de l'utilisateur, 2026-12-30).
+
 Démarrage de la console (idée de l'utilisateur, 2026-12-29, pour plus tard) : le chargement s'affiche dans l'image de la console, avec une animation de
 démarrage, au lieu d'un texte sur la page. À voir aussi pour la runtime de PC (`plan-desktop-app.md`).
 
@@ -71,6 +73,8 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — G3 : à étudier, un auteur ne doit pas pouvoir prendre le nom d'un autre sur le futur site.
 - 2026-12-29 — `plans/study-virtual-speed.md` créée : même charge permise sur toutes les machines, uConsole comme minimum (demande de l'utilisateur).
 - 2026-12-29 — `plans/plan-virtual-speed.md` créé : V1 et V2 avant la validation de P9, réglage sur l'uConsole avec P10a.
+- 2026-12-30 — G3 : documentation à prévoir dans un plan dédié (demande de l'utilisateur), questions de cadrage posées
+- 2026-12-30 — `plans/plan-documentation.md` créé : pages pour les créateurs, avec ou sans agent, et leur contrôle
 
 ## Reprise
 

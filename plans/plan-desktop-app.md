@@ -55,12 +55,18 @@ Réponses de l'utilisateur aux questions de cadrage (2026-12-30) :
 
 Réponses de l'utilisateur aux questions de l'étude (2026-12-30) :
 
-- Q1 — Rust et SDL. Version à confirmer : Claude recommande SDL3, compilé dans le programme (voir l'étude).
+- Q1 — Rust et SDL. SDL3, compilé dans le programme (voir l'étude).
 - Q2 — Outils faits d'abord pour la souris ; la manette suffit pour regarder et écouter.
 - Q3 — Les outils passent en **deuxième phase**, quand la runtime marche sous Linux (x86 et ARM) et sous Windows.
 - Q4 — Quatre états par jeu, plus un automatique en quittant.
 - Q5 — Le navigateur reçoit aussi l'animation et le menu en jeu, plus tard ; pas la liste des jeux.
 - Q6 — On commence maintenant, avant P8g et le nouveau jeu. Remplace le « Moment » ci-dessous.
+
+Animations de démarrage (D2, commencée en parallèle de D1 à la demande de l'utilisateur, 2026-12-30), avec un son qu'on reconnaît entre mille. Maquettes dans
+`prototypes/p13-boot`, en cartouche pour les essayer vite ; la retenue sera réécrite dans le cœur, avec le synthétiseur de la console et aucun fichier.
+
+- **Retenue : 1 CHECK** (décision de l'utilisateur, 2026-12-30). Processeur, image, son et cartouche répondent chacun par une note (ré, la, sol, ré), puis l'accord et le nom. Les quatre
+  autres maquettes sont abandonnées ; elles partiront avec `prototypes/p13-boot` quand le cœur aura la sienne.
 
 Orientations :
 
@@ -104,7 +110,7 @@ Document `plans/study-desktop-app.md`, sans code, avec ses sources :
 
 Première phase : la runtime, sous Linux puis Windows.
 
-### ○ D1 — Un jeu dans son processus isolé
+### ✓ D1 — Un jeu dans son processus isolé
 
 Essai dans `prototypes/` : une fenêtre SDL et, à part, un processus sans droits qui contient wasmtime, le cœur et la cartouche. Image, son et boutons passent par une mémoire partagée.
 Landlock et seccomp sous Linux (le noyau de l'uConsole, 6.12, a Landlock). Mesurer ce que l'isolement coûte, sur le PC et sur l'uConsole, face à l'essai `p11-window`.
@@ -124,6 +130,14 @@ Démarrage, menu principal, jeux du dépôt du joueur ou du dossier courant avec
 plafond d'images, plein écran, pas de mise en veille, message quand un jeu plante. Icônes et jaquettes lues dans le processus sans droits. Le nom des boutons vient de P8g
 (`plan-prototypes.md`), à faire avant la fin de cette étape. Emplacement du code : à trancher avec le sort de `prototypes/` (P9).
 
+Ouverture des jeux (accord de l'utilisateur, 2026-12-30) : traduire un jeu TypeScript en code machine prend 7 s sur l'uConsole, contre 1 s pour Voxel Strike. Or tous ces jeux
+contiennent le même moteur, à l'octet près.
+
+- Le moteur est traduit à la compilation de la runtime et livré dedans ; un jeu qui le contient est reconnu à l'empreinte de ses octets.
+- Tout autre code est traduit à la première ouverture, puis gardé. Ce qui est gardé ne se charge que dans le processus fermé.
+- Jamais de code machine dans une cartouche : elle ne tournerait plus partout, et il échapperait à la liste fermée de fonctions.
+- Mesurer l'ouverture et la taille ajoutée, sur le PC et sur l'uConsole.
+
 **Fait quand :** sur le PC et sur l'uConsole, l'utilisateur lance la runtime sans cartouche, choisit un jeu, joue, sauve un état et revient au menu, sans toucher au clavier.
 
 ### ○ D4 — Signaler un problème, recharger
@@ -134,7 +148,8 @@ plafond d'images, plein écran, pas de mise en veille, message quand un jeu plan
 
 ### ○ D5 — Windows et paquets
 
-Même runtime sous Windows, isolée par AppContainer. Archives Linux (x86-64, ARM 64 bits) et Windows. Lien avec la commande `console` : étape T5 de `plan-toolchains.md`. Mac : quand il y a de
+Même runtime sous Windows, isolée par AppContainer. Archives Linux (x86-64, ARM 64 bits) et Windows : la runtime seule pour jouer, et la même dans la console
+complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `console` : étape T5 de `plan-toolchains.md`. Mac : quand il y a de
 quoi l'essayer.
 
 **Fait quand :** la runtime joue les trois jeux sur un vrai Windows, avec les mêmes essais d'isolement que D1.
@@ -171,12 +186,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — questions de cadrage tranchées ; les outils modifieront les fichiers du jeu, seulement dans le dépôt du joueur
 - 2026-12-30 — étude écrite, six questions posées
 - 2026-12-30 — D0 faite : étude validée ; runtime Linux puis Windows d'abord, outils en deuxième phase ; départ immédiat
+- 2026-12-30 — D2 : animation de démarrage choisie, CHECK ; reste les menus
+- 2026-12-30 — D3 : moteur TypeScript traduit d'avance dans la runtime, pour ouvrir ces jeux sans attendre (7 s sur l'uConsole aujourd'hui)
+- 2026-12-30 — D1 faite : jeu isolé aussi fluide que sans isolement sur l'uConsole (0,2 ms par image), 13 évasions refusées, 5 pannes sans perdre la fenêtre
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** étude validée (D0), étapes réécrites en deux phases.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** D1, un jeu dans son processus isolé.
-- **En attente de l'utilisateur :** SDL3 plutôt que SDL2 (recommandé).
+- **Où on en est :** D1 faite (`prototypes/p12-isolated`). D2 commencée : l'animation CHECK est choisie, restent les maquettes des menus.
+- **En cours, non terminé :** rien ne tourne sur l'uConsole, qui est nettoyée.
+- **Prochaine action :** DC1 de `plan-documentation.md` (le contrôle de la documentation et sa première page), puis les maquettes des menus de D2.
+- **En attente de l'utilisateur :** rien.

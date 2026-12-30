@@ -4,6 +4,36 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-desktop-app D1
+
+**Construit.** `prototypes/p12-isolated` : une fenêtre SDL3 (compilée dans le programme) et, à part, un processus sans droits qui contient wasmtime, le cœur et la cartouche. Messages
+par deux tubes, image et son par une mémoire partagée scellée. Le processus se ferme (Landlock, puis liste d'appels système permis) avant de lire le premier octet de la cartouche. La
+fenêtre vérifie chaque réponse et attend au plus 12 s.
+
+**Isolement**, sur le PC et sur l'uConsole (`--probe`) : 13 tentatives (lire, écrire, effacer, se connecter, écouter, lancer un programme, envoyer un signal, lire la mémoire d'un autre…).
+Toutes réussissent sans les murs, toutes sont refusées avec. Cinq pannes volontaires (`crash`, `hang`, `garbage`, `endless`, `half`) : la fenêtre continue, sur les deux machines.
+
+**Même image** que l'hôte sans fenêtre pour les trois jeux, à l'image 700 (`compare_pictures.py`).
+
+**Mesures sur l'uConsole**, plein écran 1280x720, sans son audible, sur secteur, 3000 images par jeu, `p11-window` puis `p12-isolated` :
+
+| Jeu | Calcul moyen | Dessin moyen | Images manquées | Trous de son | Aller-retour |
+|---|---|---|---|---|---|
+| Voxel Strike | 7,25 → 7,91 ms | 2,24 → 2,81 ms | 0 → 0 | 2 → 2 | 0,22 ms |
+| Small Time | 7,68 → 8,29 ms | 3,34 → 3,92 ms | 2 → 1 | 0 → 1 | 0,20 ms |
+| Lantern Keep | 4,45 → 4,68 ms | 3,79 → 4,48 ms | 5 → 6 | 2 → 2 | 0,23 ms |
+
+Un seul passage par programme. SDL2 passait par PipeWire, SDL3 a choisi ALSA.
+
+**Ouverture.** La traduction en code machine se faisait sur un cœur. Avec tous les cœurs (`parallel-compilation` de wasmtime), sur l'uConsole : Voxel Strike 1,0 → 0,5 s, Small Time
+7,1 → 2,9 s, Lantern Keep 6,7 → 2,4 s (l'essai d'après est sans fenêtre visible). Suite dans D3 : moteur TypeScript traduit d'avance, identique dans tous ces jeux.
+
+**Pièges.** wasmtime veut un fichier en mémoire (`memfd`) pour ses mémoires : refusé dans le processus, donc `memory_init_cow(false)`. SDL laisse de côté sans rien dire une bibliothèque
+qu'il ne trouve pas : la première version ARM n'avait ni X11 ni ALSA, `build-arm.sh` le contrôle maintenant. `cargo-zigbuild` donne son propre fichier d'options à CMake : le nôtre passe
+avant et le charge.
+
+**Taille.** 12,7 Mo sur PC, 9,1 Mo sur ARM. SDL3 3.4.14, wasmtime 52.0.1.
+
 ## 2026-12-30 — plan-virtual-speed V5
 
 **Fait.** Le travail au-dessus de 100 % est dû : le jeu attend un tour chaque fois qu'un tour entier est dû (`core/src/pace.rs`). Mêmes tours dans la page, sans fenêtre et dans la

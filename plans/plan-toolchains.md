@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 # Plan : Outils à installer selon le langage, et image Docker
 
@@ -27,6 +27,8 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
 - 2026-12-29 — Un second dépôt, léger, pour les joueurs : skills, guide et exemples. Le dépôt actuel reste celui de la console (accord de l'utilisateur).
 - 2026-12-29 — Le skill `fablecart-setup` (idée de l'utilisateur) installe la console et, au choix, d'autres langages. Les binaires se téléchargent, ou se
   compilent depuis le dépôt actuel pour qui ne veut pas exécuter un binaire venu d'ailleurs (demande de l'utilisateur).
+- 2026-12-30 — **Deux archives par système** : la runtime seule, pour jouer ; la console complète, runtime comprise, pour créer des jeux (accord de l'utilisateur).
+  Les deux se décompressent n'importe où, sans droits d'administrateur.
 
 ## Règles
 
@@ -84,7 +86,8 @@ notée ; commande d'une ligne dans le README ; utilisateur d'accord avec la tail
 Aujourd'hui, la console se compile depuis le dépôt, avec Rust et un compilateur C, quel que soit le langage du jeu : l'avantage de TypeScript n'existera
 qu'avec des outils déjà compilés pour Windows, Mac et Linux. À faire avec la première version publique (G3).
 
-- Une archive par système (`.zip` ou `.tar.gz`), à décompresser n'importe où. Son organisation se décide au moment venu.
+- Deux archives par système (`.zip` ou `.tar.gz`), à décompresser n'importe où : la runtime seule et la console complète. Leur organisation se décide au moment venu.
+- À trancher : les « Releases » de quel dépôt. Proposé : `docteurzoidberg/fablecart`, où est le code.
 - À compiler pour chaque système : `console`, `cart`, `headless`. `tsc` est repris de la version native de TypeScript, à vérifier pour chaque système.
   Systèmes : Windows, Mac, Linux, et Linux ARM 64 bits pour l'uConsole.
 - Où compiler (étudié le 2026-12-29, pas essayé) : GitHub Actions, gratuit pour un dépôt public avec ses machines standard, dont Mac ARM et Intel ;
@@ -144,6 +147,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — T5 précisée : une archive par système, outils à compiler, tailles mesurées sous Linux.
 - 2026-12-29 — T2 et T3 précisées : Docker si présent, sinon installer Rust ; option `--docker`.
 - 2026-12-29 — T6 ajoutée : dépôt des joueurs, skill fablecart-setup, binaires à télécharger ou à compiler soi-même.
+- 2026-12-30 — deux archives par système : la runtime seule pour jouer, la console complète pour créer
 
 ## Reprise
 

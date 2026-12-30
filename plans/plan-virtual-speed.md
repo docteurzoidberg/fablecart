@@ -141,7 +141,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** V0 à V5 faites, le plan est terminé.
+- **Où on en est :** V0 à V5 faites, commit envoyé et site publié. Les 10 secondes de `init` sont gardées. Le plan est terminé.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** envoyer le commit et publier le site, après accord ; puis archiver ce plan.
-- **En attente de l'utilisateur :** accord pour l'envoi et la publication ; confirmation des 10 secondes de `init`.
+- **Prochaine action :** archiver ce plan, après accord.
+- **En attente de l'utilisateur :** accord pour archiver.

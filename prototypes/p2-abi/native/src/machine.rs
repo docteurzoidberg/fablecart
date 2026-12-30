@@ -412,6 +412,8 @@ impl Machine {
     pub fn new(cart: &[u8], counted: bool) -> Result<Self, Box<dyn Error>> {
         let mut config = Config::new();
         config.epoch_interruption(true);
+        // Memories begin as plain copies: the other way needs a file in memory, which an isolated process may not create.
+        config.memory_init_cow(false);
         let engine = Engine::new(&config)?;
         let ticker = engine.clone();
         let modules = prepare(cart, counted)?

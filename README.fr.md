@@ -20,6 +20,7 @@ Tu n'as jamais à écrire une ligne de code.
 [Choisir un langage](#choisir-un-langage) ·
 [Sans agent](#sans-agent) ·
 [La machine](docs/spec/README.fr.md) ·
+[Architecture](#architecture) ·
 [Feuille de route](#feuille-de-route)
 
 </div>
@@ -285,6 +286,46 @@ cartridge error in update, frame 30: TypeError: no sound is named "jmp", known s
 
 Tous les détails, avec ce qui est construit et ce qui est seulement prévu : [fiches de référence](docs/spec/README.fr.md).
 
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Cartridge["Cartouche : un seul fichier .wasm"]
+        Game["Jeu, en TypeScript ou en Rust"]
+        Files["Images, sons, cartes"]
+        Libraries["Librairies"]
+    end
+    Cartridge -->|"une liste fermée de fonctions"| Core["Cœur de la console, en Rust : dessine, joue les sons, compte le travail"]
+    Core --> Browser["Navigateur"]
+    Core --> Tool["Sans fenêtre, pour les agents"]
+    Core --> Window["Fenêtre sous Linux : essai"]
+```
+
+- **Un seul cœur pour tout.** Le même code Rust tourne dans le navigateur, compilé en WebAssembly, et dans les programmes de l'ordinateur. Il dessine chaque image et
+  calcule chaque son lui-même : un jeu donne donc exactement le même résultat partout.
+- **La cartouche contient tout ce qu'il lui faut** : le jeu, ses images, ses sons, ses librairies et, pour TypeScript, le moteur qui le fait tourner.
+- **Le reste ne fait que montrer et écouter** : il donne les boutons au cœur soixante fois par seconde, et reçoit une image et un peu de son.
+- **La vitesse est celle de la console**, pas celle de ton ordinateur. Le cœur compte le travail de chaque image, avec la même limite pour tout le monde : un jeu fluide
+  sur un gros ordinateur ne devient pas trop lourd pour un petit sans avertissement.
+
+### Jouer au jeu de quelqu'un qu'on ne connaît pas
+
+Une cartouche est un programme, écrit par quelqu'un d'autre ou par son agent. La console ne lui fait pas confiance.
+
+| Mur | Ce qu'il fait | État |
+|---|---|---|
+| **Liste fermée de fonctions** | une cartouche ne peut appeler que la console : dessiner, jouer un son, lire les boutons. Aucune fonction n'ouvre un fichier, le réseau ou un autre programme, et une cartouche qui demande autre chose est refusée avant de démarrer | ✓ |
+| **Limites** | sa mémoire, ses images, ses sons et sa sauvegarde sont bornés, et un jeu qui ne rend jamais l'image est arrêté | ✓ |
+| **Processus fermé** | dans les futurs programmes pour Linux et Windows, le jeu tourne à part, dans un processus qui n'a aucun droit sur l'ordinateur. Si une faille lui faisait passer le premier mur, il n'atteindrait toujours rien | essai sous Linux |
+
+L'essai joue l'attaquant : du code mis à la place du jeu tente 13 sorties, comme lire un fichier, se connecter ou lancer un programme. Linux les refuse
+toutes, sur un PC et sur un petit ordinateur ARM. Un jeu qui plante, se bloque ou répond n'importe quoi ne ferme pas la fenêtre. Dans un navigateur, la
+cartouche est aussi derrière les murs du navigateur lui-même.
+
+> [!IMPORTANT]
+> Cela te protège quand tu **joues** à une cartouche compilée, un fichier `.wasm`. **Compiler** les sources de quelqu'un d'autre est une autre affaire : un projet en Rust peut
+> exécuter son propre code sur ton ordinateur pendant la compilation. Lis-le d'abord, comme pour n'importe quel programme.
+
 ## S'y retrouver
 
 | Dossier | Contenu |
@@ -309,6 +350,7 @@ chemin de l'ordinateur qui l'a compilé.
 - [x] Un agent neuf fait un jeu entier à partir d'une phrase, en Rust et en TypeScript
 - [ ] Corriger ce qui a ralenti ces agents
 - [ ] Un installateur
+- [ ] Des programmes pour Linux et Windows, sans navigateur, avec chaque jeu fermé dans son propre processus
 - [x] Manettes et souris
 - [ ] Téléphones
 - [ ] Spécification v0, puis une première vraie version
