@@ -1,11 +1,12 @@
 // Runs cartridges in both hosts. Shared by every test.
 // CHROME must point to a Chrome or Chromium executable.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "./server.mjs";
+import { removeFolder } from "./remove.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 let FRAMES = 600;
@@ -120,7 +121,6 @@ export async function checkStates(name, file, cart, inputs) {
 
 export function finish() {
   server.close();
-  // The other processes of Chrome still write in its profile for a moment.
-  rmSync(temp, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 });
+  removeFolder(temp);
   process.exit(failures ? 1 : 0);
 }

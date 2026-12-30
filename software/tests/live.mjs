@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { removeFolder } from "./remove.mjs";
 
 const HERE = fileURLToPath(new URL("..", import.meta.url));
 const TOOL = join(HERE, "target/release/fablecart");
@@ -229,6 +230,6 @@ try {
   server?.kill();
   // A test that fails halfway leaves its browser open.
   await Promise.all([...browsers].map((chrome) => new Promise((resolve) => (chrome.once("exit", resolve), chrome.kill()))));
-  rmSync(temp, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 });
+  removeFolder(temp);
 }
 process.exit(failures ? 1 : 0);
