@@ -1,7 +1,7 @@
 // Runs the core and the cartridge away from the page, so that a stuck
 // cartridge never freezes it. "busy" and "idle" surround every call into the
 // cartridge: the page uses them as a watchdog.
-import { loadConsole, WIDTH, HEIGHT } from "./console.js";
+import { loadConsole, madeWith, WIDTH, HEIGHT } from "./console.js";
 import { Pace } from "./pace.js";
 
 // Players 1 and 2, then 3 and 4.
@@ -24,7 +24,10 @@ const guarded = async (place, call, held) => {
 async function start({ core, cart, script, frames, canvas, state, saveAt, speaker, counted, live, load }) {
   const onLog = (text) => postMessage({ type: "log", text });
   const onSave = (bytes) => postMessage({ type: "save", bytes });
-  const console_ = await guarded("loading", () => loadConsole(core, cart, onLog, onSave, counted));
+  const console_ = await guarded("loading", () => loadConsole(core, cart, onLog, onSave, counted)).catch(async (error) => {
+    const version = await madeWith(cart);
+    throw version ? new Error(`${error.message ?? error} (made with Fablecart ${version})`) : error;
+  });
   // The page knows where the save of this game is.
   postMessage({ type: "card", card: console_.card });
   const save = await playerSave;

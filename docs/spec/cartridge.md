@@ -15,6 +15,7 @@ A game is **a single `.wasm` file**: the program and its files (study, D2).
 | Can import | the functions of the module `console_v0` and those of its libraries | ✓ |
 | Shared libraries | one custom section per library, named `lib:NAME`, see [languages.md](languages.md) | ✓ |
 | Card of the game | `cart.txt`, see below | ✓ |
+| Version | the one of the console that made it, `res:*console`: told when another version cannot play the cartridge | ✓ |
 
 A cartridge tells nothing about the computer that compiled it: the `fablecart` command removes the paths of the sources (✓).
 
@@ -29,6 +30,7 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 |---|---|---|
 | `id` | random, given by `fablecart new`, or by `fablecart build` when it is missing; the save of the player belongs to it | ✓ |
 | `title`, `author` | shown by the page | ✓ |
+| `description` | one short sentence, 160 characters at most: what the player does; for sites, shared links and menus | ✓ |
 | `players` | 1 to 4, for the gamepads | ✓ |
 | `fps` | frames per second: `60`, the usual value, or `30`, with twice the work in each one, see [cpu.md](cpu.md) | ✓ |
 | `mouse` | `yes` when the game reads the mouse, `no` otherwise and when it is missing | ✓ |
@@ -36,6 +38,8 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 | `icon` | an image of the game, `SHEET`, `SHEET:NUMBER` or `SHEET.NAME`, or a PNG file of 256×256 at most | ✓ |
 | `cover` | a PNG file of 320×240, for the page of the game; made on request, never by itself | ✓ |
 | `source` | `hidden`, the usual value, or `open`: see below | ✓ |
+
+`fablecart build` refuses an unknown key. A console that plays a cartridge ignores it: a later version may have written it.
 
 Both pictures are written again when they are packed: what a drawing program says about its author does not get out.
 

@@ -4,7 +4,9 @@ use crate::TURNS_PER_SECOND;
 
 pub const CARD: &str = "cart.txt";
 pub const MAX_PLAYERS: u32 = 4;
-const KEYS: &str = "id, title, author, players, fps, mouse, debug, icon, cover and source";
+/// Characters of a description.
+pub const MAX_DESCRIPTION: usize = 160;
+const KEYS: &str = "id, title, author, description, players, fps, mouse, debug, icon, cover and source";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Card {
@@ -12,6 +14,8 @@ pub struct Card {
     pub id: String,
     pub title: String,
     pub author: String,
+    /// One short sentence, for sites and menus.
+    pub description: String,
     pub players: u32,
     /// Frames per second: 60, or 30 for twice the work in each one.
     pub fps: u32,
@@ -27,51 +31,77 @@ pub struct Card {
     pub open_source: bool,
 }
 
-pub fn parse(text: &str) -> Result<Card, String> {
-    let mut card = Card { players: 1, fps: TURNS_PER_SECOND, ..Default::default() };
-    for (index, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
-        let error = |message: String| format!("{CARD}:{}: {message}", index + 1);
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let (key, value) = line.split_once('=').ok_or_else(|| error(format!("expected key=value, got \"{line}\"")))?;
-        let value = value.trim();
-        match key.trim() {
-            "id" if value.len() <= 64 && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') => card.id = value.into(),
-            "id" => return Err(error("an id has at most 64 letters, digits and -. Remove the line to get a new one".into())),
-            "title" => card.title = value.into(),
-            "author" => card.author = value.into(),
-            "icon" => card.icon = value.into(),
-            "cover" => card.cover = value.into(),
+/// Version of the console that made a cartridge, among its files. The star keeps it apart from those of the game.
+pub const MADE_WITH: &str = "*console";
+
+impl Card {
+    fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        let yes = |value: &str| match value {
+            "yes" => Ok(true),
+            "no" => Ok(false),
+            _ => Err(format!("{key} must be yes or no, got \"{value}\"")),
+        };
+        match key {
+            "id" if value.len() <= 64 && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') => self.id = value.into(),
+            "id" => return Err("an id has at most 64 letters, digits and -. Remove the line to get a new one".into()),
+            "title" => self.title = value.into(),
+            "author" => self.author = value.into(),
+            "description" if value.chars().count() <= MAX_DESCRIPTION => self.description = value.into(),
+            "description" => return Err(format!("a description has at most {MAX_DESCRIPTION} characters, got {}: one short sentence is enough", value.chars().count())),
+            "icon" => self.icon = value.into(),
+            "cover" => self.cover = value.into(),
             "source" => match value {
-                "open" => card.open_source = true,
-                "hidden" => card.open_source = false,
-                _ => return Err(error(format!("source must be hidden or open, got \"{value}\""))),
+                "open" => self.open_source = true,
+                "hidden" => self.open_source = false,
+                _ => return Err(format!("source must be hidden or open, got \"{value}\"")),
             },
-            "mouse" => match value {
-                "yes" => card.mouse = true,
-                "no" => card.mouse = false,
-                _ => return Err(error(format!("mouse must be yes or no, got \"{value}\""))),
-            },
-            "debug" => match value {
-                "yes" => card.debug = true,
-                "no" => card.debug = false,
-                _ => return Err(error(format!("debug must be yes or no, got \"{value}\""))),
-            },
+            "mouse" => self.mouse = yes(value)?,
+            "debug" => self.debug = yes(value)?,
             "fps" => match value {
-                "60" => card.fps = TURNS_PER_SECOND,
-                "30" => card.fps = TURNS_PER_SECOND / 2,
-                _ => return Err(error(format!("fps must be 60 or 30, got \"{value}\""))),
+                "60" => self.fps = TURNS_PER_SECOND,
+                "30" => self.fps = TURNS_PER_SECOND / 2,
+                _ => return Err(format!("fps must be 60 or 30, got \"{value}\"")),
             },
             "players" => {
                 let players = value.parse().ok().filter(|p| (1..=MAX_PLAYERS).contains(p));
-                card.players = players.ok_or_else(|| error(format!("players must be a number from 1 to {MAX_PLAYERS}, got \"{value}\"")))?;
+                self.players = players.ok_or_else(|| format!("players must be a number from 1 to {MAX_PLAYERS}, got \"{value}\""))?;
             }
-            other => return Err(error(format!("unknown key \"{other}\": use {KEYS}"))),
+            _ => return Err(format!("unknown key \"{key}\": use {KEYS}")),
         }
+        Ok(())
+    }
+}
+
+/// The lines that say something, with their number. A line without `=` has no value.
+fn lines(text: &str) -> impl Iterator<Item = (usize, &str, Option<&str>)> {
+    let lines = text.trim_start_matches('\u{feff}').lines().map(str::trim).enumerate();
+    lines.filter(|(_, line)| !line.is_empty() && !line.starts_with('#')).map(|(index, line)| match line.split_once('=') {
+        Some((key, value)) => (index + 1, key.trim(), Some(value.trim())),
+        None => (index + 1, line, None),
+    })
+}
+
+fn usual() -> Card {
+    Card { players: 1, fps: TURNS_PER_SECOND, ..Default::default() }
+}
+
+/// For the author of the game: every mistake names its line.
+pub fn parse(text: &str) -> Result<Card, String> {
+    let mut card = usual();
+    for (number, key, value) in lines(text) {
+        let set = value.ok_or_else(|| format!("expected key=value, got \"{key}\"")).and_then(|value| card.set(key, value));
+        set.map_err(|message| format!("{CARD}:{number}: {message}"))?;
     }
     Ok(card)
+}
+
+/// For the player: a later version of the console may have written lines that this one does not know, and the others still count.
+pub fn played(text: &str) -> Card {
+    let mut card = usual();
+    for (_, key, value) in lines(text) {
+        let _ = value.map(|value| card.set(key, value));
+    }
+    card
 }
 
 /// The card without what only helps the author.
@@ -88,8 +118,14 @@ mod tests {
     fn cards_are_read_and_mistakes_name_their_line() {
         let card = parse("# hello\nid=ab-12\ntitle = Zoé = 1\n\nplayers=2\n").unwrap();
         assert_eq!(card, Card { id: "ab-12".into(), title: "Zoé = 1".into(), players: 2, fps: 60, ..Default::default() });
-        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("name=x", "unknown key \"name\"")] {
+        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("name=x", "unknown key \"name\""), (&format!("description={}", "é".repeat(161)), "at most 160 characters, got 161")] {
             assert!(parse(text).unwrap_err().contains(expected), "{text}");
         }
+    }
+
+    #[test]
+    fn a_card_of_a_later_version_keeps_what_is_known() {
+        let card = played("title=Later\ngravity=low\nfps=120\nplayers=2\nwords\nmouse=yes");
+        assert_eq!(card, Card { title: "Later".into(), players: 2, mouse: true, ..usual() });
     }
 }

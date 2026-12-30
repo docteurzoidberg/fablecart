@@ -4,7 +4,8 @@
     python3 tools/build_archive.py                  for this kind of computer and for ARM 64 bits
     python3 tools/build_archive.py x86_64           for one of them
 
-Needs what tools/check.sh builds (engine of the scripts, core of the page, libraries), and Nix, which only downloads the compiler here. The programs are linked
+Needs what tools/check.sh builds (engine of the scripts, core of the page, libraries), and cargo-zigbuild with zig, or Nix, which then
+only downloads them. The programs are linked
 statically: they run on any Linux, without a library of the system. Refuses to finish if a file tells anything about the computer that built it.
 """
 import argparse
@@ -36,7 +37,11 @@ SYSTEMS = {"x86_64": ("x86_64-unknown-linux-musl", "linux-x64"), "aarch64": ("aa
 READ_ME = """\
 Fablecart {version}, for Linux on {system}
 
-A fantasy console made for agents. This folder is complete: put it where you want, and keep it whole.
+A fantasy console made for agents. This folder is complete. Install it for you alone, without administrator rights:
+
+    ./fablecart setup
+
+Or put this folder where you want, and keep it whole:
 
     ./fablecart new ~/my-game --language typescript    a new game, that already runs
     ./fablecart play FILE.wasm                         a game that somebody gave you
@@ -79,7 +84,8 @@ def compile_programs(target: str) -> dict[str, Path]:
     sysroot = subprocess.run(["rustc", "--print", "sysroot"], check=True, capture_output=True, text=True).stdout.strip()
     names = {cargo_home: "cargo", sysroot: "rust", str(ROOT): "console"}
     flags = "\x1f".join(f"--remap-path-prefix={folder}={name}" for folder, name in names.items())
-    nix = ["nix", "--extra-experimental-features", "nix-command flakes", "shell", "nixpkgs#cargo-zigbuild", "nixpkgs#zig", "-c"]
+    # The compiler for both kinds of computers: the one of the computer, or Nix brings it.
+    nix = [] if shutil.which("cargo-zigbuild") and shutil.which("zig") else ["nix", "--extra-experimental-features", "nix-command flakes", "shell", "nixpkgs#cargo-zigbuild", "nixpkgs#zig", "-c"]
     environment = os.environ | {"CARGO_ENCODED_RUSTFLAGS": flags}
     packages = [word for name in PROGRAMS for word in ("-p", name)]
     subprocess.run([*nix, "cargo", "zigbuild", "--release", "--locked", *packages, "--target", target], cwd=SOFTWARE, env=environment, check=True)

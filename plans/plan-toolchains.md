@@ -40,6 +40,8 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
   la commande ou de modifier le `PATH` (sa demande) ; elle sert surtout aux personnes. **L'agent utilise toujours le chemin complet**
   (précision de l'utilisateur), que la commande soit dans le `PATH` ou non. Linux et Mac : un lien dans `~/.local/bin` vers `current/fablecart`.
 
+- 2026-12-30 — **Les archives se publient dès maintenant** dans les « Releases » du dépôt public `docteurzoidberg/fablecart`, sans attendre la v0 (décision de l'utilisateur : ce sera de toute façon la source). Leur texte dit que la
+  console change encore.
 - 2026-12-30 — **Toutes les versions installées sont gardées** (demande de l'utilisateur), pour qu'une cartouche ancienne trouve toujours une console qui la joue. Une commande de désinstallation demande
   lesquelles supprimer. Cela s'ajoute aux règles de `PLAN.md` sans les remplacer : la dernière version doit toujours jouer les anciennes cartouches, car un ami ou le site n'ont que celle-là.
 
@@ -130,9 +132,35 @@ se partage donc tel quel. Tant que la console n'est pas installée à cet endroi
 
 **Fait quand :** plus aucun `./console` hors du journal, un dossier de jeu ne contient aucun chemin de l'ordinateur, `tools/check.sh` passe et l'archive refaite passe `tools/archive_trial.sh`.
 
+### ✓ T6a — Version et description dans la cartouche
+
+- **Description** (accord de l'utilisateur, 2026-12-30) : `description` dans `cart.txt`, une phrase courte et facultative, gardée dans la cartouche publiée ; pour le site, les liens partagés et les menus.
+- **Version** : `fablecart build` note dans la cartouche la version qui l'a faite. Quand la console ne peut pas la jouer, son message dit les deux versions.
+- **Fiche d'une version plus récente** (défaut trouvé le 2026-12-30) : une seule ligne inconnue de `cart.txt` faisait oublier à la console toute la fiche (joueurs, souris, cadence). La console ignore maintenant
+  seulement cette ligne ; `fablecart build` la refuse toujours, avec son numéro.
+
+**Fait quand :** les essais couvrent une cartouche d'une autre version, et la description de nos dix jeux et démos vient de leur `cart.txt`, sur le site aussi.
+
+### ● T6b — Installer, mettre à jour, retirer
+
+- **`fablecart setup`**, lancé depuis l'archive décompressée : se copie dans `versions/N/`, fait pointer `current`, vérifie, et propose la commande. Rien n'est modifié hors de son dossier sans accord.
+- **Commande `fablecart`** (Décisions) : le skill demande, montre ce qui sera modifié, puis vérifie que la commande répond. Si `~/.local/bin` n'est pas dans le `PATH`, `fablecart setup` propose d'ajouter la ligne à la configuration du shell, ou la donne à copier.
+  Il sait aussi la retirer.
+  - Windows, proposé, à essayer avec T5b : `%LOCALAPPDATA%\Fablecart\current` ajouté au `PATH` de l'utilisateur (registre, pas `setx`, qui coupe les longs `PATH`) ; `current` est une jonction, à
+    vérifier sans droits d'administrateur. Seul `fablecart.exe` est à la racine de l'archive : rien d'autre n'entre dans le `PATH`.
+- **`fablecart update`** (règles du 2026-12-30, `PLAN.md`) : installe la nouvelle version à côté de l'ancienne, renouvelle le `sdk/` des jeux de `games/`, rejoue leurs tests et dit ce qui a
+  changé ; une commande revient à la version d'avant. Jamais automatique.
+- **`fablecart uninstall`** (demande de l'utilisateur) : montre les versions avec leur date et leur taille (environ 50 Mo chacune), et demande lesquelles supprimer. La version en service ne part qu'en
+  dernier, ou en en choisissant une autre. Tout retirer enlève aussi la commande et les raccourcis ; `data/` (progression, états) n'est effacé que sur une question à part.
+- **Choisir la version pour une cartouche** (accord de l'utilisateur, 2026-12-30) : la cartouche note la version qui l'a faite ; la dernière console la joue d'abord, et si elle ne peut pas, propose une version
+  installée plus ancienne. Jamais sans le demander : une ancienne version peut avoir des failles corrigées depuis, ce qui compte pour une cartouche reçue.
+
+**Fait quand :** dans un conteneur Linux vide et sur l'uConsole, une version s'installe, une seconde la remplace, on revient à la première, une cartouche trouve la version qui la joue, et tout se retire sans toucher à
+`data/`.
+
 ### ○ T6 — Dépôt des joueurs et skill `fablecart-setup`
 
-Après T5a, dont elle utilise les archives, et P8h de `plan-prototypes.md` ; avant D3 de `plan-desktop-app.md`. Le dépôt `fablecart-studio` reste privé tant que l'utilisateur ne l'ouvre pas ; il dit que la console change
+Après T6b ; avant D3 de `plan-desktop-app.md`. Le dépôt `fablecart-studio` reste privé tant que l'utilisateur ne l'ouvre pas ; il dit que la console change
 encore, et qu'un jeu peut ne plus marcher après une mise à jour.
 
 - **Dépôt des joueurs** : `AGENTS.md`, `CLAUDE.md`, skills pour joueurs, exemples, dossier `games/` vide. Rempli par un script depuis le dépôt
@@ -153,17 +181,6 @@ encore, et qu'un jeu peut ne plus marcher après une mise à jour.
   - Linux : un fichier `.desktop` et les icônes dans `~/.local/share` ; menus des bureaux et rofi, donc l'uConsole.
   - Windows : menu Démarrer de l'utilisateur, et bureau s'il le veut. Console installée dans WSL : le raccourci ouvre la runtime Windows.
   - Mac : une petite application dans `~/Applications`, avec T5b.
-- **Commande `fablecart`** (Décisions) : le skill demande, montre ce qui sera modifié, puis vérifie que la commande répond. Si `~/.local/bin` n'est pas dans le `PATH`, `fablecart setup` propose d'ajouter la ligne à la configuration du shell, ou la donne à copier.
-  Il sait aussi la retirer.
-  - Windows, proposé, à essayer avec T5b : `%LOCALAPPDATA%\Fablecart\current` ajouté au `PATH` de l'utilisateur (registre, pas `setx`, qui coupe les longs `PATH`) ; `current` est une jonction, à
-    vérifier sans droits d'administrateur. Seul `fablecart.exe` est à la racine de l'archive : rien d'autre n'entre dans le `PATH`.
-- **`fablecart update`** (règles du 2026-12-30, `PLAN.md`) : installe la nouvelle version à côté de l'ancienne, renouvelle le `sdk/` des jeux de `games/`, rejoue leurs tests et dit ce qui a
-  changé ; une commande revient à la version d'avant. Jamais automatique.
-- **`fablecart uninstall`** (demande de l'utilisateur) : montre les versions avec leur date et leur taille (environ 50 Mo chacune), et demande lesquelles supprimer. La version en service ne part qu'en
-  dernier, ou en en choisissant une autre. Tout retirer enlève aussi la commande et les raccourcis ; `data/` (progression, états) n'est effacé que sur une question à part.
-- **Description** (accord de l'utilisateur, 2026-12-30) : `description` dans `cart.txt`, une phrase courte et facultative, gardée dans la cartouche publiée ; pour le site, les liens partagés et les menus.
-- **Choisir la version pour une cartouche** (accord de l'utilisateur, 2026-12-30) : la cartouche note la version qui l'a faite ; la dernière console la joue d'abord, et si elle ne peut pas, propose une version
-  installée plus ancienne. Jamais sans le demander : une ancienne version peut avoir des failles corrigées depuis, ce qui compte pour une cartouche reçue.
 - Relancé, le skill ajoute un langage, met à jour ou cherche une panne.
 - À vérifier sur un vrai Mac : un téléchargement en ligne de commande échappe-t-il au blocage d'Apple ?
 
@@ -202,12 +219,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — Décidé : toutes les versions sont gardées ; fablecart uninstall demande lesquelles supprimer.
 - 2026-12-30 — T5a faite : archives Linux PC (19,7 Mo) et ARM (17,8 Mo), essayées sans réseau ni Rust ni Node, et sur l'uConsole.
 - 2026-12-30 — T5c faite : une seule commande, fablecart ; un jeu ne contient plus de lanceur ; 492 essais réussis, archives refaites.
+- 2026-12-30 — T6 coupée en trois : T6a (version et description dans la cartouche), T6b (installer, mettre à jour, retirer), T6 (dépôt et skill).
+- 2026-12-30 — T6b : archives publiées dès maintenant dans les Releases du dépôt public (décision de l'utilisateur).
+- 2026-12-30 — T6a faite : la cartouche note sa version et sa description ; une ligne inconnue de cart.txt ne fait plus oublier toute la fiche.
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** T1, T5a et T5c faites. Les archives de la console pour Linux se font avec `tools/build_archive.py` et s'essaient avec `tools/archive_trial.sh`. Pas publiées.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** T6 (`fablecart-studio`, privé), puis le chat voleur, et D3 de `plan-desktop-app.md`.
+- **Où on en est :** T1, T5a, T5c et T6a faites. T6b construite et essayée sur PC dans un conteneur.
+- **En cours, non terminé :** T6b : essai sur l'uConsole, et première « Release », 0.1.0, par l'action GitHub (`.github/workflows/release.yml`).
+- **Prochaine action :** lancer l'action à la main, corriger, puis étiquette `v0.1.0` ; mettre l'archive téléchargée dans le README et le guide ; ensuite T6.
 - **En attente de l'utilisateur :** rien.

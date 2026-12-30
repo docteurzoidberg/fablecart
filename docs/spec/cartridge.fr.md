@@ -15,6 +15,7 @@ Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D
 | Peut importer | les fonctions du module `console_v0` et celles de ses librairies | ✓ |
 | Librairies partagées | une section personnalisée par librairie, nommée `lib:NOM`, voir [languages.md](languages.fr.md) | ✓ |
 | Fiche du jeu | `cart.txt`, voir plus bas | ✓ |
+| Version | celle de la console qui l'a faite, `res:*console` : dite quand une autre version ne sait pas jouer la cartouche | ✓ |
 
 Une cartouche ne dit rien de l'ordinateur qui l'a compilée : la commande `fablecart` retire les chemins des sources (✓).
 
@@ -29,6 +30,7 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 |---|---|---|
 | `id` | tiré au hasard, donné par `fablecart new`, ou par `fablecart build` s'il manque ; la sauvegarde du joueur lui appartient | ✓ |
 | `title`, `author` | montrés par la page | ✓ |
+| `description` | une phrase courte, 160 caractères au plus : ce que fait le joueur ; pour les sites, les liens partagés et les menus | ✓ |
 | `players` | 1 à 4, pour les manettes | ✓ |
 | `fps` | images par seconde : `60`, la valeur habituelle, ou `30`, avec deux fois plus de travail dans chacune, voir [cpu.md](cpu.fr.md) | ✓ |
 | `mouse` | `yes` quand le jeu lit la souris, `no` sinon et quand la ligne manque | ✓ |
@@ -36,6 +38,8 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 | `icon` | une image du jeu, `PLANCHE`, `PLANCHE:NUMÉRO` ou `PLANCHE.NOM`, ou un fichier PNG de 256×256 au plus | ✓ |
 | `cover` | un fichier PNG de 320×240, pour la page du jeu ; fait à la demande, jamais tout seul | ✓ |
 | `source` | `hidden`, valeur habituelle, ou `open` : voir plus bas | ✓ |
+
+`fablecart build` refuse une clé inconnue. Une console qui joue une cartouche l'ignore : une version plus récente a pu l'écrire.
 
 Les deux images sont réécrites en entrant dans la cartouche : ce qu'un logiciel de dessin dit de son auteur ne sort pas.
 

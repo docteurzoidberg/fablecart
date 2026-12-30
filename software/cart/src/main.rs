@@ -1,11 +1,12 @@
-//! cart build GAME_DIR -o OUT.wasm --runtime RUNTIME.wasm --sdk SDK_DIR --tsc TSC [--libraries DIR]
-//! cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR]
+//! cart build GAME_DIR -o OUT.wasm --runtime RUNTIME.wasm --sdk SDK_DIR --tsc TSC [--libraries DIR] [--console VERSION]
+//! cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR] [--console VERSION]
 //! cart publish CART.wasm -o OUT.wasm [--compiler COMPILER.wasm]
 //!
 //! `build` makes a cartridge from TypeScript, `pack` from a compiled program (Rust, C...).
 //! Both add the libraries that the game imports: DIR holds NAME.wasm and NAME.d.ts for each, and NAME.js
 //! for the functions that scripts call in another way than with numbers.
 //! Both check the sprite files and the `cart.txt` of GAME_DIR, and add the pictures.
+//! With --console, both note in the cartridge which version of the console made it.
 //! `publish` makes the same game without its comments, with its pictures compressed. With the compiler, its scripts are
 //! compiled: nobody can read its source.
 //!
@@ -15,7 +16,7 @@
 mod pictures;
 mod publish;
 
-use console_core::card::{CARD, Card};
+use console_core::card::{CARD, Card, MADE_WITH};
 use std::{fs, path::{Path, PathBuf}, process::{Command, ExitCode}};
 use swc_common::{FileName, GLOBALS, Globals, SourceMap, errors::{DiagnosticBuilder, Emitter, Handler}, sync::Lrc};
 use swc_ts_fast_strip::{Mode, Options, operate};
@@ -31,16 +32,22 @@ struct Args {
     libraries: Option<PathBuf>,
     files: Option<PathBuf>,
     compiler: Option<PathBuf>,
+    console: Option<String>,
 }
 
 fn parse_args() -> Result<Args, String> {
     let mut list = std::env::args().skip(1);
     let command = list.next().unwrap_or_default();
     if !["build", "pack", "publish"].contains(&command.as_str()) {
-        return Err("usage: cart build GAME_DIR -o OUT.wasm --runtime FILE --sdk DIR --tsc FILE [--libraries DIR]\n       cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR]\n       cart publish CART.wasm -o OUT.wasm [--compiler FILE]".into());
+        return Err("usage: cart build GAME_DIR -o OUT.wasm --runtime FILE --sdk DIR --tsc FILE [--libraries DIR] [--console VERSION]\n       cart pack GAME.wasm -o OUT.wasm --libraries DIR [--files GAME_DIR] [--console VERSION]\n       cart publish CART.wasm -o OUT.wasm [--compiler FILE]".into());
     }
     let (mut game, mut out, mut runtime, mut sdk, mut tsc, mut libraries, mut data, mut compiler) = (None, None, None, None, None, None, None, None);
+    let mut console = None;
     while let Some(arg) = list.next() {
+        if arg == "--console" {
+            console = Some(list.next().ok_or("--console needs a value")?);
+            continue;
+        }
         let slot = match arg.as_str() {
             "-o" => &mut out,
             "--runtime" => &mut runtime,
@@ -68,6 +75,7 @@ fn parse_args() -> Result<Args, String> {
         libraries,
         files: data,
         compiler,
+        console,
         command,
     })
 }
@@ -297,6 +305,7 @@ fn build(args: &Args) -> Result<(), String> {
         pack(&mut cart, &format!("lib:{}", library.name), &library.wasm);
         packed += &format!(" + {}", library.name);
     }
+    sign(args, &mut cart);
     finish(args, &cart, &packed)
 }
 
@@ -325,7 +334,15 @@ fn pack_program(args: &Args) -> Result<(), String> {
         pack(&mut cart, &format!("lib:{}", library.name), &library.wasm);
         packed += &format!(" + {}", library.name);
     }
+    sign(args, &mut cart);
     finish(args, &cart, &packed)
+}
+
+/// Notes which version of the console makes this cartridge.
+fn sign(args: &Args, cart: &mut Vec<u8>) {
+    if let Some(version) = &args.console {
+        pack(cart, &format!("res:{MADE_WITH}"), version.as_bytes());
+    }
 }
 
 /// Makes the file that a player receives.

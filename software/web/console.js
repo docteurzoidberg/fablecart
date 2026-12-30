@@ -28,6 +28,14 @@ function readCard(module) {
   return { ...card, players: Number(card.players ?? 1), mouse: card.mouse === "yes", debug: card.debug === "yes", icon: WebAssembly.Module.customSections(module, "res:*icon.png")[0] };
 }
 
+/** Version of the console that made a cartridge, for the message of one that does not start. */
+export async function madeWith(cartBytes) {
+  const module = await WebAssembly.compile(cartBytes).catch(() => undefined);
+  const file = module && WebAssembly.Module.customSections(module, "res:*console")[0];
+  const version = file && new TextDecoder().decode(file);
+  return /^\d+\.\d+\.\d+$/.test(version) ? version : undefined;
+}
+
 /** `onSave` receives what the game keeps for its player. Without `counted`, the work of the game is not counted. */
 export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}, counted = true) {
   const core = (await WebAssembly.instantiate(coreBytes)).instance.exports;

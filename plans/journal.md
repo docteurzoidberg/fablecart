@@ -4,6 +4,29 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-toolchains T6b
+
+**Construit.** `software/command/src/install.rs` : `setup`, `update`, `use`, `uninstall`, et `renew` pour un jeu. Aucun accès au réseau dans le programme : `curl` ou `wget`, puis `tar`, ceux du système. Empreinte SHA-256 comparée à
+celle de la « Release ». `current` change d'un coup (`rename`). Une seule bibliothèque ajoutée, `sha2`.
+
+**Choix de détail, à confirmer.** `fablecart use VERSION` pour revenir en arrière. Le guide `AGENTS.md` d'un jeu n'est pas remplacé, car l'auteur a pu y écrire : le nouveau va dans `out/AGENTS.md`, et la réponse le dit.
+
+**Essais.** `tools/install_trial.sh`, 31 essais dans un conteneur sans réseau : deux fausses versions servies par un petit serveur local, téléchargement abîmé refusé, retour en arrière, retrait qui garde `data/`.
+`tools/check.sh` : 495 essais, 0 échec.
+
+**Publication.** `.github/workflows/release.yml` : une étiquette `vN` compile, lance `tools/check.sh`, essaie les archives sur un PC et un ARM de GitHub, puis publie avec une preuve d'origine. Lancée à la main, elle ne publie rien.
+Actions et outils fixés par leur empreinte ; `fetch-vendor.sh` contrôle maintenant ses téléchargements.
+
+## 2026-12-30 — plan-toolchains T6a
+
+**Version.** Section `res:*console` de la cartouche, écrite par `cart --console` quand la commande `fablecart` l'appelle. Les petits jeux des essais n'en ont pas : leurs fichiers n'ont pas changé. `fablecart play FICHIER`
+essaie d'abord de charger une cartouche d'une autre version, pour répondre clairement ; la page ajoute « made with Fablecart N » à son message.
+
+**Fiche.** `card::parse` pour l'auteur (chaque faute donne sa ligne), `card::played` pour le joueur (une ligne inconnue ou fausse est ignorée, les autres comptent). Avant, une seule ligne inconnue rendait
+la fiche entière vide : un joueur, 60 images par seconde, pas de souris, sans aucun message.
+
+**Descriptions.** 160 caractères au plus. Les textes de `tools/site/games.json` sont passés dans les `cart.txt` ; `build_site.py` les y lit.
+
 ## 2026-12-30 — plan-prototypes P8h
 
 **Fait.** Quatre commits : cœur, page et console sans fenêtre ; TypeScript, assembleur, voxel et son ; commande `fablecart` ; documents. Un seul projet Rust (`software/Cargo.toml`), un seul script de

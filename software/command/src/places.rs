@@ -85,10 +85,14 @@ pub fn typed() -> String {
 fn typed_from(program: &Path, home: Option<&Path>) -> String {
     let versions = program.ancestors().nth(2).filter(|f| f.ends_with("versions"));
     let current = versions.and_then(Path::parent).zip(program.file_name()).map(|(root, name)| root.join("current").join(name));
-    let program = current.filter(|p| p.exists()).unwrap_or_else(|| program.to_owned());
+    shown(&current.filter(|p| p.exists()).unwrap_or_else(|| program.to_owned()), home)
+}
+
+/// A path as it can be typed in a terminal, without the name of the user.
+pub fn shown(program: &Path, home: Option<&Path>) -> String {
     let (start, rest) = match home.and_then(|h| program.strip_prefix(h).ok()) {
         Some(rest) => ("~/", rest),
-        None => ("", program.as_path()),
+        None => ("", program),
     };
     let rest = rest.to_string_lossy();
     let plain = rest.chars().all(|c| c.is_ascii_alphanumeric() || "/._-+".contains(c));

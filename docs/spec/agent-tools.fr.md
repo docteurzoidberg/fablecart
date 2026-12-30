@@ -53,6 +53,30 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; partage en une commande par le joueur ◐ | ◐ |
 | Couche MCP et skill pour les agents des joueurs | | ◐ |
 
+## Installer, mettre à jour, retirer
+
+Pour Linux, sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décompressée, copie la console dans `~/.local/share/fablecart` :
+
+| Élément | Rôle | État |
+|---|---|---|
+| `versions/N/` | une console entière par version : toutes sont gardées, pour qu'une vieille cartouche en trouve une qui la joue | ✓ |
+| `current` | mène à la version en service ; les guides des jeux la nomment | ✓ |
+| `data/` | ce que les jeux gardent pour leur joueur : aucune mise à jour n'y touche. Pour la future version avec fenêtre | ◐ étape D3 |
+
+| Commande | Effet | État |
+|---|---|---|
+| `fablecart setup` | installe ; la réponse dit ce qu'il reste à demander à l'utilisateur | ✓ |
+| `fablecart setup --command`, `--path` | ajoute le lien `~/.local/bin/fablecart` ; ajoute ce dossier au `PATH` de bash, zsh ou fish. `--no-command` retire les deux | ✓ |
+| `fablecart update` | télécharge la dernière version, vérifie son empreinte, puis donne à chaque jeu son nouveau `sdk/` et rejoue ses tests. Prend aussi une version, ou une archive déjà là | ✓ |
+| `fablecart use VERSION` | revient à une version installée, ou repart en avant | ✓ |
+| `fablecart uninstall` | liste les versions installées, avec leur date et leur taille ; `VERSION…` en retire, `--all` les retire toutes avec la commande, et `--data` aussi la progression du joueur | ✓ |
+| `fablecart renew` | dans le dossier d'un jeu : son `sdk/` et ses tests à nouveau, appelée par `update` et `use` | ✓ |
+
+- Rien ne change hors de ce dossier sans `--command` ou `--path` : un agent demande d'abord à l'utilisateur. Dans un terminal, `setup` et `uninstall` posent la question eux-mêmes.
+- Une commande `fablecart` qui n'est pas la nôtre n'est jamais remplacée.
+- Quand une cartouche faite par une autre version ne se lance pas, `fablecart play` nomme la version installée qui saurait la jouer. Elle n'est jamais lancée sans demander.
+- Les téléchargements viennent des « Releases » du dépôt public, compilées par GitHub (◐ pas encore publiées). `tools/install_trial.sh` essaie tout cela dans un dossier à lui.
+
 ## Options pour jouer une cartouche telle quelle
 
 Pour les essais de la console : la cartouche est jouée telle quelle, depuis n'importe quel dossier, et une erreur va dans la sortie d'erreur. Un agent qui fait un jeu n'en a pas besoin.

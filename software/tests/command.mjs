@@ -170,11 +170,11 @@ try {
     // The file to publish is alone, named after the title, with a cover and without the source.
     game("run", "--frames", "10", "--shots", "5");
     const published = (text) => {
-      writeFileSync(join(folder, "game/cart.txt"), card.replace(/title=.*/, "title=My Game").replace("cover=", "cover=cover.png").replace("source=hidden", text));
+      writeFileSync(join(folder, "game/cart.txt"), card.replace(/title=.*/, "title=My Game").replace("cover=", "cover=cover.png").replace("description=", "description=Catch the stars.").replace("source=hidden", text));
       return game("build");
     };
     const noCover = game("build");
-    check(`${language}: a missing cover is told`, noCover.note?.includes("cover.png") && noCover.warnings.length === 0, noCover.error);
+    check(`${language}: a missing cover is told`, noCover.note?.includes("cover.png") && noCover.note.includes("no description") && noCover.warnings.length === 0, noCover.error);
     copyFileSync(join(folder, "out/shots/frame-00005.png"), join(folder, "game/cover.png"));
     const closed = published("source=hidden");
     const file = join(folder, "dist/my-game.wasm");
@@ -268,6 +268,17 @@ try {
   check("play FILE records nothing", !received.url.includes("record") && !received.recordings && kept.status === 400 && readdirSync(downloads).length === 2, received.url);
   other.kill();
   check("play FILE refuses another file", answer(TOOL, ["play", "photo.wasm"], downloads).error?.includes("not a cartridge"));
+  // Same length: the sizes in the file stay right.
+  const changed = (version, module) => {
+    const cart = readFileSync(join(downloads, "received.wasm"), "latin1");
+    const own = /console(\d+\.\d+\.\d+)/.exec(cart)[1];
+    writeFileSync(join(downloads, "other.wasm"), cart.replace(`*console${own}`, `*console${version}`).replaceAll("console_v0", module), "latin1");
+    return answer(TOOL, ["play", "other.wasm"], downloads).error ?? "";
+  };
+  check("play FILE names the version of a cartridge it cannot play", /console_v9[^]*made with Fablecart 9\.9\.9[^]*a later console/.test(changed("9.9.9", "console_v9")));
+  check("play FILE proposes an older version", changed("0.0.1", "console_v9").includes("an older console"));
+  const alone = spawnSync(TOOL, ["run", "other.wasm"], { cwd: downloads, encoding: "utf8" });
+  check("run FILE names the version too", alone.status === 1 && alone.stderr.includes("made with Fablecart 0.0.1"), alone.stderr);
   check("play FILE names a missing file", answer(TOOL, ["play", "missing.wasm"], downloads).error?.startsWith("missing.wasm: "));
 } finally {
   rmSync(temp, { recursive: true, force: true });

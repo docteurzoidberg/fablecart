@@ -2,6 +2,8 @@
 id=mhtvdqbbg6quvmet
 title=Small Time
 author=an agent, from one sentence
+# One short sentence for sites and menus: what the player does.
+description=A city seen from above, eight jobs, cars to steal and police cars that hunt you down.
 # 1 to 4.
 players=1
 # An image of sprites.txt, such as hero:4 or hero.jump, or a PNG file.

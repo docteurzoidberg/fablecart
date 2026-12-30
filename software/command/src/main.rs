@@ -2,12 +2,15 @@
 
 mod alone;
 mod card;
+mod install;
 mod places;
 mod player;
 mod run_report;
 mod sound_report;
 mod tests;
+mod version;
 
+use native::machine::Machine;
 use places::Places;
 use serde_json::{Value, json};
 use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}, time::SystemTime};
@@ -37,7 +40,17 @@ fablecart play [--port N] [--load]              checks, then serves the game to 
 fablecart play FILE.wasm [--port N] [--load]    plays a cartridge made by someone else, from any folder; records nothing
 fablecart --version                             tells the version of the console
 
-The other commands, except new, work in the folder of a game. Buttons: left right up down
+fablecart setup [--command] [--path]            from its decompressed archive, installs the console for you alone, in ~/.local/share/fablecart;
+                                                --command adds a link in ~/.local/bin, --path adds that folder to the PATH of your shell,
+                                                --no-command removes both
+fablecart update [VERSION|FILE.tar.gz]          downloads and installs the latest version, keeps the others, and tries the games
+                                                of this folder again, or those in its folder games
+fablecart use VERSION                           goes back to an installed version, or forward again
+fablecart uninstall [VERSION...] [--all [--data]]   lists the installed versions, or removes some, or all of them;
+                                                --data also removes what the games kept for you
+fablecart renew                                 gives a game the functions of this version, and tries it again
+
+new, setup, update, use and uninstall work from any folder, the others in the folder of a game. Buttons: left right up down
 a b x y l r start select, and 2:left for player 2.";
 
 /// What went wrong, for the JSON answer.
@@ -57,7 +70,7 @@ fn empty_report(mut failure: Value) -> Value {
     failure
 }
 
-fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+pub(crate) fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
@@ -65,6 +78,46 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
         if entry.file_type()?.is_dir() { copy_tree(&entry.path(), &target)? } else { fs::copy(entry.path(), target).map(|_| ())? }
     }
     Ok(())
+}
+
+/// The guide of a game for its agent.
+fn guide(places: &Places, language: &str) -> std::io::Result<String> {
+    let guide = fs::read_to_string(places.templates.join("common/AGENTS.md"))?;
+    let own = fs::read_to_string(places.templates.join(language).join("guide.md"))?;
+    Ok(guide.replace("{{LANGUAGE}}\n", &own).replace("{{FABLECART}}", &places::typed()))
+}
+
+/// The functions of the console, in the folder of a game.
+fn copy_sdk(places: &Places, language: &str, folder: &Path) -> std::io::Result<()> {
+    let sdk = folder.join("sdk");
+    if language == "typescript" {
+        fs::create_dir_all(&sdk)?;
+        fs::copy(places.sdk.join("cart-sdk.d.ts"), sdk.join("cart-sdk.d.ts"))?;
+    } else {
+        fs::create_dir_all(sdk.join("src"))?;
+        fs::copy(&places.rust_sdk, sdk.join("src/lib.rs"))?;
+        fs::copy(&places.rust_voxel, sdk.join("voxel.rs"))?;
+    }
+    fs::copy(places.libraries.join("voxel.d.ts"), sdk.join("voxel.d.ts")).map(|_| ())
+}
+
+/// After a change of version: gives the game the functions of this one, and tries it again.
+fn renew() -> Result<Value, Value> {
+    let error = |e: std::io::Error| failure("renew", e);
+    let places = Places::find().map_err(|e| failure("renew", e))?;
+    if !Path::new(card::FILE).exists() {
+        return Err(failure("renew", "no game here: go to the folder of the game first"));
+    }
+    let language = if Path::new("Cargo.toml").exists() { "rust" } else { "typescript" };
+    copy_sdk(&places, language, Path::new(".")).map_err(error)?;
+    let guide = guide(&places, language).map_err(error)?;
+    let mut answer = if Path::new(tests::FILE).exists() { test(&[])? } else { build().map(|(_, warnings)| json!({ "ok": true, "warnings": warnings }))? };
+    // The author may have written in theirs.
+    if fs::read_to_string("AGENTS.md").is_ok_and(|own| own != guide) {
+        fs::create_dir_all("out").and_then(|()| fs::write("out/AGENTS.md", guide)).map_err(error)?;
+        answer["guide"] = json!("AGENTS.md is not the guide of this version, which is in out/AGENTS.md: replace it, and keep what was added for this game");
+    }
+    Ok(answer)
 }
 
 fn new(folder: &Path, language: &str) -> Result<Value, Value> {
@@ -76,27 +129,14 @@ fn new(folder: &Path, language: &str) -> Result<Value, Value> {
     }
     let places = Places::find().map_err(|e| failure("new", e))?;
     let create = || -> std::io::Result<()> {
-        let common = places.templates.join("common");
-        let own = places.templates.join(language);
-        copy_tree(&own.join("files"), folder)?;
-        let guide = fs::read_to_string(common.join("AGENTS.md"))?;
-        let guide = guide.replace("{{LANGUAGE}}\n", &fs::read_to_string(own.join("guide.md"))?).replace("{{FABLECART}}", &places::typed());
-        fs::write(folder.join("AGENTS.md"), guide)?;
+        copy_tree(&places.templates.join(language).join("files"), folder)?;
+        fs::write(folder.join("AGENTS.md"), guide(&places, language)?)?;
         // Claude Code reads this name.
         fs::write(folder.join("CLAUDE.md"), "@AGENTS.md\n")?;
         fs::write(folder.join(".gitignore"), "/dist/\n/out/\n/target/\n")?;
-        fs::create_dir_all(folder.join("sdk/src"))?;
-        if language == "typescript" {
-            fs::remove_dir(folder.join("sdk/src"))?;
-            fs::copy(places.sdk.join("cart-sdk.d.ts"), folder.join("sdk/cart-sdk.d.ts"))?;
-        } else {
-            fs::copy(&places.rust_sdk, folder.join("sdk/src/lib.rs"))?;
-            fs::copy(&places.rust_voxel, folder.join("sdk/voxel.rs"))?;
-        }
+        copy_sdk(&places, language, folder)?;
         let name = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        fs::write(folder.join(card::FILE), card::new(&name))?;
-        fs::copy(places.libraries.join("voxel.d.ts"), folder.join("sdk/voxel.d.ts"))?;
-        Ok(())
+        fs::write(folder.join(card::FILE), card::new(&name))
     };
     create().map_err(|e| failure("new", e))?;
     Ok(json!({ "ok": true, "folder": folder, "next": "read AGENTS.md in this folder: it gives the commands" }))
@@ -161,12 +201,12 @@ fn build() -> Result<(PathBuf, Vec<String>), Value> {
         let cargo = Path::new("cargo");
         run_command(cargo, Command::new(cargo).args(arguments).env("CARGO_ENCODED_RUSTFLAGS", anonymous_paths())).map_err(error)?;
         let program = "target/wasm32-unknown-unknown/release/game.wasm";
-        let output = command(&places.cart, &["pack", program, "-o", text(&out), "--libraries", libraries, "--files", "game"]);
+        let output = command(&places.cart, &["pack", program, "-o", text(&out), "--libraries", libraries, "--files", "game", "--console", version::OWN]);
         notes.extend(warnings(&output.map_err(|e| failure("build", from_project(&e)))?));
         Ok((out, notes))
     } else {
         let [runtime, sdk, tsc] = [&places.runtime, &places.sdk, &places.tsc].map(|p| text(p));
-        let arguments = ["build", "game", "-o", text(&out), "--runtime", runtime, "--sdk", sdk, "--tsc", tsc, "--libraries", libraries];
+        let arguments = ["build", "game", "-o", text(&out), "--runtime", runtime, "--sdk", sdk, "--tsc", tsc, "--libraries", libraries, "--console", version::OWN];
         let output = command(&places.cart, &arguments).map_err(|e| failure("build", from_project(&e)))?;
         notes.extend(warnings(&output));
         Ok((out, notes))
@@ -216,7 +256,11 @@ fn publish() -> Result<Value, Value> {
         arguments.extend(["--compiler", text(&places.compiler)]);
     }
     command(&places.cart, &arguments).map_err(error)?;
-    let note = if card.cover.is_empty() { "no cover: when the game is finished, offer to make game/cover.png for its page" } else { "" };
+    let missing = [
+        (card.description.is_empty(), "no description: write one short sentence in game/cart.txt, that says what the player does"),
+        (card.cover.is_empty(), "no cover: when the game is finished, offer to make game/cover.png for its page"),
+    ];
+    let note = missing.iter().filter(|(missing, _)| *missing).map(|(_, text)| *text).collect::<Vec<_>>().join("; ");
     let source = if script && card.open_source { "readable by anyone in the published file" } else { "not in the published file" };
     Ok(json!({ "ok": true, "publish": file, "bytes": fs::metadata(&file).map_or(0, |m| m.len()), "source": source, "warnings": notes, "note": note }))
 }
@@ -282,8 +326,25 @@ fn play_alone(cart: &Path, found: Vec<String>, arguments: &[String], out: &Path)
 fn run_file(arguments: &[String]) -> Result<(), String> {
     let mut notes = Vec::new();
     let result = alone::parse(arguments).and_then(|options| alone::run(&options, &mut notes).map_err(|e| e.to_string()));
+    let advice = || other_version(Path::new(arguments.first()?));
+    let result = result.map_err(|error| advice().map_or(error.clone(), |advice| format!("{error}\n{advice}")));
     let _ = std::io::stderr().write_all(notes.iter().map(|note| format!("{note}\n")).collect::<String>().as_bytes());
     result
+}
+
+/// What to say when a cartridge made by another version does not play.
+fn other_version(file: &Path) -> Option<String> {
+    let made = version::made_with(&fs::read(file).ok()?)?;
+    let advice = version::advice(&made)?;
+    let installed = install::Home::find().ok().and_then(|home| home.other_player(&made, &file.display().to_string()));
+    Some(installed.map_or(advice.clone(), |installed| format!("{advice}. {installed}")))
+}
+
+/// A cartridge of another version is tried first: the page could only say that it does not start.
+fn check_version(file: &Path) -> Result<(), String> {
+    let Some(advice) = other_version(file) else { return Ok(()) };
+    let cart = fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    Machine::new(&cart, true).map(|_| ()).map_err(|error| format!("{error}\n{advice}"))
 }
 
 /// Runs the tests that the agent described, in the order of their file: one may need the save of another.
@@ -333,7 +394,7 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if arguments[0] == "--version" {
-        say(concat!("fablecart ", env!("CARGO_PKG_VERSION")));
+        say(format_args!("fablecart {}", version::OWN));
         return ExitCode::SUCCESS;
     }
     let rest = arguments.get(1..).unwrap_or_default();
@@ -352,11 +413,22 @@ fn main() -> ExitCode {
         Some("build") => publish(),
         Some("run") => run(rest).map_err(|answer| if answer["frames"].is_null() { empty_report(answer) } else { answer }),
         Some("test") => test(rest),
+        Some("renew") => renew(),
+        Some(step @ ("setup" | "update" | "use" | "uninstall")) => {
+            let first = rest.first().map(String::as_str);
+            let act = |home: install::Home| match step {
+                "setup" => home.setup(rest),
+                "update" => home.update(first),
+                "use" => home.switch(first),
+                _ => home.uninstall(rest),
+            };
+            install::Home::find().and_then(act).map_err(|e| failure(step, e))
+        }
         Some("play") => {
             // A cartridge of someone else is played as it is. Without one, it is the game of this folder.
             let given = rest.first().filter(|a| !a.starts_with("--")).map(PathBuf::from);
             let record = given.is_none();
-            let cart = given.map_or_else(|| build().map(|(cart, _)| cart), |file| player::cartridge(&file).map(|()| file).map_err(|e| failure("play", e)));
+            let cart = given.map_or_else(|| build().map(|(cart, _)| cart), |file| player::cartridge(&file).and_then(|()| check_version(&file)).map(|()| file).map_err(|e| failure("play", e)));
             let serve = |cart: PathBuf| player::serve(&cart, Places::find()?, option("--port"), rest.iter().any(|a| a == "--load"), record);
             cart.and_then(|cart| serve(cart).map_err(|e| failure("play", e)))
         }

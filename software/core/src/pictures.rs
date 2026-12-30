@@ -542,7 +542,7 @@ fn free_images(taken: &[bool], wanted: usize) -> Option<Vec<usize>> {
 }
 
 fn card(files: &Files) -> Option<card::Card> {
-    files.get(CARD).and_then(|text| card::parse(&utf8(text)).ok())
+    files.get(CARD).map(|text| card::played(&utf8(text)))
 }
 
 /// Players that `cart.txt` announces, or 0 without this file.

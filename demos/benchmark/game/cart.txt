@@ -3,6 +3,8 @@ id=gjwk5akykd7xmeuc
 # Saves of the players belong to this id: never change it, but remove it from a copy that becomes another game.
 title=Benchmark
 author=Fablecart
+# One short sentence for sites and menus: what the player does.
+description=Checks every function of the console, then plays five heavy scenes. If they are smooth, every game within the limits will be.
 players=4
 mouse=yes
 # An image of sprites.txt.

@@ -53,6 +53,30 @@ are also written in the log of the browser, once each.
 | Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; sharing in one command by the player ◐ | ◐ |
 | MCP layer and skill for the players' agents | | ◐ |
 
+## Install, update, remove
+
+For Linux, without administrator rights. `fablecart setup`, run from the decompressed archive, copies the console to `~/.local/share/fablecart`:
+
+| Item | Role | State |
+|---|---|---|
+| `versions/N/` | one whole console per version: all of them are kept, so that an old cartridge finds one that plays it | ✓ |
+| `current` | leads to the version in use; the guides of the games name it | ✓ |
+| `data/` | what the games keep for their player: no update touches it. For the future program with a window | ◐ step D3 |
+
+| Command | Effect | State |
+|---|---|---|
+| `fablecart setup` | installs; the answer says what is left to ask the user | ✓ |
+| `fablecart setup --command`, `--path` | adds the link `~/.local/bin/fablecart`; adds this folder to the `PATH` of bash, zsh or fish. `--no-command` removes both | ✓ |
+| `fablecart update` | downloads the latest version, checks its fingerprint, then gives each game its new `sdk/` and runs its tests again. Also takes a version, or an archive already there | ✓ |
+| `fablecart use VERSION` | goes back to an installed version, or forward again | ✓ |
+| `fablecart uninstall` | lists the installed versions, with their date and their size; `VERSION…` removes some, `--all` removes them all with the command, and `--data` the progress of the player too | ✓ |
+| `fablecart renew` | in the folder of a game: its `sdk/` and its tests again, called by `update` and `use` | ✓ |
+
+- Nothing outside of this folder changes without `--command` or `--path`: an agent asks the user first. In a terminal, `setup` and `uninstall` ask by themselves.
+- A command `fablecart` that is not ours is never replaced.
+- When a cartridge made by another version does not play, `fablecart play` names the installed version that may play it. It is never started without asking.
+- Downloads come from the releases of the public repository, compiled by GitHub (◐ not published yet). `tools/install_trial.sh` tries all of this in a folder of its own.
+
 ## Options to play a cartridge as it is
 
 For the tests of the console: the cartridge is played as it is, from any folder, and an error goes to the error output. An agent that makes a game does not need them.

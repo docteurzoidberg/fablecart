@@ -553,6 +553,7 @@ dependencies = [
  "native",
  "png",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

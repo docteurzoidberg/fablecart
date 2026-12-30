@@ -212,6 +212,7 @@ def main() -> int:
         files = packed(cart)
         told = card(files.get("cart.txt", b"").decode())
         game["title"] = told.get("title") or game["title"]
+        game["text"] = told["description"]
         if int(told.get("players", 1)) > 1:
             game["keys"] = f"1 to {told['players']} players. {game['keys']}"
         if "*cover.png" in files:

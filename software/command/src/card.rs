@@ -37,7 +37,7 @@ pub fn file_name(title: &str) -> String {
 }
 
 pub fn new(folder: &str) -> String {
-    let rest = "author=\n# 1 to 4.\nplayers=1\n# Frames per second: 60, or 30 for twice the work in each one.\nfps=60\n# yes when the game reads the mouse.\nmouse=no\n\
+    let rest = "author=\n# One short sentence for sites and menus: what the player does.\ndescription=\n# 1 to 4.\nplayers=1\n# Frames per second: 60, or 30 for twice the work in each one.\nfps=60\n# yes when the game reads the mouse.\nmouse=no\n\
         # yes while you look for a mistake: log() writes nothing without it. Back to no before publishing.\ndebug=no\n\
         # An image of sprites.txt, such as hero:4 or hero.jump, or a PNG file.\nicon=\n\
         # A PNG file of 320x240 for the page of the game, such as cover.png.\ncover=\n\

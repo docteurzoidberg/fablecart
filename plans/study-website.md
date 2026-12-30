@@ -7,6 +7,8 @@ updated: 2026-12-30
 # Étude : Le site web
 
 > Étude seulement : aucun code, aucune modification du projet en dehors de ce fichier.
+>
+> **Close ici le 2026-12-30** : elle continue dans le dépôt du site, `fablecart-site`, privé.
 
 ## Contexte
 

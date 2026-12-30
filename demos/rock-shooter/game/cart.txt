@@ -2,6 +2,8 @@
 id=3c93e7536hrek7m2
 title=Rock Shooter
 author=Fablecart
+# One short sentence for sites and menus: what the player does.
+description=A small complete game in one short file: the easiest one to read.
 players=1
 # An image of sprites.txt.
 icon=ship

@@ -10,3 +10,4 @@ console-core = { path = "../core" }
 native = { path = "../native" }
 png = "0.18"
 serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
