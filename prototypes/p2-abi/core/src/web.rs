@@ -2,7 +2,7 @@
 //! imported by the cartridge directly. Block transfers go through `transfer`:
 //! the page copies cartridge memory there, then calls the matching function.
 
-use crate::{Console, InputScript, MAX_TRANSFER, MouseInput, PIXELS, Prepared, picture_files, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
+use crate::{Console, FULL_LOAD, InputScript, MAX_TRANSFER, MouseInput, PIXELS, Prepared, picture_files, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
 use std::{cell::RefCell, sync::Arc};
 
 struct Host {
@@ -305,6 +305,17 @@ pub extern "C" fn begin_frame(players_1_2: u32, players_3_4: u32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn end_frame() {
     with(|h| h.console.end_frame())
+}
+
+/// Work done by the console since the last call, in points.
+#[unsafe(no_mangle)]
+pub extern "C" fn take_work() -> f64 {
+    with(|h| h.console.take_work().total() as f64)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn full_load() -> f64 {
+    FULL_LOAD as f64
 }
 
 #[unsafe(no_mangle)]

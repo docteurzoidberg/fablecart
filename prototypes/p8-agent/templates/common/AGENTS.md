@@ -46,7 +46,7 @@ builds the game, plays 600 frames with these buttons, and prints a JSON report:
   and good looking. `shots` has them one by one. The picture of frame 40 is the one drawn when `frame()` is 40.
 - `watched`: how every value given to `watch(name, value)` changed. In its `timeline`, `30=1 70=2` means 1 from frame 30 and 2 from frame 70.
 - `log`: the first 200 messages that the game wrote with `log(...)`, which needs `debug=yes` in `game/cart.txt`; all of them are in `out/reports/log.txt`. `sprites`: the busiest frame. `sound`: details in
-  `out/reports/sound.txt`, one line per note and effect. `speed`: see "Speed" below.
+  `out/reports/sound.txt`, one line per note and effect. `load`: see "Load" below.
 
 Each run replaces `out/reports/` and the pictures of `out/shots/`: copy what you want to keep. `./console test` writes elsewhere, in one
 folder per test: `out/tests/01-solo-victory/`.
@@ -278,22 +278,38 @@ In `--press` and in the files of `--inputs`:
 
 Without a window, the mouse is given as soon as the game asks for it. `click` has no place: put the mouse first.
 
-## Speed
+## Load
 
-A frame has 16.7 ms on the computer of the player, which may be slower than this one. Aim for less than 4 ms on average and 8 ms at worst in
-`speed`. Measured without a window, for one frame:
+The computer of the player may be much slower than this one. The console counts the work of every frame, always the same for the same
+buttons, and `load` compares it with what a small computer can do: **stay under 100 percent in every frame**, and aim for 70 on average.
 
-| What | Cost |
+- `average_percent`, `heaviest_percent` with its `heaviest_frame`, `frames_over_100`: a few heavy frames while a level loads are fine.
+- `average` and `heaviest`: what costs the most, on average and in the heaviest frame. "code of the game" is your own code.
+- Try the busiest moments of the game: a run that stays on the title proves nothing. `./console play --load` shows it to the player, under the picture.
+
+What one frame costs, in percent:
+
+| What | Load |
 |---|---|
-| 500 sprites of 16x16 | 0.2 ms, or 3 ms when they are turned or zoomed |
-| 1000 `rect` of 16x16, or 100 lines of text | 0.2 ms |
-| 4 planes of tiles over the whole screen | 1 ms, or 2 ms when they all turn or zoom |
-| A whole landscape of the `voxel` library | 1 to 1.3 ms |
-| 30 voxel models, 30 pixels wide, or one that fills the screen | 1.5 to 2 ms |
-| 100,000 turns of a small loop in TypeScript | 5 ms (Rust: far less) |
+| 100 sprites of 16x16, or 10 of 64x64 | 2 |
+| 100 sprites of 16x16, turned or zoomed: a large one costs as much as its surface | 12 |
+| `clear`, or a `rect` over the whole screen | 0.2 |
+| 10 lines of 40 characters | 3 |
+| A plane of tiles, or a bitmap | 6.5, or 1.5 |
+| A plane with `transform` or `floor` | 18 over the whole screen, less if it is hidden by its horizon |
+| A whole landscape of the `voxel` library | 40 to 80 |
+| 10,000 turns of a small loop in TypeScript | 30 to 60 |
+| 10,000 turns of a small loop in Rust | 1 to 2 |
 
-Drawing is cheap, loops of the game are not, above all in TypeScript: compute heavy things once in `init`, look only at what is near
-the camera, and spread long searches over several frames.
+To make a game lighter, begin with the first line of `average`:
+
+- **Code of the game**: compute heavy things once in `init`, look only at what is near the camera, spread long searches over several
+  frames, and compare with everything only when something moves. In TypeScript, loops over pixels or cells are the usual cause.
+- **Turned sprites and planes**: draw the turned images once into a sheet; stop calling `transform` when nothing turns.
+- **Voxel landscapes**: cubes of 2 cells or more with `blocks` cost less than a smooth ground, and a shorter `distance` helps a little.
+- **A heavy frame from time to time**: cut its work into parts, one per frame.
+
+`speed` gives the time on this computer, which says nothing about others.
 
 ## Sounds and songs
 

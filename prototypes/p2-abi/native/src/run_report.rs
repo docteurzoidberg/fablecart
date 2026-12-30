@@ -1,6 +1,6 @@
 //! Everything an agent wants to know about a run: pictures, values, messages, sound and speed.
 
-use crate::sound_report::SoundReport;
+use crate::{FULL_LOAD, KINDS, Spent, sound_report::SoundReport};
 use console_core::{Console, HEIGHT, PIXELS, WIDTH, font};
 use serde_json::json;
 use std::{collections::BTreeMap, error::Error, fs, path::{Path, PathBuf}, time::Duration};
@@ -15,8 +15,8 @@ const COLUMNS: usize = 3;
 const LABEL: usize = 14;
 /// Pictures that stay the same this long are worth a line.
 const STILL: u32 = 120;
-/// Slower than half a frame on this computer is a risk on a smaller one.
-const SLOW_MS: f64 = 8.0;
+/// Kinds of work listed in the report.
+const MOST_EXPENSIVE: usize = 6;
 
 /// Reads `60,120,200-260/20`.
 pub fn frame_list(text: &str) -> Result<Vec<u32>, String> {
@@ -65,6 +65,14 @@ pub struct RunReport {
     last: u32,
     total: Duration,
     slowest: (Duration, u32),
+    /// Names of the libraries, then of the game, in the order of their work.
+    pub modules: Vec<String>,
+    /// Points of each module, then of each kind of work of the console, in all the frames.
+    work: Vec<u64>,
+    /// The same in the frame with the most points, and that frame.
+    heaviest: (Vec<u64>, u32),
+    /// Frames with more points than a load of 100 percent, and the first one.
+    over: (u32, u32),
     /// Most sprites in a frame, and that frame.
     sprites: (usize, u32),
     previous: Vec<u8>,
@@ -84,6 +92,10 @@ impl RunReport {
             last: 0,
             total: Duration::ZERO,
             slowest: (Duration::ZERO, 0),
+            modules: Vec::new(),
+            work: Vec::new(),
+            heaviest: (Vec::new(), 0),
+            over: (0, 0),
             sprites: (0, 0),
             previous: Vec::new(),
             still_since: 0,
@@ -119,6 +131,47 @@ impl RunReport {
             self.shots.push((frame, rgba));
         }
         Ok(())
+    }
+
+    pub fn record_work(&mut self, frame: u32, spent: &Spent) {
+        // Without the count, the rest would look like the whole.
+        if spent.code.is_empty() {
+            return;
+        }
+        let parts: Vec<u64> = spent.code.iter().copied().chain(KINDS.iter().map(|(kind, _)| spent.console.of(*kind))).collect();
+        self.work.resize(parts.len(), 0);
+        for (sum, points) in self.work.iter_mut().zip(&parts) {
+            *sum += points;
+        }
+        if spent.total() > FULL_LOAD {
+            self.over = (self.over.0 + 1, if self.over.0 == 0 { frame } else { self.over.1 });
+        }
+        if self.heaviest.0.is_empty() || spent.total() > self.heaviest.0.iter().sum() {
+            self.heaviest = (parts, frame);
+        }
+    }
+
+    /// The load, and what costs the most.
+    fn load(&self, frames: u32) -> serde_json::Value {
+        if self.work.is_empty() {
+            return serde_json::Value::Null;
+        }
+        let percent = |points: u64, frames: u32| ((points as f64 * 1000.0 / FULL_LOAD as f64 / f64::from(frames)).round()) / 10.0;
+        let names: Vec<&str> = self.modules.iter().map(String::as_str).chain(KINDS.iter().map(|(_, name)| *name)).collect();
+        let most_expensive = |work: &[u64], frames: u32| {
+            let mut list: Vec<_> = work.iter().zip(&names).filter(|(points, _)| percent(**points, frames) > 0.0).collect();
+            list.sort_by_key(|(points, _)| std::cmp::Reverse(**points));
+            list.iter().take(MOST_EXPENSIVE).map(|(points, name)| format!("{name}: {}", percent(**points, frames))).collect::<Vec<_>>()
+        };
+        json!({
+            "average_percent": percent(self.work.iter().sum(), frames),
+            "heaviest_percent": percent(self.heaviest.0.iter().sum(), 1),
+            "heaviest_frame": self.heaviest.1,
+            "frames_over_100": self.over.0,
+            "average": most_expensive(&self.work, frames),
+            "heaviest": most_expensive(&self.heaviest.0, 1),
+            "note": "percents of what a small computer can do in one frame; the same on every machine. 100 is provisional",
+        })
     }
 
     fn end_still(&mut self, frame: u32) {
@@ -180,8 +233,13 @@ impl RunReport {
         let report = self.sound.text();
         warnings.extend(report.lines().filter_map(|l| l.strip_prefix("WARNING ")).map(|l| format!("sound {l}")));
         warnings.extend(self.still.iter().map(|(from, to)| format!("the picture does not change from frame {from} to {to}")));
-        if average > SLOW_MS {
-            warnings.push(format!("slow: {average:.1} ms per frame, the limit is 16.7 ms on the computer of the player"));
+        let load = self.load(frames.max(1));
+        // A few heavy frames are often a loading: the report gives the heaviest one anyway.
+        if self.over.0 > 2 && self.over.0 * 100 > frames {
+            warnings.push(format!(
+                "too heavy for a small computer: {} frames of {frames} above a load of 100 percent, first at frame {}, the heaviest is frame {} with {} percent",
+                self.over.0, self.over.1, self.heaviest.1, load["heaviest_percent"]
+            ));
         }
         let skipped: Vec<_> = self.wanted.iter().filter(|f| !self.shots.iter().any(|(s, _)| s == *f)).collect();
         if !skipped.is_empty() {
@@ -220,6 +278,7 @@ impl RunReport {
                 "peak_percent": self.sound.peak_percent().round(),
                 "played": report.lines().filter_map(|l| l.strip_prefix("played ")).collect::<Vec<_>>(),
             },
+            "load": load,
             "speed": {
                 "average_ms": round(average),
                 "slowest_ms": round(self.slowest.0.as_secs_f64() * 1000.0),

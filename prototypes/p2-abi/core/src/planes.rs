@@ -29,6 +29,16 @@ enum Kind {
     Tiles { columns: usize, rows: usize, size: usize },
 }
 
+/// What drawing a plane depends on.
+#[derive(Clone, Copy)]
+pub enum Shape {
+    Off,
+    Bitmap,
+    Tiles { size: usize },
+    /// `lines` are those that show something.
+    Turned { lines: usize },
+}
+
 #[derive(Clone)]
 pub struct Plane {
     kind: Kind,
@@ -162,6 +172,15 @@ impl Plane {
                 Line::new(x + sin * distance - 160.0 * du, y - cos * distance - 160.0 * dv, du, dv)
             })
             .collect();
+    }
+
+    pub fn shape(&self, fixed: bool) -> Shape {
+        match self.kind {
+            Kind::Off => Shape::Off,
+            _ if !fixed && !self.lines.is_empty() => Shape::Turned { lines: self.lines.iter().filter(|line| line.visible).count() },
+            Kind::Bitmap => Shape::Bitmap,
+            Kind::Tiles { size, .. } => Shape::Tiles { size },
+        }
     }
 
     pub fn draw(&self, images: &[Image], fixed: bool, screen: &mut [u8]) {

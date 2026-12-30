@@ -14,14 +14,15 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `console build` | vérifie, puis fait `dist/TITRE.wasm`, le seul fichier à publier ; erreurs avec fichier, ligne et colonne | ✓ |
 | `console run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
 | `console test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
-| `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties | ✓ |
+| `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties ; `--load` montre sous l'image la charge du jeu | ✓ |
 
 Rapport de `console run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
-demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image. Il est
+demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde,
+travaux les plus chers, voir [cpu.fr.md](cpu.fr.md)). Il est
 rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/reports/log.txt` les a tous.
 
 Avertissements : image jamais chargée, dessin sur un plan qui n'est pas une image, caractère absent de la police, plus de
-512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, jeu lent, messages absents du rapport (✓). Les quatre premiers viennent du cœur
+512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, plus de 1 % des images au-dessus de 100 % de charge, messages absents du rapport (✓). Les quatre premiers viennent du cœur
 et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 
 ## Besoins couverts

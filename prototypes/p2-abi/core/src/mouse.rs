@@ -140,7 +140,8 @@ impl Console {
                     if let Ok(image) = usize::try_from(image) {
                         let origin = Origin::new(origin[0], origin[1], origin[2]);
                         let sprite = Sprite { image, x, y, flags: 0, priority: WINDOW, angle: 0.0, zoom: 1.0, origin, colors: None };
-                        draw_sprite(&mut self.screen, &self.images[image], &sprite);
+                        let (kind, points) = draw_sprite(&mut self.screen, &self.images[image], &sprite);
+                        self.count(kind, points);
                     }
                     return;
                 }

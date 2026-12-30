@@ -30,6 +30,10 @@ therefore serves the game and its libraries.
 The files of a game (`sprites.txt`, `cart.txt`, scripted inputs) are read by the core only: the builder and the `console` command call the same
 parser, so that a mistake has one message. After a change of the core, compile **both** hosts again, or an old one runs without telling.
 
+A function that takes longer than a few nanoseconds counts its work in the core: `self.count(Kind::…, points)`, with its cost in
+`core/src/work.rs`. The cost only depends on what the game asks for (pixels drawn, bytes read), never on a time. Give it a trial in
+`prototypes/p10-speed` to measure it on a small computer.
+
 ## Write a library
 
 Model: `prototypes/p6-voxel/library`. Functions with numbers only, exported in camelCase as in the `.d.ts`. Data goes through the

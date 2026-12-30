@@ -18,6 +18,8 @@ pub struct Meter {
     types: Vec<FuncType>,
     /// Type `[] -> results` made for the function types that have several results.
     blocks: Vec<Option<u32>>,
+    /// For each imported function, whether it belongs to the console.
+    pub imports: Vec<bool>,
     /// Type of each function defined by the module.
     functions: Vec<u32>,
     /// Index of the global that counts.
@@ -25,21 +27,42 @@ pub struct Meter {
 }
 
 /// Bytes copied or filled for one point.
-const BYTES_PER_POINT_LOG2: i32 = 4;
+const BYTES_PER_POINT_LOG2: i32 = 1;
 
-/// Provisional: to be replaced by costs measured on the reference machine.
-fn cost(operator: &Operator) -> u32 {
+/// Points of an instruction: about half nanoseconds on the reference machine, a Raspberry Pi CM4.
+///
+/// These costs come from the trials of `p10-speed` and three complete games, whose real time they follow. Two things cannot be seen
+/// here: reading memory in any order takes much longer than in order, and a jump takes longer when the processor cannot guess
+/// where it leads.
+fn cost(operator: &Operator, imports: &[bool]) -> u32 {
     use Operator::*;
     match operator {
+        // What the console then does is counted by `work.rs`.
+        Call { function_index } | ReturnCall { function_index } if imports.get(*function_index as usize) == Some(&true) => 80,
         Nop | Block { .. } | Loop { .. } | End | Else | Drop | Unreachable | TryTable { .. } => 0,
         LocalGet { .. } | LocalSet { .. } | LocalTee { .. } => 0,
         I32Const { .. } | I64Const { .. } | F32Const { .. } | F64Const { .. } | V128Const { .. } | RefNull { .. } | RefFunc { .. } => 0,
-        I32DivS | I32DivU | I32RemS | I32RemU | I64DivS | I64DivU | I64RemS | I64RemU => 8,
-        F32Div | F64Div | F32Sqrt | F64Sqrt | F32x4Div | F64x2Div | F32x4Sqrt | F64x2Sqrt => 8,
-        Call { .. } | ReturnCall { .. } => 4,
-        CallIndirect { .. } | ReturnCallIndirect { .. } => 8,
+        I32DivS | I32DivU | I32RemS | I32RemU | I64DivS | I64DivU | I64RemS | I64RemU => 12,
+        F32Div | F64Div | F32x4Div | F64x2Div => 12,
+        F32Sqrt | F64Sqrt | F32x4Sqrt | F64x2Sqrt => 26,
+        F32Add | F32Sub | F32Mul | F32Min | F32Max | F32Abs | F32Neg | F32Copysign | F32Ceil | F32Floor | F32Trunc | F32Nearest => 3,
+        F64Add | F64Sub | F64Mul | F64Min | F64Max | F64Abs | F64Neg | F64Copysign | F64Ceil | F64Floor | F64Trunc | F64Nearest => 3,
+        F32Eq | F32Ne | F32Lt | F32Gt | F32Le | F32Ge | F64Eq | F64Ne | F64Lt | F64Gt | F64Le | F64Ge => 3,
+        F32ConvertI32S | F32ConvertI32U | F32ConvertI64S | F32ConvertI64U | F32DemoteF64 => 3,
+        F64ConvertI32S | F64ConvertI32U | F64ConvertI64S | F64ConvertI64U | F64PromoteF32 => 3,
+        I32TruncF32S | I32TruncF32U | I32TruncF64S | I32TruncF64U | I64TruncF32S | I64TruncF32U | I64TruncF64S | I64TruncF64U => 3,
+        I32TruncSatF32S | I32TruncSatF32U | I32TruncSatF64S | I32TruncSatF64U => 3,
+        I64TruncSatF32S | I64TruncSatF32U | I64TruncSatF64S | I64TruncSatF64U => 3,
+        GlobalGet { .. } | GlobalSet { .. } => 12,
+        Call { .. } | ReturnCall { .. } => 10,
+        CallIndirect { .. } | ReturnCallIndirect { .. } => 14,
+        If { .. } | Br { .. } | BrIf { .. } | Return => 2,
+        BrTable { .. } => 16,
         MemoryCopy { .. } | MemoryFill { .. } | MemoryInit { .. } => 8,
-        MemoryGrow { .. } => 1000,
+        MemoryGrow { .. } => 2000,
+        I32Load { .. } | I32Load8S { .. } | I32Load8U { .. } | I32Load16S { .. } | I32Load16U { .. } => 2,
+        I64Load { .. } | I64Load8S { .. } | I64Load8U { .. } | I64Load16S { .. } | I64Load16U { .. } => 2,
+        I64Load32S { .. } | I64Load32U { .. } | F32Load { .. } | F64Load { .. } | V128Load { .. } => 2,
         _ => 1,
     }
 }
@@ -64,7 +87,7 @@ struct Label {
 }
 
 /// Finds where points must be added, with the offset of each instruction concerned.
-fn edits(body: &FunctionBody) -> Result<Vec<(usize, Edit)>, wasmparser::BinaryReaderError> {
+fn edits(body: &FunctionBody, imports: &[bool]) -> Result<Vec<(usize, Edit)>, wasmparser::BinaryReaderError> {
     let mut edits = Vec::new();
     let mut labels = vec![Label { is_loop: false, targeted: true, dead: false }];
     let mut dead = false;
@@ -74,7 +97,7 @@ fn edits(body: &FunctionBody) -> Result<Vec<(usize, Edit)>, wasmparser::BinaryRe
         let (operator, offset) = reader.read_with_offset()?;
         let offset = offset as usize;
         if !dead {
-            pending = pending.saturating_add(cost(&operator));
+            pending = pending.saturating_add(cost(&operator, imports));
         }
         let mut target = |depth: u32| {
             let index = labels.len() - 1 - depth as usize;
@@ -190,7 +213,7 @@ impl Meter {
 
     /// The body of a function, with its points counted. `module` is what the offsets of the body refer to.
     pub fn body(&self, position: usize, body: &FunctionBody, module: &[u8]) -> Result<Vec<u8>, wasmparser::BinaryReaderError> {
-        let edits = edits(body)?;
+        let edits = edits(body, &self.imports)?;
         let all = body.range();
         let start = body.get_operators_reader()?.original_position() as usize;
         let (first, end) = (all.start as usize, all.end as usize);

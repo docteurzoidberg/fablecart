@@ -6,7 +6,7 @@
 #[path = "sound_text.rs"]
 mod text;
 
-use crate::{Console, state::Reader};
+use crate::{Console, Kind, state::Reader, work};
 use std::sync::OnceLock;
 use text::{Bank, Cell, Instrument, SEMITONE, Wave};
 pub use text::{note_name, without_comments};
@@ -289,8 +289,9 @@ impl Sound {
         }
     }
 
-    /// Computes the sound of one frame.
-    pub fn render(&mut self) {
+    /// Computes the sound of one frame. Returns the work that it took.
+    pub fn render(&mut self) -> u64 {
+        let mut voices = 0;
         let mut mixed = [[0i32; 2]; BLOCK];
         let mut sent = [[0i32; 2]; BLOCK];
         let mut at = 0;
@@ -303,6 +304,7 @@ impl Sound {
                 let instrument = &self.bank.instruments[voice.instrument as usize];
                 let sample = if let Wave::Sample(n) = instrument.wave { Some(&self.samples[n]) } else { None };
                 voice.mix(instrument, sample, &mut mixed[at..at + count], &mut sent[at..at + count]);
+                voices += count as u64;
             }
             if self.music.song > 0 {
                 self.music.left -= count as u32;
@@ -318,6 +320,7 @@ impl Sound {
         if clipped > 0 {
             self.trace(|| SoundEvent::Clipped { count: clipped });
         }
+        voices * work::VOICE / BLOCK as u64 + if self.echo.is_empty() { 0 } else { work::ECHO }
     }
 
     fn add_echo(&mut self, mixed: &mut [[i32; 2]], sent: &[[i32; 2]]) {
@@ -623,17 +626,20 @@ impl Console {
 
     /// Returns -1 when the text is wrong.
     pub fn load_sounds(&mut self, text: &[u8]) -> i32 {
+        self.count(Kind::Other, text.len() as u64 * 40);
         let result = self.sound.load(&String::from_utf8_lossy(text)).map(|()| 0);
         self.sound_answer(result)
     }
 
     pub fn load_wav(&mut self, sample: i32, file: &[u8]) -> i32 {
+        self.count(Kind::Other, file.len() as u64 * 4);
         let result = read_wav(file).and_then(|(rate, data)| self.sound.load_sample(sample, rate, data)).map(|()| 0);
         self.sound_answer(result)
     }
 
     /// `data` holds signed 16-bit values.
     pub fn load_sample(&mut self, sample: i32, rate: i32, data: &[u8]) -> i32 {
+        self.count(Kind::Other, data.len() as u64 * 4);
         let data = data.as_chunks::<2>().0.iter().map(|v| i16::from_le_bytes(*v)).collect();
         let result = self.sound.load_sample(sample, rate, data).map(|()| 0);
         self.sound_answer(result)
@@ -643,6 +649,7 @@ impl Console {
     /// Returns the number of the sound, 0 when every voice is busy with something
     /// more important, or -1 when the sound does not exist.
     pub fn play_sound(&mut self, name: &[u8], note: f32, volume: i32, pan: i32) -> i32 {
+        self.count(Kind::Other, work::NAME);
         let result = self.sound.play(&String::from_utf8_lossy(name), pitch(note), i64::from(volume), i64::from(pan));
         self.sound_answer(result)
     }

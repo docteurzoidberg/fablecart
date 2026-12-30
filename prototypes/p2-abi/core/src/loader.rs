@@ -11,6 +11,8 @@ use wasmparser::{ExternalKind, Operator, Parser, Payload, TypeRef, ValType, Vali
 pub const MAX_MEMORY_PAGES: u64 = 256;
 /// Mutable globals are exported under this prefix, so that hosts can save them.
 pub const STATE_GLOBAL: &str = "__state_global_";
+/// Module name of the functions of the console.
+pub const ABI: &str = "console_v0";
 
 /// A module ready to run: a library, or the cartridge itself.
 pub struct Prepared {
@@ -81,6 +83,7 @@ fn prepare_module(cart: &[u8], name: &str, limit: u64, counted: bool) -> Result<
                     if !matches!(import.ty, TypeRef::Func(_)) {
                         return Err(format!("import \"{}.{}\": only functions can be imported", import.module, import.name));
                     }
+                    meter.imports.push(import.module == ABI);
                 }
             }
             Payload::MemorySection(memories) => {

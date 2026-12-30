@@ -15,11 +15,13 @@ pub mod sprites_text;
 pub mod state;
 #[cfg(target_arch = "wasm32")]
 mod web;
+mod work;
 
 pub use input::{InputScript, PLAYER_BITS};
 pub use mouse::MouseInput;
-pub use loader::{MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
+pub use loader::{ABI, MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
 pub use meter::POINTS;
+pub use work::{FULL_LOAD, KINDS, Kind, Work};
 pub use pictures::{MAX_TEXT_ZOOM, MAX_VIDEO_BYTES, picture_files, png_colors};
 pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name, without_comments as sounds_without_comments};
 pub use sections::{RESOURCE_PREFIX, compress, resources};
@@ -123,6 +125,8 @@ pub struct Console {
     pub watched: Option<Vec<(String, f64)>>,
     /// Sprites asked for in the last frame, for the reports.
     pub sprite_count: usize,
+    /// Done for the game since the host last asked. Not in save states.
+    work: Work,
 }
 
 impl Default for Console {
@@ -166,6 +170,7 @@ impl Console {
             warned: HashSet::new(),
             watched: None,
             sprite_count: 0,
+            work: Work::default(),
         }
     }
 
@@ -186,8 +191,12 @@ impl Console {
         self.screen.fill(0);
         for (priority, plane) in self.planes.iter().enumerate() {
             plane.draw(&self.images, priority == WINDOW, &mut self.screen);
+            if let Some((kind, points)) = work::plane(plane.shape(priority == WINDOW)) {
+                self.work.add(kind, points);
+            }
             for sprite in self.sprites.iter().filter(|s| s.priority == priority) {
-                draw_sprite(&mut self.screen, &self.images[sprite.image], sprite);
+                let (kind, points) = draw_sprite(&mut self.screen, &self.images[sprite.image], sprite);
+                self.work.add(kind, points);
             }
         }
         self.draw_cursor();
@@ -197,7 +206,7 @@ impl Console {
         }
         self.sprite_count = self.sprites.len();
         self.sprites.clear();
-        self.sound.render();
+        self.work.add(Kind::Voices, self.sound.render());
         self.frame = self.frame.wrapping_add(1);
     }
 
@@ -304,6 +313,7 @@ impl Console {
     pub fn clear(&mut self, color: i32) {
         if let Some(pixels) = self.canvas("clear") {
             pixels.fill(color as u8);
+            self.count(Kind::Clear, work::rect(WIDTH, HEIGHT));
         }
     }
 
@@ -318,6 +328,7 @@ impl Console {
         for row in y0..y1 {
             pixels[row * WIDTH + x0..row * WIDTH + x1].fill(color as u8);
         }
+        self.count(Kind::Rect, work::rect(x1 - x0, y1 - y0));
     }
 
     /// Returns false when the arguments do not describe a valid image, or when the memory is full.
@@ -337,6 +348,7 @@ impl Console {
         };
         let result = valid();
         if result.is_ok() {
+            self.count(Kind::LoadImage, work::image_loaded(pixels.len()));
             self.check_owner(id);
             self.images[id as usize] = Image {
                 width: w as usize,
@@ -352,7 +364,9 @@ impl Console {
         self.image(image).map_or(0, |i| (i.width | i.height << 16) as i32)
     }
 
-    pub fn image_pixels(&self, image: i32) -> Option<&[u8]> {
+    pub fn image_pixels(&mut self, image: i32) -> Option<&[u8]> {
+        let size = self.image(image).map_or(0, |i| i.pixels.len());
+        self.count(Kind::ReadImage, work::image_read(size));
         self.image(image).map(|i| i.pixels.as_slice())
     }
 
@@ -367,6 +381,7 @@ impl Console {
         }
         let Some(target) = self.planes[self.target].pixels() else { return false };
         let (x0, x1) = clip(x, w, WIDTH);
+        let (y0, y1) = clip(y, h, HEIGHT);
         for (row, line) in pixels.chunks_exact(w as usize).enumerate() {
             if let Some(row) = visible(y, row, HEIGHT)
                 && x0 < x1
@@ -375,6 +390,7 @@ impl Console {
                 target[row * WIDTH + x0..row * WIDTH + x1].copy_from_slice(&line[from..from + x1 - x0]);
             }
         }
+        self.count(Kind::DrawPixels, work::pixels_drawn(x1 - x0, y1 - y0));
         true
     }
 
@@ -440,6 +456,7 @@ impl Console {
     }
 
     pub fn set_tile(&mut self, plane: i32, column: i32, row: i32, image: i32, flags: i32) {
+        self.count(Kind::Other, work::CELL);
         self.plane(plane).set_tile(column, row, image, flags);
     }
 
@@ -448,6 +465,7 @@ impl Console {
     }
 
     pub fn set_map(&mut self, plane: i32, cells: &[u8]) -> bool {
+        self.count(Kind::Other, cells.len() as u64 * 4);
         self.plane(plane).set_map(cells)
     }
 
@@ -460,10 +478,12 @@ impl Console {
     }
 
     pub fn transform(&mut self, plane: i32, x: f32, y: f32, angle: f32, zoom: f32) {
+        self.count(Kind::Other, work::LINES);
         self.plane(plane).transform(x, y, angle, zoom);
     }
 
     pub fn floor(&mut self, plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32) {
+        self.count(Kind::Other, work::LINES);
         self.plane(plane).floor(x, y, angle, height, horizon);
     }
 
@@ -496,6 +516,7 @@ impl Console {
         if bytes.len() > MAX_SAVE {
             return self.answer(Err(format!("save: {} bytes, the limit is {MAX_SAVE}", bytes.len())), -1);
         }
+        self.count(Kind::Other, bytes.len() as u64 * 2);
         if self.save.as_deref() != Some(bytes) {
             self.save = Some(bytes.to_vec());
             self.save_changed = true;
@@ -572,10 +593,11 @@ pub fn fnv(bytes: impl Iterator<Item = u8>) -> u64 {
     })
 }
 
-fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
+/// Returns the work that it took.
+fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) -> (Kind, u64) {
     let (w, h) = (image.width, image.height);
     if w == 0 {
-        return;
+        return (Kind::Sprite, work::SPRITE);
     }
     let (flip_x, flip_y) = (sprite.flags & 1 != 0, sprite.flags & 2 != 0);
     let read = |x: usize, y: usize| {
@@ -614,10 +636,10 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
                 }
             }
         }
-        return;
+        return (Kind::Sprite, work::SPRITE + work::straight((last_row - first_row) * (last_column - first_column)));
     }
     if sprite.zoom < 1.0 / 64.0 {
-        return;
+        return (Kind::TurnedSprite, work::SPRITE);
     }
     // Every screen pixel around the image looks up its source pixel.
     let (sin, cos) = planes::rotation(sprite.angle);
@@ -641,7 +663,9 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
     for column in columns.clone() {
         steps[column] = turned(column, center_x);
     }
-    for row in range(|c| c.1, HEIGHT) {
+    let rows = range(|c| c.1, HEIGHT);
+    let points = work::SPRITE + work::turned(rows.len() * columns.len());
+    for row in rows {
         let (dy_cos, dy_sin) = turned(row, center_y);
         for column in columns.clone() {
             let (dx_cos, dx_sin) = steps[column];
@@ -654,6 +678,7 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
             }
         }
     }
+    (Kind::TurnedSprite, points)
 }
 
 fn button_mask(button: i32) -> u64 {

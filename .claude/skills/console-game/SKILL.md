@@ -93,4 +93,5 @@ lines and check that every expected sound appears at the right frame.
 - Rotation and floor: the angle of a plane is the angle of the camera. A sprite lying on the map therefore takes the opposite.
 - Sprites on a floor: `seenFrom` in `game/planes/world.ts` and the formula of `docs/spec/video.md`.
 - No DOM, `fetch`, timer or npm package. `enum` and `namespace` are refused.
-- Compute images in `init`, not at every `update`. The time per frame is measured with `headless`.
+- Compute images in `init`, not at every `update`. `load` in the report of `console run` tells how heavy each frame is for a
+  small computer, and what costs the most: stay under 100 percent.

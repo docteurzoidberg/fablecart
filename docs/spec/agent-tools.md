@@ -14,14 +14,15 @@ A single command, in the folder of the game, with answers in JSON. Code: `protot
 | `console build` | checks, then makes `dist/TITLE.wasm`, the only file to publish; errors with file, line and column | ✓ |
 | `console run` | assembles, plays without a window, returns a report | ✓ |
 | `console test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
-| `console play` | assembles, serves the game to the player on their computer, and records what they play | ✓ |
+| `console play` | assembles, serves the game to the player on their computer, and records what they play; `--load` shows how heavy the game is under the picture | ✓ |
 
 Report of `console run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
-and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame. It is returned even if the
+and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame, load (average, heaviest frame, most
+expensive kinds of work, see [cpu.md](cpu.md)). It is returned even if the
 game crashes, and has the same keys when the game does not compile. It lists 200 messages; `out/reports/log.txt` has them all.
 
 Warnings: image never loaded, drawing on a plane that is not a picture, character missing from the font, more than 512 sprites,
-sound cut, refused or saturated, picture frozen for more than 2 seconds, slow game, messages left out of the report (✓). The first four come from the core and
+sound cut, refused or saturated, picture frozen for more than 2 seconds, more than 1% of the frames above a load of 100 percent, messages left out of the report (✓). The first four come from the core and
 are also written in the log of the browser, once each.
 
 ## Needs covered

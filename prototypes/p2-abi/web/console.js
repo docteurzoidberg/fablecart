@@ -239,7 +239,7 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       flushLog();
       flushSave();
     },
-    /** Work of the game and its libraries since the last call, in points. */
+    /** Work of the game, of its libraries and of the console for them since the last call, in points. */
     takePoints() {
       let points = 0n;
       for (const { exports } of modules) {
@@ -247,8 +247,10 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
         points += exports[POINTS].value;
         exports[POINTS].value = 0n;
       }
-      return Number(points);
+      return Number(points) + core.take_work();
     },
+    /** Points of a load of 100 percent in one frame. */
+    fullLoad: core.full_load(),
     hash: () => BigInt.asUintN(64, core.frame_hash()).toString(16).padStart(16, "0"),
     pixels: () => new Uint8ClampedArray(core.memory.buffer, core.render_rgba(), WIDTH * HEIGHT * 4).slice(),
     /** The sound of the last frame: left and right, 16 bits, one after the other. */

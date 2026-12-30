@@ -14,7 +14,7 @@
               background: #000c; color: #fff; pointer-events: none; }
       button { padding: 6px 12px; border: 1px solid #4a4a5a; border-radius: 6px; background: #24242e; color: inherit; font: inherit; cursor: pointer; }
       [hidden] { display: none; }
-      #status.error { color: #ff8080; }
+      #status.error, #load.error { color: #ff8080; }
       #status.ok { color: #8fe08f; }
       pre { margin: 0; max-height: 6em; overflow: auto; }
     </style>
@@ -27,6 +27,7 @@
     <button id="fullscreen" type="button" hidden>Full screen</button>
     <div id="controls"></div>
     <div id="sound"></div>
+    <div id="load"></div>
     <div id="status">loading</div>
     <pre id="log"></pre>
     <script>

@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use crate::{
+    Kind, work,
     Console, HEIGHT, Image, MAX_IMAGES, WIDTH,
     card::{self, CARD},
     default_palette,
@@ -277,6 +278,8 @@ impl Console {
             for (cell, image) in sheet.cells.iter().zip(images) {
                 if let Some(Picture { width, height, pixels }) = cell {
                     self.images[*image as usize] = Image { width: *width, height: *height, pixels: pixels.clone() };
+                    // Reading the file takes more time than keeping the image.
+                    self.work.add(Kind::LoadImage, work::image_loaded(pixels.len()) * 20);
                 }
             }
         }
@@ -317,6 +320,7 @@ impl Console {
 
     /// Number of an image of a sheet, or of an animation or image `SHEET.NAME`. -1 when it is empty, `NO_IMAGE` when it does not exist.
     pub fn sheet_image(&mut self, sheet: &[u8], index: i32) -> i32 {
+        self.count(Kind::Other, work::NAME);
         let name = utf8(sheet);
         let result = self.library.numbers(&name).and_then(|images| {
             let image = usize::try_from(index).ok().and_then(|i| images.get(i)).copied();
@@ -327,12 +331,14 @@ impl Console {
 
     /// Image that shows an animation started at frame `since`, or the first image of a sheet.
     pub fn animation_image(&mut self, name: &[u8], since: i32) -> i32 {
+        self.count(Kind::Other, work::NAME);
         let result = self.library.animated(&utf8(name), i64::from(self.frame) - i64::from(since));
         self.answer(result, NO_IMAGE)
     }
 
     /// Number of a color list, for `sprite_full` and `plane_colors`. -1 when it does not exist.
     pub fn color_list(&mut self, name: &[u8]) -> i32 {
+        self.count(Kind::Other, work::NAME);
         let library = &self.library;
         let result = library.find("color list", |p| &p.colors, |c| &c.name, &utf8(name)).map(|(f, p, _)| library.index(|p| &p.colors, (f, p)));
         self.answer(result, -1)
@@ -340,6 +346,7 @@ impl Console {
 
     /// Number of a font, for `text_font`. -1 when it does not exist.
     pub fn font(&mut self, name: &[u8]) -> i32 {
+        self.count(Kind::Other, work::NAME);
         let library = &self.library;
         let result = library.find("font", |p| &p.fonts, |f| &f.name, &utf8(name)).map(|(f, p, _)| library.index(|p| &p.fonts, (f, p)));
         self.answer(result, -1)
@@ -362,12 +369,14 @@ impl Console {
     }
 
     fn show_palette(&mut self, palette: Result<[u32; 256], String>) -> i32 {
+        self.count(Kind::Other, work::PALETTE);
         let result = palette.map(|colors| self.palette = colors).map(|()| 0);
         self.answer(result, -1)
     }
 
     /// Entry of the palette that a name stands for, or -1.
     pub fn color(&mut self, name: &[u8]) -> i32 {
+        self.count(Kind::Other, work::NAME);
         let result = self.library.find("color", |p| &p.named_colors, |c| &c.name, &utf8(name)).map(|(_, _, color)| i32::from(color.entry));
         self.answer(result, -1)
     }
@@ -393,6 +402,7 @@ impl Console {
         let plane = &mut self.planes[plane.clamp(0, WINDOW as i32) as usize];
         plane.set_tiles(columns, rows, size);
         plane.set_map(&cells);
+        self.count(Kind::Other, cells.len() as u64 * 20);
         Ok(columns | rows << 16)
     }
 
@@ -405,13 +415,15 @@ impl Console {
                 return Err(format!("\"{letter}\" is not a tile of map \"{}\": it is not on the line tiles {}", map.name, map.sheet));
             }
             let cells = map.letters.iter().enumerate().filter(|(_, l)| **l == letter);
-            Ok(cells.flat_map(|(i, _)| [(i % map.columns) as u8, (i / map.columns) as u8]).collect())
+            Ok((map.letters.len(), cells.flat_map(|(i, _)| [(i % map.columns) as u8, (i / map.columns) as u8]).collect()))
         });
-        self.answer(result.map(Some), None)
+        self.count(Kind::Other, work::NAME + result.as_ref().map_or(0, |(size, _)| *size as u64 * 6));
+        self.answer(result.map(|(_, cells)| Some(cells)), None)
     }
 
     /// Number of a model, for `model_size` and `read_model`. -1 when it does not exist.
     pub fn model(&mut self, name: &[u8]) -> i32 {
+        self.count(Kind::Other, work::NAME);
         let library = &self.library;
         let result = library.find("model", |p| &p.models, |m| &m.name, &utf8(name)).map(|(f, p, _)| library.index(|p| &p.models, (f, p)));
         self.answer(result, -1)
@@ -419,6 +431,7 @@ impl Console {
 
     /// Number of a list of materials, for `read_model`. -1 when it does not exist.
     pub fn materials(&mut self, name: &[u8]) -> i32 {
+        self.count(Kind::Other, work::NAME);
         let library = &self.library;
         let result = library.find("materials", |p| &p.materials, |m| &m.name, &utf8(name)).map(|(f, p, _)| library.index(|p| &p.materials, (f, p)));
         self.answer(result, -1)
@@ -433,6 +446,7 @@ impl Console {
     /// 8 colors of its material, or 0 for an empty place. With -1, the materials are those of the model.
     pub fn read_model(&mut self, model: i32, materials: i32) -> Option<Vec<u8>> {
         let result = self.library.cubes(model, materials).map(Some);
+        self.count(Kind::Other, result.as_ref().ok().and_then(Option::as_ref).map_or(0, |cubes| cubes.len() as u64 * 8));
         self.answer(result, None)
     }
 
@@ -470,13 +484,16 @@ impl Console {
         let zoom = zoom.clamp(1, MAX_TEXT_ZOOM);
         let font = self.library.font(font);
         let Some(canvas) = self.planes[self.target].pixels() else { return };
+        let mut dots = 0;
         let mut dot = |x: i64, y: i64, color: u8| {
+            dots += 1;
             let (x0, x1) = clip(x.clamp(i32::MIN.into(), i32::MAX.into()) as i32, zoom, WIDTH);
             let (y0, y1) = clip(y.clamp(i32::MIN.into(), i32::MAX.into()) as i32, zoom, HEIGHT);
             for row in y0..y1 {
                 canvas[row * WIDTH + x0..row * WIDTH + x1].fill(color);
             }
         };
+        let side = zoom as usize;
         let (left, top, zoom) = (i64::from(x), i64::from(y), i64::from(zoom));
         for (position, character) in message.chars().enumerate() {
             let position = position as i64;
@@ -496,6 +513,8 @@ impl Console {
                 dot(left + (position * font.width as i64 + column) * zoom, top + row * zoom, if color == -1 { own } else { color as u8 });
             }
         }
+        let points = message.chars().count() as u64 * work::CHARACTER + dots * work::dot(side);
+        self.count(Kind::Text, points);
     }
 
     /// An image loaded by its number over one of a sheet is most often a mistake.

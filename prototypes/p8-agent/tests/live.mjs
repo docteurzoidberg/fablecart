@@ -82,7 +82,7 @@ async function playWithMouse() {
   const look = join(temp, "look");
   cpSync(join(HERE, "look"), look, { recursive: true });
   cpSync(join(HERE, "../p3-typescript/sdk"), join(look, "sdk"), { recursive: true });
-  const server = spawn(TOOL, ["play", "--port", "8697"], { cwd: look });
+  const server = spawn(TOOL, ["play", "--port", "8697", "--load"], { cwd: look });
   try {
     const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
     const page = await openPage(url);
@@ -126,6 +126,8 @@ async function playWithMouse() {
     await page.key("keyup", "Enter");
     await until(async () => !(await held()));
     check("its menu gives the mouse back, without a message", !(await hint()));
+    const load = await until(() => page.run("document.querySelector('#load').textContent"));
+    check("play --load shows how heavy the game is", /^load \d+ %, heaviest frame \d+ %/.test(load), load);
     check("the picture can fill the screen", await page.run("!document.querySelector('#fullscreen').hidden"));
     await wait(1500);
     await page.close();
@@ -137,7 +139,7 @@ async function playWithMouse() {
     check("the clicks that give the mouse are not those of the game", clicks === 1, `${clicks} clicks\n${recording}`);
     const replay = await replayed(look, recording);
     const { captured, angle } = replay.watched ?? {};
-    check("the replay holds the mouse at the same moments", replay.ok && replay.warnings.length === 0 && captured.changes === 5 && captured.last === 0, `${replay.error} ${JSON.stringify(captured)}`);
+    check("the replay holds the mouse at the same moments", replay.ok && replay.warnings.every((warning) => warning.startsWith("too heavy")) && captured.changes === 5 && captured.last === 0, `${replay.error} ${replay.warnings} ${JSON.stringify(captured)}`);
     // Ten movements of 20.25, and 0.15 degrees each: the quarters add up.
     // Without a screen, Chromium sometimes invents a movement when the mouse is held: only the turn between two moments counts.
     const angles = angle.timeline.split(" ").map((step) => Number(step.split("=")[1]));

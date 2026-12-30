@@ -56,7 +56,7 @@ sans fenêtre pour ARM 64 bits. Servira aussi au téléphone (P10b).
 
 **Fait quand :** les mesures des deux machines sont notées, en natif et dans un navigateur, et le coût du compteur sur l'uConsole est connu (même seuil de 15 %).
 
-### ○ V2 — Charge visible par l'agent
+### ✓ V2 — Charge visible par l'agent
 
 Table de coûts, tirée des mesures de V1b, pour les fonctions de la console, selon la taille dessinée. Charge moyenne, image la plus lourde et fonctions les plus chères dans le
 rapport de `console run` ; affichage au choix dans `console play`. Les 100 % restent à confirmer en V3 et le rapport le dit. Le guide de l'agent explique comment
@@ -67,13 +67,15 @@ alléger un jeu.
 ### ○ V3 — Réglage sur l'uConsole
 
 Avec P10a de `plans/plan-prototypes.md`. Mesurer les trois jeux et de petits essais (calcul, mémoire, sprites, plans, voxels), sans fenêtre et dans le navigateur ;
-régler sur le plus lent des deux, **fenêtre ouverte** : le calcul y prend 2 à 3 ms de plus par image que sans fenêtre (V1b). En déduire la table de coûts et le total permis, avec la marge de Q4.
+régler sur le plus lent des deux, **fenêtre ouverte** : le calcul y prend 2 à 3 ms de plus par image que sans fenêtre (V1b). En déduire la table de coûts et le total permis, avec la marge de Q4. Ajouter au benchmark une petite boucle en TypeScript, et une lecture
+en désordre plus proche d'un vrai jeu : ce sont les deux écarts connus de V2.
 
 **Fait quand :** pour chaque essai, écart noté entre les points et le temps réel ; aucun essai sous 100 % ne dépasse 16,7 ms sur l'uConsole.
 
 ### ○ V4 — Les jeux complets dans la limite
 
 Charge des trois jeux avec la table définitive ; alléger ceux qui dépassent, ou revoir le total.
+Comprendre aussi pourquoi `voxel` en cubes passe de 50 à 235 % selon la direction du regard (trouvé en V2).
 
 **Fait quand :** les trois jeux restent sous 100 % hors chargement, ou l'utilisateur a accepté l'écart.
 
@@ -97,12 +99,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — V1 faite : mêmes points dans les trois hôtes, images et sons inchangés, compteur à +10 % au plus
 - 2026-12-30 — V1b faite : fenêtre ouverte sur l'uConsole, Voxel Strike 9 ms, Lantern Keep 7 à 9 ms, Small Time 16 à 18 ms (trop lourd)
 - 2026-12-30 — page figée dans Firefox corrigée (retard du son lu pendant le jeu), site republié avec ce seul changement
+- 2026-12-30 — V2 faite : charge dans le rapport et dans console play --load, identique partout ; Voxel Strike 68 %, Small Time 131 %, Lantern Keep 44 %
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** V1 et V1b faites et commitées, mesures dans `plans/journal.md` (V1b). uConsole nettoyée. Le site en ligne a la correction de la page figée.
+- **Où on en est :** V1, V1b et V2 faites, commitées et poussées. V2 vérifiée par `tools/check.sh` (392 essais réussis), détail dans `plans/journal.md` (V2).
 - **En cours, non terminé :** rien.
-- **Prochaine action :** V2, avec des coûts tirés des mesures (1 point proche de 1 ns sur l'uConsole). Puis l'essai de runtime avec fenêtre, et les images manquées sans calcul trop long.
-- **En attente de l'utilisateur :** accord pour pousser.
+- **Prochaine action :** petite runtime avec fenêtre pour l'uConsole (essai D1 réduit), puis V3 fenêtre ouverte. Les images manquées sans calcul trop long restent à comprendre.
+- **En attente de l'utilisateur :** rien pour cette étape. L'uConsole est prise par une autre session jusqu'à ce qu'elle annonce avoir fini.

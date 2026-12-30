@@ -68,12 +68,14 @@ fn costs() -> OperatorCost {
     let mut costs = OperatorCost::new();
     macro_rules! set { ($value:expr, $($name:ident)*) => { $(costs.$name = $value;)* } }
     set!(0, Nop Block Loop End Else Drop Unreachable TryTable LocalGet LocalSet LocalTee I32Const I64Const F32Const F64Const);
-    set!(8, I32DivS I32DivU I32RemS I32RemU I64DivS I64DivU I64RemS I64RemU F32Div F64Div F32Sqrt F64Sqrt);
+    set!(12, I32DivS I32DivU I32RemS I32RemU I64DivS I64DivU I64RemS I64RemU F32Div F64Div GlobalGet GlobalSet);
+    set!(26, F32Sqrt F64Sqrt);
     // One less than ours: wasmtime counts one more when a function begins.
-    set!(3, Call ReturnCall);
-    set!(7, CallIndirect ReturnCallIndirect);
+    set!(9, Call ReturnCall);
+    set!(13, CallIndirect ReturnCallIndirect);
     set!(8, MemoryCopy MemoryFill MemoryInit);
-    set!(1, Return If Br BrIf BrTable);
+    set!(2, Return If Br BrIf);
+    set!(16, BrTable);
     // Lengths are added by the test: wasmtime can only count whole points per byte.
     costs.variable.memory_copy_per_byte = 0;
     costs.variable.memory_fill_per_byte = 0;
@@ -105,8 +107,8 @@ fn points_are_those_that_wasmtime_counts() {
         let used = before - reference.get_fuel().unwrap() - 1;
         points.set(&mut store, Val::I64(0)).unwrap();
         update.call(&mut store, &[Val::I32(n)], &mut []).unwrap();
-        // One point for 16 bytes filled or copied.
-        let bytes = (n * 100 / 16 + n * 33 / 16) as u64;
+        // One point for 2 bytes filled or copied.
+        let bytes = (n * 100 / 2 + n * 33 / 2) as u64;
         assert_eq!(points.get(&mut store).unwrap_i64() as u64, used + bytes, "with {n}");
     }
 }

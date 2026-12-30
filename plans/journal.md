@@ -4,6 +4,32 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-virtual-speed V2
+
+**Fait.** La console compte aussi son propre travail (`core/src/work.rs`, 13 sortes : clear, rect, textes, sprites, plans, voix…), au même endroit pour les deux hôtes. `console run`
+rend `load` : moyenne, image la plus lourde, images au-dessus de 100 %, travaux les plus chers. `console play --load` l'affiche sous l'image. Avertissement quand plus de
+1 % des images dépassent (et plus de 2 images) : un chargement seul n'avertit pas. `games/check.mjs`, ajouté à `tools/check.sh`, compare les trois jeux dans le
+navigateur et sans fenêtre : mêmes images, mêmes points, même charge.
+
+**Unité.** 1 point vaut environ 0,5 ns sur l'uConsole, et non 1 ns comme prévu : une addition y prend moins d'une demi-nanoseconde et les coûts restent entiers.
+Table ajustée sur les 42 essais et les trois jeux, en prenant l'hôte le plus lent, à partir du nombre d'instructions de chaque sorte (version jetable du compteur).
+
+**100 %** = 20 millions de points, soit 10 ms sans fenêtre, au lieu de 12,5 ms (Q4) : fenêtre ouverte, le calcul prend 2 à 3 ms de plus. Provisoire jusqu'à V3.
+
+| Jeu (3000 images) | Charge moyenne | Image la plus lourde | Images > 100 % | Temps réel / compte (natif, Chromium, Firefox) |
+|---|---|---|---|---|
+| Voxel Strike | 68 % | 659 % (chargement) | 84 | 0,84 ; 1,02 ; 0,95 |
+| Small Time | 131 % | 330 % | 2637 | 1,01 ; 1,01 ; 1,24 |
+| Lantern Keep | 44 % | 174 % | 5 | 0,87 ; 1,02 ; 1,32 |
+
+**Écarts connus, pour V3.** Mémoire lue dans le désordre : 8 fois plus lente que comptée, 25 fois dans Firefox. Flottants en chaîne : 1,7 fois. Une petite boucle TypeScript
+semble comptée trop haut (10 000 tours : 64 %) : ajouter cet essai au benchmark, son temps sur l'uConsole est seulement estimé depuis le PC. Une première table donnait 64 points au
+saut par une table : juste sur les trois jeux, mais la petite boucle montait à 118 % ; ramené à 16. `draw_pixels` et `load_image` sont 2 à 3 fois plus lents
+en natif que dans les navigateurs : sans doute la copie des blocs dans l'hôte natif, à regarder avec la runtime native.
+
+**Trouvé en route, pour V4.** La bibliothèque `voxel` en cubes passe de 50 à 235 % selon la direction du regard (jeu d'essai `p8-agent/look`, regard droit dans un axe au départ) ;
+le temps sur le PC suit (environ 0,8 et 3 ms). Cause pas encore cherchée.
+
 ## 2026-12-30 — plan-virtual-speed V1b
 
 **Outil.** `prototypes/p10-speed` : 42 petits essais et les trois jeux rejoués (3000 images), sans fenêtre, dans un navigateur sans fenêtre, puis fenêtre ouverte à vitesse

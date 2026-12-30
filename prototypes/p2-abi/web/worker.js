@@ -21,7 +21,7 @@ const guarded = async (place, call, held) => {
   return result;
 };
 
-async function start({ core, cart, script, frames, canvas, state, saveAt, speaker, counted, live }) {
+async function start({ core, cart, script, frames, canvas, state, saveAt, speaker, counted, live, load }) {
   const onLog = (text) => postMessage({ type: "log", text });
   const onSave = (bytes) => postMessage({ type: "save", bytes });
   const console_ = await guarded("loading", () => loadConsole(core, cart, onLog, onSave, counted));
@@ -74,7 +74,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       }
     }
     show();
-    postMessage({ type: "done", hashes, points, times, replayed, saved, timing, total, slowest, average: busy / hashes.length });
+    postMessage({ type: "done", hashes, points, fullLoad: console_.fullLoad, times, replayed, saved, timing, total, slowest, average: busy / hashes.length });
     return;
   }
 
@@ -91,6 +91,16 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   tapped = [0, 0];
   let next = performance.now();
   // Replays inputs at normal speed, picture and sound included, to measure what a player would see.
+  // Loads of the last second, for the author who asked to see them.
+  let loads = [];
+  const weigh = () => {
+    if (!load) return;
+    loads.push((console_.takePoints() * 100) / console_.fullLoad);
+    if (loads.length < 60) return;
+    postMessage({ type: "load", average: loads.reduce((a, b) => a + b, 0) / loads.length, heaviest: Math.max(...loads), over: loads.filter((l) => l > 100).length });
+    loads = [];
+  };
+  if (load) console_.takePoints();
   const seen = live > 0 ? { times: [], shows: [], shown: [] } : undefined;
   if (seen) console_.loadScript(script);
   const loop = async () => {
@@ -110,6 +120,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       }
       const held = takeInputs();
       await guarded(`update, frame ${held.frame}`, () => console_.frame(held.buttons, held.mouse), held);
+      weigh();
       if (console_.wantsMouse() !== wanted) {
         wanted = !wanted;
         postMessage({ type: "capture", wanted });

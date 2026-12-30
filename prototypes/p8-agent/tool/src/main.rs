@@ -23,8 +23,9 @@ console run [options]                        checks, plays without a window, pri
     --end-save FILE    writes what save() keeps at the end
 console test [TITLE]                         runs the tests described in tests/TESTS.md, or those with these words in their
                                              title, and compares them with their expected results
-console play [--port N]                      checks, then serves the game to the player until stopped,
-                                             and records what they play in out/played/N.inputs
+console play [--port N] [--load]             checks, then serves the game to the player until stopped,
+                                             and records what they play in out/played/N.inputs;
+                                             --load shows under the picture how heavy the game is
 
 Every command except new works in the folder of a game. Buttons: left right up down
 a b x y l r start select, and 2:left for player 2.";
@@ -55,7 +56,7 @@ fn failure(step: &str, message: impl std::fmt::Display) -> Value {
 fn empty_report(mut failure: Value) -> Value {
     let rest = json!({
         "frames": 0, "warnings": [], "log": [], "watched": {}, "shots": [], "sheet": null, "save": null, "sprites": { "most": 0, "frame": 0 },
-        "sound": { "peak_percent": 0.0, "played": [] }, "speed": { "average_ms": 0.0, "slowest_ms": 0.0, "slowest_frame": 0 },
+        "sound": { "peak_percent": 0.0, "played": [] }, "load": null, "speed": { "average_ms": 0.0, "slowest_ms": 0.0, "slowest_frame": 0 },
     });
     if let (Some(answer), Value::Object(rest)) = (failure.as_object_mut(), rest) {
         answer.extend(rest);
@@ -321,7 +322,7 @@ fn main() -> ExitCode {
         Some("build") => publish(),
         Some("run") => run(rest).map_err(|answer| if answer["frames"].is_null() { empty_report(answer) } else { answer }),
         Some("test") => test(rest),
-        Some("play") => build().and_then(|(cart, _)| player::serve(&cart, &places().p2, option("--port")).map_err(|e| failure("play", e))),
+        Some("play") => build().and_then(|(cart, _)| player::serve(&cart, &places().p2, option("--port"), rest.iter().any(|a| a == "--load")).map_err(|e| failure("play", e))),
         _ => {
             eprintln!("{HELP}");
             return ExitCode::from(2);

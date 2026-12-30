@@ -10,7 +10,7 @@ const MAX_RECORDING: usize = 8 << 20;
 /// Number of the file of each page that was opened.
 type Recordings = Arc<Mutex<HashMap<String, u32>>>;
 
-pub fn serve(cart: &Path, player: &Path, port: Option<&str>) -> Result<Value, String> {
+pub fn serve(cart: &Path, player: &Path, port: Option<&str>, load: bool) -> Result<Value, String> {
     let wanted = port.map(|p| p.parse::<u16>().map_err(|_| "--port needs a number")).transpose()?;
     let ports = wanted.map_or(8650..=8669, |p| p..=p);
     let listener = ports.clone().find_map(|p| TcpListener::bind(("127.0.0.1", p)).ok());
@@ -18,7 +18,7 @@ pub fn serve(cart: &Path, player: &Path, port: Option<&str>) -> Result<Value, St
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     println!("{:#}", json!({
         "ok": true,
-        "url": format!("http://localhost:{port}/?cart=/game.wasm&record=1"),
+        "url": format!("http://localhost:{port}/?cart=/game.wasm&record=1{}", if load { "&load=1" } else { "" }),
         "recordings": format!("{PLAYED}/N.inputs, one per game of the player, the last number is the latest"),
         "note": "serving until stopped; after ./console run or build, reloading the page is enough",
     }));

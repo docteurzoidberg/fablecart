@@ -4,6 +4,7 @@
 // &live=N&inputs=FILE replays N frames at normal speed, picture and sound included, then reports when each picture was shown.
 // &record=1 sends the buttons of the player to the server of `console play`.
 // &persist=1 keeps the save of the player in a replay too: it otherwise starts from nothing.
+// &load=1 shows the load of the last second under the picture: 100 % is what a small computer can do.
 // &uncounted=1 does not count the work of the game, to measure what counting costs.
 // &state=URL starts from a save state, &save=N saves at frame N, then goes back to it.
 import { openFullscreen } from "./whole-screen.js";
@@ -23,6 +24,7 @@ const forAuthor = query.has("record") || frames > 0 || listen > 0 || live > 0;
 const status = document.querySelector("#status");
 const log = document.querySelector("#log");
 const picture = document.querySelector("canvas");
+const weight = document.querySelector("#load");
 
 // Links are shared: a page never loads a game from somewhere else.
 const load = async (path) => {
@@ -112,12 +114,16 @@ try {
       else if (debug) console.log(data.text.trimEnd());
     } else if (data.type === "error") {
       stop(`cartridge error: ${data.message}`);
+    } else if (data.type === "load") {
+      const heavy = data.over > 0 ? `, ${data.over} frames above 100 %` : "";
+      weight.textContent = `load ${data.average.toFixed(0)} %, heaviest frame ${data.heaviest.toFixed(0)} %${heavy}`;
+      weight.className = data.over > 0 ? "error" : "";
     } else if (data.type === "seen") {
       report({ ok: true, times: data.times, shows: data.shows, shown: data.shown, sound: audio.latest(), message: `${data.shown.length} pictures for ${data.times.length} frames` });
     } else if (data.type === "done") {
-      const { hashes, points, times, total, slowest, average, replayed, timing } = data;
+      const { hashes, points, fullLoad, times, total, slowest, average, replayed, timing } = data;
       const saved = data.saved && base64(data.saved);
-      report({ ok: true, hashes, points, times, total, slowest, average, replayed, timing, saved, playerSave: playerSave === null ? null : atob(playerSave), message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
+      report({ ok: true, hashes, points, fullLoad, times, total, slowest, average, replayed, timing, saved, playerSave: playerSave === null ? null : atob(playerSave), message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
       status.textContent += `, update ${average.toFixed(3)} ms on average, ${slowest.toFixed(1)} ms at worst`;
     }
   };
@@ -127,7 +133,7 @@ try {
   if (listen > 0) setTimeout(() => report({ ok: true, message: `listened for ${listen} s`, sound: audio.latest() }), listen * 1000);
 
   const canvas = picture.transferControlToOffscreen();
-  worker.postMessage({ type: "start", core, cart, script, frames, live, canvas, state, counted: !query.has("uncounted"), saveAt: query.has("save") ? Number(query.get("save")) : -1, speaker: audio?.port }, [canvas, ...(audio ? [audio.port] : [])]);
+  worker.postMessage({ type: "start", core, cart, script, frames, live, canvas, state, counted: !query.has("uncounted"), load: query.has("load"), saveAt: query.has("save") ? Number(query.get("save")) : -1, speaker: audio?.port }, [canvas, ...(audio ? [audio.port] : [])]);
   status.textContent = `running ${cartName}`;
   openFullscreen(document.querySelector("#fullscreen"), document.querySelector("#frame"), picture);
 

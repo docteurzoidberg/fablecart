@@ -247,7 +247,7 @@ Joues-y sans fenêtre avec `./console run --frames 120 --press "30 a; 60-80 righ
   "watched": { "jumps": { "first": 0, "last": 2, "timeline": "0=0 30=1 70=2" } },
   "sheet": "out/shots/sheet.png",
   "sound": { "peak_percent": 13.0, "played": ["sound \"jump\": 2 times"] },
-  "speed": { "average_ms": 0.073 }
+  "load": { "average_percent": 3.8, "heaviest_percent": 4.0, "frames_over_100": 0 }
 }
 ```
 

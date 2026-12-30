@@ -22,7 +22,7 @@
 mod run_report;
 mod sound_report;
 
-use console_core::{Console, HEIGHT, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, POINTS, STATE_GLOBAL, WIDTH, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
+use console_core::{ABI, Console, FULL_LOAD, HEIGHT, KINDS, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, POINTS, STATE_GLOBAL, WIDTH, Work, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
 use run_report::{RunReport, frame_list};
 use sound_report::SoundReport;
 use std::{error::Error, fmt, fs, sync::Arc, time::{Duration, Instant}};
@@ -187,7 +187,7 @@ fn give(caller: &mut Caller<'_, Host>, bytes: &[u8], ptr: i32, len: i32) -> wasm
 
 fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtime::Result<Linker<Host>> {
     type C<'a> = Caller<'a, Host>;
-    const M: &str = "console_v0";
+    const M: &str = ABI;
     let mut l = Linker::new(engine);
     l.func_wrap(M, "clear", |mut c: C, color: i32| c.data_mut().console.clear(color))?;
     l.func_wrap(M, "set_color", |mut c: C, index: i32, rgb: i32| c.data_mut().console.set_color(index, rgb))?;
@@ -324,7 +324,7 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
         wasmtime::Result::Ok(i32::from(c.data_mut().console.draw_pixels(x, y, w, h, &pixels)))
     })?;
     l.func_wrap(M, "read_image", |mut c: C, image: i32, ptr: i32, len: i32| {
-        let Some(pixels) = c.data().console.image_pixels(image).map(<[u8]>::to_vec) else { return wasmtime::Result::Ok(-1) };
+        let Some(pixels) = c.data_mut().console.image_pixels(image).map(<[u8]>::to_vec) else { return wasmtime::Result::Ok(-1) };
         give(&mut c, &pixels, ptr, len)
     })?;
     l.func_wrap(M, "load_sounds", |mut c: C, ptr: i32, len: i32| {
@@ -433,6 +433,20 @@ struct Live {
     points: Vec<Global>,
 }
 
+/// Work of one frame, in points.
+#[derive(Default)]
+struct Spent {
+    /// Of the code of each library, then of the game. Empty when it is not counted.
+    code: Vec<u64>,
+    console: Work,
+}
+
+impl Spent {
+    fn total(&self) -> u64 {
+        self.code.iter().sum::<u64>() + self.console.total()
+    }
+}
+
 impl Live {
     fn new(linker: &Linker<Host>, modules: &[LoadedModule]) -> wasmtime::Result<Self> {
         let mut store = Store::new(linker.engine(), Host::default());
@@ -464,14 +478,15 @@ impl Live {
         Ok(Self { store, init, update, parts, points })
     }
 
-    /// Work of the game and its libraries since the last call, in points.
-    fn take_points(&mut self) -> u64 {
-        let mut total = 0;
-        for global in &self.points {
-            total += global_bits(global.get(&mut self.store));
+    /// Work of the game, of its libraries and of the console for them since the last call.
+    fn take_points(&mut self) -> Spent {
+        let code = self.points.iter().map(|global| {
+            let points = global_bits(global.get(&mut self.store));
             global.set(&mut self.store, Val::I64(0)).expect("a mutable number");
-        }
-        total
+            points
+        });
+        let code = code.collect();
+        Spent { code, console: self.store.data_mut().console.take_work() }
     }
 }
 
@@ -621,6 +636,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     };
     let mut report = RunReport::new(&args.shots, &args.shots_dir);
     let mut machine = Machine::new(&fs::read(&args.cart)?, args.counted)?;
+    report.modules = machine.modules.iter().map(|m| if m.name.is_empty() { "code of the game".into() } else { format!("library {}", m.name) }).collect();
     let save = args.start_save.as_ref().map(|path| fs::read(path).map_err(|e| format!("{path}: {e}"))).transpose()?;
     if let Some(save) = save.as_ref().or(script.save.as_ref()) {
         machine.live.store.data_mut().console.insert_save(save);
@@ -670,8 +686,10 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
         machine.frame(script)?;
         let spent = begin.elapsed();
         slowest = slowest.max(spent);
-        points.push(machine.live.take_points());
+        let work = machine.live.take_points();
+        points.push(work.total());
         times.push(spent);
+        report.record_work(frame, &work);
         report.record(frame, spent, &mut machine.live.store.data_mut().console)?;
         hashes.push(machine.console().frame_hash());
         if args.picture_hashes.is_some() {
