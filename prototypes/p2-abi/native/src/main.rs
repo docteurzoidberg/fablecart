@@ -3,7 +3,7 @@
 //! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--picture-hashes FILE] [--png FILE]
 //!          [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
 //!          [--wav FILE] [--sound-report FILE] [--json FILE] [--log FILE] [--shots LIST --shots-dir DIR]
-//!          [--start-save FILE] [--end-save FILE]
+//!          [--start-save FILE] [--end-save FILE] [--points FILE] [--times FILE] [--uncounted]
 //!
 //! --frames is the number of the last frame, also after --load.
 //! --hashes covers the screen, the palette and the sound. --picture-hashes only covers what the player sees: two games
@@ -14,12 +14,15 @@
 //! --json writes everything an agent wants to know about the run, even when the cartridge fails.
 //! --start-save gives the game what it kept for its player, --end-save writes what it keeps at the end.
 //! --log writes every message of the game, one per line, with its frame.
+//! --points writes the work of each frame, in points: it is the same on every machine.
+//! --times writes how long each frame took, in microseconds.
+//! --uncounted does not count it, to measure what counting costs.
 //! --history measures what keeping every frame in memory would cost.
 
 mod run_report;
 mod sound_report;
 
-use console_core::{Console, HEIGHT, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, STATE_GLOBAL, WIDTH, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
+use console_core::{Console, HEIGHT, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, POINTS, STATE_GLOBAL, WIDTH, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
 use run_report::{RunReport, frame_list};
 use sound_report::SoundReport;
 use std::{error::Error, fmt, fs, sync::Arc, time::{Duration, Instant}};
@@ -49,6 +52,9 @@ struct Args {
     shots_dir: String,
     start_save: Option<String>,
     end_save: Option<String>,
+    points: Option<String>,
+    times: Option<String>,
+    counted: bool,
 }
 
 fn number(option: &str, value: String) -> Result<u32, String> {
@@ -60,6 +66,7 @@ fn parse_args() -> Result<Args, String> {
         cart: String::new(), frames: 600, inputs: None, hashes: None, picture_hashes: None, png: None,
         save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
         json: None, log: None, shots: Vec::new(), shots_dir: ".".into(), start_save: None, end_save: None,
+        points: None, times: None, counted: true,
     };
     let mut list = std::env::args().skip(1);
     while let Some(arg) = list.next() {
@@ -71,6 +78,9 @@ fn parse_args() -> Result<Args, String> {
             "--save" => args.save = Some(value()?),
             "--load" => args.load = Some(value()?),
             "--history" => args.history = true,
+            "--points" => args.points = Some(value()?),
+            "--times" => args.times = Some(value()?),
+            "--uncounted" => args.counted = false,
             "--inputs" => args.inputs = Some(value()?),
             "--hashes" => args.hashes = Some(value()?),
             "--picture-hashes" => args.picture_hashes = Some(value()?),
@@ -419,6 +429,8 @@ struct Live {
     update: TypedFunc<(), ()>,
     /// Memory and mutable globals of each module.
     parts: Vec<(Memory, Vec<Global>)>,
+    /// Where each module counts its work.
+    points: Vec<Global>,
 }
 
 impl Live {
@@ -427,12 +439,14 @@ impl Live {
         store.set_epoch_deadline(CALL_BUDGET);
         let mut linker = linker.clone();
         let mut parts = Vec::new();
+        let mut points = Vec::new();
         let (cart, libraries) = modules.split_last().expect("prepare returns the cartridge");
         // Libraries only see the console: they are linked for the cartridge once all are ready.
         let mut instances = Vec::new();
         for library in libraries {
             let instance = linker.instantiate(&mut store, &library.module)?;
             parts.push(library.saved_parts(&mut store, &instance)?);
+            points.extend(instance.get_global(&mut store, POINTS));
             for name in library.functions() {
                 let function = instance.get_func(&mut store, name).expect("listed by the module");
                 store.data_mut().functions.push(function);
@@ -444,20 +458,31 @@ impl Live {
         }
         let instance = linker.instantiate(&mut store, &cart.module)?;
         parts.push(cart.saved_parts(&mut store, &instance)?);
+        points.extend(instance.get_global(&mut store, POINTS));
         let init = instance.get_typed_func(&mut store, "init")?;
         let update = instance.get_typed_func(&mut store, "update")?;
-        Ok(Self { store, init, update, parts })
+        Ok(Self { store, init, update, parts, points })
+    }
+
+    /// Work of the game and its libraries since the last call, in points.
+    fn take_points(&mut self) -> u64 {
+        let mut total = 0;
+        for global in &self.points {
+            total += global_bits(global.get(&mut self.store));
+            global.set(&mut self.store, Val::I64(0)).expect("a mutable number");
+        }
+        total
     }
 }
 
 impl Machine {
     /// Loads the cartridge. `init` comes next.
-    fn new(cart: &[u8]) -> Result<Self, Box<dyn Error>> {
+    fn new(cart: &[u8], counted: bool) -> Result<Self, Box<dyn Error>> {
         let mut config = Config::new();
         config.epoch_interruption(true);
         let engine = Engine::new(&config)?;
         let ticker = engine.clone();
-        let modules = prepare(cart)?
+        let modules = prepare(cart, counted)?
             .into_iter()
             .map(|m| Ok(LoadedModule { name: m.name, module: Module::new(&engine, m.wasm)?, global_count: m.globals.len() }))
             .collect::<wasmtime::Result<Vec<_>>>()?;
@@ -595,7 +620,7 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         None => InputScript::default(),
     };
     let mut report = RunReport::new(&args.shots, &args.shots_dir);
-    let mut machine = Machine::new(&fs::read(&args.cart)?)?;
+    let mut machine = Machine::new(&fs::read(&args.cart)?, args.counted)?;
     let save = args.start_save.as_ref().map(|path| fs::read(path).map_err(|e| format!("{path}: {e}"))).transpose()?;
     if let Some(save) = save.as_ref().or(script.save.as_ref()) {
         machine.live.store.data_mut().console.insert_save(save);
@@ -621,6 +646,9 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
     }
     let first = machine.console().frame() as u32;
     let mut hashes = Vec::new();
+    let mut points = Vec::new();
+    let mut times = Vec::new();
+    machine.live.take_points();
     let mut pictures = Vec::new();
     let mut slowest = Duration::ZERO;
     let mut rewind = None;
@@ -642,6 +670,8 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
         machine.frame(script)?;
         let spent = begin.elapsed();
         slowest = slowest.max(spent);
+        points.push(machine.live.take_points());
+        times.push(spent);
         report.record(frame, spent, &mut machine.live.store.data_mut().console)?;
         hashes.push(machine.console().frame_hash());
         if args.picture_hashes.is_some() {
@@ -672,6 +702,12 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
             }
         }
         eprintln!("replayed {} identical frames", hashes.len() - position);
+    }
+    if let Some(path) = &args.points {
+        fs::write(path, points.iter().map(|p| format!("{p}\n")).collect::<String>())?;
+    }
+    if let Some(path) = &args.times {
+        fs::write(path, times.iter().map(|t| format!("{:.1}\n", t.as_secs_f64() * 1e6)).collect::<String>())?;
     }
     if let Some(path) = &args.wav {
         fs::write(path, report.sound.wav())?;

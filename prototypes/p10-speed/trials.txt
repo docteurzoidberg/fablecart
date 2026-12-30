@@ -1,0 +1,54 @@
+# One trial per line: its name, and how many times it does its work in a frame. They run in this order, 60 frames each.
+# "empty" is what a frame costs without anything: the reports subtract it from the others.
+empty 1
+
+# Instructions of a game: one time is one turn of a loop.
+integers 1000000
+multiply 1000000
+divide 200000
+floats 1000000
+float_divide 200000
+square_root 200000
+read_in_order 1000000
+read_anywhere 200000
+write 1000000
+branches 500000
+calls 500000
+indirect_calls 500000
+copy_64k 20
+
+# Functions of the console that do their work at once.
+button 100000
+clear 50
+rect_8x8 2000
+rect_320x240 50
+text_40 100
+set_tile 50000
+draw_pixels_320x240 20
+load_pixels_64x64 100
+read_image_64x64 100
+
+# What is drawn at the end of the frame.
+sprite_8x8 512
+sprite_16x16 512
+sprite_64x64 200
+sprite_outside 512
+sprite_turned_16x16 512
+sprite_turned_64x64 100
+plane_bitmap 1
+plane_bitmap_4 4
+plane_tiles_8 1
+plane_tiles_16 1
+plane_turned 1
+plane_floor 1
+
+# Sound: voices heard together.
+sound_1 1
+sound_16 16
+sound_echo_16 16
+
+# The library of landscapes.
+voxel_smooth_200 1
+voxel_smooth_400 1
+voxel_blocks_200 1
+voxel_cubes 500

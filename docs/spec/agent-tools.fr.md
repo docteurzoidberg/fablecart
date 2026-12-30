@@ -68,6 +68,9 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | `--rewind-to N` | à la fin, revient à l'image N, rejoue et compare |
 | `--start-save FICHIER`, `--end-save FICHIER` | sauvegarde du joueur que le jeu trouve au départ, et celle qu'il laisse à la fin |
 | `--history` | mesure le coût d'un historique image par image |
+| `--points FILE` | écrit le travail de chaque image, en [points](cpu.fr.md) |
+| `--times FILE` | écrit la durée de chaque image, en microsecondes |
+| `--uncounted` | ne compte pas le travail, pour mesurer ce que le compte coûte |
 
 Les messages du jeu sortent sur la sortie d'erreur. Le code de retour n'est pas nul si le jeu échoue.
 

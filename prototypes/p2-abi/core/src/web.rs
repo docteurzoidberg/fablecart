@@ -394,13 +394,14 @@ fn answer(h: &mut Host, result: Result<Vec<u8>, String>) -> i32 {
 }
 
 /// Checks the cartridge in the buffer. Returns its number of modules: the libraries, then itself.
+/// `counted` makes them count their work, in the global `__points`.
 #[unsafe(no_mangle)]
-pub extern "C" fn prepare_cart() -> i32 {
+pub extern "C" fn prepare_cart(counted: i32) -> i32 {
     with(|h| {
         h.cart_id = state::cart_id(&h.buffer);
         h.files = picture_files(&h.buffer);
         h.console.insert_cartridge(h.files.clone());
-        match prepare(&h.buffer) {
+        match prepare(&h.buffer, counted != 0) {
             Ok(modules) => {
                 h.modules = modules;
                 h.modules.len() as i32

@@ -5,6 +5,7 @@ pub mod card;
 pub mod font;
 mod input;
 mod loader;
+mod meter;
 mod mouse;
 mod pictures;
 mod planes;
@@ -18,6 +19,7 @@ mod web;
 pub use input::{InputScript, PLAYER_BITS};
 pub use mouse::MouseInput;
 pub use loader::{MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
+pub use meter::POINTS;
 pub use pictures::{MAX_TEXT_ZOOM, MAX_VIDEO_BYTES, picture_files, png_colors};
 pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name, without_comments as sounds_without_comments};
 pub use sections::{RESOURCE_PREFIX, compress, resources};
@@ -599,13 +601,16 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
         _ => (place(sprite.x, pivot_x), place(sprite.y, pivot_y)),
     };
     if sprite.angle == 0.0 && sprite.zoom == 1.0 {
-        for sy in 0..h {
-            let Some(row) = visible(top, sy, HEIGHT) else { continue };
-            for sx in 0..w {
-                let Some(column) = visible(left, sx, WIDTH) else { continue };
-                let color = read(sx, sy);
+        // Only what is on the screen: a sprite outside costs nothing.
+        let (first_row, last_row) = clip(top, h as i32, HEIGHT);
+        let (first_column, last_column) = clip(left, w as i32, WIDTH);
+        let inside = |position: usize, origin: i32| (position as i64 - i64::from(origin)) as usize;
+        for row in first_row..last_row {
+            let line = &mut screen[row * WIDTH + first_column..row * WIDTH + last_column];
+            for (pixel, sx) in line.iter_mut().zip(inside(first_column, left)..) {
+                let color = read(sx, inside(row, top));
                 if color != 0 {
-                    screen[row * WIDTH + column] = color;
+                    *pixel = color;
                 }
             }
         }
@@ -626,11 +631,21 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
         let (low, high) = corners.iter().fold((f64::MAX, f64::MIN), |(low, high), c| (low.min(side(*c)), high.max(side(*c))));
         clamp(low - 1.0)..clamp(high + 2.0)
     };
+    let turned = |position: usize, center: f64| {
+        let distance = (position as f64 + 0.5 - center) / sprite.zoom;
+        (distance * cos, distance * sin)
+    };
+    let columns = range(|c| c.0, WIDTH);
+    // What only depends on the column is computed once: divisions are slow.
+    let mut steps = [(0.0, 0.0); WIDTH];
+    for column in columns.clone() {
+        steps[column] = turned(column, center_x);
+    }
     for row in range(|c| c.1, HEIGHT) {
-        for column in range(|c| c.0, WIDTH) {
-            let dx = (column as f64 + 0.5 - center_x) / sprite.zoom;
-            let dy = (row as f64 + 0.5 - center_y) / sprite.zoom;
-            let (sx, sy) = (dx * cos + dy * sin + pivot_x, dy * cos - dx * sin + pivot_y);
+        let (dy_cos, dy_sin) = turned(row, center_y);
+        for column in columns.clone() {
+            let (dx_cos, dx_sin) = steps[column];
+            let (sx, sy) = (dx_cos + dy_sin + pivot_x, dy_cos - dx_sin + pivot_y);
             if sx >= 0.0 && sy >= 0.0 && sx < w as f64 && sy < h as f64 {
                 let color = read(sx as usize, sy as usize);
                 if color != 0 {
@@ -661,6 +676,31 @@ fn visible(origin: i32, offset: usize, limit: usize) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sprites_are_cut_at_the_edges_of_the_screen() {
+        let mut console = Console::new();
+        let pixels: Vec<u8> = (0..15).map(|i| if i % 4 == 0 { 0 } else { i }).collect();
+        console.load_image(1, 5, 3, &pixels);
+        let (width, height) = (WIDTH as i32, HEIGHT as i32);
+        for (x, y) in [(-5, 0), (-4, -2), (0, -3), (10, 20), (width - 1, 7), (width, 7), (width - 2, height - 1), (3, height), (i32::MIN, 0), (i32::MAX, i32::MAX)] {
+            for flags in 0..4 {
+                let mut expected = vec![0; WIDTH * HEIGHT];
+                for (i, &color) in pixels.iter().enumerate() {
+                    let (sx, sy) = (i as i64 % 5, i as i64 / 5);
+                    let sx = if flags & 1 != 0 { 4 - sx } else { sx };
+                    let sy = if flags & 2 != 0 { 2 - sy } else { sy };
+                    let (column, row) = (i64::from(x) + sx, i64::from(y) + sy);
+                    if color != 0 && (0..WIDTH as i64).contains(&column) && (0..HEIGHT as i64).contains(&row) {
+                        expected[row as usize * WIDTH + column as usize] = color;
+                    }
+                }
+                console.sprite(1, x, y, flags);
+                console.end_frame();
+                assert!(console.screen() == expected, "at {x}, {y} with flags {flags}");
+            }
+        }
+    }
 
     fn count(console: &mut Console, color: u8) -> usize {
         console.end_frame();

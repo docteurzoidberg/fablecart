@@ -3,6 +3,7 @@
 
 const ABI = "console_v0";
 const STATE_GLOBAL = "__state_global_";
+const POINTS = "__points";
 const PAGE = 65536;
 const MAX_TRANSFER = 128 * 1024;
 const DIRECT = [
@@ -25,8 +26,8 @@ function readCard(module) {
   return { ...card, players: Number(card.players ?? 1), mouse: card.mouse === "yes", debug: card.debug === "yes", icon: WebAssembly.Module.customSections(module, "res:*icon.png")[0] };
 }
 
-/** `onSave` receives what the game keeps for its player. */
-export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}) {
+/** `onSave` receives what the game keeps for its player. Without `counted`, the work of the game is not counted. */
+export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}, counted = true) {
   const core = (await WebAssembly.instantiate(coreBytes)).instance.exports;
   // Reads the answer of the core, or throws its message. `fill` hands blocks to it.
   const answer = (length) => {
@@ -44,7 +45,7 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
   };
 
   fill([cartBytes]);
-  const count = core.prepare_cart();
+  const count = core.prepare_cart(counted ? 1 : 0);
   if (count < 0) answer(count);
   // The libraries, then the cartridge.
   const modules = [];
@@ -237,6 +238,16 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       core.end_frame();
       flushLog();
       flushSave();
+    },
+    /** Work of the game and its libraries since the last call, in points. */
+    takePoints() {
+      let points = 0n;
+      for (const { exports } of modules) {
+        if (!exports[POINTS]) continue;
+        points += exports[POINTS].value;
+        exports[POINTS].value = 0n;
+      }
+      return Number(points);
     },
     hash: () => BigInt.asUintN(64, core.frame_hash()).toString(16).padStart(16, "0"),
     pixels: () => new Uint8ClampedArray(core.memory.buffer, core.render_rgba(), WIDTH * HEIGHT * 4).slice(),

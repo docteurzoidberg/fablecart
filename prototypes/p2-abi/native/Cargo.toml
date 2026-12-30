@@ -10,3 +10,6 @@ console-core = { path = "../core" }
 png = "0.18"
 serde_json = { version = "1", features = ["preserve_order"] }
 wasmtime = { version = "52", default-features = false, features = ["cranelift", "runtime", "std"] }
+
+[dev-dependencies]
+wat = "1"

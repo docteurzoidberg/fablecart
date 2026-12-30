@@ -4,6 +4,36 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-virtual-speed V1b
+
+**Outil.** `prototypes/p10-speed` : 42 petits essais et les trois jeux rejoués (3000 images), sans fenêtre, dans un navigateur sans fenêtre, puis fenêtre ouverte à vitesse
+normale (demande de l'utilisateur : une fenêtre cachée ne montre aucune image). Résultats bruts dans `build/measures/`, non suivis par git.
+
+**uConsole, calcul moyen par image, avec le compteur.** Entre parenthèses, les images montrées sur 3000, fenêtre ouverte et son actif (muet).
+
+| Jeu | Sans navigateur | Chromium caché | Firefox caché | Chromium ouvert | Firefox ouvert |
+|---|---|---|---|---|---|
+| Voxel Strike | 6,0 ms | 6,9 ms | 6,5 ms | 9,0 ms (2680) | 9,4 ms (2762) |
+| Small Time | 13,2 ms | 13,2 ms | 16,2 ms | 16,3 ms (919) | 17,8 ms (1180) |
+| Lantern Keep | 3,9 ms | 4,5 ms | 5,8 ms | 7,4 ms (2781) | 8,8 ms (2870) |
+
+- S'y ajoutent 1,3 à 2,1 ms pour donner l'image au navigateur. Coût du compteur : +3 à +10 % sans navigateur, +1 à +5 % dans Chromium, +2 à +3 % dans Firefox.
+- PC : 1,3 / 2,7 / 1,0 ms sans navigateur ; 1,7 / 3,8 / 1,2 ms dans Chromium (un seul passage, autre compilation en cours).
+- Mêmes points, image par image, dans les trois hôtes sur les trois jeux.
+- Écart entre points et temps : flottants environ 3 fois trop peu comptés, lecture au hasard en mémoire 5 à 13 fois ; 2 à 4 ms de dessin et de son pas encore comptés (V2).
+
+**Images manquées sans calcul trop long.** Voxel Strike dans Chromium : 320 images non montrées, mais 14 calculs seulement au-dessus de 16,7 ms. La plupart ne viennent donc pas du
+calcul. Piste, non vérifiée : le rythme de `worker.js` suit l'horloge et non l'écran (59,90 Hz sur l'uConsole).
+
+**Sprites hors de l'écran.** Coupés avant le dessin : 0,75 µs avant, 0,16 µs après ; sprite tourné 16x16 : 10,2 puis 6,6 µs ; tourné 64x64 : 125 puis 74 µs. Images identiques.
+Dans ce dernier passage, Small Time et Lantern Keep ne comptent pas : l'écran s'est éteint et le processeur est descendu à 600 MHz.
+
+**Page figée dans Firefox.** Vu par l'utilisateur pendant l'essai. Le fil principal de la page attendait `AudioContext.outputLatency`, lu chaque seconde par `speaker.js` pour un texte
+sous le jeu (pile lue avec gdb). 2 blocages sur 12 ouvertures avant, 0 sur 12 après. Première explication, fausse : les téléchargements d'un profil neuf ; ils ralentissaient la
+mesure, d'où un profil gardé et calme dans `speed.py`. Site corrigé le 2026-12-30 (version `24f959ab28ce`) : ce seul fichier changé, à partir du site déjà en ligne.
+
+**Ménage.** Dossier d'essai, rapports de plantage laissés par Chromium dans `~/.config/chromium` (malgré le profil à part) et dossier vide `glib-2.0` effacés ; veille rétablie.
+
 ## 2026-12-29 — plan-prototypes P8f
 
 **Construit.** Clé `debug` de `cart.txt`. Le cœur refuse les messages du jeu (`log`, et `console.log` en TypeScript) et le dit une seule fois. Avec `debug=yes`, ils vont dans la

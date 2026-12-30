@@ -217,7 +217,7 @@ Demande de l'utilisateur du 2026-12-29. Reste le jeu écrit par un agent neuf.
 
 - ✓ Jeux complets : Lantern Keep, Voxel Strike, Small Time.
 - ✓ Small Time et Voxel Strike réécrits à l'identique, trois jeux dans `games/`, ajouts du socle, modèles et sols en cubes (journal, P8d).
-- Ensuite, un agent neuf écrit un nouveau jeu de zéro, pour un essai complet du guide et des outils (demande de l'utilisateur). Jeu à choisir avec lui.
+- Plus tard, après les runtimes natives complètes (décision de l'utilisateur, 2026-12-29) : un agent neuf écrit un nouveau jeu de zéro. Jeu à choisir avec lui.
   Idées gardées le 2026-12-29 : chat voleur de poissons vu de dessus (l'exemple du README, conseillé) ; course de karts à deux ; jeu de rythme.
 - ✓ Démos techniques choisies par l'utilisateur, une par capacité, dans `demos/` : son, voxels, 2D simple, couleurs, plans, nuée (liste détaillée : journal,
   P8d). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.

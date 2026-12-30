@@ -1,8 +1,8 @@
 ---
 kind: plan
-status: planned
+status: in-progress
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 study: study-virtual-speed.md
 ---
 # Plan : Vitesse virtuelle, la même charge permise sur toutes les machines
@@ -26,17 +26,21 @@ Réponses de l'utilisateur du 2026-12-29 aux questions de l'étude.
 - 2026-12-29 — Q6 : le jeu ne connaît pas sa charge. C'est à l'agent d'essayer le jeu et de l'adapter. Tout au plus, le jeu pourrait lire ses images par
   seconde : à trancher en V5.
 - 2026-12-29 — Q7 : compter et montrer la charge (V1, V2) avant que la spécification v0 (P9) soit validée ; limite appliquée après les mesures de P10a.
+- 2026-12-29 — Ordre : V1, un benchmark lancé tout de suite sur l'uConsole (V1b), V2 avec des coûts mesurés, une petite runtime avec fenêtre pour l'uConsole (essai D1
+  réduit de `plan-desktop-app.md`), puis V3 à V5. Ensuite seulement, un nouveau plan pour les runtimes natives complètes, puis le nouveau jeu par un agent neuf.
+- 2026-12-29 — Accordé par l'utilisateur : cible ARM ajoutée à Rust sur ce PC ; dossier `~/fablecart-bench` copié sur l'uConsole, rien d'installé, effacé à la fin.
+- 2026-12-29 — L'uConsole peut servir librement aux essais (« tu peux utiliser la uconsole comme tu veux pour les test »), à condition de tout nettoyer après.
 
 ## Règles
 
 - Le compte ne dépend que du jeu et des boutons : jamais d'un temps mesuré, ni de la machine, ni du navigateur.
 - Tant que V5 n'est pas faite, rien ne ralentit : mêmes images et mêmes sons qu'avant, à vérifier à chaque étape.
-- Rien n'est écrit ni installé sur l'uConsole sans l'accord de l'utilisateur.
+- L'uConsole : essais libres, puis ménage complet (fichiers, réglages, programmes lancés).
 - Vérification : `tools/check.sh`. Fiche `docs/spec/cpu.md` à jour dans les deux langues à chaque étape.
 
 ## Étapes
 
-### ○ V1 — Compteur, et son coût
+### ✓ V1 — Compteur, et son coût
 
 `loader.rs` ajoute au chargement un compteur par bloc d'instructions, dans le jeu et dans ses librairies. Mesurer le ralentissement sur Voxel Strike, Small Time
 et Lantern Keep, en natif, dans Chromium et dans Firefox.
@@ -44,10 +48,18 @@ et Lantern Keep, en natif, dans Chromium et dans Firefox.
 **Fait quand :** même compte, image par image, en natif et dans les deux navigateurs ; images et sons inchangés ; coût noté. Au-delà de 15 % de temps en plus
 sur un jeu complet, retour devant l'utilisateur avant V2.
 
+### ✓ V1b — Benchmark, lancé sur l'uConsole
+
+Une commande lance de petits essais séparés (calcul, mémoire, sprites, plans, textes, voxels, son) et les trois jeux complets rejoués, avec et sans compteur, et note
+pour chacun les points et le temps réel. Sans fenêtre, puis dans le navigateur. D'abord sur le PC, puis sur l'uConsole, écran actif et sur secteur. Compiler l'outil
+sans fenêtre pour ARM 64 bits. Servira aussi au téléphone (P10b).
+
+**Fait quand :** les mesures des deux machines sont notées, en natif et dans un navigateur, et le coût du compteur sur l'uConsole est connu (même seuil de 15 %).
+
 ### ○ V2 — Charge visible par l'agent
 
-Table de coûts provisoire pour les fonctions de la console, selon la taille dessinée. Charge moyenne, image la plus lourde et fonctions les plus chères dans le
-rapport de `console run` ; affichage au choix dans `console play`. Les 100 % viennent d'une estimation et le rapport le dit. Le guide de l'agent explique comment
+Table de coûts, tirée des mesures de V1b, pour les fonctions de la console, selon la taille dessinée. Charge moyenne, image la plus lourde et fonctions les plus chères dans le
+rapport de `console run` ; affichage au choix dans `console play`. Les 100 % restent à confirmer en V3 et le rapport le dit. Le guide de l'agent explique comment
 alléger un jeu.
 
 **Fait quand :** les trois jeux complets ont une charge dans leur rapport, identique dans le navigateur et sans fenêtre ; un essai le vérifie.
@@ -55,7 +67,7 @@ alléger un jeu.
 ### ○ V3 — Réglage sur l'uConsole
 
 Avec P10a de `plans/plan-prototypes.md`. Mesurer les trois jeux et de petits essais (calcul, mémoire, sprites, plans, voxels), sans fenêtre et dans le navigateur ;
-régler sur le plus lent des deux. En déduire la table de coûts et le total permis, avec la marge de Q4.
+régler sur le plus lent des deux, **fenêtre ouverte** : le calcul y prend 2 à 3 ms de plus par image que sans fenêtre (V1b). En déduire la table de coûts et le total permis, avec la marge de Q4.
 
 **Fait quand :** pour chaque essai, écart noté entre les points et le temps réel ; aucun essai sous 100 % ne dépasse 16,7 ms sur l'uConsole.
 
@@ -82,12 +94,15 @@ coûts dans la spécification.
 Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-29 — plan créé, après les réponses de l'utilisateur à l'étude.
+- 2026-12-30 — V1 faite : mêmes points dans les trois hôtes, images et sons inchangés, compteur à +10 % au plus
+- 2026-12-30 — V1b faite : fenêtre ouverte sur l'uConsole, Voxel Strike 9 ms, Lantern Keep 7 à 9 ms, Small Time 16 à 18 ms (trop lourd)
+- 2026-12-30 — page figée dans Firefox corrigée (retard du son lu pendant le jeu), site republié avec ce seul changement
 
 ## Reprise
 
-*Mise à jour : 2026-12-29*
+*Mise à jour : 2026-12-30*
 
-- **Où on en est :** étude terminée, plan écrit, rien de codé.
+- **Où on en est :** V1 et V1b faites et commitées, mesures dans `plans/journal.md` (V1b). uConsole nettoyée. Le site en ligne a la correction de la page figée.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** V1, quand l'utilisateur le demandera ; V1 et V2 avant la validation de P9.
-- **En attente de l'utilisateur :** rien.
+- **Prochaine action :** V2, avec des coûts tirés des mesures (1 point proche de 1 ns sur l'uConsole). Puis l'essai de runtime avec fenêtre, et les images manquées sans calcul trop long.
+- **En attente de l'utilisateur :** accord pour pousser.

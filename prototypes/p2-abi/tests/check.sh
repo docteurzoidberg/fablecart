@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 . ../wasm-env.sh
-cargo test -q -p console-core
+cargo test -q -p console-core -p headless
 cargo build --release -p console-core -p shooter -p hang -p future --target wasm32-unknown-unknown
 clang --target=wasm32 -O2 -nostdlib -Wl,--no-entry -o target/wasm32-unknown-unknown/release/hard-state.wasm carts/hard-state/main.c
 cargo build --release -p headless

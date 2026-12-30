@@ -25,6 +25,11 @@ planches, cartes, palettes, sons (demande de l'utilisateur, 2026-12-29). Le navi
 Orientations :
 
 - **Moment** : après P9 (spécification v0), pour ne pas suivre un contrat qui change encore. L'essai D1 peut se faire dans P10a, sur l'uConsole.
+- **Moment, précisé le 2026-12-29 par l'utilisateur** : un essai réduit de D1 sur l'uConsole, jetable, sans isolement et avec nos trois jeux seulement, passe avant
+  l'étude. Un nouveau plan pour les runtimes complètes suit les mesures et la limite de vitesse (`plan-virtual-speed.md`), avant le nouveau jeu par un agent neuf.
+- **NixOS** (décision de l'utilisateur, 2026-12-29) : le paquet est fait dans le projet NixOS de l'uConsole, à partir d'un commit d'ici ; rien de propre à NixOS dans ce
+  dépôt. Nous donnons la liste des bibliothèques système et le dossier à compiler (étape T7 de `plan-toolchains.md`). À prévoir dans la runtime : la veille de l'écran
+  pendant le jeu, car la manette ne compte pas comme une activité ; pas d'OpenGL récent (3.1 au plus, à vérifier).
 - **Technique** : fenêtre native en Rust autour du cœur existant, plutôt qu'une page web emballée (Tauri, Electron). Le cœur, les cartouches et le son
   calculé tournent déjà en natif, sans fenêtre, sous Linux ; il manque la fenêtre, la sortie son et les manettes.
 - **Outils** : regarder et écouter seulement, sans modifier. L'étude écarte un éditeur intégré ; l'agent, ou l'utilisateur, change les fichiers.

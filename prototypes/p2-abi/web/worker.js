@@ -21,10 +21,10 @@ const guarded = async (place, call, held) => {
   return result;
 };
 
-async function start({ core, cart, script, frames, canvas, state, saveAt, speaker }) {
+async function start({ core, cart, script, frames, canvas, state, saveAt, speaker, counted, live }) {
   const onLog = (text) => postMessage({ type: "log", text });
   const onSave = (bytes) => postMessage({ type: "save", bytes });
-  const console_ = await guarded("loading", () => loadConsole(core, cart, onLog, onSave));
+  const console_ = await guarded("loading", () => loadConsole(core, cart, onLog, onSave, counted));
   // The page knows where the save of this game is.
   postMessage({ type: "card", card: console_.card });
   const save = await playerSave;
@@ -36,6 +36,9 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
     // Test mode: scheduled inputs, no pacing, one hash per frame.
     console_.loadScript(script);
     const hashes = [];
+    const points = [];
+    const times = [];
+    console_.takePoints();
     const replayed = [];
     const timing = {};
     let saved;
@@ -56,6 +59,8 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       slowest = Math.max(slowest, spent);
       busy += spent;
       hashes.push(console_.hash());
+      points.push(console_.takePoints());
+      times.push(spent);
     }
     const total = performance.now() - started;
     if (saved) {
@@ -69,7 +74,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       }
     }
     show();
-    postMessage({ type: "done", hashes, replayed, saved, timing, total, slowest, average: busy / hashes.length });
+    postMessage({ type: "done", hashes, points, times, replayed, saved, timing, total, slowest, average: busy / hashes.length });
     return;
   }
 
@@ -85,11 +90,24 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   let wanted = false;
   tapped = [0, 0];
   let next = performance.now();
+  // Replays inputs at normal speed, picture and sound included, to measure what a player would see.
+  const seen = live > 0 ? { times: [], shows: [], shown: [] } : undefined;
+  if (seen) console_.loadScript(script);
   const loop = async () => {
     const now = performance.now();
     if (now - next > 250) next = now; // the tab was hidden: do not catch up
     let ran = false;
     while (next <= now) {
+      if (seen) {
+        const begin = performance.now();
+        await guarded(`update, frame ${console_.frameNumber}`, () => console_.scriptFrame());
+        seen.times.push(performance.now() - begin);
+        const sound = console_.sound();
+        speaker?.postMessage(sound, [sound.buffer]);
+        next += FRAME;
+        ran = true;
+        continue;
+      }
       const held = takeInputs();
       await guarded(`update, frame ${held.frame}`, () => console_.frame(held.buttons, held.mouse), held);
       if (console_.wantsMouse() !== wanted) {
@@ -101,7 +119,13 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       next += FRAME;
       ran = true;
     }
-    if (ran) show();
+    if (ran) {
+      const begin = performance.now();
+      show();
+      seen?.shows.push(performance.now() - begin);
+      seen?.shown.push(now);
+    }
+    if (seen?.times.length >= live) return postMessage({ type: "seen", ...seen });
     requestAnimationFrame(() => loop().catch(fail));
   };
   await loop();

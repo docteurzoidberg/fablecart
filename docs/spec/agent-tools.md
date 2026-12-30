@@ -68,6 +68,9 @@ are also written in the log of the browser, once each.
 | `--rewind-to N` | at the end, goes back to frame N, replays and compares |
 | `--start-save FILE`, `--end-save FILE` | save of the player found by the game at the start, and written at the end |
 | `--history` | measures the cost of a history frame by frame |
+| `--points FILE` | writes the work of each frame, in [points](cpu.md) |
+| `--times FILE` | writes how long each frame took, in microseconds |
+| `--uncounted` | does not count the work, to measure what counting costs |
 
 The messages of the game go to the error output. The exit code is not zero if the game fails.
 

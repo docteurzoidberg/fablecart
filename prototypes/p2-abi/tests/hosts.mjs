@@ -17,14 +17,15 @@ const server = await serve(0, (result) => deliver(result), { "/temp/": temp });
 
 /** Runs a cartridge file headless. `hashes` is only set when `inputs` is given. */
 export function native(file, inputs, ...extra) {
-  const out = join(temp, "hashes.txt");
+  const [out, work] = ["hashes.txt", "points.txt"].map((name) => join(temp, name));
   // "../extra/FILE" is in the folder EXTRA, as for the browser.
   const path = inputs?.startsWith("../extra/") ? join(process.env.EXTRA, inputs.slice(9)) : inputs && join(ROOT, "tests", inputs);
-  const options = inputs ? ["--inputs", path, "--hashes", out] : [];
+  const options = inputs ? ["--inputs", path, "--hashes", out, "--points", work] : [];
   const run = spawnSync(join(ROOT, "target/release/headless"), [file, "--frames", FRAMES, ...options, ...extra], { encoding: "utf8" });
   const ok = run.status === 0;
   const message = run.stderr.trim();
-  return { ok, message, hashes: ok && inputs ? readFileSync(out, "utf8").trim().split("\n") : [] };
+  const lines = (file) => (ok && inputs ? readFileSync(file, "utf8").trim().split("\n") : []);
+  return { ok, message, hashes: lines(out), points: lines(work).map(Number) };
 }
 
 /** Runs a cartridge in a fresh browser. `cart` is a name or a path of the test server. */
@@ -64,6 +65,9 @@ export async function checkSameFrames(name, file, cart, inputs) {
   const complete = expected.hashes.length === FRAMES && web.hashes?.length === FRAMES;
   check(`${name}, same frames`, complete && different === -1,
     different === -1 ? `${new Set(expected.hashes).size} distinct frames out of ${FRAMES}` : `first difference at frame ${different}`);
+  const uneven = expected.points.findIndex((points, frame) => points !== web.points?.[frame]);
+  check(`${name}, same work`, expected.points.length === FRAMES && uneven === -1 && Math.max(...expected.points) > 0,
+    uneven === -1 ? `${Math.round(expected.points.reduce((a, b) => a + b, 0) / FRAMES)} points per frame, ${Math.max(...expected.points)} at most` : `first difference at frame ${uneven}`);
 }
 
 /** Both hosts must stop the cartridge with a message that contains every `parts`. */

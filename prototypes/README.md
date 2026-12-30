@@ -181,3 +181,30 @@ recorded tests:
 ./games/build.sh --test
 ./demos/build.sh --test
 ```
+
+## p10-speed
+
+Measures the speed of the console on a computer: 42 small trials, each one with a single kind of work (`trials.txt`), then three
+complete games replayed, with and without counting their work in points.
+
+| File | Role |
+|---|---|
+| `src/`, `trials.txt` | the cartridge of the trials, and how many times each one does its work |
+| `speed.py` | plays everything, without a window or in a browser, and writes a table and a results file |
+| `build.sh`, `build-arm.sh` | the cartridge, then the tool without a window for Linux on ARM 64 bits |
+| `pack.sh` | gathers what the measures need in one folder, to copy to another computer: only Python 3 is needed there |
+
+`build-arm.sh` needs clang and `rustup target add aarch64-unknown-linux-musl`. After `tools/check.sh`:
+
+```bash
+cd prototypes/p10-speed && ./build.sh && ./build-arm.sh && ./pack.sh
+cd build/fablecart-bench
+python3 speed.py native
+python3 speed.py browser chromium
+python3 speed.py window chromium
+```
+
+`native` and `browser` compute the frames as fast as possible and show none of them. `window` plays the three games at normal speed, picture and
+sound included, and counts the pictures really shown: keep the window in front. `openings` opens a game many times and says whether it ever stays still.
+
+On a small computer, keep the screen awake and the power plugged in: many slow down their processor otherwise.

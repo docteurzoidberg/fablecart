@@ -14,12 +14,29 @@ résultat. Un assembleur propre à la console sera étudié plus tard (décision
 | Refusés | threads, SIMD relâché, GC, memory64, plusieurs mémoires | ✓ |
 | Points d'entrée | `init` une fois, puis `update` à chaque image | ✓ |
 | Rythme | 60 appels à `update` par seconde, soit 16,7 ms par image, console comprise | ✓ |
-| Fréquence, cycles | aucune : la vitesse est celle de l'appareil du joueur | ◐ |
+| Fréquence, cycles | aucune : la vitesse est celle de l'appareil du joueur. Le travail de chaque image est compté en points, sans rien limiter pour l'instant | ◐ |
 | Budget conseillé par image | à fixer après les mesures sur un Raspberry Pi CM4 et un téléphone (P10) | ○ |
 | Blocage | un appel qui dure plus de 2 secondes arrête la cartouche | ✓ |
 
 Conséquence de l'absence de fréquence : un jeu trop lourd ralentit sur un petit appareil, et reste identique image par
 image.
+
+## Points
+
+La console compte le travail du jeu et de ses bibliothèques. Le total ne dépend que du jeu et des boutons : il est le même dans le
+navigateur et sans fenêtre, sur toutes les machines (✓). Il servira à dire à un agent que son jeu est trop lourd, puis à donner la même
+vitesse à tous les joueurs (○).
+
+| Élément | Valeur | État |
+|---|---|---|
+| Méthode | au chargement d'une cartouche, la console ajoute le compte à son code, une fois par suite d'instructions sans saut | ✓ |
+| Coût d'une instruction | 1 point ; 0 pour les constantes, les variables locales et les blocs | ◐ |
+| Plus lourdes | division et racine carrée 8, appel 4, appel par une table 8, agrandir la mémoire 1000 | ◐ |
+| Copier ou remplir la mémoire | 8 points, puis 1 pour 16 octets | ◐ |
+| Travail fait par la console (dessin, son) | pas compté | ○ |
+| Exceptions | les fonctions qu'une exception quitte perdent leurs points, de la même façon partout | ✓ |
+
+Ces coûts sont provisoires : des mesures sur un Raspberry Pi CM4 les fixeront. Le compte n'est pas dans les états sauvegardés.
 
 ## Déterminisme
 

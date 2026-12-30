@@ -3,7 +3,7 @@
 //! The rules exist for two promises: identical results everywhere, and save
 //! states that contain everything. A cartridge that could break them is refused.
 
-use crate::sections::{LIBRARY_PREFIX, packed};
+use crate::{meter::{Meter, POINTS, extended}, sections::{LIBRARY_PREFIX, packed}};
 use wasm_encoder::{ExportKind, ExportSection, Module, RawSection};
 use wasmparser::{ExternalKind, Operator, Parser, Payload, TypeRef, ValType, Validator, WasmFeatures};
 
@@ -29,24 +29,24 @@ fn features() -> WasmFeatures {
 }
 
 /// Prepares the libraries packed in the cartridge, then the cartridge itself, which comes last.
-/// All of them share the memory limit.
-pub fn prepare(cart: &[u8]) -> Result<Vec<Prepared>, String> {
+/// All of them share the memory limit. `counted` adds the instructions that count their work, see `meter.rs`.
+pub fn prepare(cart: &[u8], counted: bool) -> Result<Vec<Prepared>, String> {
     let mut modules: Vec<Prepared> = Vec::new();
     let mut free = MAX_MEMORY_PAGES;
     for (name, wasm) in packed(cart, LIBRARY_PREFIX) {
         if modules.iter().any(|m| m.name == name) {
             return Err(format!("library \"{name}\" is packed twice"));
         }
-        let library = prepare_module(wasm, name, free).map_err(|e| format!("library \"{name}\": {e}"))?;
+        let library = prepare_module(wasm, name, free, counted).map_err(|e| format!("library \"{name}\": {e}"))?;
         free -= library.pages;
         modules.push(library);
     }
-    modules.push(prepare_module(cart, "", free)?);
+    modules.push(prepare_module(cart, "", free, counted)?);
     Ok(modules)
 }
 
 /// A library memory only grows up to the maximum that it declares. The cartridge gets the rest.
-fn prepare_module(cart: &[u8], name: &str, limit: u64) -> Result<Prepared, String> {
+fn prepare_module(cart: &[u8], name: &str, limit: u64, counted: bool) -> Result<Prepared, String> {
     let mut pages = 0;
     Validator::new_with_features(features())
         .validate_all(cart)
@@ -55,9 +55,26 @@ fn prepare_module(cart: &[u8], name: &str, limit: u64) -> Result<Prepared, Strin
     let mut globals = Vec::new();
     let mut state = Vec::new();
     let mut exported = false;
+    let mut meter = Meter::default();
+    let mut has_globals = false;
+    let mut code = wasm_encoder::CodeSection::new();
+    let mut bodies = 0;
     for payload in Parser::new(0).parse_all(cart) {
         let payload = payload.map_err(|e| e.to_string())?;
+        let data = |range: &std::ops::Range<u64>| &cart[range.start as usize..range.end as usize];
         match &payload {
+            Payload::TypeSection(section) if counted => {
+                let (count, types) = meter.read_types(section.clone().into_iter_err_on_gc_types()).map_err(|e| e.to_string())?;
+                module.section(&RawSection { id: 1, data: &extended(data(&section.range()), count, &types) });
+                continue;
+            }
+            Payload::FunctionSection(section) => {
+                for ty in section.clone() {
+                    meter.read_function(ty.map_err(|e| e.to_string())?);
+                }
+            }
+            // Its offsets would be wrong, and it only helps engines.
+            Payload::CustomSection(section) if counted && section.name().starts_with("metadata.code.") => continue,
             Payload::ImportSection(imports) => {
                 for import in imports.clone().into_imports() {
                     let import = import.map_err(|e| e.to_string())?;
@@ -98,8 +115,17 @@ fn prepare_module(cart: &[u8], name: &str, limit: u64) -> Result<Prepared, Strin
                         globals.push(ty.content_type);
                     }
                 }
+                if counted {
+                    has_globals = true;
+                    meter.global = section.count();
+                    module.section(&RawSection { id: 6, data: &extended(data(&section.range()), 1, &Meter::GLOBAL) });
+                    continue;
+                }
             }
             Payload::ExportSection(section) => {
+                if counted && !has_globals {
+                    module.section(&RawSection { id: 6, data: &extended(&[0], 1, &Meter::GLOBAL) });
+                }
                 let mut exports = ExportSection::new();
                 for export in section.clone() {
                     let export = export.map_err(|e| e.to_string())?;
@@ -110,13 +136,16 @@ fn prepare_module(cart: &[u8], name: &str, limit: u64) -> Result<Prepared, Strin
                         ExternalKind::Global => ExportKind::Global,
                         ExternalKind::Tag => ExportKind::Tag,
                     };
-                    if export.name.starts_with(STATE_GLOBAL) {
+                    if export.name.starts_with(STATE_GLOBAL) || export.name == POINTS {
                         return Err(format!("export \"{}\" is reserved", export.name));
                     }
                     exports.export(export.name, kind, export.index);
                 }
                 for (position, index) in state.iter().enumerate() {
                     exports.export(&format!("{STATE_GLOBAL}{position}"), ExportKind::Global, *index);
+                }
+                if counted {
+                    exports.export(POINTS, ExportKind::Global, meter.global);
                 }
                 module.section(&exports);
                 exported = true;
@@ -138,6 +167,22 @@ fn prepare_module(cart: &[u8], name: &str, limit: u64) -> Result<Prepared, Strin
                 }
             }
             _ => {}
+        }
+        if counted {
+            match &payload {
+                Payload::CodeSectionStart { count, .. } if *count > 0 => {
+                    bodies = *count;
+                    continue;
+                }
+                Payload::CodeSectionEntry(body) => {
+                    code.raw(&meter.body(code.len() as usize, body, cart).map_err(|e| e.to_string())?);
+                    if code.len() == bodies {
+                        module.section(&code);
+                    }
+                    continue;
+                }
+                _ => {}
+            }
         }
         if let Some((id, range)) = payload.as_section() {
             module.section(&RawSection { id, data: &cart[range.start as usize..range.end as usize] });
@@ -168,7 +213,7 @@ mod tests {
     }
 
     fn check(cart: Cart) -> Result<Prepared, String> {
-        prepare(&encode(cart)).map(|mut modules| modules.remove(0))
+        prepare(&encode(cart), true).map(|mut modules| modules.remove(0))
     }
 
     fn encode(cart: Cart) -> Vec<u8> {
@@ -209,7 +254,7 @@ mod tests {
         let prepared = check(Cart { pages: 256, global: Some(Type::I32), ..Default::default() }).unwrap();
         assert_eq!(prepared.globals, [ValType::I32]);
         // The result is itself refused, because the reserved names are taken.
-        assert!(prepare(&prepared.wasm).err().unwrap().contains("reserved"));
+        assert!(prepare(&prepared.wasm, true).err().unwrap().contains("reserved"));
     }
 
     #[test]
@@ -223,7 +268,7 @@ mod tests {
             module.push(0);
             module.append(&mut section);
             module.extend(cart.drain(8..));
-            prepare(&module)
+            prepare(&module, true)
         };
         let modules = with(100, Cart { pages: 6, ..Default::default() }).unwrap();
         assert_eq!(modules.iter().map(|m| (m.name.as_str(), m.pages)).collect::<Vec<_>>(), [("voxel", 6), ("", 250)]);
@@ -244,10 +289,10 @@ mod tests {
         assert!(refusal(Cart { global: Some(Type::V128), ..Default::default() }).contains("save states"));
         assert!(refusal(Cart { export: Some("__state_global_0"), ..Default::default() }).contains("reserved"));
         let memory = MemoryType { minimum: 1, maximum: None, memory64: false, shared: false, page_size_log2: None };
-        assert!(prepare(b"not wasm").is_err());
+        assert!(prepare(b"not wasm", true).is_err());
         let mut module = Module::new();
         module.section(ImportSection::new().import("console_v0", "memory", EntityType::Memory(memory)));
-        assert!(prepare(&module.finish()).err().unwrap().contains("only functions"));
+        assert!(prepare(&module.finish(), true).err().unwrap().contains("only functions"));
         use wasm_encoder::HeapType::Abstract;
         let func = Abstract { shared: false, ty: wasm_encoder::AbstractHeapType::Func };
         let body = vec![Instruction::I32Const(0), Instruction::RefNull(func), Instruction::TableSet(0)];

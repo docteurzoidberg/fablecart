@@ -119,6 +119,23 @@ Après T5, dont elle utilise les archives.
 **Fait quand :** sur un ordinateur neuf, un agent ouvert dans le dépôt des joueurs installe la console par chacun des deux chemins, puis compile et lance un jeu ;
 l'utilisateur a choisi le nom du dépôt et accepté sa publication.
 
+### ○ T7 — Coder des jeux sur l'uConsole (NixOS)
+
+Demande de l'utilisateur, 2026-12-29 : en Rust **et** en TypeScript, dans le **dépôt des joueurs** (T6). Après le benchmark et l'essai avec fenêtre.
+
+**Rien de propre à NixOS dans ce dépôt** (sa décision, 2026-12-29, transmise par la session du projet NixOS de l'uConsole) : paquets, environnement de développement
+et entrée de menu sont faits là-bas, à partir d'un commit d'ici. À faire ici, utile à tout Linux :
+
+- `console` trouve `cart`, `headless`, `runtime.wasm`, le SDK et `tsc` par le `PATH` ou des variables d'environnement ; par défaut, dans le dépôt (même changement que T5) ;
+- un `Cargo.lock` par programme, et aucune connexion pendant la compilation en dehors des dépendances de Cargo ;
+- version minimale de Rust déclarée (`rust-version`) : 1.99.1, celle de la console, compile nos trois programmes et Voxel Strike (essai de l'autre session sur PC, commit
+  acd5994, 2026-12-29 ; compilé seulement) ;
+- `tsc` : NixOS fournit 7.0.2 pour ARM, nous utilisons 7.1.2 ; essayer 7.0.2 sur nos jeux TypeScript ;
+- un jeu de `games/` ne compile pas seul dans un clone neuf : `games/build.sh` y remet `sdk/`. Le dire dans la documentation ;
+- liste des bibliothèques système de la runtime avec fenêtre, et dossier de chaque programme à compiler.
+
+**Fait quand :** sur l'uConsole, Voxel Strike et un jeu TypeScript se compilent et leurs tests passent, avec les mêmes empreintes que sur le PC.
+
 ## Suivi
 
 Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
