@@ -13,6 +13,7 @@ recorded there with its date, not only in the conversation.
 | Code, identifiers, comments, displayed messages, file and folder names, data keys, scripts, commit messages | English |
 | `CLAUDE.md`, `.claude/skills/`, agent guides in `templates/` | English |
 | `README.md`, `prototypes/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
+| `docs/guide/` | written in French first (`NAME.fr.md`), then translated (`NAME.md`) |
 | `plans/` (working notebook) and conversations with the user | French |
 
 - **Both twins change in the same commit**, and each one starts with the links to choose the language. `tools/check_spec.py`
@@ -37,10 +38,16 @@ languages, tools for agents). Request of the user, 2026-12-28: **they stay up to
 of a limit or of a decision corrects the sheet in the same commit, in both languages, and a new important part gets its own.
 Check: `python3 tools/check_spec.py`.
 
+## Guide
+
+`docs/guide/`: short pages for those who play and make games, with an agent or without (`plans/plan-documentation.md`). They describe what exists, never
+what is planned. Load the skill `console-docs` to write or correct a page. Check: `python3 tools/check_guide.py`; it also fails when a file that a page
+follows has changed: read the page again, do not only silence it.
+
 ## Project skills
 
 In `.claude/skills/`: `console-check` (check and see), `console-contract` (change a function or a limit), `console-game`
-(write a game). Note there the traps met along the way.
+(write a game), `console-docs` (write or correct a page of the guide). Note there the traps met along the way.
 
 ## Parts of the project and tools
 
@@ -61,7 +68,7 @@ personal data gets out.
 Compiled files count too: the compiler writes the paths of the sources in them. Compile with the scripts of the repository, which
 load `prototypes/wasm-env.sh`. `tools/publish_site.sh` checks, shows what would be sent, and only sends with `--push`.
 
-The pictures of the README come from `tools/build_images.py`, its diagrams from `tools/build_diagrams.py`: not Mermaid, whose texts are cut and covered by the buttons of GitHub.
+The pictures of the README come from `tools/build_images.py`, the icon (`assets/icon`, and the one in the page that plays a game) from `tools/build_icon.py`, its diagrams from `tools/build_diagrams.py`: not Mermaid, whose texts are cut and covered by the buttons of GitHub.
 
 ## Checks
 

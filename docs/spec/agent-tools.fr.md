@@ -15,6 +15,7 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `console run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
 | `console test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
 | `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties ; `--load` montre sous l'image la charge du jeu | ✓ |
+| `console play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
 
 Rapport de `console run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
 demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,

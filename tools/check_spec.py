@@ -53,22 +53,25 @@ def outline(text: str) -> list[tuple[str, str]]:
     return found
 
 
+def compare_pair(english: Path, french: Path, name: str) -> list[str]:
+    """The structure of a page in both languages."""
+    problems = []
+    texts = english.read_text(), french.read_text()
+    if not texts[0].startswith(f"**English** · [Français]({french.name})\n") or not texts[1].startswith(f"[English]({english.name}) · **Français**\n"):
+        problems.append(f"{name}: both versions must start with the links to choose the language")
+    for number, (first, second) in enumerate(zip_longest(*map(outline, texts))):
+        if first != second:
+            problems.append(f"{name}: the two languages differ at element {number + 1}: {first} in English, {second} in French")
+            break
+    return problems
+
+
 def compare_languages() -> list[str]:
     problems = []
     for english in [ROOT / "README.md", ROOT / "prototypes/README.md", *sorted(p for p in SPEC.glob("*.md") if not p.name.endswith(".fr.md"))]:
         french = english.with_suffix(".fr.md")
-        name = english.relative_to(ROOT)
-        if not french.exists():
-            problems.append(f"{name}: no French version")
-            continue
-        texts = english.read_text(), french.read_text()
-        if not texts[0].startswith(f"**English** · [Français]({french.name})\n") or not texts[1].startswith(f"[English]({english.name}) · **Français**\n"):
-            problems.append(f"{name}: both versions must start with the links to choose the language")
-        pairs = list(zip_longest(*map(outline, texts)))
-        for number, (first, second) in enumerate(pairs):
-            if first != second:
-                problems.append(f"{name}: the two languages differ at element {number + 1}: {first} in English, {second} in French")
-                break
+        name = str(english.relative_to(ROOT))
+        problems += compare_pair(english, french, name) if french.exists() else [f"{name}: no French version"]
     for french in SPEC.glob("*.fr.md"):
         if not french.with_name(french.name.replace(".fr.md", ".md")).exists():
             problems.append(f"{french.name}: no English version")

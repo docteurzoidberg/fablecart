@@ -81,3 +81,9 @@ Run it in the background; it serves the files of the disk, so reloading the page
 
 Start every test browser with `--mute-audio`: even headless, it plays on the speakers of the user.
 A headless browser with `--virtual-time-budget` makes the page announce a timeout that does not exist: take pictures in real time.
+
+## "the cartridge did not return" in the test of the points
+
+`a_loop_that_never_ends_is_stopped_by_its_work` needs ten seconds of work of the console in less than ten real seconds. On a computer busy with something else it fails
+(met on 2026-12-30, load of 10). Run `cargo test -p headless --test points` again when the computer is quiet, before looking for a mistake. The other checks of
+`prototypes/p2-abi/tests/check.sh` did not run: start this script again.

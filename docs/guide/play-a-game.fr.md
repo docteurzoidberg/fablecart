@@ -1,0 +1,48 @@
+[English](play-a-game.md) · **Français**
+
+# Lancer un jeu
+
+Un jeu Fablecart est une **cartouche** : un seul fichier `.wasm`, qui contient tout. Il se joue dans un navigateur, sans rien installer.
+
+## Un jeu en ligne
+
+Ouvre la [page des démos](https://docteurzoidberg.github.io/fablecart/) et clique sur un jeu. Il démarre tout de suite.
+
+## Les boutons
+
+La console a douze boutons. Chaque jeu dit à quoi il s'en sert ; sous l'image, la page rappelle les touches du clavier.
+
+<img src="../images/buttons.fr.svg" alt="Clavier : flèches, X pour A, C pour B, S pour X, D pour Y, E pour L, R pour R, Entrée pour START, Maj droite pour SELECT. Manette : A à droite, B en bas, X en haut, Y à gauche, L et R sur les côtés." width="100%">
+
+- **Manette** : branche-la, puis appuie sur un de ses boutons, sinon le navigateur ne la voit pas. Le stick gauche marche comme la croix. Fie-toi à la place des boutons, pas
+  aux lettres écrites dessus : elles changent d'une marque à l'autre.
+- **À plusieurs** : s'il y a moins de manettes que de joueurs, le clavier est le joueur 1 et les manettes sont les suivants.
+- **Souris** : certains jeux s'en servent. Si le jeu la capture, clique dans l'image pour commencer, et appuie sur Échap pour la récupérer.
+- **Plein écran** : le bouton est sous l'image. Échap en sort.
+
+## Ta progression
+
+Si le jeu garde ta progression, elle reste **dans ce navigateur, sur cet ordinateur**. Une fenêtre privée l'oublie en se fermant, et effacer les données du site l'efface aussi.
+
+## Un fichier reçu d'un ami
+
+Il te faut la console. Pour l'instant, elle se [compile depuis ce dépôt](../../prototypes/README.fr.md). Ensuite, depuis le dossier du dépôt :
+
+```bash
+prototypes/p8-agent/tool/target/release/console play ~/Downloads/lantern-keep.wasm
+```
+
+Elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans le terminal arrête la console.
+
+C'est sans risque pour tes fichiers : une cartouche ne peut appeler que la console. Le README explique [comment tu es protégé](../../README.fr.md#jouer-au-jeu-de-quelquun-quon-ne-connaît-pas).
+
+## Si ça ne marche pas
+
+| Ce que tu vois | À essayer |
+|---|---|
+| Pas de son | appuie sur une touche ou clique : les navigateurs attendent un geste avant de jouer un son |
+| Les touches ne font rien | clique une fois dans la page : après avoir tapé une adresse, le clavier peut rester dans la barre du navigateur |
+| La manette ne fait rien | appuie sur un de ses boutons, puis regarde sous l'image si elle est annoncée |
+| « A file of this page could not be loaded » | recharge la page, ou coupe ton bloqueur de publicité pour ce site |
+| « cartridge error » ou « timeout » | le jeu s'est arrêté : recharge la page, et envoie le message à son auteur |
+| « not a cartridge » | ce fichier n'est pas un jeu, ou il est arrivé abîmé |

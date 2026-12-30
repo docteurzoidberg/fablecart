@@ -87,26 +87,19 @@ Ces extraits sont de vraies parties, filmées par la console sans fenêtre.
 
 ## Faire un jeu avec ton agent
 
-**1. Fais installer la console.** Il n'y a pas encore d'installateur : elle se compile depuis ce dépôt. Ton agent peut s'en charger.
-Dis-lui :
-
-```text
-Clone https://github.com/docteurzoidberg/fablecart
-et compile-le en suivant prototypes/README.md.
-Crée ensuite un jeu TypeScript dans ~/my-game avec « console new ».
-```
-
 > [!NOTE]
-> Essayé seulement sous Linux x86-64 (WSL). Ton agent téléchargera environ 600 Mo d'outils, et doit pouvoir lancer des commandes sur ton ordinateur.
+> **Pas encore ouvert.** Les joueurs auront leur propre dépôt, bien plus léger que celui-ci : un guide pour les agents, des exemples et un dossier vide pour tes jeux. Ton agent y
+> téléchargera la console tout seul, sans rien compiler. Voici à quoi cela ressemblera.
 
-**2. Ouvre ton agent dans `~/my-game` et raconte-lui ton jeu**, comme à un ami :
+**1. Ouvre ton agent dans le dépôt des joueurs**, et demande-lui d'installer Fablecart. Cela se fait une fois, pour tous tes jeux.
+
+**2. Raconte-lui ton jeu**, comme à un ami :
 
 ```text
 Fais un jeu où un chat vole des poissons sur un marché sans se faire voir des marchands.
 ```
 
-Il ne lui en faut pas plus. Le dossier contient un jeu qui tourne déjà, un guide écrit pour lui (`AGENTS.md`, que Claude Code lit
-aussi), et une seule commande pour vérifier le jeu, y jouer et le regarder.
+Il ne lui en faut pas plus. Il part d'un jeu qui tourne déjà, avec un guide écrit pour lui, et une seule commande pour vérifier le jeu, y jouer et le regarder.
 
 **3. Joue, puis demande la suite :**
 
@@ -115,6 +108,21 @@ Fais-moi jouer.
 Les marchands sont trop rapides. Et ajoute un chien qui se réveille quand je cours.
 Mets de la musique, quelque chose de discret.
 ```
+
+<details>
+<summary><b>Essayer dès aujourd'hui</b>, en compilant la console depuis ce dépôt</summary>
+
+Essayé seulement sous Linux x86-64 (WSL). Ton agent téléchargera environ 600 Mo d'outils, et doit pouvoir lancer des commandes sur ton ordinateur. Dis-lui :
+
+```text
+Clone https://github.com/docteurzoidberg/fablecart
+et compile-le en suivant prototypes/README.md.
+Crée ensuite un jeu TypeScript dans ~/my-game avec « console new ».
+```
+
+Ouvre ensuite ton agent dans `~/my-game`, et continue à l'étape 2.
+
+</details>
 
 ### Ce qui se passe entre-temps
 
@@ -331,7 +339,7 @@ chemin de l'ordinateur qui l'a compilé.
 - [x] Des librairies partagées, à commencer par les paysages en voxels
 - [x] Un agent neuf fait un jeu entier à partir d'une phrase, en Rust et en TypeScript
 - [ ] Corriger ce qui a ralenti ces agents
-- [ ] Un installateur
+- [ ] Le dépôt des joueurs, où un agent installe la console tout seul
 - [ ] Des programmes pour Linux et Windows, sans navigateur, avec chaque jeu fermé dans son propre processus
 - [x] Manettes et souris
 - [ ] Téléphones

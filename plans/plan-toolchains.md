@@ -20,7 +20,7 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
 - 2026-12-29 — `emsdk` n'est pas nécessaire pour Rust : la cible `wasm32-unknown-unknown` et l'éditeur de liens `rust-lld` viennent avec Rust. Un kit C
   (`wasi-sdk` ou `emsdk`) ne sert qu'à C et C++.
 - 2026-12-29 — La console se télécharge en archive, avec ses outils déjà compilés pour chaque système (accord de l'utilisateur). Organisation du dossier à
-  décider à l'étape T5.
+  décider à l'étape T5a.
 - 2026-12-29 — Les outils sont compilés et essayés par GitHub Actions pour chaque système (accord de l'utilisateur).
 - 2026-12-29 — Sans Rust sur la machine, la console propose l'image Docker si Docker est présent, sinon d'installer Rust (accord de l'utilisateur). Elle
   n'installe rien d'elle-même, et ne conseille pas d'installer Docker exprès.
@@ -29,6 +29,8 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
   compilent depuis le dépôt actuel pour qui ne veut pas exécuter un binaire venu d'ailleurs (demande de l'utilisateur).
 - 2026-12-30 — **Deux archives par système** : la runtime seule, pour jouer ; la console complète, runtime comprise, pour créer des jeux (accord de l'utilisateur).
   Les deux se décompressent n'importe où, sans droits d'administrateur.
+- 2026-12-30 — Le dépôt des joueurs s'appelle **`fablecart-studio`** (choix de l'utilisateur). Il vient **avant** la runtime complète (D3 de `plan-desktop-app.md`), qui affiche ses jeux.
+  T5 est donc coupée : T5a, Linux seulement, maintenant ; T5b, Windows et Mac, avec la première version publique.
 
 ## Règles
 
@@ -81,7 +83,14 @@ notée ; commande d'une ligne dans le README ; utilisateur d'accord avec la tail
 
 **Fait quand :** pour chaque langage gardé, les outils sont choisis par l'utilisateur, mesurés et documentés dans le README et la fiche des langages.
 
-### ○ T5 — Installation de la console
+### ○ T5a — Archive de la console pour Linux
+
+La part de T5b dont T6 a besoin : l'archive de la console complète, déjà compilée, pour Linux x86-64 et ARM 64 bits. La runtime s'y ajoutera après D3. Les choix de T5b valent ici :
+`console` cherche ses outils à côté d'elle, aucun chemin personnel dans les fichiers, taille mesurée.
+
+**Fait quand :** sur un Linux sans Rust ni Node, un jeu TypeScript se crée, s'essaie et s'assemble avec la seule archive ; de même sur l'uConsole.
+
+### ○ T5b — Archives pour tous les systèmes
 
 Aujourd'hui, la console se compile depuis le dépôt, avec Rust et un compilateur C, quel que soit le langage du jeu : l'avantage de TypeScript n'existera
 qu'avec des outils déjà compilés pour Windows, Mac et Linux. À faire avec la première version publique (G3).
@@ -102,10 +111,11 @@ qu'avec des outils déjà compilés pour Windows, Mac et Linux. À faire avec la
 
 ### ○ T6 — Dépôt des joueurs et skill `fablecart-setup`
 
-Après T5, dont elle utilise les archives.
+Après T5a, dont elle utilise les archives, et avant D3 de `plan-desktop-app.md`. Le dépôt `fablecart-studio` reste privé tant que l'utilisateur ne l'ouvre pas ; il dit que la console change
+encore, et qu'un jeu peut ne plus marcher après une mise à jour.
 
 - **Dépôt des joueurs** : `AGENTS.md`, `CLAUDE.md`, skills pour joueurs, exemples, dossier `games/` vide. Rempli par un script depuis le dépôt
-  actuel, jamais modifié à la main. Raison : dans le dépôt actuel, un agent lirait nos règles de développement. Nom à choisir avec l'utilisateur.
+  actuel, jamais modifié à la main. Raison : dans le dépôt actuel, un agent lirait nos règles de développement.
 - **Plusieurs jeux**, un dossier chacun dans `games/`, avec une seule console pour tous. Aucun dépôt git par jeu n'est demandé ni créé d'office : seulement si
   l'utilisateur le souhaite (sa décision, 2026-12-29). Proposé : `games/` n'est pas ignoré par git, pour qu'il puisse enregistrer tous ses jeux
   ensemble dans sa copie du dépôt ; nous n'y mettons jamais rien, donc `git pull` n'y crée pas de conflit.
@@ -116,11 +126,19 @@ Après T5, dont elle utilise les archives.
 - **Compiler soi-même** : le skill clone le dépôt actuel à la version voulue, hors du dossier des jeux, et lance une seule commande, à écrire. Demande Rust et
   `wasi-sdk` (560 Mo) ; les scripts ne prennent aujourd'hui que Linux x86-64. `tsc` vient tout compilé de `npm` : le dire ; le compiler demanderait Go.
 - **Langages en plus** : Rust (T2, T3), puis ceux de T4, un par entrée dans `console setup`. Rien n'est installé sans accord.
+- **Raccourcis** (demande de l'utilisateur, 2026-12-30) : à la fin, le skill propose d'en créer un, selon le système, avec l'icône de `assets/icon`. Jamais sans accord, jamais en
+  administrateur, et `console setup` sait aussi les retirer. Le raccourci ouvre la runtime sur son menu : la question n'est donc posée qu'une fois la runtime disponible (Linux après D3,
+  Windows après D5 de `plan-desktop-app.md`), et le skill, relancé, la pose à qui a installé avant.
+  - Linux : un fichier `.desktop` et les icônes dans `~/.local/share` ; menus des bureaux et rofi, donc l'uConsole.
+  - Windows : menu Démarrer de l'utilisateur, et bureau s'il le veut. Console installée dans WSL : le raccourci ouvre la runtime Windows.
+  - Mac : une petite application dans `~/Applications`, avec T5b.
+- **`console update`** (règles du 2026-12-30, `PLAN.md`) : installe la nouvelle version à côté de l'ancienne, renouvelle le `sdk/` des jeux de `games/`, rejoue leurs tests et dit ce qui a
+  changé ; une commande revient à la version d'avant. Jamais automatique.
 - Relancé, le skill ajoute un langage, met à jour ou cherche une panne.
 - À vérifier sur un vrai Mac : un téléchargement en ligne de commande échappe-t-il au blocage d'Apple ?
 
-**Fait quand :** sur un ordinateur neuf, un agent ouvert dans le dépôt des joueurs installe la console par chacun des deux chemins, puis compile et lance un jeu ;
-l'utilisateur a choisi le nom du dépôt et accepté sa publication.
+**Fait quand :** sur un ordinateur neuf, un agent ouvert dans le dépôt des joueurs installe la console par chacun des deux chemins, compile et lance un jeu, puis passe à une version plus récente et revient ;
+l'utilisateur a accepté sa publication.
 
 ### ○ T7 — Coder des jeux sur l'uConsole (NixOS)
 
@@ -148,12 +166,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — T2 et T3 précisées : Docker si présent, sinon installer Rust ; option `--docker`.
 - 2026-12-29 — T6 ajoutée : dépôt des joueurs, skill fablecart-setup, binaires à télécharger ou à compiler soi-même.
 - 2026-12-30 — deux archives par système : la runtime seule pour jouer, la console complète pour créer
+- 2026-12-30 — dépôt des joueurs nommé fablecart-studio et avancé avant la runtime ; T5 coupée en T5a (Linux) et T5b (Windows, Mac)
+- 2026-12-30 — T6 : le skill d'installation propose un raccourci selon le système, une fois la runtime disponible
+- 2026-12-30 — T6 : console update, avec retour en arrière (règles de mise à jour dans PLAN.md)
 
 ## Reprise
 
-*Mise à jour : 2026-12-29*
+*Mise à jour : 2026-12-30*
 
-- **Où on en est :** documents à jour (T1) ; T2 à T6 précisées avec l'utilisateur le 2026-12-29.
+- **Où on en est :** documents à jour (T1). T5 coupée en T5a et T5b, T6 avancée avant D3 de `plan-desktop-app.md`.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** T2, puis T3 quand l'utilisateur le demandera ; T5 et T6 avec la première version publique (G3).
-- **En attente de l'utilisateur :** plus tard, nom du dépôt des joueurs et signature pour Mac.
+- **Prochaine action :** T5a puis T6, après les maquettes des menus (D2 de `plan-desktop-app.md`). T2 et T3 quand l'utilisateur le demandera.
+- **En attente de l'utilisateur :** plus tard, ouverture de `fablecart-studio` au public et signature pour Mac.

@@ -23,6 +23,8 @@ run "TypeScript cartridges" prototypes/p3-typescript/tests/check.sh
 run "libraries" prototypes/p6-voxel/tests/check.sh
 run "sound" prototypes/p7-sound/tests/check.sh
 run "agent command" prototypes/p8-agent/tests/check.sh
+run "guide" python3 tools/check_guide.py
+run "mistakes in the guide" python3 tools/check_guide.py --self-test
 run "complete games" games/build.sh --test
 run "complete games in the browser" node games/check.mjs
 run "demos" demos/build.sh --test

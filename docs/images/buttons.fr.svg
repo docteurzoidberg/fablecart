@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 276" width="880" height="276" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif">
+<rect width="880" height="276" rx="14" fill="#1a1c2c"/>
+<text x="28" y="46" font-size="17" fill="#ffcd75" text-anchor="start" font-weight="700">CLAVIER</text>
+<text x="560" y="46" font-size="17" fill="#ffcd75" text-anchor="start" font-weight="700">MANETTE</text>
+<rect x="72" y="70" width="56" height="56" rx="8" fill="#29304a" stroke="#a9b4cc" stroke-width="2"/>
+<text x="100" y="93" font-size="14" fill="#a9b4cc" text-anchor="middle">E</text>
+<text x="100" y="115" font-size="18" fill="#a9b4cc" text-anchor="middle" font-weight="700">L</text>
+<rect x="134" y="70" width="56" height="56" rx="8" fill="#29304a" stroke="#a9b4cc" stroke-width="2"/>
+<text x="162" y="93" font-size="14" fill="#a9b4cc" text-anchor="middle">R</text>
+<text x="162" y="115" font-size="18" fill="#a9b4cc" text-anchor="middle" font-weight="700">R</text>
+<rect x="28" y="132" width="56" height="56" rx="8" fill="#29304a" stroke="#41a6f6" stroke-width="2"/>
+<text x="56" y="155" font-size="14" fill="#a9b4cc" text-anchor="middle">S</text>
+<text x="56" y="177" font-size="18" fill="#41a6f6" text-anchor="middle" font-weight="700">X</text>
+<rect x="90" y="132" width="56" height="56" rx="8" fill="#29304a" stroke="#38b764" stroke-width="2"/>
+<text x="118" y="155" font-size="14" fill="#a9b4cc" text-anchor="middle">D</text>
+<text x="118" y="177" font-size="18" fill="#38b764" text-anchor="middle" font-weight="700">Y</text>
+<rect x="56" y="194" width="56" height="56" rx="8" fill="#29304a" stroke="#ff7a6b" stroke-width="2"/>
+<text x="84" y="217" font-size="14" fill="#a9b4cc" text-anchor="middle">X</text>
+<text x="84" y="239" font-size="18" fill="#ff7a6b" text-anchor="middle" font-weight="700">A</text>
+<rect x="118" y="194" width="56" height="56" rx="8" fill="#29304a" stroke="#ffcd75" stroke-width="2"/>
+<text x="146" y="217" font-size="14" fill="#a9b4cc" text-anchor="middle">C</text>
+<text x="146" y="239" font-size="18" fill="#ffcd75" text-anchor="middle" font-weight="700">B</text>
+<rect x="212" y="132" width="96" height="56" rx="8" fill="#29304a" stroke="#a9b4cc" stroke-width="2"/>
+<text x="260" y="155" font-size="14" fill="#a9b4cc" text-anchor="middle">Entrée</text>
+<text x="260" y="177" font-size="18" fill="#a9b4cc" text-anchor="middle" font-weight="700">START</text>
+<rect x="212" y="194" width="96" height="56" rx="8" fill="#29304a" stroke="#a9b4cc" stroke-width="2"/>
+<text x="260" y="217" font-size="14" fill="#a9b4cc" text-anchor="middle">Maj droite</text>
+<text x="260" y="239" font-size="18" fill="#a9b4cc" text-anchor="middle" font-weight="700">SELECT</text>
+<rect x="386" y="132" width="56" height="56" rx="8" fill="#29304a" stroke="#4a5578" stroke-width="2"/>
+<text x="414" y="168" font-size="22" fill="#f4f4f4" text-anchor="middle" font-weight="700">↑</text>
+<rect x="324" y="194" width="56" height="56" rx="8" fill="#29304a" stroke="#4a5578" stroke-width="2"/>
+<text x="352" y="230" font-size="22" fill="#f4f4f4" text-anchor="middle" font-weight="700">←</text>
+<rect x="386" y="194" width="56" height="56" rx="8" fill="#29304a" stroke="#4a5578" stroke-width="2"/>
+<text x="414" y="230" font-size="22" fill="#f4f4f4" text-anchor="middle" font-weight="700">↓</text>
+<rect x="448" y="194" width="56" height="56" rx="8" fill="#29304a" stroke="#4a5578" stroke-width="2"/>
+<text x="476" y="230" font-size="22" fill="#f4f4f4" text-anchor="middle" font-weight="700">→</text>
+<rect x="560" y="96" width="292" height="154" rx="62" fill="#29304a" stroke="#4a5578" stroke-width="2"/>
+<rect x="590" y="66" width="60" height="26" rx="8" fill="#29304a" stroke="#4a5578" stroke-width="2"/>
+<text x="620" y="85" font-size="15" fill="#a9b4cc" text-anchor="middle" font-weight="700">L</text>
+<rect x="762" y="66" width="60" height="26" rx="8" fill="#29304a" stroke="#4a5578" stroke-width="2"/>
+<text x="792" y="85" font-size="15" fill="#a9b4cc" text-anchor="middle" font-weight="700">R</text>
+<path d="M618 142h22v22h22v22h-22v22h-22v-22h-22v-22h22z" fill="#a9b4cc"/>
+<rect x="668" y="196" width="28" height="10" rx="5" fill="#a9b4cc"/>
+<text x="682" y="226" font-size="11" fill="#a9b4cc" text-anchor="middle">SELECT</text>
+<rect x="724" y="196" width="28" height="10" rx="5" fill="#a9b4cc"/>
+<text x="738" y="226" font-size="11" fill="#a9b4cc" text-anchor="middle">START</text>
+<circle cx="792" cy="142" r="16" fill="#41a6f6"/>
+<text x="792" y="148" font-size="16" fill="#1a1c2c" text-anchor="middle" font-weight="700">X</text>
+<circle cx="822" cy="172" r="16" fill="#ff7a6b"/>
+<text x="822" y="178" font-size="16" fill="#1a1c2c" text-anchor="middle" font-weight="700">A</text>
+<circle cx="792" cy="202" r="16" fill="#ffcd75"/>
+<text x="792" y="208" font-size="16" fill="#1a1c2c" text-anchor="middle" font-weight="700">B</text>
+<circle cx="762" cy="172" r="16" fill="#38b764"/>
+<text x="762" y="178" font-size="16" fill="#1a1c2c" text-anchor="middle" font-weight="700">Y</text>
+</svg>

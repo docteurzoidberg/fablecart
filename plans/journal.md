@@ -4,6 +4,21 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-documentation DC1
+
+**Construit.** `docs/guide/` (sommaire et page « Lancer un jeu », dans les deux langues), `tools/check_guide.py`, skill `console-docs`, dessin des touches et de la manette tiré de
+`gamepads.js` par `tools/build_diagrams.py`. Le contrôle est dans `tools/check.sh`, avec `--self-test` : onze erreurs glissées dans une copie du guide, toutes trouvées, et deux copies
+justes, acceptées.
+
+**Fichiers suivis.** `docs/guide/follows.json` garde l'empreinte des fichiers dont dépend chaque page. Quand l'un change, le contrôle échoue jusqu'à une relecture (`--reviewed`). Les dates de
+git ont été écartées : elles changent avec un clone ou une fusion.
+
+**Manque trouvé en écrivant la page :** personne ne pouvait ouvrir une cartouche reçue. `console play FICHIER.wasm` ajoutée (accord de l'utilisateur), sans rien enregistrer.
+
+**README.** Schémas Mermaid remplacés par des SVG : GitHub coupait leurs textes et posait ses boutons dessus. La section « Faire un jeu avec ton agent » annonce le dépôt des joueurs.
+
+**Essai fragile :** `a_loop_that_never_ends_is_stopped_by_its_work` échoue quand le PC est chargé (noté dans le skill `console-check`).
+
 ## 2026-12-30 — plan-desktop-app D1
 
 **Construit.** `prototypes/p12-isolated` : une fenêtre SDL3 (compilée dans le programme) et, à part, un processus sans droits qui contient wasmtime, le cœur et la cartouche. Messages

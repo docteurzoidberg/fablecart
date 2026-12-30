@@ -35,12 +35,12 @@ Réponses de l'utilisateur du 2026-12-30.
 
 ## Étapes
 
-### ● DC1 — Le cadre et le contrôle
+### ✓ DC1 — Le cadre et le contrôle
 
 - Dossier `docs/guide/`, une page `NAME.fr.md` et sa traduction `NAME.md`, avec un sommaire. Le noter dans le tableau des langues de `CLAUDE.md`.
-- Chaque page dit de quels fichiers du socle elle dépend, dans un commentaire invisible.
+- `docs/guide/follows.json` dit de quels fichiers du socle chaque page dépend, tels qu'ils étaient à la dernière relecture.
 - Script `tools/check_guide.py`, ajouté à `tools/check.sh`. Il signale : une page sans sa jumelle ; deux pages de structure différente ; une fonction, une commande ou une option qui n'existe
-  plus ; un exemple qui ne compile pas ; un lien cassé ; une page plus ancienne que les fichiers dont elle dépend.
+  plus ; un exemple qui ne compile pas ; un lien cassé ; une page dont un fichier suivi a changé depuis sa relecture.
 - Skill `console-docs` : quand écrire une page, comment, relire la traduction (le script ne voit pas une traduction fausse), lancer le script et traiter ce qu'il signale.
 - Images : `tools/build_images.py` en fait aussi pour les pages.
 - Une première page pour essayer l'ensemble : « Lancer un jeu ».
@@ -53,9 +53,9 @@ Une page est cochée quand elle passe le contrôle et que l'utilisateur l'a lue.
 
 | Page | Peut s'écrire | État |
 |---|---|---|
-| Lancer un jeu qu'on n'a pas créé | maintenant, dans le navigateur ; complétée après D3 de `plan-desktop-app.md` | ○ |
+| Lancer un jeu qu'on n'a pas créé | maintenant, dans le navigateur ; complétée après D3 de `plan-desktop-app.md` | écrite, à lire par l'utilisateur |
 | Est-ce sans danger ? (cartouches inconnues, compiler les sources d'un autre) | maintenant pour le navigateur | ○ |
-| Installer la console | après T5 et T6 de `plan-toolchains.md` | ○ |
+| Installer la console | après T5a et T6 de `plan-toolchains.md` | ○ |
 | Décrire son jeu à un agent, demander des changements, signaler un défaut | maintenant | ○ |
 | Faire son premier jeu sans agent, pas à pas | maintenant | ○ |
 | Dessiner : images, planches, palettes, plans | maintenant | ○ |
@@ -79,12 +79,13 @@ Quelqu'un qui ne connaît pas Fablecart suit les pages seul, avec un agent puis 
 Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-30 — plan créé, après les réponses de l'utilisateur aux cinq questions de cadrage.
+- 2026-12-30 — DC1 faite : contrôle, skill et page « Lancer un jeu » ; console play accepte un fichier
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** plan créé, aucune étape commencée.
+- **Où on en est :** DC1 faite. Première page écrite, « Lancer un jeu ».
 - **En cours, non terminé :** rien.
-- **Prochaine action :** DC1, dès que D1 de `plan-desktop-app.md` est finie.
-- **En attente de l'utilisateur :** rien.
+- **Prochaine action :** DC2, une page à la fois, quand on repasse sur une partie de la console.
+- **En attente de l'utilisateur :** sa lecture de `docs/guide/play-a-game.fr.md`.

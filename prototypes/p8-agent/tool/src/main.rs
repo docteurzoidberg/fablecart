@@ -29,8 +29,9 @@ console test [TITLE]                         runs the tests described in tests/T
 console play [--port N] [--load]             checks, then serves the game to the player until stopped,
                                              and records what they play in out/played/N.inputs;
                                              --load shows under the picture how heavy the game is
+console play FILE.wasm [--port N] [--load]   plays a cartridge made by someone else, from any folder; records nothing
 
-Every command except new works in the folder of a game. Buttons: left right up down
+The other commands, except new, work in the folder of a game. Buttons: left right up down
 a b x y l r start select, and 2:left for player 2.";
 
 struct Places {
@@ -347,7 +348,13 @@ fn main() -> ExitCode {
         Some("build") => publish(),
         Some("run") => run(rest).map_err(|answer| if answer["frames"].is_null() { empty_report(answer) } else { answer }),
         Some("test") => test(rest),
-        Some("play") => build().and_then(|(cart, _)| player::serve(&cart, &places().p2, option("--port"), rest.iter().any(|a| a == "--load")).map_err(|e| failure("play", e))),
+        Some("play") => {
+            // A cartridge of someone else is played as it is. Without one, it is the game of this folder.
+            let given = rest.first().filter(|a| !a.starts_with("--")).map(PathBuf::from);
+            let record = given.is_none();
+            let cart = given.map_or_else(|| build().map(|(cart, _)| cart), |file| player::cartridge(&file).map(|()| file).map_err(|e| failure("play", e)));
+            cart.and_then(|cart| player::serve(&cart, &places().p2, option("--port"), rest.iter().any(|a| a == "--load"), record).map_err(|e| failure("play", e)))
+        }
         _ => {
             eprintln!("{HELP}");
             return ExitCode::from(2);

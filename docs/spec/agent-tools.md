@@ -15,6 +15,7 @@ A single command, in the folder of the game, with answers in JSON. Code: `protot
 | `console run` | assembles, plays without a window, returns a report | ✓ |
 | `console test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
 | `console play` | assembles, serves the game to the player on their computer, and records what they play; `--load` shows how heavy the game is under the picture | ✓ |
+| `console play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
 
 Report of `console run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
 and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame, load (average, heaviest frame, seconds lost, most

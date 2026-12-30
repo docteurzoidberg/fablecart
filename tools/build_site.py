@@ -61,6 +61,7 @@ PAGE = """<!doctype html>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <title>Fablecart: demos</title>
+    <link rel="icon" href="favicon.ico" />
     <meta property="og:url" content="{site}" />
     {share}
     <style>
@@ -226,6 +227,7 @@ def main() -> int:
              for kind in ("game", "demo")}
     (OUT / "index.html").write_text(PAGE.format(site=SITE, share=SHARE, games=cards["game"], demos=cards["demo"]))
     shutil.copy(ROOT / "docs/images/banner.png", OUT)
+    shutil.copy(ROOT / "assets/icon/fablecart.ico", OUT / "favicon.ico")
     (OUT / "THIRD-PARTY.txt").write_text(notices())
     # GitHub Pages must serve the files as they are.
     (OUT / ".nojekyll").touch()

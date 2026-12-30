@@ -1,7 +1,7 @@
 //! Serves the web player and the game on this computer only.
 
 use serde_json::{Value, json};
-use std::{collections::HashMap, fs, io::{BufRead, BufReader, Read, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
+use std::{collections::HashMap, fs, io::{BufRead, BufReader, ErrorKind, Read, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
 
 /// Where the games of the player are recorded.
 const PLAYED: &str = "out/played";
@@ -10,22 +10,35 @@ const MAX_RECORDING: usize = 8 << 20;
 /// Number of the file of each page that was opened.
 type Recordings = Arc<Mutex<HashMap<String, u32>>>;
 
-pub fn serve(cart: &Path, player: &Path, port: Option<&str>, load: bool) -> Result<Value, String> {
+/// Says what is wrong with a file that cannot be a cartridge. The page checks the rest, and explains it there.
+pub fn cartridge(file: &Path) -> Result<(), String> {
+    let mut start = [0; 4];
+    let read = fs::File::open(file).and_then(|mut f| f.read_exact(&mut start));
+    match read {
+        Err(error) if error.kind() != ErrorKind::UnexpectedEof => Err(format!("{}: {error}", file.display())),
+        Ok(()) if start == *b"\0asm" => Ok(()),
+        _ => Err(format!("{}: not a cartridge, expected a .wasm file such as those that ./console build puts in dist/", file.display())),
+    }
+}
+
+/// `record` keeps what the player does, for the author of the game.
+pub fn serve(cart: &Path, player: &Path, port: Option<&str>, load: bool, record: bool) -> Result<Value, String> {
     let wanted = port.map(|p| p.parse::<u16>().map_err(|_| "--port needs a number")).transpose()?;
     let ports = wanted.map_or(8650..=8669, |p| p..=p);
     let listener = ports.clone().find_map(|p| TcpListener::bind(("127.0.0.1", p)).ok());
     let listener = listener.ok_or_else(|| format!("ports {ports:?} are busy"))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
-    println!("{:#}", json!({
-        "ok": true,
-        "url": format!("http://localhost:{port}/?cart=/game.wasm&record=1{}", if load { "&load=1" } else { "" }),
-        "recordings": format!("{PLAYED}/N.inputs, one per game of the player, the last number is the latest"),
-        "note": "serving until stopped; after ./console run or build, reloading the page is enough",
-    }));
+    let options = [(record, "&record=1"), (load, "&load=1")].map(|(wanted, text)| if wanted { text } else { "" }).concat();
+    let mut hello = json!({ "ok": true, "url": format!("http://localhost:{port}/?cart=/game.wasm{options}"), "note": "serving until stopped" });
+    if record {
+        hello["recordings"] = json!(format!("{PLAYED}/N.inputs, one per game of the player, the last number is the latest"));
+        hello["note"] = json!("serving until stopped; after ./console run or build, reloading the page is enough");
+    }
+    println!("{hello:#}");
     let recordings = Recordings::default();
     for stream in listener.incoming().flatten() {
         let (cart, player, recordings) = (cart.to_owned(), player.to_owned(), recordings.clone());
-        std::thread::spawn(move || answer(stream, &cart, &player, port, &recordings));
+        std::thread::spawn(move || answer(stream, &cart, &player, port, record.then_some(&recordings)));
     }
     Ok(json!({ "ok": true }))
 }
@@ -56,14 +69,14 @@ fn record(query: &str, headers: &[String], port: u16, body: &mut impl Read, reco
     Some(())
 }
 
-fn answer(mut stream: TcpStream, cart: &Path, player: &Path, port: u16, recordings: &Recordings) -> Option<()> {
+fn answer(mut stream: TcpStream, cart: &Path, player: &Path, port: u16, recordings: Option<&Recordings>) -> Option<()> {
     stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
     let mut reader = BufReader::new(stream.try_clone().ok()?);
     let mut lines = reader.by_ref().lines().map_while(Result::ok);
     let request = lines.next()?;
     let headers: Vec<String> = lines.take_while(|l| !l.is_empty()).collect();
     if let Some(query) = request.strip_prefix("POST /played?").and_then(|r| r.split(' ').next()) {
-        let status = if record(query, &headers, port, &mut reader, recordings).is_some() { "204 No Content" } else { "400 Bad Request" };
+        let status = if recordings.and_then(|r| record(query, &headers, port, &mut reader, r)).is_some() { "204 No Content" } else { "400 Bad Request" };
         return write!(stream, "HTTP/1.1 {status}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n").ok();
     }
     let path = request.split(' ').nth(1)?.split('?').next()?.to_owned();

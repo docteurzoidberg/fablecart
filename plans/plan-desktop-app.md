@@ -122,9 +122,16 @@ autre programme ; un jeu qui plante laisse la fenêtre en vie ; les mesures sont
 
 Plusieurs animations de démarrage façon BIOS, menu principal, liste des jeux et menu en jeu, dessinés en 320×240 avec les fonctions de la console, visibles dans le navigateur.
 
-**Fait quand :** l'utilisateur a choisi une animation et un style de menus.
+**Icône de Fablecart** (demande de l'utilisateur, 2026-12-30), choisie le même jour : cartouche rouge, étiquette sombre, F en dégradé du jaune au bleu (variante 1C) ; une seule pour la runtime (menu rofi de l'uConsole, raccourcis Linux, Windows et Mac) et pour le site (favicon). Dessinée en
+32×32, avec une version 16×16 retouchée à la main. **Faite** : `tools/build_icon.py` écrit `assets/icon` (PNG de 16 à 512, `.ico`, `.icns`), et la place dans la page qui joue ; `tools/build_site.py` en fait le favicon.
+Le raccourci est créé par `console setup` (T6 de `plan-toolchains.md`).
+Les pages de jeu gardent l'icône du jeu, et prennent celle de Fablecart quand il n'en a pas.
+
+**Fait quand :** l'utilisateur a choisi une animation, un style de menus et une icône.
 
 ### ○ D3 — Runtime complète sous Linux
+
+Après T5a et T6 de `plan-toolchains.md` (décision du 2026-12-30) : elle s'essaie sur le vrai dépôt des joueurs, `fablecart-studio`.
 
 Démarrage, menu principal, jeux du dépôt du joueur ou du dossier courant avec leurs jaquettes, menu en jeu, états, sauvegarde du joueur, jusqu'à 4 joueurs, souris, réglage des boutons,
 plafond d'images, plein écran, pas de mise en veille, message quand un jeu plante. Icônes et jaquettes lues dans le processus sans droits. Le nom des boutons vient de P8g
@@ -149,7 +156,7 @@ contiennent le même moteur, à l'octet près.
 ### ○ D5 — Windows et paquets
 
 Même runtime sous Windows, isolée par AppContainer. Archives Linux (x86-64, ARM 64 bits) et Windows : la runtime seule pour jouer, et la même dans la console
-complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `console` : étape T5 de `plan-toolchains.md`. Mac : quand il y a de
+complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `console` : étapes T5a et T5b de `plan-toolchains.md`. Mac : quand il y a de
 quoi l'essayer.
 
 **Fait quand :** la runtime joue les trois jeux sur un vrai Windows, avec les mêmes essais d'isolement que D1.
@@ -189,12 +196,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — D2 : animation de démarrage choisie, CHECK ; reste les menus
 - 2026-12-30 — D3 : moteur TypeScript traduit d'avance dans la runtime, pour ouvrir ces jeux sans attendre (7 s sur l'uConsole aujourd'hui)
 - 2026-12-30 — D1 faite : jeu isolé aussi fluide que sans isolement sur l'uConsole (0,2 ms par image), 13 évasions refusées, 5 pannes sans perdre la fenêtre
+- 2026-12-30 — D2 : une icône pour la runtime et le site, quatre propositions montrées à l'utilisateur
+- 2026-12-30 — D2 : icône choisie, variante 1C (cartouche rouge, F en couleurs sur étiquette sombre)
+- 2026-12-30 — D2 : icône produite dans tous les formats, posée sur le site et la page de jeu
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** D1 faite (`prototypes/p12-isolated`). D2 commencée : l'animation CHECK est choisie, restent les maquettes des menus.
-- **En cours, non terminé :** rien ne tourne sur l'uConsole, qui est nettoyée.
-- **Prochaine action :** DC1 de `plan-documentation.md` (le contrôle de la documentation et sa première page), puis les maquettes des menus de D2.
+- **Où on en est :** D1 faite (`prototypes/p12-isolated`). D2 commencée : animation CHECK choisie, icône choisie et produite ; restent les maquettes des menus.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** maquettes des menus (D2), puis T5a et T6 de `plan-toolchains.md`, puis D3.
 - **En attente de l'utilisateur :** rien.

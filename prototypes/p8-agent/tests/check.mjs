@@ -228,15 +228,17 @@ try {
   check("a closed pipe is not a panic", !piped.stderr.includes("panicked"), piped.stderr);
 
   // The page that the player opens.
-  const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
-  // The answer can arrive in several parts.
-  const { url } = await new Promise((resolve) => {
+  const serving = (server) => new Promise((resolve, reject) => {
+    // The answer can arrive in several parts.
     let answer = "";
     server.stdout.on("data", (text) => {
       answer += text;
       if (answer.trimEnd().endsWith("}")) resolve(JSON.parse(answer));
     });
+    server.once("exit", () => reject(new Error(`play stopped: ${answer}`)));
   });
+  const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
+  const { url } = await serving(server);
   const status = async (path) => (await fetch(new URL(path, url))).status;
   const scripts = readdirSync(new URL("../../p2-abi/web/", import.meta.url)).filter((name) => name.endsWith(".js"));
   check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200 && (await Promise.all(scripts.map((name) => status(`/${name}`)))).every((code) => code === 200));
@@ -251,6 +253,21 @@ try {
   const again = answer("./console", recording.split("\n")[0].split("./console ")[1].split(" "), join(temp, "typescript"));
   check("the recorded game is replayed", again.ok && again.frames === 101 && again.watched.jumps.timeline === "0=0 30=1 70=2", recording);
   server.kill();
+
+  // The cartridge of someone else, in a folder that has no game.
+  const downloads = join(temp, "downloads");
+  mkdirSync(downloads);
+  copyFileSync(join(temp, "typescript/out/game.wasm"), join(downloads, "received.wasm"));
+  writeFileSync(join(downloads, "photo.wasm"), "GIF89a");
+  const other = spawn(TOOL, ["play", "received.wasm", "--port", "8698"], { cwd: downloads });
+  const received = await serving(other);
+  const served = Buffer.from(await (await fetch(new URL("/game.wasm", received.url))).arrayBuffer());
+  check("play FILE serves this cartridge", served.equals(readFileSync(join(downloads, "received.wasm"))));
+  const kept = await fetch(new URL("/played?page=one", received.url), { method: "POST", headers: { origin: new URL(received.url).origin }, body: "9\n1 a\n" });
+  check("play FILE records nothing", !received.url.includes("record") && !received.recordings && kept.status === 400 && readdirSync(downloads).length === 2, received.url);
+  other.kill();
+  check("play FILE refuses another file", answer(TOOL, ["play", "photo.wasm"], downloads).error?.includes("not a cartridge"));
+  check("play FILE names a missing file", answer(TOOL, ["play", "missing.wasm"], downloads).error?.startsWith("missing.wasm: "));
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

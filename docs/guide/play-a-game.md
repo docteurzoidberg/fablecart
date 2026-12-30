@@ -1,0 +1,48 @@
+**English** · [Français](play-a-game.fr.md)
+
+# Play a game
+
+A Fablecart game is a **cartridge**: a single `.wasm` file that holds everything. It is played in a browser, with nothing to install.
+
+## A game online
+
+Open the [page of the demos](https://docteurzoidberg.github.io/fablecart/) and click on a game. It starts at once.
+
+## The buttons
+
+The console has twelve buttons. Each game says what it uses them for; under the picture, the page reminds you of the keys.
+
+<img src="../images/buttons.svg" alt="Keyboard: arrows, X for A, C for B, S for X, D for Y, E for L, R for R, Enter for START, right Shift for SELECT. Gamepad: A on the right, B at the bottom, X at the top, Y on the left, L and R on the sides." width="100%">
+
+- **Gamepad**: plug it in, then press one of its buttons, or the browser does not see it. The left stick works like the cross. Trust the place of the buttons, not the
+  letters written on them: they change from one brand to another.
+- **Several players**: with fewer gamepads than players, the keyboard is player 1 and the gamepads are the next ones.
+- **Mouse**: some games use it. If the game holds it, click on the picture to begin, and press Escape to get it back.
+- **Full screen**: the button is under the picture. Escape leaves it.
+
+## Your progress
+
+If the game keeps your progress, it stays **in this browser, on this computer**. A private window forgets it when it closes, and clearing the data of the site clears it too.
+
+## A file from a friend
+
+You need the console. For now, it is [compiled from this repository](../../prototypes/README.md). Then, from the folder of the repository:
+
+```bash
+prototypes/p8-agent/tool/target/release/console play ~/Downloads/lantern-keep.wasm
+```
+
+It prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in the terminal stops the console.
+
+Your files are safe: a cartridge can only call the console. The README explains [what protects you](../../README.md#play-a-game-from-someone-you-do-not-know).
+
+## If it does not work
+
+| What you see | What to try |
+|---|---|
+| No sound | press a key or click: browsers wait for you to do something before they play a sound |
+| The keys do nothing | click once in the page: after you type an address, the keyboard can stay in the bar of the browser |
+| The gamepad does nothing | press one of its buttons, then look under the picture to see if it is announced |
+| "A file of this page could not be loaded" | reload the page, or turn off your ad blocker for this site |
+| "cartridge error" or "timeout" | the game has stopped: reload the page, and send the message to its author |
+| "not a cartridge" | this file is not a game, or it was damaged on the way |

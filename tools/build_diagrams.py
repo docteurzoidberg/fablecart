@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Draws the diagrams of the README as SVG files, in docs/images, one for each language. Needs nothing else than Python.
+"""Draws the diagrams of the README and of docs/guide as SVG files, in docs/images, one for each language. Needs nothing else than Python.
 
     python3 tools/build_diagrams.py
 """
+import re
 from html import escape
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "docs/images"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs/images"
+GAMEPADS = ROOT / "prototypes/p2-abi/web/gamepads.js"
 WIDTH = 880
 FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif"
 # The diagram has its own background: it is the same on a light page and on a dark one.
 BACK, CARD, EDGE, TEXT, SOFT, ARROW = "#1a1c2c", "#29304a", "#4a5578", "#f4f4f4", "#a9b4cc", "#7d8bb0"
-YELLOW, GREEN, BLUE = "#ffcd75", "#38b764", "#41a6f6"
+YELLOW, GREEN, BLUE, RED = "#ffcd75", "#38b764", "#41a6f6", "#ff7a6b"
 
 # English, then French.
 ARCHITECTURE = {
@@ -40,6 +43,19 @@ LOOP = {
         "steps": [("Toi", "tu décris ton jeu"), ("Ton agent", "écrit le jeu"), ("La console", "y joue seule"), ("Toi", "tu joues")],
         "back": "images, sons, valeurs, erreurs", "again": "jusqu'à ce que ça marche",
     },
+}
+
+BUTTONS = {
+    "": {"keyboard": "KEYBOARD", "gamepad": "GAMEPAD", "Enter": "Enter", "ShiftRight": "right Shift"},
+    ".fr": {"keyboard": "CLAVIER", "gamepad": "MANETTE", "Enter": "Entrée", "ShiftRight": "Maj droite"},
+}
+# Names of the buttons of the console by number, and their color here.
+NAMES = ["←", "→", "↑", "↓", "A", "B", "START", "SELECT", "X", "Y", "L", "R"]
+COLORS = [SOFT] * 4 + [RED, YELLOW, SOFT, SOFT, BLUE, GREEN, SOFT, SOFT]
+# Where each key is drawn: x, y, width.
+KEYS = {
+    "KeyE": (72, 70, 56), "KeyR": (134, 70, 56), "KeyS": (28, 132, 56), "KeyD": (90, 132, 56), "KeyX": (56, 194, 56), "KeyC": (118, 194, 56),
+    "Enter": (212, 132, 96), "ShiftRight": (212, 194, 96), "ArrowUp": (386, 132, 56), "ArrowLeft": (324, 194, 56), "ArrowDown": (386, 194, 56), "ArrowRight": (448, 194, 56),
 }
 
 
@@ -94,9 +110,38 @@ def architecture(words: dict) -> str:
     return svg(470, shapes)
 
 
+def buttons(words: dict) -> str:
+    table = re.search(r"export const KEYS = \{(.*?)\};", GAMEPADS.read_text(), re.S)[1]
+    keys = {key: int(button) for key, button in re.findall(r"(\w+): (\d+)", table)}
+    if keys.keys() != KEYS.keys():
+        raise SystemExit(f"{GAMEPADS.name} has other keys than this diagram: {sorted(keys.keys() ^ KEYS.keys())}")
+    shapes = [text(28, 46, words["keyboard"], 17, YELLOW, bold=True, anchor="start"), text(560, 46, words["gamepad"], 17, YELLOW, bold=True, anchor="start")]
+    for key, (x, y, width) in KEYS.items():
+        button = keys[key]
+        shapes.append(box(x, y, width, 56, CARD, COLORS[button] if button > 3 else EDGE))
+        if button < 4:
+            shapes.append(text(x + width // 2, y + 36, NAMES[button], 22, TEXT, bold=True))
+        else:
+            shapes += [text(x + width // 2, y + 23, words.get(key, key[-1]), 14, SOFT), text(x + width // 2, y + 45, NAMES[button], 18, COLORS[button], bold=True)]
+    # The four buttons of a gamepad have the places of the console, whatever is written on them.
+    shapes.append(f'<rect x="560" y="96" width="292" height="154" rx="62" fill="{CARD}" stroke="{EDGE}" stroke-width="2"/>')
+    for x, name in ((590, "L"), (762, "R")):
+        shapes += [box(x, 66, 60, 26, CARD, EDGE), text(x + 30, 85, name, 15, SOFT, bold=True)]
+    shapes += [f'<path d="M618 142h22v22h22v22h-22v22h-22v-22h-22v-22h22z" fill="{SOFT}"/>']
+    for x, name in ((682, "SELECT"), (738, "START")):
+        shapes += [f'<rect x="{x - 14}" y="196" width="28" height="10" rx="5" fill="{SOFT}"/>', text(x, 226, name, 11, SOFT)]
+    for x, y, name in ((792, 142, "X"), (822, 172, "A"), (792, 202, "B"), (762, 172, "Y")):
+        color = COLORS[NAMES.index(name)]
+        shapes += [f'<circle cx="{x}" cy="{y}" r="16" fill="{color}"/>', text(x, y + 6, name, 16, BACK, bold=True)]
+    return svg(276, shapes)
+
+
+def drawings() -> dict[Path, str]:
+    every = (("architecture", architecture, ARCHITECTURE), ("loop", loop, LOOP), ("buttons", buttons, BUTTONS))
+    return {OUT / f"{name}{language}.svg": draw(words) for name, draw, languages in every for language, words in languages.items()}
+
+
 if __name__ == "__main__":
-    for name, draw, languages in (("architecture", architecture, ARCHITECTURE), ("loop", loop, LOOP)):
-        for language, words in languages.items():
-            path = OUT / f"{name}{language}.svg"
-            path.write_text(draw(words))
-            print(path.relative_to(OUT.parent.parent))
+    for path, drawing in drawings().items():
+        path.write_text(drawing)
+        print(path.relative_to(ROOT))

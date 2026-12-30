@@ -263,6 +263,9 @@ Ensuite : les trois jeux, les démos et les modèles pour l'agent s'en servent.
 Correction de l'étude d'après les mesures faites sur PC, puis documents d'architecture et de spécification : contrat, cartouche,
 plans, son, limites, états, librairies, outils pour agents.
 
+Préparer le gel de `console_v0` (décision du 2026-12-30, `PLAN.md`) : relire chaque fonction et chaque coût avant de les figer, écrire dans la spécification ce qui peut encore s'ajouter, et
+commencer la collection d'anciennes cartouches, avec les empreintes de leurs images et de leurs sons, rejouée par `tools/check.sh`.
+
 Fin de `prototypes/`, à trancher ici avec l'utilisateur (recommandation de Claude du 2026-12-29) : figé à la fin de cette étape, puis supprimé quand
 `software/` passe les mêmes contrôles. Les jeux et les démos en sont sortis avant (voir Décisions).
 
@@ -338,6 +341,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8e : panne en ligne corrigée (fichier refusé par un bloqueur de publicités), un dossier par version du site ; P8f ajoutée
 - 2026-12-29 — P8f faite : sans debug=yes dans cart.txt, aucun message d'un jeu ne sort de la console ; 354 essais réussis
 - 2026-12-30 — P8g ajoutée au plan : le jeu affiche le nom des boutons du joueur, manette ou touches choisies (accord de l'utilisateur)
+- 2026-12-30 — P9 : préparer le gel de console_v0 et la collection d'anciennes cartouches
 
 ## Reprise
 
