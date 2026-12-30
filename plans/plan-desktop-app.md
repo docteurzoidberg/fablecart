@@ -104,7 +104,7 @@ Document `plans/study-desktop-app.md`, sans code, avec ses sources :
   notre code doit garantir (lecture des images, sons, cartes et textes de la cartouche), failles passées de wasmtime et mises à jour, moyens d'isoler
   le processus du jeu sous Linux, Windows et Mac, essais avec des cartouches abîmées au hasard, compilation d'un projet Rust reçu d'un inconnu ;
 - ce qui se montre d'une cartouche publiée dont les sources sont cachées ;
-- paquets, avertissements et signatures sous Windows et Mac, avec les coûts ; lien avec l'installation de la commande `console`.
+- paquets, avertissements et signatures sous Windows et Mac, avec les coûts ; lien avec l'installation de la commande `fablecart`.
 
 **Fait quand :** l'utilisateur a lu l'étude et validé les choix, et les étapes suivantes sont corrigées en conséquence.
 
@@ -137,11 +137,12 @@ Les pages de jeu gardent l'icône du jeu, et prennent celle de Fablecart quand i
 
 ### ○ D3 — Runtime complète sous Linux
 
-Après T5a et T6 de `plan-toolchains.md` (décision du 2026-12-30) : elle s'essaie sur le vrai dépôt des joueurs, `fablecart-studio`.
+Après P8h de `plan-prototypes.md`, T6 de `plan-toolchains.md` et le chat voleur (décisions du 2026-12-30) : elle s'essaie sur le vrai dépôt des joueurs, `fablecart-studio`.
 
 Démarrage, menu principal, jeux du dépôt du joueur ou du dossier courant avec leurs jaquettes, menu en jeu, états, sauvegarde du joueur, jusqu'à 4 joueurs, souris, réglage des boutons,
 plafond d'images, plein écran, pas de mise en veille, message quand un jeu plante. Icônes et jaquettes lues dans le processus sans droits. Le nom des boutons vient de P8g
-(`plan-prototypes.md`), à faire avant la fin de cette étape. Emplacement du code : à trancher avec le sort de `prototypes/` (P9).
+(`plan-prototypes.md`), à faire avant la fin de cette étape. Le code va dans `software/`, où P8h a mis le cœur.
+À la fin de cette étape, `prototypes/` est supprimé.
 
 Ouverture des jeux (accord de l'utilisateur, 2026-12-30) : traduire un jeu TypeScript en code machine prend 7 s sur l'uConsole, contre 1 s pour Voxel Strike. Or tous ces jeux
 contiennent le même moteur, à l'octet près.
@@ -155,14 +156,14 @@ contiennent le même moteur, à l'octet près.
 
 ### ○ D4 — Signaler un problème, recharger
 
-« Report a problem » : état de départ, boutons et image du moment dans un fichier que `console` rejoue. Rechargement quand le jeu est reconstruit.
+« Report a problem » : état de départ, boutons et image du moment dans un fichier que `fablecart` rejoue. Rechargement quand le jeu est reconstruit.
 
 **Fait quand :** un problème vu par le joueur se retrouve à l'image exacte par l'agent, y compris après un « Load ».
 
 ### ○ D5 — Windows et paquets
 
 Même runtime sous Windows, isolée par AppContainer. Archives Linux (x86-64, ARM 64 bits) et Windows : la runtime seule pour jouer, et la même dans la console
-complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `console` : étapes T5a et T5b de `plan-toolchains.md`. Mac : quand il y a de
+complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `fablecart` : étapes T5a et T5b de `plan-toolchains.md`. Mac : quand il y a de
 quoi l'essayer.
 
 **Fait quand :** la runtime joue les trois jeux sur un vrai Windows, avec les mêmes essais d'isolement que D1.

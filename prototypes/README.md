@@ -151,7 +151,7 @@ Listen, with the same server, on `http://localhost:8640/?cart=/p7/room.wasm`. Wi
 
 ## p8-agent
 
-The `console` command, the only tool of an agent that writes a game, and what `console new` puts in a new folder.
+The `fablecart` command, the only tool of an agent that writes a game, and what `fablecart new` puts in a new folder.
 
 | Folder | Role |
 |---|---|
@@ -164,8 +164,9 @@ The `console` command, the only tool of an agent that writes a game, and what `c
 
 ```bash
 cd prototypes/p8-agent/tool && cargo build --release
-./target/release/console new ~/my-game --language typescript
-cd ~/my-game && ./console run --press "30 a; 60-100 right" --shots 45,80
+FABLECART=$PWD/target/release/fablecart
+$FABLECART new ~/my-game --language typescript
+cd ~/my-game && $FABLECART run --press "30 a; 60-100 right" --shots 45,80
 ```
 
 Full check:

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = fileURLToPath(new URL("..", import.meta.url));
-const TOOL = join(HERE, "tool/target/release/console");
+const TOOL = join(HERE, "tool/target/release/fablecart");
 const temp = mkdtempSync(join(tmpdir(), "live-"));
 const game = join(temp, "duel");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -75,7 +75,7 @@ async function openPage(url) {
 /** Runs the command that begins a recording. */
 const replayed = async (folder, recording) => JSON.parse(await new Promise((resolve) => {
   let text = "";
-  const run = spawn(TOOL, recording.split("\n")[0].split("./console ")[1].split(" "), { cwd: folder });
+  const run = spawn(TOOL, recording.split("\n")[0].split("with: fablecart ")[1].split(" "), { cwd: folder });
   run.stdout.on("data", (part) => (text += part));
   run.on("close", () => resolve(text));
 }));

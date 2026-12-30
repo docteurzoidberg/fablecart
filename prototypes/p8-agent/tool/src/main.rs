@@ -13,9 +13,9 @@ use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}, ti
 const TOO_HEAVY: &str = "too heavy: ";
 
 const HELP: &str = "\
-console new DIR --language typescript|rust   creates a game that already runs, in a new folder
-console build                                checks the game and makes dist/TITLE.wasm, the only file to publish
-console run [options]                        checks, plays without a window, prints a JSON report
+fablecart new DIR --language typescript|rust    creates a game that already runs, in a new folder
+fablecart build                                 checks the game and makes dist/TITLE.wasm, the only file to publish
+fablecart run [options]                         checks, plays without a window, prints a JSON report
     --frames N         stops after N frames (600, ten seconds, when missing)
     --press LIST       buttons to hold, such as \"30 a; 60-120 right; 90-95 right+a\", and the mouse: \"20 mouse 46,37; 25 click\"
     --inputs FILE      the same, one rule per line, or a game recorded by play
@@ -24,13 +24,13 @@ console run [options]                        checks, plays without a window, pri
     --save-at N --save FILE, --load FILE     keeps and restores a moment of the same cartridge
     --start-save FILE  what save() kept for the player in a previous game: nothing when missing
     --end-save FILE    writes what save() keeps at the end
-console test [TITLE]                         runs the tests described in tests/TESTS.md, or those with these words in their
-                                             title, and compares them with their expected results
-console play [--port N] [--load]             checks, then serves the game to the player until stopped,
-                                             and records what they play in out/played/N.inputs;
-                                             --load shows under the picture how heavy the game is
-console play FILE.wasm [--port N] [--load]   plays a cartridge made by someone else, from any folder; records nothing
-console --version                            tells the version of the console
+fablecart test [TITLE]                          runs the tests described in tests/TESTS.md, or those with these words in their
+                                                title, and compares them with their expected results
+fablecart play [--port N] [--load]              checks, then serves the game to the player until stopped,
+                                                and records what they play in out/played/N.inputs;
+                                                --load shows under the picture how heavy the game is
+fablecart play FILE.wasm [--port N] [--load]    plays a cartridge made by someone else, from any folder; records nothing
+fablecart --version                             tells the version of the console
 
 The other commands, except new, work in the folder of a game. Buttons: left right up down
 a b x y l r start select, and 2:left for player 2.";
@@ -75,7 +75,8 @@ fn new(folder: &Path, language: &str) -> Result<Value, Value> {
         let own = places.templates.join(language);
         copy_tree(&own.join("files"), folder)?;
         let guide = fs::read_to_string(common.join("AGENTS.md"))?;
-        fs::write(folder.join("AGENTS.md"), guide.replace("{{LANGUAGE}}\n", &fs::read_to_string(own.join("guide.md"))?))?;
+        let guide = guide.replace("{{LANGUAGE}}\n", &fs::read_to_string(own.join("guide.md"))?).replace("{{FABLECART}}", &places::typed());
+        fs::write(folder.join("AGENTS.md"), guide)?;
         // Claude Code reads this name.
         fs::write(folder.join("CLAUDE.md"), "@AGENTS.md\n")?;
         fs::write(folder.join(".gitignore"), "/dist/\n/out/\n/target/\n")?;
@@ -90,14 +91,10 @@ fn new(folder: &Path, language: &str) -> Result<Value, Value> {
         let name = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         fs::write(folder.join(card::FILE), card::new(&name))?;
         fs::copy(places.libraries.join("voxel.d.ts"), folder.join("sdk/voxel.d.ts"))?;
-        let launcher = folder.join("console");
-        fs::write(&launcher, format!("#!/bin/sh\ncd \"$(dirname \"$0\")\" && exec \"{}\" \"$@\"\n", std::env::current_exe()?.display()))?;
-        #[cfg(unix)]
-        fs::set_permissions(&launcher, std::os::unix::fs::PermissionsExt::from_mode(0o755))?;
         Ok(())
     };
     create().map_err(|e| failure("new", e))?;
-    Ok(json!({ "ok": true, "folder": folder, "next": "read AGENTS.md in this folder, then use ./console" }))
+    Ok(json!({ "ok": true, "folder": folder, "next": "read AGENTS.md in this folder: it gives the commands" }))
 }
 
 fn command(program: &Path, arguments: &[&str]) -> Result<String, String> {
@@ -144,7 +141,7 @@ fn build() -> Result<(PathBuf, Vec<String>), Value> {
     let places = Places::find().map_err(|e| failure("build", e))?;
     let out = PathBuf::from("out/game.wasm");
     if !["game/src/main.ts", "game/src/lib.rs"].iter().any(|f| Path::new(f).exists()) {
-        return Err(failure("build", "no game here: expected game/src/main.ts or game/src/lib.rs"));
+        return Err(failure("build", "no game here: go to the folder of the game first, the one that has game/src/main.ts or game/src/lib.rs"));
     }
     let mut notes: Vec<String> = card::complete().map_err(|e| failure("build", e))?.into_iter().collect();
     fs::create_dir_all("out").map_err(|e| failure("build", e))?;

@@ -117,7 +117,7 @@ Only tried on Linux x86-64 (WSL). Your agent will download about 600 MB of tools
 ```text
 Clone https://github.com/docteurzoidberg/fablecart
 and compile it by following prototypes/README.md.
-Then create a TypeScript game in ~/my-game with "console new".
+Then create a TypeScript game in ~/my-game with "fablecart new".
 ```
 
 Then open your agent in `~/my-game`, and go on with step 2.
@@ -206,8 +206,10 @@ A small Docker image with everything that Rust needs is planned, for those who d
 You can also write a game yourself: it is the same folder and the same command.
 
 ```bash
-prototypes/p8-agent/tool/target/release/console new ~/my-game --language typescript
+prototypes/p8-agent/tool/target/release/fablecart new ~/my-game --language typescript
 ```
+
+Below, `fablecart` is this program: type its full path, from the folder of the game, or add its folder to your `PATH`.
 
 A whole game, in `game/src/main.ts`:
 
@@ -244,7 +246,7 @@ export function update(): void {
 }
 ```
 
-Play it without a window with `./console run --frames 120 --press "30 a; 60-80 right; 70 a"`, and read the answer (excerpt):
+Play it without a window with `fablecart run --frames 120 --press "30 a; 60-80 right; 70 a"`, and read the answer (excerpt):
 
 ```json
 {
@@ -267,9 +269,9 @@ cartridge error in update, frame 30: TypeError: no sound is named "jmp", known s
 
 | Command | Effect |
 |---|---|
-| `./console build` | checks the game, and gives the line of every mistake |
-| `./console run` | plays it without a window, and returns the report |
-| `./console play` | opens it to you, in your browser |
+| `fablecart build` | checks the game, and gives the line of every mistake |
+| `fablecart run` | plays it without a window, and returns the report |
+| `fablecart play` | opens it to you, in your browser |
 
 ## The machine
 

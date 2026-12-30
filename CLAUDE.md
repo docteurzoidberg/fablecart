@@ -75,13 +75,14 @@ The pictures of the README come from `tools/build_images.py`, the icon (`assets/
 
 One command per part, to run before saying that a change is finished:
 
-- Everything: `tools/check.sh` (documents, core, both hosts, Rust and TypeScript cartridges, libraries, sound, `console`
+- Everything: `tools/check.sh` (documents, core, both hosts, Rust and TypeScript cartridges, libraries, sound, `fablecart`
   command).
 - Archives of the console for Linux: `python3 tools/build_archive.py`, after `tools/check.sh`; then `tools/archive_trial.sh` in a container without network, and on the uConsole.
 - Demo site: `python3 tools/build_site.py`, after `tools/check.sh`; fails if a file contains a personal path.
-- `games/` and `demos/`: `games/build.sh --test` and `demos/build.sh --test`, included in `tools/check.sh`. One folder per complete game or demo, as a player would have it; `sdk/`, `console`, `out/`
+- `games/` and `demos/`: `games/build.sh --test` and `demos/build.sh --test`, included in `tools/check.sh`. One folder per complete game or demo, as a player would have it; `sdk/`, `out/`
   and `dist/` are made by the script, never committed.
-- `prototypes/`: commands to build and try in `prototypes/README.md`. Throwaway code, never reused as is in `software/`, which will be created for the first public version.
+- `prototypes/`: commands to build and try in `prototypes/README.md`. Step P8h of `plans/plan-prototypes.md` moves what the console uses to `software/`, reviewed
+  and cleaned, with the same pictures and sounds before and after; the rest is deleted at the end of step D3.
 
 ## Git
 

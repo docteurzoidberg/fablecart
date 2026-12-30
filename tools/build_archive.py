@@ -31,7 +31,7 @@ VOXEL = PROTOTYPES / "p6-voxel"
 AGENT = PROTOTYPES / "p8-agent"
 OUT = ROOT / "dist/archive"
 # Name of each program, and where it is compiled.
-PROGRAMS = {"console": AGENT / "tool", "cart": TYPESCRIPT / "cli", "headless": P2 / "native"}
+PROGRAMS = {"fablecart": AGENT / "tool", "cart": TYPESCRIPT / "cli", "headless": P2 / "native"}
 # Kind of computer: its target for Rust, and its name for the package of TypeScript.
 SYSTEMS = {"x86_64": ("x86_64-unknown-linux-musl", "linux-x64"), "aarch64": ("aarch64-unknown-linux-musl", "linux-arm64")}
 
@@ -40,9 +40,9 @@ Fablecart {version}, for Linux on {system}
 
 A fantasy console made for agents. This folder is complete: put it where you want, and keep it whole.
 
-    ./console new ~/my-game --language typescript    a new game, that already runs
-    ./console play FILE.wasm                         a game that somebody gave you
-    ./console --help                                 everything else
+    ./fablecart new ~/my-game --language typescript    a new game, that already runs
+    ./fablecart play FILE.wasm                         a game that somebody gave you
+    ./fablecart --help                                 everything else
 
 Then open your agent in ~/my-game and tell it your game. TypeScript needs nothing more. Rust needs its compiler: https://rustup.rs
 
@@ -98,7 +98,7 @@ def gather(system: str) -> Path:
     root = OUT / system / "fablecart"
     shutil.rmtree(root, ignore_errors=True)
     copies = {
-        "console": programs["console"],
+        "fablecart": programs["fablecart"],
         "tools/cart": programs["cart"],
         "tools/headless": programs["headless"],
         "engine/runtime.wasm": TYPESCRIPT / "build/runtime.wasm",
@@ -117,7 +117,7 @@ def gather(system: str) -> Path:
     for name, source in copies.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, root / name)
-    for name in ("console", "tools/cart", "tools/headless", "tools/typescript/lib/tsc"):
+    for name in ("fablecart", "tools/cart", "tools/headless", "tools/typescript/lib/tsc"):
         (root / name).chmod(0o755)
     (root / "README.txt").write_text(READ_ME.format(version=version(), system={"x86_64": "PC (x86-64)", "aarch64": "ARM 64 bits"}[system]))
     manifests = [(folder / "Cargo.toml", target) for folder in PROGRAMS.values()]

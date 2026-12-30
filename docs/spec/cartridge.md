@@ -16,7 +16,7 @@ A game is **a single `.wasm` file**: the program and its files (study, D2).
 | Shared libraries | one custom section per library, named `lib:NAME`, see [languages.md](languages.md) | ✓ |
 | Card of the game | `cart.txt`, see below | ✓ |
 
-A cartridge tells nothing about the computer that compiled it: the `console` command removes the paths of the sources (✓).
+A cartridge tells nothing about the computer that compiled it: the `fablecart` command removes the paths of the sources (✓).
 
 Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it being the QuickJS engine, compiled for speed rather than for size (decision of 2026-12-30:
 330 KB more, 15 percent less work in each frame).
@@ -27,7 +27,7 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 
 | Key | Value | State |
 |---|---|---|
-| `id` | random, given by `console new`, or by `console build` when it is missing; the save of the player belongs to it | ✓ |
+| `id` | random, given by `fablecart new`, or by `fablecart build` when it is missing; the save of the player belongs to it | ✓ |
 | `title`, `author` | shown by the page | ✓ |
 | `players` | 1 to 4, for the gamepads | ✓ |
 | `fps` | frames per second: `60`, the usual value, or `30`, with twice the work in each one, see [cpu.md](cpu.md) | ✓ |
@@ -41,7 +41,7 @@ Both pictures are written again when they are packed: what a drawing program say
 
 ## The file to publish
 
-`console build` makes `dist/TITLE.wasm`: it is the only file to send. Trials use another one, `out/game.wasm`, whose errors name their line.
+`fablecart build` makes `dist/TITLE.wasm`: it is the only file to send. Trials use another one, `out/game.wasm`, whose errors name their line.
 
 | `source` | A TypeScript game holds | State |
 |---|---|---|

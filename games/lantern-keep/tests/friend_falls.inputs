@@ -1,5 +1,5 @@
 # The friend joins and never moves: he loses his hearts in level 3, and comes back when a lantern is lit.
-# ./console run --inputs tests/friend_falls.inputs --frames 7150
+# fablecart run --inputs tests/friend_falls.inputs --frames 7150
 60 2:a
 100-100 a
 132-159 right+a

@@ -29,7 +29,7 @@ Si le jeu garde ta progression, elle reste **dans ce navigateur, sur cet ordinat
 Il te faut la console. Pour l'instant, elle se [compile depuis ce dépôt](../../prototypes/README.fr.md). Ensuite, depuis le dossier du dépôt :
 
 ```bash
-prototypes/p8-agent/tool/target/release/console play ~/Downloads/lantern-keep.wasm
+prototypes/p8-agent/tool/target/release/fablecart play ~/Downloads/lantern-keep.wasm
 ```
 
 Elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans le terminal arrête la console.

@@ -4,13 +4,13 @@
 2 boss, 3 the boss falls apart, 4 stage clear, 5 the ship is destroyed, 6 the last boss is beaten.
 
 A change of the rules, of the waves or of the calls to `random` makes the recorded games useless. To record a new victory, let the
-game show itself: set `RECORD_DEMO` to true in `game/src/lib.rs` and `debug=yes` in `game/cart.txt`, then `./console run --frames 15800`
+game show itself: set `RECORD_DEMO` to true in `game/src/lib.rs` and `debug=yes` in `game/cart.txt`, then `fablecart run --frames 15800`
 without any button. It logs the buttons that it chooses, as rules: copy them from
 `out/reports/log.txt`, one per line and without `frame N:`, after a first line `900 start`.
 
 ## Victory
 - Checks: the three stages can be won, and the game starts again from the first one after the victory
-- Run: ./console run --inputs tests/win-and-restart.inputs --frames 15800 --shots 60,1500,4400,7000,9000,13500,15300,15700
+- Run: fablecart run --inputs tests/win-and-restart.inputs --frames 15800 --shots 60,1500,4400,7000,9000,13500,15300,15700
 - Expect: screen max = 3
 - Expect: stage max = 3
 - Expect: kills max = 119
@@ -24,7 +24,7 @@ without any button. It logs the buttons that it chooses, as rules: copy them fro
 
 ## Defeat and second try
 - Checks: a lost stage starts again from its beginning, without the score; B goes back to the title; pause and smooth ground work
-- Run: ./console run --inputs tests/lose-and-retry.inputs --frames 10500 --shots 5990,6100,7050,7150,7220,7300,7550,8600,9600
+- Run: fablecart run --inputs tests/lose-and-retry.inputs --frames 10500 --shots 5990,6100,7050,7150,7220,7300,7550,8600,9600
 - Expect: screen max = 2
 - Expect: screen changes = 7
 - Expect: shield min = 0
@@ -37,7 +37,7 @@ without any button. It logs the buttons that it chooses, as rules: copy them fro
 
 ## The game shows itself
 - Checks: without any button, the title gives way to a demo that destroys enemies and does not count for the high score
-- Run: ./console run --frames 3000 --shots 850,950,2000,2990
+- Run: fablecart run --frames 3000 --shots 850,950,2000,2990
 - Expect: screen = 1
 - Expect: kills > 15
 - Expect: shield = 6

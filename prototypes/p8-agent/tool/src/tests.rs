@@ -9,7 +9,7 @@ pub const FILE: &str = "tests/TESTS.md";
 pub struct Test {
     pub title: String,
     pub checks: String,
-    /// Options of `console run`. Missing when no run proves it: for a person, or not completed by the agent yet.
+    /// Options of `fablecart run`. Missing when no run proves it: for a person, or not completed by the agent yet.
     pub options: Option<Vec<String>>,
     pub expected: Vec<Expected>,
     /// What to look at in the report or the pictures: no command can judge it.
@@ -111,7 +111,9 @@ fn parse_test(title: &str, lines: &[(usize, &str)]) -> Result<Test, String> {
             "Checks" => test.checks = value.into(),
             "Run" if test.options.is_some() => return Err(error("a test has one Run line: give the second one its own title".into())),
             "Run" => {
-                let options = value.trim_start_matches("./").strip_prefix("console run").ok_or_else(|| error("expected ./console run, then its options".into()))?;
+                // The agent may write the full path of the command.
+                let options = value.split_once("fablecart run").filter(|(folder, _)| folder.is_empty() || folder.ends_with('/')).map(|(_, options)| options);
+                let options = options.ok_or_else(|| error("expected fablecart run, then its options".into()))?;
                 test.options = Some(words(options));
             }
             "Expect" => test.expected.push(Expected::parse(value).ok_or_else(|| {
@@ -130,7 +132,7 @@ mod checks {
 
     #[test]
     fn a_file_gives_its_tests() {
-        let tests = parse("# Tests\n- Free: text\n## Win\n- Checks: it can be won\n- Run: `./console run --press \"30 a; 40 b\" --frames 60`\n- Expect: friend hearts min >= 1\n- Look: the sheet\n## By ear\n- Music: not too loud\n").unwrap();
+        let tests = parse("# Tests\n- Free: text\n## Win\n- Checks: it can be won\n- Run: `fablecart run --press \"30 a; 40 b\" --frames 60`\n- Expect: friend hearts min >= 1\n- Look: the sheet\n## By ear\n- Music: not too loud\n").unwrap();
         assert_eq!(tests[0].options.as_ref().unwrap(), &["--press", "30 a; 40 b", "--frames", "60"]);
         assert_eq!((tests.len(), tests[0].look.len(), &tests[1].options), (2, 1, &None));
         let expected = &tests[0].expected[0];
@@ -150,7 +152,7 @@ mod checks {
     #[test]
     fn a_line_that_would_check_nothing_is_refused() {
         for (line, message) in [("Expects: won = 1", "\"Expects\""), ("Expect: the player wins", "not understood"), ("Run: play", "one Run line")] {
-            let error = parse(&format!("## Win\n- Run: ./console run\n- {line}\n")).unwrap_err();
+            let error = parse(&format!("## Win\n- Run: ~/share/current/fablecart run\n- {line}\n")).unwrap_err();
             assert!(error.starts_with("tests/TESTS.md:3:") && error.contains(message), "{error}");
         }
     }

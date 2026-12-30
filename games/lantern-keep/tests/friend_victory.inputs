@@ -1,5 +1,5 @@
 # Two players finish the six levels together. Recorded from the robot of game/src/robot.ts.
-# ./console run --inputs tests/friend_victory.inputs --frames 5000
+# fablecart run --inputs tests/friend_victory.inputs --frames 5000
 60-60 2:a
 100-100 a
 132-159 right+a

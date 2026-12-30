@@ -4,6 +4,51 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-toolchains T5c
+
+**Fait.** Le programme `console` s'appelle `fablecart` ; `new` n'écrit plus de lanceur, `games/build.sh` non plus. Une cinquantaine de fichiers changés : commande, guide de l'agent, tests des jeux, SDK, fiches,
+README, guide, skills, archive.
+
+**Chemin donné à l'agent.** `places::typed()` l'écrit dans `AGENTS.md` d'après l'endroit où est le programme : `~/…` au lieu du dossier de l'utilisateur, et `current` au lieu du numéro de version quand
+ce lien existe. Un chemin avec une espace est mis entre guillemets. Si le jeu vient d'un autre ordinateur, le guide dit de demander au joueur où est Fablecart.
+
+**Autres changements.** `TESTS.md` accepte `fablecart run`, avec ou sans chemin devant. Hors du dossier d'un jeu, l'erreur dit d'y aller : le lanceur s'y plaçait tout seul.
+
+**Contrôles.** `tools/check.sh` : 492 essais passés, 0 échec. Nouveau : le dossier d'un nouveau jeu ne contient ni lanceur ni dossier personnel, dans les deux langages. Archives refaites : PC, 14 essais sur 14 sans réseau,
+cartouches de Small Time et de Lantern Keep identiques à l'octet près à celles du dépôt.
+Archive ARM essayée sur l'uConsole : 14 sur 14, mêmes cartouches ; le guide de l'agent y donne `~/…/fablecart`, sans nom d'utilisateur.
+
+## 2026-12-30 — plan-prototypes P8b
+
+Cahier des charges d'origine, sorti du plan le 2026-12-30 (construit depuis, voir `docs/spec/pictures.md`).
+
+`loadSprites("sprites.txt")` charge tout ce que le fichier décrit ; le jeu y accède ensuite par des noms :
+
+- `sheet NOM file= size=LxH` : planche découpée en images, pour les sprites et les tuiles ; `image("world", 3)` donne un numéro ;
+- `anim NOM frames= speed= loop=` : `sprite("hero.walk", x, y, { since })`, sans état caché dans le socle ;
+- `font NOM file= size= chars=` : `text(message, x, y, couleur, "title")`, dessinée dans le plan image, hors des 512 sprites ;
+- `palette NOM couleurs…` ou `palette NOM from=AUTRE N=couleur…` : `usePalette("night")` remplace les couleurs, pas les images ;
+- `colors NOM numéros…` : liste de couleurs, `sprite("enemy.walk", x, y, { colors: "red" })`, ou pour un plan entier. Le pixel `n`
+  prend le numéro `n` de la liste ; la couleur 0 reste transparente ;
+- `sprite("tree", x, y, { origin: "bottom" })` : les 9 points de l'image, `topleft`, `top`, `topright`,
+  `left`, `center`, `right`, `bottomleft`, `bottom`, `bottomright` (`bottom` : milieu du bas ; côtés ajoutés le 2026-12-29),
+  ou des coordonnées `[8, 31]`. Ce point reste fixe en rotation et en zoom, et se retourne avec l'image. Sans `origin`, règle
+  actuelle : placé par le coin, tourné autour du centre. Vaut aussi pour les images de `loadImage()` ;
+- `map NOM file= sheet= "#"=3 "o"=7` : carte dessinée dans un fichier texte, montrée par `showMap(plan, "level1")`. Caractères toujours
+  entre guillemets, car `#` ouvre un commentaire ; pas de commentaire dans le fichier de la carte. `getTile` rend un numéro d'image,
+  à comparer à `image("world", 3)`. Plus tard, peut-être : fichier de numéros venu d'un éditeur (Tiled).
+
+Plusieurs fichiers possibles (`sprites.txt`, `level1.sprites.txt`…), chargés et libérés par `loadSprites` et `unloadSprites`.
+`fablecart build` les vérifie tous, même non chargés par le jeu : planche absente ou taille fausse (fichier et ligne), nom de planche,
+d'animation ou de police en double dans le jeu, PNG cité par personne (avertissement). Il les met dans la cartouche en Rust comme en
+TypeScript ; aujourd'hui, un jeu Rust inclut ses fichiers lui-même. Une seule palette générale calculée pour tout le jeu ; un niveau
+peut déclarer la sienne.
+
+Planches en texte (agents) ou en PNG (dessinateurs) ; `fablecart build` convertit les PNG en numéros de couleurs. Une couleur de PNG
+absente des palettes prend une entrée libre, la même dans toutes ; au-delà de 256, refus qui nomme les fichiers. Limite de 1024
+images gardée, écrite à un seul endroit ; les cases vides d'une planche ne comptent pas ; l'erreur dit combien d'images sont chargées
+et par quelles planches. Limite de 4 Mo de mémoire vidéo contrôlée, après vérification des jeux actuels. Ordre : planches, palettes et polices en texte, puis animations, puis PNG.
+
 ## 2026-12-30 — plan-toolchains T5a
 
 **Construit.** `tools/build_archive.py` fait `dist/archive/fablecart-0.1.0-linux-{x86_64,aarch64}.tar.gz` et leurs empreintes ; `tools/archive_trial.sh` essaie une archive avec ce qu'elle contient et

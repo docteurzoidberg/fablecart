@@ -534,7 +534,7 @@ pub fn report_panics() {
     }));
 }
 
-/// Follows a number of the game: `./console run` then tells how it changed, frame by frame.
+/// Follows a number of the game: `fablecart run` then tells how it changed, frame by frame.
 /// Call it on every update, with the score, the lives, a position... It changes nothing for the player.
 pub fn watch(name: &str, value: impl Into<f64>) {
     unsafe { raw::watch(name.as_ptr(), name.len(), value.into()) }

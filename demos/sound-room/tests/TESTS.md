@@ -2,14 +2,14 @@
 
 ## Every sound
 - Checks: the twelve sounds can be played, the engine speeds up while it is held, and the songs follow each other
-- Run: ./console run --inputs tests/every-sound.inputs --frames 700 --shots 60,300,420,560,690
+- Run: fablecart run --inputs tests/every-sound.inputs --frames 700 --shots 60,300,420,560,690
 - Expect: chosen max = 11
 - Expect: song max = 2
 - Look: the notes that touch the red line are white, and the pressed pad is yellow
 
 ## With the mouse
 - Checks: the mouse chooses and plays a pad, holds the engine, changes the song, and leaves the arrows usable
-- Run: ./console run --inputs tests/mouse.inputs --frames 420 --shots 30,61,150,190,321,391
+- Run: fablecart run --inputs tests/mouse.inputs --frames 420 --shots 30,61,150,190,321,391
 - Expect: chosen max = 11
 - Expect: chosen = 1
 - Expect: song = 1

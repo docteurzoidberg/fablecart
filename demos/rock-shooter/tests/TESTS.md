@@ -2,7 +2,7 @@
 
 ## One game
 - Checks: rocks can be shot, the three lives can be lost, the best score is kept, and the title comes back
-- Run: ./console run --inputs tests/one-game.inputs --frames 2400 --shots 5,130,640,1000,2300
+- Run: fablecart run --inputs tests/one-game.inputs --frames 2400 --shots 5,130,640,1000,2300
 - Expect: score max > 300
 - Expect: lives max = 3
 - Expect: lives last = 0

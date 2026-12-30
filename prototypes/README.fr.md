@@ -151,7 +151,7 @@ CHROME=/path/to/chrome ./prototypes/p7-sound/tests/check.sh
 
 ## p8-agent
 
-La commande `console`, seul outil d'un agent qui écrit un jeu, et ce que `console new` met dans un nouveau dossier.
+La commande `fablecart`, seul outil d'un agent qui écrit un jeu, et ce que `fablecart new` met dans un nouveau dossier.
 
 | Dossier | Rôle |
 |---|---|
@@ -164,8 +164,9 @@ La commande `console`, seul outil d'un agent qui écrit un jeu, et ce que `conso
 
 ```bash
 cd prototypes/p8-agent/tool && cargo build --release
-./target/release/console new ~/my-game --language typescript
-cd ~/my-game && ./console run --press "30 a; 60-100 right" --shots 45,80
+FABLECART=$PWD/target/release/fablecart
+$FABLECART new ~/my-game --language typescript
+cd ~/my-game && $FABLECART run --press "30 a; 60-100 right" --shots 45,80
 ```
 
 Vérification complète :

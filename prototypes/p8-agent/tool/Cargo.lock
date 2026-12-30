@@ -15,14 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b5a669bcc736fea33ebf6dd91582933f8a3a409fec6b08e0a36d401736a86a6"
 
 [[package]]
-name = "console"
-version = "0.1.0"
-dependencies = [
- "console-core",
- "serde_json",
-]
-
-[[package]]
 name = "console-core"
 version = "0.0.0"
 dependencies = [
@@ -37,6 +29,14 @@ name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "fablecart"
+version = "0.1.0"
+dependencies = [
+ "console-core",
+ "serde_json",
+]
 
 [[package]]
 name = "foldhash"

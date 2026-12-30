@@ -9,7 +9,7 @@ The documentation of the players' agents is `prototypes/p8-agent/templates/commo
 it. **When a game runs into something missing or surprising, correct that guide first**, or better, have the console report the
 mistake.
 
-For a game outside of the repository: `prototypes/p8-agent/tool/target/release/console new FOLDER --language typescript` (or
+For a game outside of the repository: `prototypes/p8-agent/tool/target/release/fablecart new FOLDER --language typescript` (or
 `rust`), then follow its `AGENTS.md`. What follows is about the demos kept in `prototypes/`. Three complete games
 to look at: `games/lantern-keep`, `games/small-time` (TypeScript), `games/voxel-strike` (Rust, with models made of cubes).
 One demo per ability in `demos/`: `rock-shooter` (the simplest code), `airship` (planes), `living-colors` (palettes), `swarm` (sprites),
@@ -93,7 +93,7 @@ lines and check that every expected sound appears at the right frame.
 - Rotation and floor: the angle of a plane is the angle of the camera. A sprite lying on the map therefore takes the opposite.
 - Sprites on a floor: `seenFrom` in `game/planes/world.ts` and the formula of `docs/spec/video.md`.
 - No DOM, `fetch`, timer or npm package. `enum` and `namespace` are refused.
-- Compute images in `init`, not at every `update`. `load` in the report of `console run` tells how heavy each frame is for a
+- Compute images in `init`, not at every `update`. `load` in the report of `fablecart run` tells how heavy each frame is for a
   small computer, and what costs the most: stay under 100 percent. To find which function is heavy, do it twice in a copy of the game: the difference is its
   cost. Turning it off changes the game, and the numbers with it. After such a change, compare `headless … --hashes` before and after: a lighter game must
   play the same (`games/small-time` and `games/voxel-strike`, 2026-12-30).

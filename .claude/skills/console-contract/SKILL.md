@@ -27,7 +27,7 @@ missing, in excess, or with another number of arguments. A new constant is added
 In the page, the functions that take a block are in `abiFor`: each module reads and writes its own memory. The same function
 therefore serves the game and its libraries.
 
-The files of a game (`sprites.txt`, `cart.txt`, scripted inputs) are read by the core only: the builder and the `console` command call the same
+The files of a game (`sprites.txt`, `cart.txt`, scripted inputs) are read by the core only: the builder and the `fablecart` command call the same
 parser, so that a mistake has one message. After a change of the core, compile **both** hosts again, or an old one runs without telling.
 
 A function that takes longer than a few nanoseconds counts its work in the core: `self.count(Kind::…, points)`, with its cost in
@@ -49,7 +49,7 @@ at zero, otherwise they make the file bigger. Prove that it serves two languages
 does.
 
 A function that takes a name or options for scripts goes in `NAME.js`, beside `NAME.d.ts`, over the one that takes numbers; for Rust, in
-`game-rust/src/voxel.rs`, which `console new` copies.
+`game-rust/src/voxel.rs`, which `fablecart new` copies.
 
 ## Rules
 

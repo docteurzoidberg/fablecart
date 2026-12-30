@@ -4,32 +4,32 @@
 
 La caractéristique principale de la console : un joueur décrit son jeu, un agent l'écrit, l'essaie et le corrige.
 
-## La commande `console`
+## La commande `fablecart`
 
 Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `prototypes/p8-agent/tool`.
 
 | Commande | Effet | État |
 |---|---|---|
-| `console new DOSSIER --language typescript` (ou `rust`) | crée un jeu qui tourne déjà, avec son guide pour agents (`AGENTS.md`) et les fonctions de la console | ✓ |
-| `console build` | vérifie, puis fait `dist/TITRE.wasm`, le seul fichier à publier ; erreurs avec fichier, ligne et colonne | ✓ |
-| `console run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
-| `console test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
-| `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties ; `--load` montre sous l'image la charge du jeu | ✓ |
-| `console play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
-| `console --version` | donne la version de la console | ✓ |
+| `fablecart new DOSSIER --language typescript` (ou `rust`) | crée un jeu qui tourne déjà, avec son guide pour agents (`AGENTS.md`) et les fonctions de la console | ✓ |
+| `fablecart build` | vérifie, puis fait `dist/TITRE.wasm`, le seul fichier à publier ; erreurs avec fichier, ligne et colonne | ✓ |
+| `fablecart run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
+| `fablecart test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
+| `fablecart play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties ; `--load` montre sous l'image la charge du jeu | ✓ |
+| `fablecart play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
+| `fablecart --version` | donne la version de la console | ✓ |
 
 **L'archive.** `tools/build_archive.py` fait un fichier par sorte d'ordinateur, pour Linux sur x86-64 et ARM 64 bits. Décompressée n'importe où, sans droits d'administrateur, elle contient la
 commande, ses outils, le compilateur de TypeScript, le moteur des scripts, les librairies, la page qui joue un jeu et les modèles de projets. Les programmes sont liés statiquement : ils n'ont besoin
-d'aucune bibliothèque du système, donc tout Linux les lance, NixOS compris. `console` trouve le reste à côté d'elle, et son dossier peut être déplacé ; le lanceur `./console` d'un jeu garde
-l'endroit où était la console quand le jeu a été créé. `tools/archive_trial.sh` essaie une archive sur un ordinateur qui n'a rien d'autre. Pas encore publiée (◐).
+d'aucune bibliothèque du système, donc tout Linux les lance, NixOS compris. La commande trouve le reste à côté d'elle, et son dossier peut être déplacé. Le guide d'un nouveau jeu (`AGENTS.md`) donne à l'agent son chemin
+complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel. `tools/archive_trial.sh` essaie une archive sur un ordinateur qui n'a rien d'autre. Pas encore publiée (◐).
 
-Rapport de `console run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
+Rapport de `fablecart run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
 demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
 travaux les plus chers, voir [cpu.fr.md](cpu.fr.md)). Il est
 rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/reports/log.txt` les a tous.
 
 Avertissements : image jamais chargée, dessin sur un plan qui n'est pas une image, caractère absent de la police, plus de
-512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, plus de 1 % du temps perdu par un jeu trop lourd (répété par `console build`), messages absents du rapport (✓). Les quatre premiers viennent du cœur
+512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, plus de 1 % du temps perdu par un jeu trop lourd (répété par `fablecart build`), messages absents du rapport (✓). Les quatre premiers viennent du cœur
 et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 
 ## Besoins couverts
@@ -43,19 +43,19 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Voir | capture PNG d'une image | ✓ |
 | Entendre | rapport de ce qui a été joué et des défauts, fichier WAV | ✓ |
 | Rembobiner | sauvegarder, restaurer, rejouer | ✓ |
-| Rejouer la partie du joueur | enregistrée par `console play` dans `out/played/N.inputs`, jusqu'à l'image où elle s'arrête | ✓ |
-| Sorties JSON | sur toutes les commandes de `console` | ✓ |
+| Rejouer la partie du joueur | enregistrée par `fablecart play` dans `out/played/N.inputs`, jusqu'à l'image où elle s'arrête | ✓ |
+| Sorties JSON | sur toutes les commandes de `fablecart` | ✓ |
 | Planche d'images | une seule image à regarder pour 24 captures au plus | ✓ |
 | Différence entre deux images, plans affichés | | ○ |
 | Lire les variables du jeu | `watch(nom, nombre)` dans le jeu | ✓ |
 | Créer images, animations, polices, cartes, sons et musique en texte | [pictures.md](pictures.fr.md), [sound.md](sound.fr.md) ; fichiers PNG acceptés aussi | ✓ |
-| Démarrer un projet, documentation courte pour LLM | `console new`, `AGENTS.md` | ✓, éprouvé par deux agents neufs, en Rust et en TypeScript |
+| Démarrer un projet, documentation courte pour LLM | `fablecart new`, `AGENTS.md` | ✓, éprouvé par deux agents neufs, en Rust et en TypeScript |
 | Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; partage en une commande par le joueur ◐ | ◐ |
 | Couche MCP et skill pour les agents des joueurs | | ◐ |
 
 ## Options de la console sans fenêtre
 
-`console run` s'appuie dessus ; un agent n'en a pas besoin directement.
+`fablecart run` s'appuie dessus ; un agent n'en a pas besoin directement.
 
 `headless CARTOUCHE.wasm`, puis :
 

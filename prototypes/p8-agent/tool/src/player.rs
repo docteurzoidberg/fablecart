@@ -18,7 +18,7 @@ pub fn cartridge(file: &Path) -> Result<(), String> {
     match read {
         Err(error) if error.kind() != ErrorKind::UnexpectedEof => Err(format!("{}: {error}", file.display())),
         Ok(()) if start == *b"\0asm" => Ok(()),
-        _ => Err(format!("{}: not a cartridge, expected a .wasm file such as those that ./console build puts in dist/", file.display())),
+        _ => Err(format!("{}: not a cartridge, expected a .wasm file such as those that fablecart build puts in dist/", file.display())),
     }
 }
 
@@ -33,7 +33,7 @@ pub fn serve(cart: &Path, places: Places, port: Option<&str>, load: bool, record
     let mut hello = json!({ "ok": true, "url": format!("http://localhost:{port}/?cart=/game.wasm{options}"), "note": "serving until stopped" });
     if record {
         hello["recordings"] = json!(format!("{PLAYED}/N.inputs, one per game of the player, the last number is the latest"));
-        hello["note"] = json!("serving until stopped; after ./console run or build, reloading the page is enough");
+        hello["note"] = json!("serving until stopped; after fablecart run or build, reloading the page is enough");
     }
     // In one write: whoever waits for the address must not read half of the answer.
     let hello = format!("{hello:#}\n");
@@ -66,7 +66,7 @@ fn record(query: &str, headers: &[String], port: u16, body: &mut impl Read, reco
         numbers.max().unwrap_or(0) + 1
     });
     fs::create_dir_all(PLAYED).ok()?;
-    let header = format!("# Replay with: ./console run --inputs {PLAYED}/{number}.inputs --frames ");
+    let header = format!("# Replay with: fablecart run --inputs {PLAYED}/{number}.inputs --frames ");
     fs::write(format!("{PLAYED}/{number}.inputs"), [header.as_bytes(), &text].concat()).ok()?;
     known.insert(page.to_owned(), number);
     Some(())

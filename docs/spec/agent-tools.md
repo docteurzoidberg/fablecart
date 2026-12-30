@@ -4,32 +4,32 @@
 
 The main feature of the console: a player describes a game, an agent writes it, tries it and fixes it.
 
-## The `console` command
+## The `fablecart` command
 
 A single command, in the folder of the game, with answers in JSON. Code: `prototypes/p8-agent/tool`.
 
 | Command | Effect | State |
 |---|---|---|
-| `console new FOLDER --language typescript` (or `rust`) | creates a game that already runs, with its guide for agents (`AGENTS.md`) and the functions of the console | ✓ |
-| `console build` | checks, then makes `dist/TITLE.wasm`, the only file to publish; errors with file, line and column | ✓ |
-| `console run` | assembles, plays without a window, returns a report | ✓ |
-| `console test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
-| `console play` | assembles, serves the game to the player on their computer, and records what they play; `--load` shows how heavy the game is under the picture | ✓ |
-| `console play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
-| `console --version` | tells the version of the console | ✓ |
+| `fablecart new FOLDER --language typescript` (or `rust`) | creates a game that already runs, with its guide for agents (`AGENTS.md`) and the functions of the console | ✓ |
+| `fablecart build` | checks, then makes `dist/TITLE.wasm`, the only file to publish; errors with file, line and column | ✓ |
+| `fablecart run` | assembles, plays without a window, returns a report | ✓ |
+| `fablecart test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
+| `fablecart play` | assembles, serves the game to the player on their computer, and records what they play; `--load` shows how heavy the game is under the picture | ✓ |
+| `fablecart play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
+| `fablecart --version` | tells the version of the console | ✓ |
 
 **The archive.** `tools/build_archive.py` makes one file per kind of computer, for Linux on x86-64 and ARM 64 bits. Decompressed anywhere, without administrator rights, it holds the
 command, its tools, the compiler of TypeScript, the engine of the scripts, the libraries, the page that plays a game and the models of projects. The programs are linked statically: they need no
-library of the system, so any Linux runs them, NixOS included. `console` finds the rest beside itself, and its folder can move; the launcher `./console` of a game keeps the place where the
-console was when the game was created. `tools/archive_trial.sh` tries an archive on a computer that has nothing else. Not published yet (◐).
+library of the system, so any Linux runs them, NixOS included. `fablecart` finds the rest beside itself, and its folder can move. The guide of a new game (`AGENTS.md`) gives its full path to the agent, without
+the name of the user: the folder of a game can be shared as it is. `tools/archive_trial.sh` tries an archive on a computer that has nothing else. Not published yet (◐).
 
-Report of `console run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
+Report of `fablecart run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
 and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame, load (average, heaviest frame, seconds lost, most
 expensive kinds of work, see [cpu.md](cpu.md)). It is returned even if the
 game crashes, and has the same keys when the game does not compile. It lists 200 messages; `out/reports/log.txt` has them all.
 
 Warnings: image never loaded, drawing on a plane that is not a picture, character missing from the font, more than 512 sprites,
-sound cut, refused or saturated, picture frozen for more than 2 seconds, more than 1% of the time lost by a game that is too heavy (told again by `console build`), messages left out of the report (✓). The first four come from the core and
+sound cut, refused or saturated, picture frozen for more than 2 seconds, more than 1% of the time lost by a game that is too heavy (told again by `fablecart build`), messages left out of the report (✓). The first four come from the core and
 are also written in the log of the browser, once each.
 
 ## Needs covered
@@ -43,19 +43,19 @@ are also written in the log of the browser, once each.
 | See | PNG picture of a frame | ✓ |
 | Hear | report of what was played and of the defects, WAV file | ✓ |
 | Rewind | save, restore, replay | ✓ |
-| Replay the game of the player | recorded by `console play` in `out/played/N.inputs`, up to the frame where it stopped | ✓ |
-| JSON answers | on every `console` command | ✓ |
+| Replay the game of the player | recorded by `fablecart play` in `out/played/N.inputs`, up to the frame where it stopped | ✓ |
+| JSON answers | on every `fablecart` command | ✓ |
 | Sheet of pictures | a single picture to look at for up to 24 captures | ✓ |
 | Difference between two pictures, planes shown | | ○ |
 | Read the variables of the game | `watch(name, number)` in the game | ✓ |
 | Create images, animations, fonts, maps, sounds and music as text | [pictures.md](pictures.md), [sound.md](sound.md); PNG files accepted too | ✓ |
-| Start a project, short documentation for LLMs | `console new`, `AGENTS.md` | ✓, proven by two fresh agents, in Rust and in TypeScript |
+| Start a project, short documentation for LLMs | `fablecart new`, `AGENTS.md` | ✓, proven by two fresh agents, in Rust and in TypeScript |
 | Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; sharing in one command by the player ◐ | ◐ |
 | MCP layer and skill for the players' agents | | ◐ |
 
 ## Options of the console without a window
 
-`console run` relies on them; an agent does not need them directly.
+`fablecart run` relies on them; an agent does not need them directly.
 
 `headless CARTRIDGE.wasm`, then:
 

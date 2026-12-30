@@ -1,11 +1,11 @@
 #!/bin/sh
 # Builds the complete games with the current functions of the console: GAME/dist/GAME.wasm. With --test, also runs their tests.
 # FOLDER=PATH builds the games of another folder: demos/build.sh does it.
-# Each folder is the project of a player, without what "console new" makes: sdk/ and the command ./console are put back here.
+# Each folder is the project of a player, without what "fablecart new" makes: sdk/ is put back here.
 set -e
 PROTOTYPES=$(cd "$(dirname "$0")/../prototypes" && pwd)
 cd "${FOLDER:-$(dirname "$0")}"
-CONSOLE="$PROTOTYPES/p8-agent/tool/target/release/console"
+FABLECART="$PROTOTYPES/p8-agent/tool/target/release/fablecart"
 status=0
 for game in */; do
   game=${game%/}
@@ -17,11 +17,9 @@ for game in */; do
     mkdir -p "$game/sdk"
     cp "$PROTOTYPES/p3-typescript/sdk/cart-sdk.d.ts" "$game/sdk/"
   fi
-  printf '#!/bin/sh\ncd "$(dirname "$0")" && exec "%s" "$@"\n' "$CONSOLE" > "$game/console"
-  chmod +x "$game/console"
-  "$game/console" build
+  (cd "$game" && "$FABLECART" build)
   if [ "$1" = --test ]; then
-    report=$("$game/console" test) && result=PASS || { result=FAIL; status=1; }
+    report=$(cd "$game" && "$FABLECART" test) && result=PASS || { result=FAIL; status=1; }
     echo "$result  $game: tests of tests/TESTS.md"
     [ $result = PASS ] || echo "$report"
   fi

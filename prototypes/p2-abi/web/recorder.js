@@ -1,4 +1,4 @@
-// Records the buttons of the player as an input script, and sends it to the server of `console play`:
+// Records the buttons of the player as an input script, and sends it to the server of `fablecart play`:
 // an agent can then replay the very same game, and see what the player saw.
 const NAMES = ["left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r", "click", "rightclick"];
 const EVERY_MS = 1000;

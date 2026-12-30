@@ -18,7 +18,7 @@ first). Compiling the native host again takes one to two minutes: give the comma
 After a change of `runtime/runtime.c`, run `prototypes/p3-typescript/build-runtime.sh` first: `check.sh` only compiles it when it
 is absent, and would therefore test the old engine.
 
-While agents use the `console` command, do not compile in `prototypes/`: copy the repository elsewhere and check the copy.
+While agents use the `fablecart` command, do not compile in `prototypes/`: copy the repository elsewhere and check the copy.
 
 ## See a game
 

@@ -5,7 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const TOOL = fileURLToPath(new URL("../tool/target/release/console", import.meta.url));
+const TOOL = fileURLToPath(new URL("../tool/target/release/fablecart", import.meta.url));
 const HEADLESS = fileURLToPath(new URL("../../p2-abi/target/release/headless", import.meta.url));
 const VILLAGE = fileURLToPath(new URL("../pictures/game/assets/sheets/village.png", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "agent-"));
@@ -27,10 +27,12 @@ try {
   const reports = [];
   for (const [language, source] of [["typescript", "game/src/main.ts"], ["rust", "game/src/lib.rs"]]) {
     const folder = join(temp, language);
-    const game = (...args) => answer("./console", args, folder);
+    const game = (...args) => answer(TOOL, args, folder);
     check(`${language}: new game`, answer(TOOL, ["new", folder, "--language", language]).ok);
     const guide = readFileSync(join(folder, "AGENTS.md"), "utf8");
     check(`${language}: the guide is complete`, !guide.includes("{{") && guide.includes(source) && existsSync(join(folder, "CLAUDE.md")));
+    const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((file) => file.isFile()).map((file) => readFileSync(join(file.parentPath, file.name), "latin1"));
+    check(`${language}: the folder can be shared`, !files.some((text) => text.includes(homedir())) && guide.includes("/fablecart run") && !existsSync(join(folder, "console")));
     check(`${language}: a used folder is refused`, !answer(TOOL, ["new", folder, "--language", language]).ok);
 
     const run = game("run", "--frames", "200", "--press", "30 a; 60-100 right; 70 a", "--shots", "0,45,180-199/19");
@@ -154,7 +156,7 @@ try {
     check(`${language}: tests are optional`, game("test").error.includes("tests are optional"));
     mkdirSync(join(folder, "tests"), { recursive: true });
     const described = (expected) => {
-      writeFileSync(join(folder, "tests/TESTS.md"), `## It runs\n- Checks: the game starts\n- Run: ./console run --frames 30\n- Expect: ${expected}\n\n## The boss\nMust be hard.\n`);
+      writeFileSync(join(folder, "tests/TESTS.md"), `## It runs\n- Checks: the game starts\n- Run: fablecart run --frames 30\n- Expect: ${expected}\n\n## The boss\nMust be hard.\n`);
       return game("test");
     };
     const [name, { last }] = Object.entries(game("run", "--frames", "30").watched)[0];
@@ -210,17 +212,17 @@ try {
   const models = "\nmaterials gem g=100\nmaterials pale g=108\nmodel gem file=assets/gem.txt size=2x2 materials=gem\n";
   writeFileSync(join(voxelGame, "game/assets/gem.txt"), "# a secret of the drawing\ng.\n.g\n\ngg\ng.\n");
   writeFileSync(join(voxelGame, "game/sprites.txt"), `${described}\npalette day 100=shades(ff0000) 108=shades(ffc0c0)${models}`);
-  const cubes = answer("./console", ["run", "--frames", "10", "--shots", "5"], voxelGame);
+  const cubes = answer(TOOL, ["run", "--frames", "10", "--shots", "5"], voxelGame);
   check("a Rust game draws voxel models", cubes.ok && cubes.warnings.length === 0 && cubes.watched.seen.min === 1 && cubes.watched.cubes.last === 5, cubes.error ?? cubes.warnings);
-  const gemGame = answer("./console", ["build"], voxelGame);
+  const gemGame = answer(TOOL, ["build"], voxelGame);
   const open = readFileSync(join(voxelGame, "out/game.wasm"), "latin1").includes("a secret of the drawing");
   const lean = readFileSync(join(voxelGame, gemGame.publish), "latin1");
   check("a published game has no readable drawing", open && !lean.includes("a secret of the drawing") && !lean.includes("sheet hero") && !lean.includes("materials gem"), gemGame.error);
   writeFileSync(join(voxelGame, "game/sprites.txt"), `${described}\npalette day 100=shades(ff0000)${models.replace("108", "104")}`);
-  const mixed = answer("./console", ["run", "--frames", "5"], voxelGame);
+  const mixed = answer(TOOL, ["run", "--frames", "5"], voxelGame);
   check("materials that share their colors are told", mixed.warnings.some((w) => w.includes(`material "g" of pale has the colors 104 to 111`)), mixed.error ?? mixed.warnings);
   writeFileSync(join(voxelGame, "game/sprites.txt"), described + models.replace("size=2x2", "size=3x2"));
-  check("a wrong model names its file", answer("./console", ["build"], voxelGame).error.includes("game/assets/gem.txt:"));
+  check("a wrong model names its file", answer(TOOL, ["build"], voxelGame).error.includes("game/assets/gem.txt:"));
 
   const help = spawnSync(TOOL, ["run", "--help"], { encoding: "utf8" });
   check("--help lists the options", help.status === 0 && help.stdout.includes("--shots"), help.stderr);
@@ -237,7 +239,7 @@ try {
     });
     server.once("exit", () => reject(new Error(`play stopped: ${answer}`)));
   });
-  const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
+  const server = spawn(TOOL, ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
   const { url } = await serving(server);
   const status = async (path) => (await fetch(new URL(path, url))).status;
   const scripts = readdirSync(new URL("../../p2-abi/web/", import.meta.url)).filter((name) => name.endsWith(".js"));
@@ -250,7 +252,7 @@ try {
   check("play records four players and the save", (await post(home, "5\nsave Ng==\n1-2 2:a+4:r\n")) === 204);
   check("play records the game again", (await post(home, "101\n30 a\n70 a\n")) === 204);
   const recording = readFileSync(join(temp, "typescript/out/played/1.inputs"), "utf8");
-  const again = answer("./console", recording.split("\n")[0].split("./console ")[1].split(" "), join(temp, "typescript"));
+  const again = answer(TOOL, recording.split("\n")[0].split("with: fablecart ")[1].split(" "), join(temp, "typescript"));
   check("the recorded game is replayed", again.ok && again.frames === 101 && again.watched.jumps.timeline === "0=0 30=1 70=2", recording);
   server.kill();
 

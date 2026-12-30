@@ -23,7 +23,7 @@ import build_diagrams
 from check_spec import ROOT, compare_pair
 
 GUIDE = ROOT / "docs/guide"
-CONSOLE = ROOT / "prototypes/p8-agent/tool/target/release/console"
+FABLECART = ROOT / "prototypes/p8-agent/tool/target/release/fablecart"
 SDK = ROOT / "prototypes/p3-typescript/sdk/cart-sdk.d.ts"
 # Code is the same in both languages, except in these blocks: what a person says to an agent, and what has no language.
 TRANSLATED = {"text", ""}
@@ -62,20 +62,20 @@ def check_links(page: Path, text: str) -> list[str]:
 
 
 def check_commands(page: Path, text: str, help_text: str) -> list[str]:
-    """The commands and the options of `console`, in blocks and in sentences."""
+    """The commands and the options of `fablecart`, in blocks and in sentences."""
     problems = []
     # Each line of the help begins with a command, or with one of its options.
     known: dict[str, set[str]] = {}
     current = ""
     for line in help_text.splitlines():
-        if found := re.match(r"console (\w+)", line):
+        if found := re.match(r"fablecart (\w+)", line):
             current = found[1]
         if current:
             known.setdefault(current, set()).update(re.findall(r"--[a-z-]+", line))
     lines = [line for kind, code in blocks(text) if kind == "bash" for line in code.splitlines()]
     lines += re.findall(r"`([^`\n]+)`", re.sub(r"^```.*?^```$", "", text, flags=re.S | re.M))
     for line in lines:
-        if not (found := re.match(r"(?:\S*/)?console (\w+)(.*)", line)):
+        if not (found := re.match(r"(?:\S*/)?fablecart (\w+)(.*)", line)):
             continue
         command, rest = found.groups()
         if command not in known:
@@ -97,9 +97,9 @@ def play_examples(page: Path, text: str) -> list[str]:
     for number, code in enumerate(examples, 1):
         with tempfile.TemporaryDirectory() as folder:
             game = Path(folder, "game")
-            subprocess.run([CONSOLE, "new", game, "--language", "typescript"], check=True, capture_output=True)
+            subprocess.run([FABLECART, "new", game, "--language", "typescript"], check=True, capture_output=True)
             (game / "game/src/main.ts").write_text(code)
-            run = subprocess.run([CONSOLE, "run", "--frames", "120"], cwd=game, capture_output=True, text=True)
+            run = subprocess.run([FABLECART, "run", "--frames", "120"], cwd=game, capture_output=True, text=True)
             report = json.loads(run.stdout)
             if not report["ok"] or report["warnings"]:
                 problems.append(f"{page.name}: example {number} fails: {report.get('error') or report['warnings']}")
@@ -111,7 +111,7 @@ def check(guide: Path) -> list[str]:
     for path, drawing in build_diagrams.drawings().items():
         if not path.exists() or path.read_text() != drawing:
             problems.append(f"{path.name} is old: run tools/build_diagrams.py")
-    help_text = subprocess.run([CONSOLE, "--help"], check=True, capture_output=True, text=True).stdout
+    help_text = subprocess.run([FABLECART, "--help"], check=True, capture_output=True, text=True).stdout
     functions = set(re.findall(r"export function (\w+)", SDK.read_text()))
     follows = json.loads((guide / "follows.json").read_text())
     english = {p.name.removesuffix(".md"): p for p in sorted(guide.glob("*.md")) if not p.name.endswith(".fr.md")}
@@ -186,8 +186,8 @@ def self_test() -> int:
         ("a page without its twin", lambda guide: (guide / "play-a-game.fr.md").unlink(), "no French version"),
         ("a title in one language only", add("\n## More\n", "play-a-game.md"), "the two languages differ"),
         ("a renamed function", add("\n`clearAll(1)`\n"), "no function clearAll()"),
-        ("a renamed command", change("console play", "console start"), "unknown command"),
-        ("a renamed option", change("console play", "console play --fast"), "unknown option --fast"),
+        ("a renamed command", change("fablecart play", "fablecart start"), "unknown command"),
+        ("a renamed option", change("fablecart play", "fablecart play --fast"), "unknown option --fast"),
         ("a broken example", add(f"\n```ts\n{game.replace('clear(1', 'clear(one')}```\n"), "example 1 fails"),
         ("an example in one language", change("lantern-keep", "small-time", "play-a-game.md"), "the code is not the same"),
         ("a broken link", change("../spec/README", "../specs/README", "README.md", "README.fr.md"), "broken link"),

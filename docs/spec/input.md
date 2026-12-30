@@ -42,7 +42,7 @@ Those of the mouse (✓). It stays where the last rule put it:
 
 Without a window, a game that asks for the mouse gets it on the next frame, except during `uncaptured`.
 
-`console play` writes the same rules from what the player does (✓): the game is then replayed exactly, without them. A line
+`fablecart play` writes the same rules from what the player does (✓): the game is then replayed exactly, without them. A line
 `save BASE64` holds the save that the player had at the start.
 
 ## Contract functions

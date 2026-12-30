@@ -16,7 +16,7 @@ Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D
 | Librairies partagées | une section personnalisée par librairie, nommée `lib:NOM`, voir [languages.md](languages.fr.md) | ✓ |
 | Fiche du jeu | `cart.txt`, voir plus bas | ✓ |
 
-Une cartouche ne dit rien de l'ordinateur qui l'a compilée : la commande `console` retire les chemins des sources (✓).
+Une cartouche ne dit rien de l'ordinateur qui l'a compilée : la commande `fablecart` retire les chemins des sources (✓).
 
 Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant le moteur QuickJS, compilé pour la vitesse plutôt que pour la taille (décision du 2026-12-30 :
 330 Ko de plus, 15 % de travail en moins à chaque image).
@@ -27,7 +27,7 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 
 | Clé | Valeur | État |
 |---|---|---|
-| `id` | tiré au hasard, donné par `console new`, ou par `console build` s'il manque ; la sauvegarde du joueur lui appartient | ✓ |
+| `id` | tiré au hasard, donné par `fablecart new`, ou par `fablecart build` s'il manque ; la sauvegarde du joueur lui appartient | ✓ |
 | `title`, `author` | montrés par la page | ✓ |
 | `players` | 1 à 4, pour les manettes | ✓ |
 | `fps` | images par seconde : `60`, la valeur habituelle, ou `30`, avec deux fois plus de travail dans chacune, voir [cpu.md](cpu.fr.md) | ✓ |
@@ -41,7 +41,7 @@ Les deux images sont réécrites en entrant dans la cartouche : ce qu'un logicie
 
 ## Le fichier à publier
 
-`console build` fait `dist/TITRE.wasm` : c'est le seul fichier à envoyer. Les essais en utilisent un autre, `out/game.wasm`, dont les erreurs donnent leur ligne.
+`fablecart build` fait `dist/TITRE.wasm` : c'est le seul fichier à envoyer. Les essais en utilisent un autre, `out/game.wasm`, dont les erreurs donnent leur ligne.
 
 | `source` | Un jeu TypeScript contient | État |
 |---|---|---|

@@ -55,7 +55,7 @@ Plan `plans/plan-prototypes.md`.
 
 Plan à écrire après G2.
 
-Site web complet : étude ouverte, `study-website.md`, qui rassemble les demandes (un lien et une image de partage par jeu, 2026-12-29).
+Site web complet : étude `study-website.md`, menée à son rythme, sans attendre la v0 (précision de l'utilisateur, 2026-12-30) ; elle suit la spécification v0 pour le format des cartouches.
 
 Documentation : `plan-documentation.md`. Ses pages s'écrivent au fur et à mesure (décision de l'utilisateur, 2026-12-30).
 
@@ -65,7 +65,7 @@ démarrage, au lieu d'un texte sur la page. À voir aussi pour la runtime de PC 
 À étudier alors : sur le futur site, garantir qu'un auteur ne puisse prendre ni le nom ni l'`id` d'un autre (demande de l'utilisateur,
 2026-12-29). L'`id` de `cart.txt`, tiré au hasard, relie un jeu à sa sauvegarde, mais il se lit dans la cartouche, donc se copie.
 Souhait de
-l'utilisateur : au plus simple, sans compte ni connexion pour les auteurs. Piste : signature. La commande `console` crée une clé sur
+l'utilisateur : au plus simple, sans compte ni connexion pour les auteurs. Piste : signature. La commande `fablecart` crée une clé sur
 le PC de l'auteur, hors du dossier du jeu, et signe la cartouche ; le site lie l'`id` et le nom d'auteur à la première clé qui les
 publie, et refuse les autres. La signature s'ajoute à la cartouche sans changer son format : rien à prévoir dans P8c. À étudier : clé
 perdue ou volée.

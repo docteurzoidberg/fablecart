@@ -36,7 +36,9 @@ Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of t
 {{LANGUAGE}}
 ## Commands
 
-    ./console run --frames 600 --press "30 a; 60-120 right" --shots 40,90,150,300
+The command of the console is `fablecart`. Call it from this folder, always by its full path:
+
+    {{FABLECART}} run --frames 600 --press "30 a; 60-120 right" --shots 40,90,150,300
 
 builds the game, plays 600 frames with these buttons, and prints a JSON report:
 
@@ -48,7 +50,7 @@ builds the game, plays 600 frames with these buttons, and prints a JSON report:
 - `log`: the first 200 messages that the game wrote with `log(...)`, which needs `debug=yes` in `game/cart.txt`; all of them are in `out/reports/log.txt`. `sprites`: the busiest frame. `sound`: details in
   `out/reports/sound.txt`, one line per note and effect. `load`: see "Load" below.
 
-Each run replaces `out/reports/` and the pictures of `out/shots/`: copy what you want to keep. `./console test` writes elsewhere, in one
+Each run replaces `out/reports/` and the pictures of `out/shots/`: copy what you want to keep. `fablecart test` writes elsewhere, in one
 folder per test: `out/tests/01-solo-victory/`.
 
 The report has the same keys when the game does not compile or fails: read `ok`, then `step` (build or run) and `error`.
@@ -57,10 +59,12 @@ The report has the same keys when the game does not compile or fails: read `ok`,
 of game takes about a second, and five minutes of game rarely more than a minute: run often, with different buttons. As runs repeat
 exactly, a bug seen at frame 412 is there again at frame 412 until you fix it.
 
-    ./console build      checks the game and makes dist/TITLE.wasm, the only file to publish
-    ./console test       runs the tests of tests/TESTS.md, if you wrote some
-    ./console play       serves the game to the player and prints its address, until stopped
-    ./console            lists every option
+    {{FABLECART}} build      checks the game and makes dist/TITLE.wasm, the only file to publish
+    {{FABLECART}} test       runs the tests of tests/TESTS.md, if you wrote some
+    {{FABLECART}} play       serves the game to the player and prints its address, until stopped
+    {{FABLECART}}            lists every option
+
+If it is not there, this game comes from another computer: ask the player where Fablecart is installed.
 
 ### Replay the games of the player
 
@@ -85,7 +89,7 @@ changes the game next, maybe you, will not remember what was tried. One title pe
 
     ## Solo victory
     - Checks: one player can finish the six levels
-    - Run: ./console run --inputs tests/solo_victory.inputs --frames 7150
+    - Run: fablecart run --inputs tests/solo_victory.inputs --frames 7150
     - Expect: ending = 1
     - Expect: lost max = 0
     - Look: the last picture shows the castle at dawn
@@ -93,7 +97,7 @@ changes the game next, maybe you, will not remember what was tried. One title pe
     ## By ear
     - Checks: the music does not cover the effects
 
-`./console test` runs them all in the order of the file, and `./console test solo` those with this word in their title. `Expect` compares a value given to
+`fablecart test` runs them all in the order of the file, and `fablecart test solo` those with this word in their title. `Expect` compares a value given to
 `watch`: its last one, or its `min`, `max`, `first` or number of `changes`, with `=`, `!=`, `<`, `<=`, `>` or `>=`. Put one whenever you can, and prefer
 results to exact frames, which move at the first change. `Look` is a sentence, for what you must see yourself. When the file exists, read it before
 changing the game, and keep it up to date.
@@ -112,7 +116,7 @@ gamepad, difficulty. Tell the player which ones are left to them.
 4. Think of the player: a title screen that shows the keys, a rising difficulty, a clear reaction to every action (sound,
    flash, movement), a quick restart. The first seconds must be easy.
 5. When it is finished, run the whole game once more without warnings, and tell the player how to play and that
-   `./console play` starts it.
+   `fablecart play` starts it.
 
 ## Pictures
 
@@ -250,7 +254,7 @@ Its angle on the screen is its angle on the map minus the one of the camera. Do 
   the gamepad: the page says who plays with what.
 - `mouse=yes`: the game reads the mouse. Without this line, it has none.
 - `debug=yes`: `log` writes its messages. Without this line it writes nothing, anywhere. Set it while you look for a mistake, then write `debug=no`
-  before you publish: `./console build` warns you, because the browser of the players would receive the messages. `watch` never needs it.
+  before you publish: `fablecart build` warns you, because the browser of the players would receive the messages. `watch` never needs it.
 - `save` replaces everything that the game kept, `load` gives it back, or nothing the first time. Keep what the player would hate to lose
   (best score, open levels), and save when it changes, not on every frame. Your next version will read the saves of this one.
 - `run` starts without a save. `--end-save out/a.save` writes the one left by the game, and `--start-save out/a.save` starts from it: prove
@@ -288,10 +292,10 @@ buttons, and `load` compares it with what a small computer can do: **stay under 
 it back, and each time that a whole frame is owed, the game waits for one more turn. A single heavy frame among light ones is not seen, a game always at 150
 percent runs at 40 frames a second. The picture and the buttons wait, the sound goes on.
 
-- `seconds_lost`: how long the game waited because of its work. The report warns from 1 percent of its time, and `./console build` too.
+- `seconds_lost`: how long the game waited because of its work. The report warns from 1 percent of its time, and `fablecart build` too.
 - `average_percent`, `heaviest_percent` with its `heaviest_frame`, `frames_over_100`: a few heavy frames while a level loads are fine.
 - `average` and `heaviest`: what costs the most, on average and in the heaviest frame. "code of the game" is your own code.
-- Try the busiest moments of the game: a run that stays on the title proves nothing. `./console play --load` shows it to the player, under the picture.
+- Try the busiest moments of the game: a run that stays on the title proves nothing. `fablecart play --load` shows it to the player, under the picture.
 
 What one frame costs, in percent:
 

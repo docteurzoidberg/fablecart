@@ -5,7 +5,7 @@ The recorded games were played by the driver of `game/src/robot.ts`: set `ROBOT`
 
 ## The whole story
 - Checks: the eight jobs can be done, the boat leaves, and a new game starts from zero
-- Run: ./console run --inputs tests/win-and-restart.inputs --frames 17300 --shots 60,1500,3000,5230,8000,12000,16105,16300,17000
+- Run: fablecart run --inputs tests/win-and-restart.inputs --frames 17300 --shots 60,1500,3000,5230,8000,12000,16105,16300,17000
 - Expect: job max = 8
 - Expect: job last = 1
 - Expect: mode max = 6
@@ -19,7 +19,7 @@ The recorded games were played by the driver of `game/src/robot.ts`: set `ROBOT`
 
 ## Around the city
 - Checks: a missed job, the pause and its map, a car sold at the garage, a respray at the spray shop, a dive into the sea
-- Run: ./console run --inputs tests/tour.inputs --frames 12000 --shots 2050,3150,6530,7280,8300
+- Run: fablecart run --inputs tests/tour.inputs --frames 12000 --shots 2050,3150,6530,7280,8300
 - Expect: mode max = 7
 - Expect: job max = 1
 - Expect: money max > 700
@@ -29,7 +29,7 @@ The recorded games were played by the driver of `game/src/robot.ts`: set `ROBOT`
 
 ## Game over
 - Checks: the police and the traffic win against a player who only fights, then a new game starts
-- Run: ./console run --inputs tests/game-over.inputs --frames 12000 --shots 2910,3000,9700,9990
+- Run: fablecart run --inputs tests/game-over.inputs --frames 12000 --shots 2910,3000,9700,9990
 - Expect: mode max = 5
 - Expect: lives min = 0
 - Expect: lives last = 4

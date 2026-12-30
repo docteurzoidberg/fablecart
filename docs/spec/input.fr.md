@@ -42,7 +42,7 @@ Celles de la souris (✓). Elle reste où la dernière règle l'a mise :
 
 Sans fenêtre, un jeu qui demande la souris l'obtient à l'image suivante, sauf pendant `uncaptured`.
 
-`console play` écrit les mêmes règles d'après ce que fait le joueur (✓) : sa partie se rejoue alors exactement, sans lui. Une
+`fablecart play` écrit les mêmes règles d'après ce que fait le joueur (✓) : sa partie se rejoue alors exactement, sans lui. Une
 ligne `save BASE64` contient la sauvegarde qu'avait le joueur au départ.
 
 ## Fonctions du contrat

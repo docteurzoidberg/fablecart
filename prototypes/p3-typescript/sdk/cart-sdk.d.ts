@@ -95,7 +95,7 @@ declare module "cart-sdk" {
    * from top to bottom, with an empty line or a "#" comment between two of them if wanted.
    * A map file has one character per tile, and "." is an empty cell. It has no comments. Two characters may show the same
    * image: one of them can then be a mark for mapCells, such as "S" where the player starts.
-   * Files are checked by "./console build", even those that the game does not load.
+   * Files are checked by "fablecart build", even those that the game does not load.
    */
   export function loadSprites(file: string): void;
   /** Frees what a sprite file loaded, for example at the end of a level. */
@@ -284,7 +284,7 @@ declare module "cart-sdk" {
   /** Random integer from 0 to `limit` - 1. Replays give the same numbers. */
   export function random(limit: number): number;
   /**
-   * Follows a number of the game: "./console run" then tells how it changed, frame by frame.
+   * Follows a number of the game: "fablecart run" then tells how it changed, frame by frame.
    * Call it on every update, with the score, the lives, a position... It changes nothing for the player.
    */
   export function watch(name: string, value: number | boolean): void;

@@ -2,7 +2,7 @@
 // ?cart=NAME plays; adding &frames=N&inputs=FILE replays and reports hashes.
 // &listen=SECONDS plays, then reports how the sound went.
 // &live=N&inputs=FILE replays N frames at normal speed, picture and sound included, then reports when each picture was shown.
-// &record=1 sends the buttons of the player to the server of `console play`.
+// &record=1 sends the buttons of the player to the server of `fablecart play`.
 // &persist=1 keeps the save of the player in a replay too: it otherwise starts from nothing.
 // &load=1 shows the load of the last second under the picture: 100 % is what a small computer can do.
 // &uncounted=1 does not count the work of the game, to measure what counting costs.

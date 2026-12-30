@@ -69,11 +69,11 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-29 — Image nommée : `image PLANCHE.NOM frame=N`, utilisable par `sprite("door.open")` et `image("castle.stone")` (accord de
   l'utilisateur). Toutes les décisions de ce jour sont construites, et Lantern Keep est converti.
 - 2026-12-29 — Tests d'un jeu : facultatifs, décrits dans `tests/TESTS.md` par l'agent ou par l'utilisateur, avec le résultat attendu quand c'est
-  possible ; `console test` lit ce fichier et compare (demandes de l'utilisateur). Un test sans commande `Run` est du texte libre, listé à part.
+  possible ; `fablecart test` lit ce fichier et compare (demandes de l'utilisateur). Un test sans commande `Run` est du texte libre, listé à part.
 - 2026-12-29 — Format des fichiers validé par l'utilisateur, avec `assets/` ; Small Time publié avec son code (`source=open`).
 - 2026-12-29 — Jeux complets dans `games/` et démos dans `demos/`, à la racine du dépôt, hors de `prototypes/` (décision de l'utilisateur).
   Un dossier par jeu et par démo, avec la structure d'un projet d'utilisateur validée sur Lantern Keep : `game/{cart.txt,sprites.txt,sounds.txt,assets/,src/}`,
-  `tests/`. `out/`, `dist/`, `sdk/` et `console` sont fabriqués sur place, hors du dépôt.
+  `tests/`. `out/`, `dist/` et `sdk/` sont fabriqués sur place, hors du dépôt.
 - 2026-12-29 — Les mesures sur téléphone et les autres langages passent après la spécification v0, qui ne couvre que TypeScript et Rust, avec des
   limites mesurées sur PC (décisions de l'utilisateur). Étapes renumérotées dans l'ordre : P9 spécification v0 (ancienne P10), P10 fluidité sur les machines modestes, uConsole (CM4) puis
   téléphone (ancienne P9b), P11 autres langages (ancienne P9).
@@ -82,13 +82,13 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
   une couche après l'autre, de haut en bas ; nombre de couches déduit du fichier ; `drawModel("NOM", x, y, z, options)` ; cubes lisibles par le jeu.
   Matières : une lettre, une couleur, nuances calculées ou données. Elles utilisent les palettes existantes (idée de l'utilisateur) : `palette day 88=shades(ffe048)`
   calcule 8 nuances, ou elles sont écrites une à une ; `materials ship r=80 y=88` donne la première des 8 couleurs de chaque lettre. Liste de matières
-  choisie au dessin si besoin ; `console build` signale deux matières qui se chevauchent. Syntaxe validée par l'utilisateur.
+  choisie au dessin si besoin ; `fablecart build` signale deux matières qui se chevauchent. Syntaxe validée par l'utilisateur.
   Une seule pose par modèle pour commencer ; les modèles animés seront étudiés ensuite.
 - 2026-12-29 — Textures sur les cubes du sol (idée de l'utilisateur, essai validé) : `texture grass top=blocks.grass side=blocks.turf`, du nom d'une couleur.
   Rien ne change sans texture (condition de l'utilisateur). Au loin, de moins en moins de pixels, et non une couleur unie. Pas sur les modèles pour l'instant.
 - 2026-12-29 — Des outils d'import faciliteront le travail plus tard, dont MagicaVoxel (`.vox`) (décision de l'utilisateur).
 - 2026-12-29 — Après la réécriture des deux jeux (décisions de l'utilisateur). Corriger : dessins lisibles dans le fichier publié, couverture alourdie,
-  images de `console test` écrasées, guide incomplet et message trompeur. Ajouter :
+  images de `fablecart test` écrasées, guide incomplet et message trompeur. Ajouter :
   `image NOM.x at=0,0 size=7x6` (plusieurs tailles par fichier) ; `palette day navy=65:16203a` (couleurs nommées, lisibles par le code) ; `palette night
   from=day tint=60688a` et fondu entre deux palettes ; taille d'une image lisible par nom ; noms d'images dans `tiles` ; zoom et couleurs pour le texte d'une
   police. Le décalage d'un pixel des images impaires, validé aussi, n'était pas un défaut : règle gardée (journal, P8d). Plus tard : objets placés au pixel sur une carte, commande pour comparer deux versions d'un jeu.
@@ -96,7 +96,7 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 ## Règles
 
 - Code, commentaires, messages et commits en anglais ; documents en français.
-- Prototypes dans `prototypes/`, jamais repris tels quels dans la version finale.
+- Prototypes dans `prototypes/`, jamais repris tels quels dans la version finale : relus et nettoyés à l'étape P8h.
 - Accord de l'utilisateur avant : installation d'un outil sur le PC, commit, dépôt distant, publication.
 - Chaque mesure note la machine, le navigateur et la version. Une estimation est signalée comme telle.
 - Si un essai contredit l'étude, le signaler, puis corriger la fiche et les Décisions.
@@ -166,32 +166,7 @@ langage ; l'utilisateur y a joué ; les blocages de l'agent sont listés.
 
 ### ● P8b — Planches, polices, animations et palettes
 
-`loadSprites("sprites.txt")` charge tout ce que le fichier décrit ; le jeu y accède ensuite par des noms :
-
-- `sheet NOM file= size=LxH` : planche découpée en images, pour les sprites et les tuiles ; `image("world", 3)` donne un numéro ;
-- `anim NOM frames= speed= loop=` : `sprite("hero.walk", x, y, { since })`, sans état caché dans le socle ;
-- `font NOM file= size= chars=` : `text(message, x, y, couleur, "title")`, dessinée dans le plan image, hors des 512 sprites ;
-- `palette NOM couleurs…` ou `palette NOM from=AUTRE N=couleur…` : `usePalette("night")` remplace les couleurs, pas les images ;
-- `colors NOM numéros…` : liste de couleurs, `sprite("enemy.walk", x, y, { colors: "red" })`, ou pour un plan entier. Le pixel `n`
-  prend le numéro `n` de la liste ; la couleur 0 reste transparente ;
-- `sprite("tree", x, y, { origin: "bottom" })` : les 9 points de l'image, `topleft`, `top`, `topright`,
-  `left`, `center`, `right`, `bottomleft`, `bottom`, `bottomright` (`bottom` : milieu du bas ; côtés ajoutés le 2026-12-29),
-  ou des coordonnées `[8, 31]`. Ce point reste fixe en rotation et en zoom, et se retourne avec l'image. Sans `origin`, règle
-  actuelle : placé par le coin, tourné autour du centre. Vaut aussi pour les images de `loadImage()` ;
-- `map NOM file= sheet= "#"=3 "o"=7` : carte dessinée dans un fichier texte, montrée par `showMap(plan, "level1")`. Caractères toujours
-  entre guillemets, car `#` ouvre un commentaire ; pas de commentaire dans le fichier de la carte. `getTile` rend un numéro d'image,
-  à comparer à `image("world", 3)`. Plus tard, peut-être : fichier de numéros venu d'un éditeur (Tiled).
-
-Plusieurs fichiers possibles (`sprites.txt`, `level1.sprites.txt`…), chargés et libérés par `loadSprites` et `unloadSprites`.
-`console build` les vérifie tous, même non chargés par le jeu : planche absente ou taille fausse (fichier et ligne), nom de planche,
-d'animation ou de police en double dans le jeu, PNG cité par personne (avertissement). Il les met dans la cartouche en Rust comme en
-TypeScript ; aujourd'hui, un jeu Rust inclut ses fichiers lui-même. Une seule palette générale calculée pour tout le jeu ; un niveau
-peut déclarer la sienne.
-
-Planches en texte (agents) ou en PNG (dessinateurs) ; `console build` convertit les PNG en numéros de couleurs. Une couleur de PNG
-absente des palettes prend une entrée libre, la même dans toutes ; au-delà de 256, refus qui nomme les fichiers. Limite de 1024
-images gardée, écrite à un seul endroit ; les cases vides d'une planche ne comptent pas ; l'erreur dit combien d'images sont chargées
-et par quelles planches. Limite de 4 Mo de mémoire vidéo contrôlée, après vérification des jeux actuels. Ordre : planches, palettes et polices en texte, puis animations, puis PNG.
+Construite. Format et limites : `docs/spec/pictures.md` ; cahier des charges d'origine : journal, P8b. Reste à confirmer par l'utilisateur au moment de P9.
 
 **Fait quand :** une même démo, en Rust et en TypeScript, affiche une planche, une animation, une police, un changement de
 palette et une même planche en deux listes de couleurs, charge puis libère un second fichier, sans code de découpage, avec les mêmes
@@ -204,8 +179,8 @@ l'utilisateur a vu la démo.
   navigateur ; 4 touches de plus au clavier pour le joueur 1 ; entrées programmées et parties enregistrées pour 4 joueurs.
 - Sauvegarde : `save(valeur)` remplace tout le bloc, `load()` ne rend rien la première fois. Un essai sans fenêtre part d'une
   sauvegarde vide, ou d'un fichier choisi.
-- Fiche `cart.txt` dans le dossier du jeu : `id`, `title`, `author`, `icon`, `players`. Créée par `console new`, avec un `id` tiré au
-  hasard ; `console build` l'ajoute s'il manque, et le dit. Titre et auteur changent sans perdre la sauvegarde. Titre et nombre de joueurs repris par la page et la liste des démos.
+- Fiche `cart.txt` dans le dossier du jeu : `id`, `title`, `author`, `icon`, `players`. Créée par `fablecart new`, avec un `id` tiré au
+  hasard ; `fablecart build` l'ajoute s'il manque, et le dit. Titre et auteur changent sans perdre la sauvegarde. Titre et nombre de joueurs repris par la page et la liste des démos.
 
 **Fait quand :** un jeu à deux joueurs se joue avec une manette et le clavier, et ses parties enregistrées se rejouent avec les mêmes
 empreintes dans les deux hôtes ; les jeux actuels se compilent sans changement ; une
@@ -217,8 +192,10 @@ Demande de l'utilisateur du 2026-12-29. Reste le jeu écrit par un agent neuf.
 
 - ✓ Jeux complets : Lantern Keep, Voxel Strike, Small Time.
 - ✓ Small Time et Voxel Strike réécrits à l'identique, trois jeux dans `games/`, ajouts du socle, modèles et sols en cubes (journal, P8d).
-- Plus tard, après les runtimes natives complètes (décision de l'utilisateur, 2026-12-29) : un agent neuf écrit un nouveau jeu de zéro. Jeu à choisir avec lui.
-  Idées gardées le 2026-12-29 : chat voleur de poissons vu de dessus (l'exemple du README, conseillé) ; course de karts à deux ; jeu de rythme.
+- Juste après T6 de `plan-toolchains.md` (accord de l'utilisateur, 2026-12-30 ; avant : après les runtimes natives) : un agent neuf écrit un nouveau jeu de zéro, en partant de
+  `fablecart-studio` comme un vrai joueur, ce qui essaie aussi le dépôt et l'installation. **Jeu choisi par l'utilisateur
+  (2026-12-30) : le chat voleur de poissons**, vu de dessus, l'exemple du README.
+  Idées gardées pour plus tard : course de karts à deux ; jeu de rythme.
 - ✓ Démos techniques choisies par l'utilisateur, une par capacité, dans `demos/` : son, voxels, 2D simple, couleurs, plans, nuée (liste détaillée : journal,
   P8d). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.
 - Bannière avec `tools/build_images.py` : l'étagère, sept cartouches (trois jeux, quatre démos), choisie par l'utilisateur parmi six (2026-12-29).
@@ -235,8 +212,8 @@ curseur, la capture et le plein écran dans son navigateur.
 
 ### ✓ P8f — Messages de débogage
 
-Demande de l'utilisateur, 2026-12-29 : `log()` n'écrit rien sans la ligne `debug=yes` dans `cart.txt`, partout, `console run` compris : l'agent la met pendant qu'il
-cherche une erreur. Bloqué par la console elle-même, dans les deux hôtes. `console build` avertit d'un jeu publié avec `debug=yes`.
+Demande de l'utilisateur, 2026-12-29 : `log()` n'écrit rien sans la ligne `debug=yes` dans `cart.txt`, partout, `fablecart run` compris : l'agent la met pendant qu'il
+cherche une erreur. Bloqué par la console elle-même, dans les deux hôtes. `fablecart build` avertit d'un jeu publié avec `debug=yes`.
 
 **Fait quand :** un jeu sans `debug=yes` n'écrit rien dans un navigateur, un essai le prouve, et guide, fiches et avertissements le disent.
 
@@ -258,6 +235,25 @@ Ensuite : les trois jeux, les démos et les modèles pour l'agent s'en servent.
 
 **Fait quand :** le même jeu affiche le bon nom au clavier et à la manette, une partie rejouée donne le même déroulement, et aucun de nos jeux n'écrit plus un nom de touche.
 
+### ○ P8h — Déménager de `prototypes/` à `software/`
+
+Accord de l'utilisateur, 2026-12-30. Après T5c et avant T6 de `plan-toolchains.md` : le chat voleur (P8d) essaie ainsi le code déménagé (sa demande), et les scripts de T6 ne sont écrits qu'une fois.
+
+- Gardés, relus et nettoyés, pas réécrits de zéro (environ 12 000 lignes) : cœur, page web, partie commune de la console sans fenêtre, moteur TypeScript et assembleur de cartouches, SDK, commande `fablecart` et ses
+  modèles, librairie voxel, et leurs tests. Une partie à la fois, avec un commit pour chacune.
+- Chaque partie donne les mêmes empreintes d'images et de sons avant et après, et les cartouches de `games/` et `demos/` restent identiques à l'octet près.
+- **Organisation de `software/`** (accord de l'utilisateur, 2026-12-30) :
+  - `core/` : le cœur ; `web/` : fait tourner une cartouche dans le navigateur (`fablecart play`, démos, futur site) ; `native/` : la fait tourner sur l'ordinateur (commande et runtime) ;
+  - `command/` : la commande `fablecart`, avec `templates/` ; `runtime/` : la fenêtre et les menus, à l'étape D3 ; `cart/` : ce qui assemble une cartouche ;
+  - `languages/rust/` et `languages/typescript/` : les fonctions de la console dans chaque langage, et le moteur de TypeScript ;
+  - `libraries/voxel/` : `src/` (le calcul, une seule fois, en Rust) et un sous-dossier par langage (`typescript/`, `rust/`) ; `tests/` : essais communs et leurs petits jeux.
+- `headless` disparaît comme programme : `fablecart run` et `fablecart test` jouent eux-mêmes, sans fenêtre et toujours liés statiquement. Nos essais, qui l'appellent avec ses options avancées, passent par
+  la commande.
+- À suivre : scripts de `tools/`, archives, site, fiches, guide, skills, `CLAUDE.md`, README. `prototypes/README.md` devient la documentation de `software/`.
+- Supprimés, l'historique de git les garde : essais jetables et mesures. `p11-window`, `p12-isolated`, `p13-boot` et `p14-menus` partent à la fin de D3, une fois refaits, et `prototypes/` avec eux.
+
+**Fait quand :** tout ce que la console utilise est dans `software/`, `tools/check.sh` et l'archive n'ont plus besoin de `prototypes/`, et les empreintes n'ont pas changé.
+
 ### ○ P9 — Bilan et spécification v0
 
 Correction de l'étude d'après les mesures faites sur PC, puis documents d'architecture et de spécification : contrat, cartouche,
@@ -266,8 +262,7 @@ plans, son, limites, états, librairies, outils pour agents.
 Préparer le gel de `console_v0` (décision du 2026-12-30, `PLAN.md`) : relire chaque fonction et chaque coût avant de les figer, écrire dans la spécification ce qui peut encore s'ajouter, et
 commencer la collection d'anciennes cartouches, avec les empreintes de leurs images et de leurs sons, rejouée par `tools/check.sh`.
 
-Fin de `prototypes/`, à trancher ici avec l'utilisateur (recommandation de Claude du 2026-12-29) : figé à la fin de cette étape, puis supprimé quand
-`software/` passe les mêmes contrôles. Les jeux et les démos en sont sortis avant (voir Décisions).
+La spécification se valide sur le code de `software/` (P8h) ; `prototypes/` n'existe plus depuis la fin de D3.
 
 **Fait quand :** l'utilisateur a validé la spécification v0, et le plan de la première version publique peut être écrit.
 
@@ -302,7 +297,7 @@ l'utilisateur.
   manette non standard, avec une table pour celle-ci ou un réglage des boutons par le joueur.
 - Pas de L ni de R : un jeu qui en a besoin doit y rester jouable, au clavier par exemple. À trancher avec l'utilisateur.
 
-Ensuite, `console run` prévient l'agent quand un jeu dépasse le budget de cette machine, calculé d'après le rapport de vitesse mesuré avec le PC.
+Ensuite, `fablecart run` prévient l'agent quand un jeu dépasse le budget de cette machine, calculé d'après le rapport de vitesse mesuré avec le PC.
 
 **Fait quand :** les trois jeux complets tiennent 60 images par seconde, ou l'obstacle est décrit et soumis à l'utilisateur ; budget conseillé par image
 écrit dans `docs/spec/cpu.md`.
@@ -342,14 +337,18 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8f faite : sans debug=yes dans cart.txt, aucun message d'un jeu ne sort de la console ; 354 essais réussis
 - 2026-12-30 — P8g ajoutée au plan : le jeu affiche le nom des boutons du joueur, manette ou touches choisies (accord de l'utilisateur)
 - 2026-12-30 — P9 : préparer le gel de console_v0 et la collection d'anciennes cartouches
+- 2026-12-30 — Ordre accepté : T5c, T6, nouveau jeu par un agent neuf depuis fablecart-studio, D3, P8g, puis P9.
+- 2026-12-30 — P8d : nouveau jeu choisi par l'utilisateur, le chat voleur de poissons.
+- 2026-12-30 — P8h ajoutée : déménager de prototypes/ à software/ avant D3 ; prototypes/ supprimé à la fin de D3 (accord de l'utilisateur).
+- 2026-12-30 — P8h avancée avant T6 : le chat voleur essaiera le code déménagé (demande de l'utilisateur).
+- 2026-12-30 — P8h : organisation de software/ acceptée ; headless devient une partie de la commande fablecart.
 
 ## Reprise
 
-*Mise à jour : 2026-12-29*
+*Mise à jour : 2026-12-30*
 
-- **Où on en est :** P1 à P8c construites, P8d, P8e (souris) et P8f (`debug=yes`) faites ; `tools/check.sh` réussi (354 essais).
-- **En cours, non terminé :** rien, dépôt et site envoyés le 2026-12-29.
-- **Prochaine action :** nouveau jeu de zéro par un agent neuf (idées dans P8d) ; puis V1 et V2 de `plan-virtual-speed.md`, avant de valider P9
-  (spécification v0).
-- **En attente de l'utilisateur :** choix du nouveau jeu ; choix à confirmer (journal, P8b à P8e) ; essai avec une vraie
-  manette ; avis sur Small Time et sur le retard du son ; contrôles lancés par GitHub Actions, proposés.
+- **Où on en est :** P1 à P8c construites, P8d (sauf le nouveau jeu), P8e et P8f faites. Vitesse virtuelle réglée sur l'uConsole (`plan-virtual-speed.md`).
+- **En cours, non terminé :** rien ; T5c de `plan-toolchains.md` est faite.
+- **Prochaine action :** ordre accepté jusqu'à la v0 : P8h (déménagement vers `software/`, organisation acceptée), T6 (dont la version notée dans la cartouche), chat voleur par un agent neuf depuis `fablecart-studio` (P8d), D3, P8g, puis P9.
+- **En attente de l'utilisateur :** essai avec une vraie manette dans le navigateur ; avis sur Small Time et sur le retard du son ; choix de P8b à P8e à
+  confirmer (journal), à lister au moment de P9.

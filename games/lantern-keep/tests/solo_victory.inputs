@@ -1,5 +1,5 @@
 # One player finishes the six levels, with every ember. Recorded from the robot of game/src/robot.ts.
-# ./console run --inputs tests/solo_victory.inputs --frames 7150 --end-save out/solo.save
+# fablecart run --inputs tests/solo_victory.inputs --frames 7150 --end-save out/solo.save
 100-100 a
 132-159 right+a
 160-167 right
