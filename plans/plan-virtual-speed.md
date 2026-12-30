@@ -38,6 +38,8 @@ Réponses de l'utilisateur du 2026-12-29 aux questions de l'étude.
   vrais jeux, remplies à une charge connue. Une machine qui les montre sans retard à 100 % tient tous les jeux sous 100 %. Mesurée aussi sur le PC.
 - 2026-12-30 — Plafond d'images par seconde au choix dans la runtime, par exemple 30 pour économiser la batterie, en plus de celui de la cartouche (accord de l'utilisateur).
 - 2026-12-30 — Limite gardée à 20 millions de points par image, avec de rares ralentissements acceptés sur une machine dont le processeur reste coincé à basse vitesse.
+- 2026-12-30 — Pointes de Voxel Strike au-dessus de 100 % acceptées (environ 1 % des images, 138 % au plus) : les supprimer demanderait de réduire les effets.
+- 2026-12-30 — Moteur TypeScript compilé pour la vitesse : 330 Ko de plus par cartouche acceptés, contre 15 % de travail en moins par image.
 - 2026-12-30 — La lecture au hasard dans plus de 128 Ko de mémoire échappe au compte : écart accepté, aucun des trois jeux complets n'est touché.
 - 2026-12-29 — L'uConsole peut servir librement aux essais (« tu peux utiliser la uconsole comme tu veux pour les test »), à condition de tout nettoyer après.
 
@@ -91,7 +93,7 @@ information. Ajouter au benchmark de petits essais en TypeScript, et une lecture
 
 **Fait quand :** pour chaque essai, écart noté entre les points et le temps réel ; aucun essai sous 100 % ne dépasse 16,7 ms sur l'uConsole.
 
-### ○ V4 — Les jeux complets dans la limite
+### ✓ V4 — Les jeux complets dans la limite
 
 Charge des trois jeux avec la table définitive ; alléger ceux qui dépassent, ou revoir le total.
 Comprendre aussi pourquoi `voxel` en cubes passe de 50 à 235 % selon la direction du regard (trouvé en V2).
@@ -125,12 +127,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — Page : une image de jeu par image d'écran ; retards divisés par 3 à 5 dans Firefox ; dans Chromium, par 2 pour Lantern Keep, rien pour Voxel Strike
 - 2026-12-30 — V3 mesurée : 100 % = 20 millions de points tient sur l'uConsole, sauf processeur coincé à 600 MHz ; étalon demos/benchmark, PC à 9 fois la limite
 - 2026-12-30 — V3 faite : limite de 20 millions de points et écart de la lecture au hasard acceptés par l'utilisateur
+- 2026-12-30 — V3 publiée : dépôt et site à jour, benchmark vérifié en ligne dans Chromium
+- 2026-12-30 — V4 mesurée : Small Time 131 → 70 %, Voxel Strike 80 → 71 % ; objet au ras de l'œil corrigé dans voxel ; 2997 images sur 3000 sur l'uConsole pour les trois jeux
+- 2026-12-30 — V4 faite : pointes restantes et cartouches plus grosses acceptées par l'utilisateur ; commit, dépôt et site mis à jour
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** V3 faite et commitée. Limite de 20 millions de points confirmée, étalon `demos/benchmark` prêt, uConsole nettoyée.
-- **En cours, non terminé :** rien. Commit pas encore poussé ; site construit, pas publié : le lien du README vers le benchmark ne marchera qu'ensuite.
-- **Prochaine action :** V4, alléger Small Time (131 % en moyenne) et comprendre `voxel` en cubes. Pour mesurer, `prototypes/p10-speed/pack.sh` refait le dossier de l'uConsole.
-- **En attente de l'utilisateur :** accord pour pousser le commit et publier le site.
+- **Où on en est :** V4 faite, commitée, poussée et publiée. Les trois jeux montrent 2997 images sur 3000 sur l'uConsole. uConsole nettoyée.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** V5, limite appliquée et plafond d'images par seconde. Commencer par relire l'étape : la règle à appliquer quand un jeu dépasse est un choix de l'utilisateur.
+- **En attente de l'utilisateur :** go pour V5.

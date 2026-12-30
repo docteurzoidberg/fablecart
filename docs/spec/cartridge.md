@@ -18,7 +18,8 @@ A game is **a single `.wasm` file**: the program and its files (study, D2).
 
 A cartridge tells nothing about the computer that compiled it: the `console` command removes the paths of the sources (✓).
 
-Order of magnitude: a TypeScript game weighs about 730 KB, almost all of it being the QuickJS engine.
+Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it being the QuickJS engine, compiled for speed rather than for size (decision of 2026-12-30:
+330 KB more, 15 percent less work in each frame).
 
 ## The card of the game
 

@@ -139,9 +139,27 @@ static int read_floats(JSContext *c, JSValueConst *argv, int first, int count, f
     return 0;
 }
 
+// A property of an options object. A game asks for the same few names hundreds of times in a frame: QuickJS looks for each
+// one once, then it is recognized by the address of its text.
+static JSValue option(JSContext *c, JSValueConst options, const char *name) {
+    static struct { const char *name; JSAtom atom; } known[24];
+    static int count = 0;
+    int i = 0;
+    while (i < count && known[i].name != name) i++;
+    if (i == count) {
+        if (count == sizeof known / sizeof *known) return JS_GetPropertyStr(c, options, name);
+        JSAtom atom = JS_NewAtom(c, name);
+        if (atom == JS_ATOM_NULL) return JS_EXCEPTION;
+        known[i].name = name;
+        known[i].atom = atom;
+        count++;
+    }
+    return JS_GetProperty(c, options, known[i].atom);
+}
+
 // Reads an optional number of an options object.
 static int read_option(JSContext *c, JSValueConst options, const char *name, double *value) {
-    JSValue property = JS_GetPropertyStr(c, options, name);
+    JSValue property = option(c, options, name);
     if (JS_IsException(property)) return -1;
     if (JS_IsUndefined(property)) return 0;
     int failed = JS_ToFloat64(c, value, property);
@@ -176,7 +194,7 @@ static int find_font(const char *name, size_t len) { return abi_font(name, len);
 // The origin of a sprite: a name, or [x, y] in pixels of the image.
 static int read_origin(JSContext *c, JSValueConst options, int *kind, int *point) {
     static const char *const names[] = {"topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright"};
-    JSValue property = JS_GetPropertyStr(c, options, "origin");
+    JSValue property = option(c, options, "origin");
     int failed = JS_IsException(property);
     if (JS_IsString(property)) {
         const char *name = JS_ToCString(c, property);
@@ -195,7 +213,7 @@ static int read_origin(JSContext *c, JSValueConst options, int *kind, int *point
 }
 
 static int read_colors(JSContext *c, JSValueConst options, int *colors) {
-    JSValue property = JS_GetPropertyStr(c, options, "colors");
+    JSValue property = option(c, options, "colors");
     int failed = JS_IsException(property);
     if (!failed && !JS_IsUndefined(property) && !JS_IsNull(property)) {
         *colors = find_name(c, property, "option \"colors\"", find_color_list);
@@ -561,7 +579,7 @@ JS(text) {
     double zoom = 1;
     // The options, or only the name of a font.
     int options = argc > 4 && JS_IsObject(argv[4]);
-    JSValue name = options ? JS_GetPropertyStr(c, argv[4], "font") : argc > 4 ? JS_DupValue(c, argv[4]) : JS_UNDEFINED;
+    JSValue name = options ? option(c, argv[4], "font") : argc > 4 ? JS_DupValue(c, argv[4]) : JS_UNDEFINED;
     int failed = JS_IsException(name) || (!JS_IsUndefined(name) && (font = find_name(c, name, "the font", find_font)) < 0);
     JS_FreeValue(c, name);
     if (failed || (options && (read_option(c, argv[4], "zoom", &zoom) || read_colors(c, argv[4], &colors)))) return JS_EXCEPTION;
@@ -729,7 +747,7 @@ JS(loadSample) {
 
 // "C4", "F#3", "Bb2" or a number of semitones, where 60 is C4.
 static int read_note(JSContext *c, JSValueConst options, float *note) {
-    JSValue property = JS_GetPropertyStr(c, options, "note");
+    JSValue property = option(c, options, "note");
     if (JS_IsException(property)) return -1;
     double value = -1;
     int failed = 0;

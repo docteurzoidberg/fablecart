@@ -115,7 +115,8 @@ image ground.dock    frame=67
 image ground.trail   frame=69
 image ground.zebra   frame=73
 image ground.quay    frame=75
-sheet shade          file=assets/sheets/shade.txt   size=16x16
+# Made by make_shade.py: the same ground in the shade of the buildings.
+sheet shaded         file=assets/sheets/shaded.txt  size=16x16
 
 map   city           file=assets/maps/city.txt      sheet=ground
 # Sea, sidewalk, grass, yard, planks, path. City.ts adds the grain, the curbs and the shade of the buildings.

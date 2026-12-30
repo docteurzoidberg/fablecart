@@ -18,7 +18,8 @@ Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D
 
 Une cartouche ne dit rien de l'ordinateur qui l'a compilée : la commande `console` retire les chemins des sources (✓).
 
-Ordre de grandeur : un jeu TypeScript pèse environ 730 Ko, presque tout étant le moteur QuickJS.
+Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant le moteur QuickJS, compilé pour la vitesse plutôt que pour la taille (décision du 2026-12-30 :
+330 Ko de plus, 15 % de travail en moins à chaque image).
 
 ## La fiche du jeu
 

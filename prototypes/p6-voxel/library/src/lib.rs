@@ -181,8 +181,9 @@ impl Engine {
     /// Top of the pile of cubes that starts at this cell, and its color.
     fn cube(&self, x: i32, y: i32) -> (f32, u8) {
         let index = cell(x + self.block / 2, y + self.block / 2);
-        let size = self.block as f32;
-        let height = floor(f32::from(self.heights[index]) * self.scale / size + 0.5) as f32 * size;
+        // A power of two: multiplying by its inverse gives the same number as a division, for a third of the work.
+        let (size, inverse) = (self.block as f32, 1.0 / self.block as f32);
+        let height = floor(f32::from(self.heights[index]) * self.scale * inverse + 0.5) as f32 * size;
         let color = i32::from(self.colors[index]);
         // The invented landscape has shades for its slopes: cubes have their own light.
         let top = if self.ramps > 0 { self.ramps + ((color - self.ramps) | (SHADES as i32 - 1)) } else { color };
@@ -213,6 +214,8 @@ impl Engine {
         let Camera { x, y, z, sin, cos, horizon, distance, .. } = self.camera;
         self.clear();
         let size = self.block as f32;
+        // Exact, because the size is a power of two.
+        let inverse = 1.0 / size;
         for column in 0..WIDTH {
             let side = (column as f32 + 0.5 - (WIDTH / 2) as f32) / FOCAL;
             let (dx, dy) = (sin + cos * side, sin * side - cos);
@@ -228,60 +231,64 @@ impl Engine {
             while near < distance && covered > 0 {
                 let far = next_x.min(next_y).max(near);
                 let (height, top) = self.cube(bx, by);
-                let haze = haze(near, distance);
-                let outlined = size * FOCAL / near > OUTLINED;
-                let texture = if TEXTURED { self.textured[usize::from(top)] } else { 0 };
-                let texture = usize::from(texture).checked_sub(1);
-                // Far away, one pixel out of 2, 4, 8... so that each one stays larger than a pixel of the screen.
-                let mask = texture.map_or(0, |t| {
-                    let (side, wide) = (self.textures[t].side, size * FOCAL / near);
-                    let mut skip = 1;
-                    while (skip as f32) * wide < side as f32 && skip < side {
-                        skip *= 2;
-                    }
-                    -skip
-                });
                 let line = |depth: f32| ((horizon + (z - height) * FOCAL / depth) as i32).clamp(0, HEIGHT as i32);
-                let edge = |v: f32| {
-                    let part = v / size - floor(v / size) as f32;
-                    !(0.07..=0.93).contains(&part)
-                };
+                let (front, back) = (line(near), line(far));
+                // Most piles are behind others: nothing else is computed for them.
+                if front.min(back) < covered {
+                    let haze = haze(near, distance);
+                    let outlined = size * FOCAL / near > OUTLINED;
+                    let texture = if TEXTURED { self.textured[usize::from(top)] } else { 0 };
+                    let texture = usize::from(texture).checked_sub(1);
+                    // Far away, one pixel out of 2, 4, 8... so that each one stays larger than a pixel of the screen.
+                    let mask = texture.map_or(0, |t| {
+                        let (side, wide) = (self.textures[t].side, size * FOCAL / near);
+                        let mut skip = 1;
+                        while (skip as f32) * wide < side as f32 && skip < side {
+                            skip *= 2;
+                        }
+                        -skip
+                    });
+                    let edge = |v: f32| {
+                        let cubes = v * inverse;
+                        !(0.07..=0.93).contains(&(cubes - floor(cubes) as f32))
+                    };
 
-                // The face turned to the camera, then the top.
-                let limit = line(near);
-                if limit < covered {
-                    let along = if from_x { y + dy * near } else { x + dx * near };
-                    let color = top.saturating_sub(if from_x { 3 } else { 5 });
-                    if let Some(texture) = texture {
-                        let dark = if from_x { 3 } else { 5 };
-                        self.plot_side(column, limit..covered, texture, mask, along / size, (height - z) / size, near, dark, haze);
-                        covered = limit;
-                    }
-                    let upright = outlined && edge(along);
-                    for row in limit..covered {
-                        let level = z - (row as f32 + 0.5 - horizon) * near / FOCAL;
-                        self.plot(column, row, near, color, upright || outlined && edge(level), haze);
-                    }
-                    covered = limit;
-                }
-                let limit = line(far);
-                if limit < covered {
-                    if let Some(texture) = texture {
-                        let side = self.textures[texture].side;
-                        let scale = side as f32 / size;
+                    // The face turned to the camera, then the top.
+                    let limit = front;
+                    if limit < covered {
+                        let along = if from_x { y + dy * near } else { x + dx * near };
+                        let color = top.saturating_sub(if from_x { 3 } else { 5 });
+                        if let Some(texture) = texture {
+                            let dark = if from_x { 3 } else { 5 };
+                            self.plot_side(column, limit..covered, texture, mask, along / size, (height - z) / size, near, dark, haze);
+                            covered = limit;
+                        }
+                        let upright = outlined && edge(along);
                         for row in limit..covered {
-                            let depth = (z - height) * FOCAL / (row as f32 + 0.5 - horizon);
-                            let (u, v) = (floor((x + dx * depth) * scale), floor((y + dy * depth) * scale));
-                            let pixel = coarse(v & (side - 1), mask) * side + coarse(u & (side - 1), mask);
-                            self.plot(column, row, depth, self.textures[texture].top[pixel as usize], false, haze);
+                            let level = z - (row as f32 + 0.5 - horizon) * near / FOCAL;
+                            self.plot(column, row, near, color, upright || outlined && edge(level), haze);
                         }
                         covered = limit;
                     }
-                    for row in limit..covered {
-                        let depth = (z - height) * FOCAL / (row as f32 + 0.5 - horizon);
-                        self.plot(column, row, depth, top, outlined && (edge(x + dx * depth) || edge(y + dy * depth)), haze);
+                    let limit = back;
+                    if limit < covered {
+                        if let Some(texture) = texture {
+                            let side = self.textures[texture].side;
+                            let scale = side as f32 / size;
+                            for row in limit..covered {
+                                let depth = (z - height) * FOCAL / (row as f32 + 0.5 - horizon);
+                                let (u, v) = (floor((x + dx * depth) * scale), floor((y + dy * depth) * scale));
+                                let pixel = coarse(v & (side - 1), mask) * side + coarse(u & (side - 1), mask);
+                                self.plot(column, row, depth, self.textures[texture].top[pixel as usize], false, haze);
+                            }
+                            covered = limit;
+                        }
+                        for row in limit..covered {
+                            let depth = (z - height) * FOCAL / (row as f32 + 0.5 - horizon);
+                            self.plot(column, row, depth, top, outlined && (edge(x + dx * depth) || edge(y + dy * depth)), haze);
+                        }
+                        covered = limit;
                     }
-                    covered = limit;
                 }
 
                 from_x = next_x < next_y;
@@ -352,23 +359,34 @@ impl Engine {
         let half = sizes.map(|n| n as f32 / 2.0);
 
         // The part of the screen to look at.
-        let (mut left, mut right, mut top, mut bottom) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
-        let (mut nearest, mut farthest) = (f32::MAX, f32::MIN);
-        for corner in 0..8 {
+        let corners: [[f32; 3]; 8] = core::array::from_fn(|corner| {
             let along = |axis: usize| if corner >> axis & 1 == 0 { -half[axis] } else { half[axis] } * pose.size;
-            let at = |side: usize| center[side] + (0..3).map(|axis| seen[axis][side] * along(axis)).sum::<f32>();
-            (nearest, farthest) = (nearest.min(at(1)), farthest.max(at(1)));
-            let zoom = FOCAL / at(1).max(0.01);
-            let (column, row) = ((WIDTH / 2) as f32 + at(0) * zoom, horizon - at(2) * zoom);
-            (left, right) = (left.min(column), right.max(column));
-            (top, bottom) = (top.min(row), bottom.max(row));
-        }
+            core::array::from_fn(|side| center[side] + (0..3).map(|axis| seen[axis][side] * along(axis)).sum::<f32>())
+        });
+        let (nearest, farthest) = corners.iter().fold((f32::MAX, f32::MIN), |(low, high), at| (low.min(at[1]), high.max(at[1])));
         if farthest < NEAREST || nearest > distance || !(pose.size > 0.0) {
             return;
         }
-        if nearest < NEAREST {
-            // Around the eye, corners say nothing.
-            (left, right, top, bottom) = (0.0, WIDTH as f32, 0.0, HEIGHT as f32);
+        let (mut left, mut right, mut top, mut bottom) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+        let mut include = |[aside, ahead, up]: [f32; 3]| {
+            let zoom = FOCAL / ahead;
+            let (column, row) = ((WIDTH / 2) as f32 + aside * zoom, horizon - up * zoom);
+            (left, right) = (left.min(column), right.max(column));
+            (top, bottom) = (top.min(row), bottom.max(row));
+        };
+        for (corner, &at) in corners.iter().enumerate() {
+            if at[1] >= NEAREST {
+                include(at);
+                continue;
+            }
+            // Too close or behind the eye: the part that shows begins where the three edges of this corner come to `NEAREST`.
+            for axis in 0..3 {
+                let other = corners[corner ^ 1 << axis];
+                if other[1] >= NEAREST {
+                    let part = (NEAREST - at[1]) / (other[1] - at[1]);
+                    include([mix(at[0], other[0], part), NEAREST, mix(at[2], other[2], part)]);
+                }
+            }
         }
         let (left, right) = (left.max(0.0) as usize, (right + 1.0).clamp(0.0, WIDTH as f32) as usize);
         let (top, bottom) = (top.max(0.0) as usize, (bottom + 1.0).clamp(0.0, HEIGHT as f32) as usize);

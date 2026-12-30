@@ -94,4 +94,6 @@ lines and check that every expected sound appears at the right frame.
 - Sprites on a floor: `seenFrom` in `game/planes/world.ts` and the formula of `docs/spec/video.md`.
 - No DOM, `fetch`, timer or npm package. `enum` and `namespace` are refused.
 - Compute images in `init`, not at every `update`. `load` in the report of `console run` tells how heavy each frame is for a
-  small computer, and what costs the most: stay under 100 percent.
+  small computer, and what costs the most: stay under 100 percent. To find which function is heavy, do it twice in a copy of the game: the difference is its
+  cost. Turning it off changes the game, and the numbers with it. After such a change, compare `headless … --hashes` before and after: a lighter game must
+  play the same (`games/small-time` and `games/voxel-strike`, 2026-12-30).

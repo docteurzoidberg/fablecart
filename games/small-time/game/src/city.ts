@@ -1,14 +1,13 @@
 // The city of Brassport, read from its map: ground, streets, buildings, trees, and the questions that the rest of the game
 // asks about them.
-import { getTile, image, loadSprites, mapCells, planeColors, planeTiles, setTile, showMap } from "cart-sdk";
+import { getTile, image, loadSprites, mapCells, planeColors, setTile, showMap } from "cart-sdk";
 import { DX, DY, hash, pick } from "./util.ts";
 
 // Read when this file is imported: other files need the places of the map for their constants.
 loadSprites("sprites.txt");
 
-/** The planes of the city, from back to front. */
+/** The plane of the city. Cars and people are in front of it. */
 export const GROUND = 0;
-export const SHADE = 1;
 
 export const T = 16;
 export const { columns: COLS, rows: ROWS } = showMap(GROUND, "city");
@@ -58,6 +57,12 @@ export function kindAt(x: number, y: number): number {
   const r = Math.floor(y / T);
   return c < 0 || r < 0 || c >= COLS || r >= ROWS ? SEA : (ground[r * COLS + c] as number);
 }
+/** The same as solidAt, for a cell of the map. */
+export function solidCell(c: number, r: number): boolean {
+  if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return false;
+  const kind = ground[r * COLS + c];
+  return kind === HOUSE || kind === RAIL;
+}
 /** True where nothing can go: walls and quay rails. */
 export function solidAt(x: number, y: number): boolean {
   const kind = kindAt(x, y);
@@ -89,7 +94,7 @@ export interface Building {
   sign: string;
   seed: number;
 }
-interface Tree {
+export interface Tree {
   x: number;
   y: number;
   size: number;
@@ -176,8 +181,8 @@ function readTrees(): void {
 
 /** The images of the sidewalk have a curb on these sides: 1 above, 2 right, 4 below, 8 left. */
 const CURBS = [0, 1, 2, 3, 4, 6, 8, 9, 12];
-/** Kinds that the buildings shade, in the order of the images. */
-const SHADED = [SIDEWALK, LAWN, YARD, DOCK];
+/** Kinds that the buildings shade, with the place of their first image in the sheet "shaded": 7 shapes for each image of the ground. */
+const SHADED: Partial<Record<number, number>> = { [SIDEWALK]: 0, [LAWN]: 18 * 7, [YARD]: 22 * 7, [DOCK]: 26 * 7 };
 
 const at = (c: number, r: number): number => ground[r * COLS + c] ?? SEA;
 const paved = (kind: number): boolean => kind === ROAD || kind === ZEBRA;
@@ -189,10 +194,12 @@ function finish(c: number, r: number): void {
   if (kind === SIDEWALK) {
     for (let d = 0; d < 4; d++) if (paved(at(c + (DX[d] as number), r + (DY[d] as number)))) curb |= 1 << d;
   }
-  setTile(GROUND, c, r, getTile(GROUND, c, r) + Math.max(0, CURBS.indexOf(curb)) * 2 + grain);
+  const tile = getTile(GROUND, c, r) + Math.max(0, CURBS.indexOf(curb)) * 2 + grain;
   // The light comes from the top left: buildings shade the tile on their right and below them.
   const shade = (at(c - 1, r) === HOUSE ? 1 : 0) + (at(c, r - 1) === HOUSE ? 2 : 0) + (at(c - 1, r - 1) === HOUSE ? 4 : 0);
-  if (shade > 0 && SHADED.includes(kind)) setTile(SHADE, c, r, image("shade", SHADED.indexOf(kind) * 7 + shade - 1));
+  const first = SHADED[kind];
+  const shaded = shade > 0 && first !== undefined;
+  setTile(GROUND, c, r, shaded ? image("shaded", first + (tile - (KINDS[kind] as number)) * 7 + shade - 1) : tile);
 }
 
 export function initCity(): void {
@@ -202,9 +209,7 @@ export function initCity(): void {
       ground[r * COLS + c] = KINDS.filter((first) => first <= tile).length - 1;
     }
   }
-  planeTiles(SHADE, COLS, ROWS, T);
   planeColors(GROUND, "ground");
-  planeColors(SHADE, "ground");
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) finish(c, r);
   readBuildings();
   readTrees();

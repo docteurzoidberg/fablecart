@@ -153,9 +153,15 @@ impl Model {
     pub fn chip(&mut self, count: usize, near: Vec3, basis: &Basis) -> Vec<(Material, Vec3)> {
         let gap = |place: Vec3| -> f32 { place.iter().zip(near).map(|(a, b)| (a - b) * (a - b)).sum() };
         let left = (0..self.cells.len()).filter(|&index| self.cells[index].is_some());
-        let mut found: Vec<(usize, Vec3)> = left.map(|index| (index, self.offset(index, basis))).collect();
-        found.sort_by(|a, b| gap(a.1).total_cmp(&gap(b.1)));
-        found.into_iter().take(count).filter_map(|(index, place)| Some((self.cells[index].take()?, place))).collect()
+        let mut found: Vec<(f32, usize)> = left.map(|index| (gap(self.offset(index, basis)), index)).collect();
+        // A boss has thousands of cubes and loses a few: only these are put in order.
+        let order = |a: &(f32, usize), b: &(f32, usize)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+        if count < found.len() {
+            found.select_nth_unstable_by(count, order);
+            found.truncate(count);
+        }
+        found.sort_unstable_by(order);
+        found.into_iter().filter_map(|(_, index)| Some((self.cells[index].take()?, self.offset(index, basis)))).collect()
     }
 }
 
@@ -249,14 +255,26 @@ impl Painter {
         let border = |side: [f32; 2]| if long(side) >= 4.5 { 1.0 / long(side) } else { -1.0 };
         let (border_u, border_v) = (border(u), border(v));
         const SLACK: f32 = 0.03;
+        if left >= right {
+            return;
+        }
+        // `a` and `b`, the place in the face along u and v, grow by the same amount from each pixel to the next one.
+        let [u, v] = [u, v].map(|side| side.map(|part| part / area));
+        let inside = -SLACK..1.0 + SLACK;
+        let px = left as f32 + 0.5 - corner[0];
         for y in top..bottom {
-            for x in left..right {
-                let (px, py) = (x as f32 + 0.5 - corner[0], y as f32 + 0.5 - corner[1]);
-                let a = (px * v[1] - py * v[0]) / area;
-                let b = (u[0] * py - u[1] * px) / area;
-                if a >= -SLACK && a < 1.0 + SLACK && b >= -SLACK && b < 1.0 + SLACK {
-                    self.pixels[y * width + x] = if a < border_u || b < border_v { edge } else { color };
+            let py = y as f32 + 0.5 - corner[1];
+            let (mut a, mut b) = (px * v[1] - py * v[0], u[0] * py - u[1] * px);
+            let mut entered = false;
+            for pixel in &mut self.pixels[y * width + left..y * width + right] {
+                if inside.contains(&a) && inside.contains(&b) {
+                    *pixel = if a < border_u || b < border_v { edge } else { color };
+                    entered = true;
+                } else if entered {
+                    break;
                 }
+                a += v[1];
+                b -= u[1];
             }
         }
     }

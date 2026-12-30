@@ -1,7 +1,7 @@
 // Everything on wheels: how it drives, crashes, burns, and who is at the wheel.
 import { playSound, random } from "cart-sdk";
 import {
-  LAWN, NODES, SEA, T, TRAIL, clearLine, kindAt, nearestNode, nodeX, nodeY, routeDirection, solidAt, street,
+  COLS, LAWN, NODES, ROWS, SEA, T, TRAIL, clearLine, kindAt, nearestNode, nodeX, nodeY, routeDirection, solidAt, solidCell, street,
 } from "./city.ts";
 import { explode, flame, popup, skid, smoke, sparks, splash } from "./effects.ts";
 import { LIMO_MODEL, MODELS, POLICE, SPORT_MODEL, TAXI, VAN_MODEL } from "./models.ts";
@@ -12,7 +12,7 @@ import {
 } from "./state.ts";
 import type { Car } from "./state.ts";
 import { DX, DY, clamp, cos, dist, hash, heading, sin, turn } from "./util.ts";
-import { show, view, visible } from "./view.ts";
+import { nearCamera, show, view, visible } from "./view.ts";
 
 const LANE = 13;
 const CURB_SIDE = 24;
@@ -37,9 +37,13 @@ interface Spot {
   y: number;
   angle: number;
   model: number;
+  /** Its number, which its car remembers. */
+  id: number;
   used: boolean;
 }
 const spots: Spot[] = [];
+const nearSpots = nearCamera(spots, (spot, slack) =>
+  spot.used || Math.max(Math.abs(spot.x - view.x), Math.abs(spot.y - view.y)) <= 380 + slack);
 
 export function initSpots(): void {
   for (let j = 0; j < NODES; j++) {
@@ -57,6 +61,7 @@ export function initSpots(): void {
               y: nodeY(j) + (d === 1 ? side * CURB_SIDE : along),
               angle: d === 1 ? (side > 0 ? 90 : 270) : side > 0 ? 0 : 180,
               model: kinds[Math.floor(v * 1000) % kinds.length] as number,
+              id: spots.length,
               used: false,
             });
           }
@@ -89,16 +94,15 @@ function crowded(x: number, y: number, radius: number): boolean {
 
 /** Fills the streets around the camera, out of sight. `everywhere` also fills what is in sight, when a game starts. */
 export function populate(everywhere = false): void {
-  for (let s = 0; s < spots.length; s++) {
-    const spot = spots[s] as Spot;
+  for (const spot of nearSpots()) {
     const d = Math.max(Math.abs(spot.x - view.x), Math.abs(spot.y - view.y));
     if (spot.used) {
-      if (d > 520 && !cars.some((car) => car.spot === s)) spot.used = false;
+      if (d > 520 && !cars.some((car) => car.spot === spot.id)) spot.used = false;
       continue;
     }
     if (d > 380 || (!everywhere && visible(spot.x, spot.y, 40)) || crowded(spot.x, spot.y, 30)) continue;
     const car = addCar(spot.x, spot.y, spot.angle, spot.model, PARKED);
-    car.spot = s;
+    car.spot = spot.id;
     spot.used = true;
   }
   let traffic = 0;
@@ -240,7 +244,7 @@ export function pushOut(x: number, y: number, radius: number): [number, number] 
   const r1 = Math.floor((y + radius) / T);
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
-      if (!solidAt(c * T + 1, r * T + 1)) continue;
+      if (!solidCell(c, r)) continue;
       const cx = x + px;
       const cy = y + py;
       const qx = clamp(cx, c * T, c * T + T);
@@ -270,16 +274,81 @@ export function pushOut(x: number, y: number, radius: number): [number, number] 
   return touched ? [px, py] : null;
 }
 
+// ---- Who is near ----
+// The city is cut in squares, so that a car only looks at the ones around it instead of at everything that moves.
+
+const SQUARE = 64;
+const ACROSS = Math.ceil((COLS * T) / SQUARE) + 2;
+const SQUARES = ACROSS * (Math.ceil((ROWS * T) / SQUARE) + 2);
+const squareOf = (x: number, y: number): number => (Math.floor(y / SQUARE) + 1) * ACROSS + Math.floor(x / SQUARE) + 1;
+
+/** The first car of each square, then the next one of the same square: places in `cars`, or -1. */
+const firstCar = new Int32Array(SQUARES).fill(-1);
+const nextCar: number[] = [];
+let filled: number[] = [];
+
+/** Puts the cars in their squares, where they stay for the frame: who looks for them adds a few pixels. */
+function sortCars(): void {
+  for (const square of filled) firstCar[square] = -1;
+  filled = [];
+  for (let k = 0; k < cars.length; k++) {
+    const car = cars[k] as Car;
+    const square = squareOf(car.x, car.y);
+    const first = firstCar[square] ?? -1;
+    if (first < 0) filled.push(square);
+    nextCar[k] = first;
+    firstCar[square] = k;
+  }
+}
+
+/** Squares with somebody inside or close to it: the frame of the last visit. Most cars have nobody around them. */
+const visited = new Int32Array(SQUARES).fill(-1);
+
+/** Marks the squares that somebody could touch: 24 pixels, and a little more for who is pushed during this frame. */
+function visit(x: number, y: number): void {
+  const left = squareOf(x - 32, y - 32);
+  const right = squareOf(x + 32, y - 32);
+  const down = squareOf(x - 32, y + 32) - left;
+  visited[left] = game.tick;
+  visited[right] = game.tick;
+  visited[left + down] = game.tick;
+  visited[right + down] = game.tick;
+}
+
+/** Two cars touch below 34 pixels. The rest is what they may have moved since `sortCars`. */
+const TOUCH = 48;
+
 function collide(): void {
-  for (let a = 0; a < cars.length; a++) {
-    const p = cars[a] as Car;
-    for (let b = a + 1; b < cars.length; b++) {
-      const q = cars[b] as Car;
-      const far = 34;
-      if (Math.abs(p.x - q.x) > far || Math.abs(p.y - q.y) > far) continue;
-      if (p.role === PARKED && q.role === PARKED) continue;
-      touch(p, q);
+  const pairs: number[] = [];
+  for (let k = 0; k < cars.length; k++) {
+    const p = cars[k] as Car;
+    // Two parked cars never touch.
+    if (p.role === PARKED) continue;
+    const { x, y } = p;
+    const across = squareOf(x + TOUCH, y - TOUCH) - squareOf(x - TOUCH, y - TOUCH);
+    const end = squareOf(x - TOUCH, y + TOUCH);
+    for (let row = squareOf(x - TOUCH, y - TOUCH); row <= end; row += ACROSS) {
+      for (let square = row; square <= row + across; square++) {
+        for (let other = firstCar[square] ?? -1; other >= 0; other = nextCar[other] as number) {
+          const q = cars[other] as Car;
+          // A pair of moving cars is found twice.
+          if (other === k || (other < k && q.role !== PARKED)) continue;
+          const dx = x - q.x;
+          if (dx > TOUCH || dx < -TOUCH) continue;
+          const dy = y - q.y;
+          if (dy > TOUCH || dy < -TOUCH) continue;
+          pairs.push(k < other ? k * 4096 + other : other * 4096 + k);
+        }
+      }
     }
+  }
+  // Always in the order of the list, because each contact moves the cars.
+  pairs.sort((a, b) => a - b);
+  for (const pair of pairs) {
+    const p = cars[pair >> 12] as Car;
+    const q = cars[pair & 4095] as Car;
+    if (Math.abs(p.x - q.x) > 34 || Math.abs(p.y - q.y) > 34 || (p.role === PARKED && q.role === PARKED)) continue;
+    touch(p, q);
   }
 }
 function touch(p: Car, q: Car): void {
@@ -341,6 +410,7 @@ export function hurtCar(car: Car, damage: number, byPlayer: boolean): void {
 /** The driver gets out and the car stays there. */
 function leave(car: Car, role: number): void {
   const p = addPerson(car.x - cos(car.angle) * 14, car.y - sin(car.angle) * 14, role);
+  visit(car.x, car.y);
   if (solidAt(p.x, p.y)) {
     p.x = car.x + cos(car.angle) * 14;
     p.y = car.y + sin(car.angle) * 14;
@@ -392,23 +462,37 @@ function obstacle(car: Car, range: number): boolean {
   const fx = sin(car.angle);
   const fy = -cos(car.angle);
   const front = modelOf(car).length / 2;
-  for (const other of cars) {
-    if (other === car) continue;
-    const dx = other.x - car.x;
-    const dy = other.y - car.y;
-    if (Math.abs(dx) > 90 || Math.abs(dy) > 90) continue;
-    const ahead = dx * fx + dy * fy;
-    if (ahead < 0 || ahead > range + front + 12) continue;
-    if (Math.abs(dy * fx - dx * fy) < 13) return true;
+  // The squares of the lane ahead: from the car to the end of its range, with half a car on each side.
+  const reach = range + front + 12;
+  const x0 = car.x + Math.min(0, fx * reach) - 21;
+  const y0 = car.y + Math.min(0, fy * reach) - 21;
+  const across = squareOf(car.x + Math.max(0, fx * reach) + 21, y0) - squareOf(x0, y0);
+  const end = squareOf(x0, car.y + Math.max(0, fy * reach) + 21);
+  for (let row = squareOf(x0, y0); row <= end; row += ACROSS) {
+    for (let square = row; square <= row + across; square++) {
+      for (let k = firstCar[square] ?? -1; k >= 0; k = nextCar[k] as number) {
+        const other = cars[k] as Car;
+        if (other === car) continue;
+        const dx = other.x - car.x;
+        const dy = other.y - car.y;
+        const ahead = dx * fx + dy * fy;
+        if (ahead < 0 || ahead > reach) continue;
+        if (Math.abs(dy * fx - dx * fy) < 13) return true;
+      }
+    }
   }
-  const inWay = (x: number, y: number): boolean => {
-    const dx = x - car.x;
-    const dy = y - car.y;
+  if (car.role !== TRAFFIC) return false;
+  const close = range + front + 4;
+  const inWay = (dx: number, dy: number): boolean => {
     const ahead = dx * fx + dy * fy;
-    return ahead > 0 && ahead < range + front + 4 && Math.abs(dy * fx - dx * fy) < 11;
+    return ahead > 0 && ahead < close && Math.abs(dy * fx - dx * fy) < 11;
   };
-  if (car.role === TRAFFIC) for (const p of people) if (inWay(p.x, p.y)) return true;
-  return car.role === TRAFFIC && !player.car && inWay(player.x, player.y);
+  for (const p of people) {
+    const dx = p.x - car.x;
+    if (dx > 90 || dx < -90) continue;
+    if (inWay(dx, p.y - car.y)) return true;
+  }
+  return !player.car && inWay(player.x - car.x, player.y - car.y);
 }
 
 /** Drives towards a point without going faster than `want`. */
@@ -602,6 +686,9 @@ function runOver(car: Car): void {
 }
 
 export function updateCars(): void {
+  sortCars();
+  for (const p of people) visit(p.x, p.y);
+  if (!player.car) visit(player.x, player.y);
   for (const car of cars) {
     if (car.gone) continue;
     if (car.role === TRAFFIC) driveTraffic(car);
@@ -619,7 +706,7 @@ export function updateCars(): void {
       }
     }
     burnDown(car);
-    if (speedOf(car) > 0.05 || car === player.car || !player.car) runOver(car);
+    if (visited[squareOf(car.x, car.y)] === game.tick && (!player.car || car === player.car || speedOf(car) > 0.05)) runOver(car);
     const away = Math.max(Math.abs(car.x - view.x), Math.abs(car.y - view.y));
     if (away > 470 && !car.keep && car !== player.car && (car.role !== COP_CAR || away > 620)) car.gone = true;
   }

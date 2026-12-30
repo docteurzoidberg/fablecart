@@ -305,7 +305,11 @@ To make a game lighter, begin with the first line of `average`:
 
 - **Code of the game**: compute heavy things once in `init`, look only at what is near the camera, spread long searches over several
   frames, and compare with everything only when something moves. In TypeScript, loops over pixels or cells are the usual cause.
-- **Turned sprites and planes**: draw the turned images once into a sheet; stop calling `transform` when nothing turns.
+- **Things that look at each other**: comparing each car with every car, or every person with every car, is often the heaviest part. Put them in
+  squares of the map first, and only compare those of the same squares.
+- **A long list to put in order** to take the few closest ones: look for these few only.
+- **Turned sprites and planes**: draw the turned images once into a sheet; call `scroll` instead of `transform` when nothing turns and the zoom is 1.
+- **Planes**: a plane costs the same when it is almost empty. Draw its content into another one, or hide it with `planeOff` while it shows nothing.
 - **Voxel landscapes**: cubes of 2 cells or more with `blocks` cost less than a smooth ground, and a shorter `distance` helps a little.
 - **A heavy frame from time to time**: cut its work into parts, one per frame.
 

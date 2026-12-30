@@ -4,6 +4,31 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-virtual-speed V4
+
+**Les trois jeux allégés, sans changer leurs règles.** Parties enregistrées rejouées avant et après : même son et mêmes images, à quelques points près (4 au plus sur 76 800
+dans les images comparées de Small Time ; 7 images différentes sur 26 300 dans Voxel Strike).
+
+| Jeu | Charge moyenne avant | après | Images au-dessus de 100 %, avant | après |
+|---|---|---|---|---|
+| Small Time, partie gagnée | 131 % | 70 % | 16 669 sur 18 047 | 30 sur 17 300 |
+| Small Time, tour de la ville | 128 % | 63 % | 11 234 sur 12 059 | 71 sur 12 000 |
+| Voxel Strike, victoire | 80 % | 71 % | 951 sur 15 800 | 125 |
+| Voxel Strike, défaite | 78 % | 70 % | 541 sur 10 500 | 213, dont 180 avec le sol lissé (option) |
+| Lantern Keep | 34 à 43 % | 33 à 39 % | chargements de niveau | chargements de niveau |
+
+- **Paysage en cubes, 50 à 235 % selon la direction : pas la direction.** Un modèle juste à côté de l'œil, à cheval sur le plan le plus proche, faisait lancer un rayon par point de l'écran.
+  Dans `look`, deux lampes étaient pile à gauche et à droite au départ. Boîte coupée au plan le plus proche : 273 → 57 %, images identiques. Les piles de cubes cachées ne calculent plus
+  rien d'autre que leur hauteur.
+- **Moteur TypeScript** : compilé en `-O2` au lieu de `-Os`, et noms d'options de `sprite` mémorisés. Environ 15 % de points en moins, cartouche de 330 Ko plus grosse (80 Ko une fois compressée).
+- **Small Time** : ombres dessinées dans le sol (`make_shade.py`) au lieu d'un second plan plein écran ; `scroll` sans zoom ; arbres, immeubles et parkings proches seulement ; voitures et piétons
+  rangés par carrés ; fenêtres groupées en un rectangle ; plan des panneaux caché en jeu.
+- **Voxel Strike** : 32 rangées de sol inventées d'un coup toutes les 36 images, maintenant 2 par image ; tri des 4 000 cubes d'un boss à chaque tir remplacé par la recherche des plus proches ;
+  faces peintes par additions.
+- **uConsole, fenêtre native** (avec `rate_limit_us` = 1500) : Small Time montre 2997 images sur 3000 (2750 avant), Voxel Strike 2997, Lantern Keep 2997. Calcul de Small Time 13,7 → 10,0 ms.
+- **Étalon** : cinq scènes re-remplies pour le nouveau moteur ; 100 % valent toujours 10 à 13 ms. Aucun retard jusqu'à 100 %.
+- **Reste** : pointes de Voxel Strike à 130 % (explosions : beaucoup de sprites agrandis) et 138 % avec le sol lissé. Piste pour le socle : un sprite agrandi sans être tourné coûte autant qu'un sprite tourné.
+
 ## 2026-12-30 — plan-virtual-speed V3
 
 **Limite et coûts réglés sur l'uConsole, fenêtre native, plein écran.** Les 100 % restent à 20 millions de points (accord de l'utilisateur).

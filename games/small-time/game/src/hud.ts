@@ -1,5 +1,5 @@
 // Everything written on the screen: score, messages, map, title and end screens.
-import { WINDOW, clear, drawTo, image, loadPixels, planeBitmap, rect, sprite, text } from "cart-sdk";
+import { WINDOW, clear, drawTo, image, loadPixels, planeBitmap, planeOff, rect, sprite, text } from "cart-sdk";
 import type { Plane } from "cart-sdk";
 import { COLS, HOUSE, LAWN, RAIL, ROAD, ROWS, SEA, T, TRAIL, ZEBRA, district, ground } from "./city.ts";
 import { drawPopups } from "./effects.ts";
@@ -20,13 +20,13 @@ const LETTERS = "!$0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /** Writes with big letters, in front of a plane. `colors` is a line of sprites.txt. */
 function big(message: string, x: number, y: number, zoom: number, colors: string, priority: Plane = WINDOW): void {
   const shadow = Math.max(1, zoom >> 1);
-  [...message].forEach((char, k) => {
-    if (char === " ") return;
-    const letter = image("letters", LETTERS.indexOf(char));
+  for (let k = 0; k < message.length; k++) {
+    if (message[k] === " ") continue;
+    const letter = image("letters", LETTERS.indexOf(message[k] as string));
     const left = x + k * 6 * zoom;
     sprite(letter, left + shadow, y + shadow, { origin: "topleft", zoom, colors: "shadow", priority });
     sprite(letter, left, y, { origin: "topleft", zoom, colors, priority });
-  });
+  }
 }
 const bigWidth = (message: string, zoom: number): number => message.length * 6 * zoom - zoom;
 function bigCenter(message: string, y: number, zoom: number, colors: string, priority: Plane = WINDOW): void {
@@ -113,8 +113,14 @@ function drawMap(left: number, top: number, zoom: number): void {
 // ---- Screens ----
 
 export function drawHud(): void {
-  for (const plane of [STATUS, WINDOW] as const) {
-    drawTo(plane);
+  drawTo(STATUS);
+  clear(0);
+  // Nothing is written on WINDOW while playing: hidden, it costs nothing. The sprites in front of it stay.
+  if (game.mode === "play") {
+    planeOff(WINDOW);
+  } else {
+    planeBitmap(WINDOW);
+    drawTo(WINDOW);
     clear(0);
   }
   if (game.mode === "title") {

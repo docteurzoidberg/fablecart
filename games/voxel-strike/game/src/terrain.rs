@@ -7,8 +7,10 @@ use crate::voxel;
 use cart_sdk::load_pixels;
 
 const SIZE: usize = 256;
-/// Rows written at once.
+/// Rows shown at once.
 const CHUNK: i32 = 32;
+/// Rows of the next chunk that are invented in each frame, long before they are shown: all of them at once would make a slow frame.
+const EACH_FRAME: i32 = 2;
 /// How far the ground is drawn. The rest of the map is the room needed to write new rows unseen.
 pub const VIEW: f32 = 190.0;
 const HEIGHT_SCALE: f32 = 0.375;
@@ -18,8 +20,10 @@ pub const CENTER: f32 = 128.0;
 pub struct Terrain {
     heights: Vec<u8>,
     colors: Vec<u8>,
-    /// First row that is not written yet.
+    /// First row that is not shown yet.
     next_row: i32,
+    /// Rows from there that are ready in `heights` and `colors`.
+    ready: i32,
     pub cubes: bool,
     /// Biome of the rows written from now on, and row where it started.
     biome: usize,
@@ -116,7 +120,7 @@ impl Terrain {
     pub fn new() -> Self {
         voxel::blocks(4);
         let mut terrain =
-            Self { heights: vec![0; SIZE * SIZE], colors: vec![0; SIZE * SIZE], next_row: 0, cubes: true, biome: 0, previous: 0, changed_at: 0 };
+            Self { heights: vec![0; SIZE * SIZE], colors: vec![0; SIZE * SIZE], next_row: 0, ready: 0, cubes: true, biome: 0, previous: 0, changed_at: 0 };
         terrain.restart(0);
         terrain
     }
@@ -126,6 +130,7 @@ impl Terrain {
         self.biome = biome;
         self.previous = biome;
         self.next_row = -CHUNK;
+        self.ready = 0;
         self.changed_at = self.next_row;
         self.write(SIZE as i32);
     }
@@ -136,6 +141,7 @@ impl Terrain {
             self.previous = self.biome;
             self.biome = biome;
             self.changed_at = self.next_row;
+            self.ready = 0;
         }
     }
 
@@ -148,6 +154,7 @@ impl Terrain {
         self.cubes = cubes;
         voxel::blocks(if cubes { 4 } else { 0 });
         self.next_row -= SIZE as i32;
+        self.ready = 0;
         self.write(SIZE as i32);
     }
 
@@ -155,11 +162,14 @@ impl Terrain {
     pub fn follow(&mut self, distance: f32) {
         if distance as i32 - 4 - (self.next_row - SIZE as i32) >= CHUNK {
             self.write(CHUNK);
+        } else {
+            self.invent((self.ready + EACH_FRAME).min(CHUNK));
         }
     }
 
-    fn write(&mut self, rows: i32) {
-        for row in self.next_row..self.next_row + rows {
+    /// Invents what is missing of the next rows, over the oldest ones. Nothing shows before `write`.
+    fn invent(&mut self, rows: i32) {
+        for row in self.next_row + self.ready..self.next_row + rows {
             // The two biomes are mixed over 48 rows, cube by cube.
             let progress = (row - self.changed_at) as f32 / 48.0;
             let line = (-row).rem_euclid(SIZE as i32) as usize * SIZE;
@@ -179,7 +189,13 @@ impl Terrain {
                 self.colors[index] = material + shade;
             }
         }
+        self.ready = rows;
+    }
+
+    fn write(&mut self, rows: i32) {
+        self.invent(rows);
         self.next_row += rows;
+        self.ready = 0;
         load_pixels(HEIGHTS, SIZE as i32, SIZE as i32, &self.heights);
         load_pixels(COLORS, SIZE as i32, SIZE as i32, &self.colors);
         voxel::load(HEIGHTS, COLORS, HEIGHT_SCALE);
