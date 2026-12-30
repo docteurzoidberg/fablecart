@@ -4,6 +4,24 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-prototypes P8h
+
+**Fait.** Quatre commits : cœur, page et console sans fenêtre ; TypeScript, assembleur, voxel et son ; commande `fablecart` ; documents. Un seul projet Rust (`software/Cargo.toml`), un seul script de
+construction (`software/build.sh`), un seul dossier de résultats (`software/build/`), un script par sorte d'essai. Les six `check.sh` des prototypes ont disparu : `tools/check.sh` appelle tout.
+
+**`headless` disparu.** `fablecart run` joue lui-même. `fablecart run FICHIER.wasm` joue une cartouche telle quelle, avec toutes les options d'avant : nos essais, le site et les images du README s'en servent.
+Une erreur de la console elle-même donne encore une réponse en JSON. `panic = "abort"` a été retiré pour cela.
+
+**Preuves.** 17 cartouches rejouées avant et après : empreintes d'images et de sons, travail de chaque image, WAV, rapports et messages identiques (119 fichiers). Moteur TypeScript recompilé : même fichier.
+7 des 10 jeux et démos identiques à l'octet près. Voxel Strike, Voxel Flight et Benchmark contiennent la librairie voxel, qui écrit le chemin de ses sources dans ses messages d'erreur ; compilée avec les anciens
+noms de dossiers, elle redonne exactement l'ancien fichier. `tools/check.sh` : 492 essais, 0 échec.
+
+**Écart.** `p10-speed` reste jusqu'à la fin de D3 : il remplit les scènes du benchmark quand un coût change, et mesure un petit ordinateur (P10). `p1-empty-cart` supprimé.
+
+**Archives.** Refaites sans le programme `headless` : 19,5 Mo sur PC, 17,5 Mo sur ARM. 14 essais sur 14 dans un conteneur Linux sans réseau (PC). L'archive ARM n'a pas été réessayée sur l'uConsole depuis le déménagement.
+
+**À voir.** Relancé, `p10-speed/build.sh` remplit la scène `paths` du benchmark avec 910 objets au lieu de 913. Le déménagement n'y est pour rien : l'ancien et le nouveau programme comptent le même travail. Cause non cherchée ; `amounts.ts` laissé tel quel.
+
 ## 2026-12-30 — plan-toolchains T5c
 
 **Fait.** Le programme `console` s'appelle `fablecart` ; `new` n'écrit plus de lanceur, `games/build.sh` non plus. Une cinquantaine de fichiers changés : commande, guide de l'agent, tests des jeux, SDK, fiches,

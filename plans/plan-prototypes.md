@@ -235,7 +235,7 @@ Ensuite : les trois jeux, les démos et les modèles pour l'agent s'en servent.
 
 **Fait quand :** le même jeu affiche le bon nom au clavier et à la manette, une partie rejouée donne le même déroulement, et aucun de nos jeux n'écrit plus un nom de touche.
 
-### ● P8h — Déménager de `prototypes/` à `software/`
+### ✓ P8h — Déménager de `prototypes/` à `software/`
 
 Accord de l'utilisateur, 2026-12-30. Après T5c et avant T6 de `plan-toolchains.md` : le chat voleur (P8d) essaie ainsi le code déménagé (sa demande), et les scripts de T6 ne sont écrits qu'une fois.
 
@@ -250,7 +250,7 @@ Accord de l'utilisateur, 2026-12-30. Après T5c et avant T6 de `plan-toolchains.
 - `headless` disparaît comme programme : `fablecart run` et `fablecart test` jouent eux-mêmes, sans fenêtre et toujours liés statiquement. Nos essais, qui l'appellent avec ses options avancées, passent par
   la commande.
 - À suivre : scripts de `tools/`, archives, site, fiches, guide, skills, `CLAUDE.md`, README. `prototypes/README.md` devient la documentation de `software/`.
-- Supprimés, l'historique de git les garde : essais jetables et mesures. `p11-window`, `p12-isolated`, `p13-boot` et `p14-menus` partent à la fin de D3, une fois refaits, et `prototypes/` avec eux.
+- Supprimés, l'historique de git les garde : essais jetables et mesures. `p10-speed` (scènes du benchmark, mesures sur un petit ordinateur), `p11-window`, `p12-isolated`, `p13-boot` et `p14-menus` partent à la fin de D3, une fois refaits, et `prototypes/` avec eux.
 
 **Fait quand :** tout ce que la console utilise est dans `software/`, `tools/check.sh` et l'archive n'ont plus besoin de `prototypes/`, et les empreintes n'ont pas changé.
 
@@ -342,13 +342,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — P8h ajoutée : déménager de prototypes/ à software/ avant D3 ; prototypes/ supprimé à la fin de D3 (accord de l'utilisateur).
 - 2026-12-30 — P8h avancée avant T6 : le chat voleur essaiera le code déménagé (demande de l'utilisateur).
 - 2026-12-30 — P8h : organisation de software/ acceptée ; headless devient une partie de la commande fablecart.
+- 2026-12-30 — P8h faite : le code de la console est dans software/, headless a disparu, images et sons identiques, 492 essais réussis.
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** P1 à P8c construites, P8d (sauf le nouveau jeu), P8e et P8f faites. Vitesse virtuelle réglée sur l'uConsole (`plan-virtual-speed.md`).
-- **En cours, non terminé :** rien ; T5c de `plan-toolchains.md` est faite.
-- **Prochaine action :** ordre accepté jusqu'à la v0 : P8h (déménagement vers `software/`, organisation acceptée), T6 (dont la version notée dans la cartouche), chat voleur par un agent neuf depuis `fablecart-studio` (P8d), D3, P8g, puis P9.
+- **Où on en est :** P1 à P8c construites, P8d (sauf le nouveau jeu), P8e, P8f et P8h faites. Le code de la console est dans `software/` (`software/README.fr.md`).
+- **En cours, non terminé :** rien.
+- **Prochaine action :** T6 de `plan-toolchains.md` (`fablecart-studio`, dont la version notée dans la cartouche), puis chat voleur par un agent neuf depuis `fablecart-studio` (P8d), D3, P8g et P9.
 - **En attente de l'utilisateur :** essai avec une vraie manette dans le navigateur ; avis sur Small Time et sur le retard du son ; choix de P8b à P8e à
   confirmer (journal), à lister au moment de P9.

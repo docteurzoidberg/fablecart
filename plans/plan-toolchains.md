@@ -108,7 +108,7 @@ qu'avec des outils déjà compilés pour Windows, Mac et Linux. À faire avec la
 
 - Deux archives par système (`.zip` ou `.tar.gz`), à décompresser n'importe où : la runtime seule et la console complète. Leur organisation se décide au moment venu.
 - À trancher : les « Releases » de quel dépôt. Proposé : `docteurzoidberg/fablecart`, où est le code.
-- À compiler pour chaque système : `fablecart`, `cart`, `headless`. `tsc` est repris de la version native de TypeScript, à vérifier pour chaque système.
+- À compiler pour chaque système : `fablecart` et `cart`. `tsc` est repris de la version native de TypeScript, à vérifier pour chaque système.
   Systèmes : Windows, Mac, Linux, et Linux ARM 64 bits pour l'uConsole.
 - Où compiler (étudié le 2026-12-29, pas essayé) : GitHub Actions, gratuit pour un dépôt public avec ses machines standard, dont Mac ARM et Intel ;
   les essais y tournent aussi sur le vrai système. En secours, Mac depuis Linux avec `cargo-zigbuild` : nos outils n'ont pas de bibliothèque Apple à lier (déduit des
@@ -209,5 +209,5 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - **Où on en est :** T1, T5a et T5c faites. Les archives de la console pour Linux se font avec `tools/build_archive.py` et s'essaient avec `tools/archive_trial.sh`. Pas publiées.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** P8h de `plan-prototypes.md` (déménagement vers `software/`), puis T6 (`fablecart-studio`, privé), le chat voleur, et D3 de `plan-desktop-app.md`.
+- **Prochaine action :** T6 (`fablecart-studio`, privé), puis le chat voleur, et D3 de `plan-desktop-app.md`.
 - **En attente de l'utilisateur :** rien.

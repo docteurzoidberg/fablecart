@@ -19,7 +19,7 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 - 2026-12-28 — Skills du projet dans `.claude/skills/`, créés et complétés au fil du travail.
 - 2026-12-28 — La console s'appelle **Fablecart**. Le module `console_v0` garde son nom ; la commande `console` devient `fablecart` (2026-12-30, étape T5c de
   `plan-toolchains.md`).
-- 2026-12-28 — Langues : `README.md`, `prototypes/README.md` et `docs/spec/` en anglais avec un jumeau français `.fr.md` ;
+- 2026-12-28 — Langues : `README.md`, `software/README.md`, `prototypes/README.md` et `docs/spec/` en anglais avec un jumeau français `.fr.md` ;
   `CLAUDE.md`, skills et outils en anglais seulement ; `plans/` reste en français.
 - 2026-12-30 — **Mises à jour du socle** (accord de l'utilisateur) :
   - à la première version publique, `console_v0` est **figé** : mêmes images, mêmes sons, mêmes coûts. On peut y ajouter des fonctions, jamais en changer une ;
