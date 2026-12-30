@@ -216,7 +216,14 @@ try {
 
   // The page that the player opens.
   const server = spawn("./console", ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
-  const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
+  // The answer can arrive in several parts.
+  const { url } = await new Promise((resolve) => {
+    let answer = "";
+    server.stdout.on("data", (text) => {
+      answer += text;
+      if (answer.trimEnd().endsWith("}")) resolve(JSON.parse(answer));
+    });
+  });
   const status = async (path) => (await fetch(new URL(path, url))).status;
   const scripts = readdirSync(new URL("../../p2-abi/web/", import.meta.url)).filter((name) => name.endsWith(".js"));
   check("play serves the page and the game", (await status(url)) === 200 && (await status("/game.wasm")) === 200 && (await status("/carts/console_core.wasm")) === 200 && (await Promise.all(scripts.map((name) => status(`/${name}`)))).every((code) => code === 200));

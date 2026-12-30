@@ -139,8 +139,10 @@ async function playWithMouse() {
     const { captured, angle } = replay.watched ?? {};
     check("the replay holds the mouse at the same moments", replay.ok && replay.warnings.length === 0 && captured.changes === 5 && captured.last === 0, `${replay.error} ${JSON.stringify(captured)}`);
     // Ten movements of 20.25, and 0.15 degrees each: the quarters add up.
-    // Not the last value: without a screen, Chromium sometimes invents a movement when the mouse is held again.
-    check("and turns as much", angle.timeline.split(" ").some((step) => step.endsWith(`=${Math.round(202 * 0.15)}`)), JSON.stringify(angle));
+    // Without a screen, Chromium sometimes invents a movement when the mouse is held: only the turn between two moments counts.
+    const angles = angle.timeline.split(" ").map((step) => Number(step.split("=")[1]));
+    const turned = angles.some((to, i) => angles.slice(0, i).some((from) => Math.abs(to - from - 202 * 0.15) <= 1));
+    check("and turns as much", turned, JSON.stringify(angle));
   } finally {
     server.kill();
   }

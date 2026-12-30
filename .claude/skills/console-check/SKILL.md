@@ -35,6 +35,15 @@ every screen that changed. A Rust cartridge runs directly with `headless` (optio
 difference on the screen comes from it. Live, `&listen=SECONDS` in the address of the page measures the delay and the gaps. Only
 the user can tell if it sounds good: give them the address.
 
+## The page stays still
+
+A game that stops without any message, not even the one of the watchdog, means that the page itself waits. Met on 2026-12-30: reading
+`AudioContext.outputLatency` blocked Firefox on Linux for ever, about once in six openings. Never read it during a game. It needs a visible window with
+sound: tests without a window or with `&frames=` never open the sound. `python3 speed.py openings firefox` (`prototypes/p10-speed`) opens a game
+twelve times. To find such a cause, leave the page blocked and read the stack of its process with `gdb -p PID -batch -ex bt`.
+
+A new browser profile downloads and stores many things during its first minutes: it slows a measure down. `speed.py` turns that off, and plays once before counting.
+
 ## Two hosts disagree
 
 1. Write the hashes with `--hashes`, and find the first frame that differs.
