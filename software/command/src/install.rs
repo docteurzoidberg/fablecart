@@ -96,6 +96,12 @@ fn listed(sums: &str) -> Option<(&str, &str, &str)> {
     })
 }
 
+/// What an update found: a version to use, or the latest one when it is not newer.
+enum Brought {
+    Version(String),
+    Nothing(String),
+}
+
 impl Home {
     pub fn find() -> Answer<Self> {
         if !cfg!(target_os = "linux") {
@@ -281,8 +287,19 @@ impl Home {
     pub fn update(&self, target: Option<&str>) -> Answer<Value> {
         let before = self.current().ok_or("the console is not installed: run setup from its archive first")?;
         let work = self.workshop()?;
+        let found = self.bring(target, &before, &work);
+        // Also after a failure: nothing must be left behind.
+        remove_folder(&work)?;
+        match found? {
+            Brought::Version(version) => self.change(&version, &before),
+            Brought::Nothing(latest) => Ok(json!({ "ok": true, "version": before, "note": format!("{latest} is the latest version: nothing to do") })),
+        }
+    }
+
+    /// Finds the version to use, and puts it with the installed ones.
+    fn bring(&self, target: Option<&str>, before: &str, work: &Path) -> Answer<Brought> {
         let version = if let Some(archive) = target.filter(|t| t.ends_with(".tar.gz")) {
-            self.open(Path::new(archive), &work)?
+            self.open(Path::new(archive), work)?
         } else {
             let base = env::var("FABLECART_RELEASES").unwrap_or_else(|_| RELEASES.into());
             let place = match target {
@@ -294,9 +311,8 @@ impl Home {
             fetch(&format!("{place}/SHA256SUMS"), &sums)?;
             let sums = fs::read_to_string(&sums).map_err(at(&sums))?;
             let (sum, name, version) = listed(&sums).ok_or("this release has nothing for this kind of computer")?;
-            if target.is_none() && compare(version, &before) != Ordering::Greater {
-                remove_folder(&work)?;
-                return Ok(json!({ "ok": true, "version": before, "note": format!("{version} is the latest version: nothing to do") }));
+            if target.is_none() && compare(version, before) != Ordering::Greater {
+                return Ok(Brought::Nothing(version.to_owned()));
             }
             if !self.versions().iter().any(|v| v == version) {
                 let archive = work.join("archive.tar.gz");
@@ -306,15 +322,14 @@ impl Home {
                 if got.iter().map(|b| format!("{b:02x}")).collect::<String>() != sum {
                     return Err(format!("{name} is damaged: its fingerprint is not the one of the release. Nothing was changed"));
                 }
-                let found = self.open(&archive, &work)?;
+                let found = self.open(&archive, work)?;
                 if found != version {
                     return Err(format!("{name} holds the version {found}"));
                 }
             }
             version.to_owned()
         };
-        remove_folder(&work)?;
-        self.change(&version, &before)
+        Ok(Brought::Version(version))
     }
 
     /// Decompresses an archive and puts it with the installed versions.
@@ -408,6 +423,8 @@ impl Home {
             remove_folder(&kept)?;
         }
         if left.is_empty() {
+            // Left by an update that was stopped.
+            remove_folder(&self.root.join(".new"))?;
             for folder in [self.root.join("versions"), self.root.clone()] {
                 // Refused by the system when something is still inside.
                 let _ = fs::remove_dir(folder);

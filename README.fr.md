@@ -110,15 +110,19 @@ Mets de la musique, quelque chose de discret.
 ```
 
 <details>
-<summary><b>Essayer dès aujourd'hui</b>, en compilant la console depuis ce dépôt</summary>
+<summary><b>Essayer dès aujourd'hui</b>, sous Linux</summary>
 
-Essayé seulement sous Linux x86-64 (WSL). Ton agent téléchargera environ 600 Mo d'outils, et doit pouvoir lancer des commandes sur ton ordinateur. Dis-lui :
+Pour Linux sur PC ou sur ARM 64 bits, WSL compris. La console change encore : un jeu fait aujourd'hui devra peut-être être recompilé avec une version suivante. Dis à ton agent :
 
 ```text
-Clone https://github.com/docteurzoidberg/fablecart
-et compile-le en suivant software/README.md.
+Télécharge la dernière console pour cet ordinateur depuis
+https://github.com/docteurzoidberg/fablecart/releases/latest
+et vérifie son empreinte avec SHA256SUMS. Décompresse-la, lance « fablecart setup »,
+et pose-moi les questions qu'il te dit de me poser.
 Crée ensuite un jeu TypeScript dans ~/my-game avec « fablecart new ».
 ```
+
+À la main, ce sont les trois mêmes commandes : [installer la console](docs/guide/install.fr.md). Tu peux aussi la [compiler toi-même](software/README.fr.md).
 
 Ouvre ensuite ton agent dans `~/my-game`, et continue à l'étape 2.
 
@@ -199,8 +203,7 @@ rustup target add wasm32-unknown-unknown
 Une petite image Docker avec tout ce qu'il faut pour Rust est prévue, pour ceux qui ne veulent pas l'installer. Pour jouer, un navigateur suffit.
 
 > [!NOTE]
-> Il s'agit ici d'écrire des jeux. Tant qu'il n'y a pas d'installateur, la console elle-même se compile depuis ce dépôt, ce qui demande Rust et un
-> compilateur C sur votre ordinateur, quel que soit votre langage.
+> La console n'est prête à l'emploi que sous Linux, pour l'instant. Sous Windows, elle marche dans WSL.
 
 ## Sans agent
 

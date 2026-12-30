@@ -21,7 +21,7 @@ A single command, in the folder of the game, with answers in JSON. Code: `softwa
 **The archive.** `tools/build_archive.py` makes one file per kind of computer, for Linux on x86-64 and ARM 64 bits. Decompressed anywhere, without administrator rights, it holds the
 command, its tools, the compiler of TypeScript, the engine of the scripts, the libraries, the page that plays a game and the models of projects. The programs are linked statically: they need no
 library of the system, so any Linux runs them, NixOS included. `fablecart` finds the rest beside itself, and its folder can move. The guide of a new game (`AGENTS.md`) gives its full path to the agent, without
-the name of the user: the folder of a game can be shared as it is. `tools/archive_trial.sh` tries an archive on a computer that has nothing else. Not published yet (◐).
+the name of the user: the folder of a game can be shared as it is. `tools/archive_trial.sh` tries an archive on a computer that has nothing else. Published with each version (✓).
 
 Report of `fablecart run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
 and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame, load (average, heaviest frame, seconds lost, most
@@ -75,7 +75,7 @@ For Linux, without administrator rights. `fablecart setup`, run from the decompr
 - Nothing outside of this folder changes without `--command` or `--path`: an agent asks the user first. In a terminal, `setup` and `uninstall` ask by themselves.
 - A command `fablecart` that is not ours is never replaced.
 - When a cartridge made by another version does not play, `fablecart play` names the installed version that may play it. It is never started without asking.
-- Downloads come from the releases of the public repository, compiled by GitHub (◐ not published yet). `tools/install_trial.sh` tries all of this in a folder of its own.
+- Downloads come from the releases of the public repository, compiled by GitHub, with a proof of their origin that `gh attestation verify` checks (✓). `tools/install_trial.sh` tries all of this in a folder of its own.
 
 ## Options to play a cartridge as it is
 

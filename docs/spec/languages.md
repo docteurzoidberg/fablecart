@@ -24,8 +24,7 @@ TypeScript is the recommended language: nothing to install besides the console.
 | C, C++ | `wasi-sdk` or `emsdk` | ◐ step P11 |
 | Lua, Python | nothing: embedded interpreter | ◐ step P11 |
 
-There is no console to download yet: today it is compiled from the repository, with Rust and a C compiler. Its archives for Linux are ready (see
-[agent-tools.md](agent-tools.md)), and will be published with the repository of the players.
+The console is downloaded ready to use for Linux, on x86-64 and ARM 64 bits (see [agent-tools.md](agent-tools.md)). Windows and Mac: ◐, with the first public version.
 
 ### TypeScript
 

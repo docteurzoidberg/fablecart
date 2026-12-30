@@ -6,6 +6,21 @@ d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
 ## 2026-12-30 — plan-toolchains T6b
 
+**Première version publiée : 0.1.0.** Archives fabriquées par GitHub, identiques à l'octet près à celles du PC. 495 essais chez GitHub, puis 45 essais d'archive et d'installation sur chacune des deux machines, PC et ARM.
+Le parcours complet prend 20 à 25 minutes : outils 30 s, essais 13 à 15 min, archives 4 à 7 min, installation 2 min. Une image à nous ne gagnerait que les 30 s ; fabriquer les archives pendant les essais gagnerait
+environ 6 min (estimation). L'utilisateur préfère laisser comme cela.
+
+**Deux passages à blanc ratés**, pour la même raison, qui n'était pas la console : `rmSync` effaçait le profil de Chrome pendant que ses derniers processus y écrivaient. `maxRetries` ne suffit pas, car il ne relit pas le
+dossier. Reproduit (4 échecs sur 4), puis corrigé par `software/tests/remove.mjs`, qui recommence l'effacement entier (0 échec sur 4).
+
+**uConsole.** `install_trial.sh` : 31 essais sur 31, 24 s. Vrai téléchargement depuis GitHub : 17,6 Mo en 2,6 s, installation, jeu créé, retrait. Tout effacé ensuite.
+
+**Vrai parcours sur PC**, dans un dossier personnel factice : questions de `setup`, commande dans un nouveau terminal, `update`, `uninstall`. `gh attestation verify` accepte les deux archives et refuse un autre fichier.
+
+**Défaut trouvé dans la 0.1.0, corrigé pour la suivante.** Une mise à jour ratée laissait le dossier `.new`, et `uninstall --all --data` laissait alors le dossier `fablecart`. Sans gravité : la mise à jour suivante l'efface.
+
+## 2026-12-30 — plan-toolchains T6b
+
 **Construit.** `software/command/src/install.rs` : `setup`, `update`, `use`, `uninstall`, et `renew` pour un jeu. Aucun accès au réseau dans le programme : `curl` ou `wget`, puis `tar`, ceux du système. Empreinte SHA-256 comparée à
 celle de la « Release ». `current` change d'un coup (`rename`). Une seule bibliothèque ajoutée, `sha2`.
 

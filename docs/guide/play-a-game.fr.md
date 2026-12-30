@@ -26,10 +26,10 @@ Si le jeu garde ta progression, elle reste **dans ce navigateur, sur cet ordinat
 
 ## Un fichier reçu d'un ami
 
-Il te faut la console. Pour l'instant, elle se [compile depuis ce dépôt](../../software/README.fr.md). Ensuite, depuis le dossier du dépôt :
+Il te faut la console : [installe-la](install.fr.md) d'abord. Ensuite :
 
 ```bash
-software/target/release/fablecart play ~/Downloads/lantern-keep.wasm
+~/.local/share/fablecart/current/fablecart play ~/Downloads/lantern-keep.wasm
 ```
 
 Elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans le terminal arrête la console.

@@ -21,7 +21,7 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 **L'archive.** `tools/build_archive.py` fait un fichier par sorte d'ordinateur, pour Linux sur x86-64 et ARM 64 bits. Décompressée n'importe où, sans droits d'administrateur, elle contient la
 commande, ses outils, le compilateur de TypeScript, le moteur des scripts, les librairies, la page qui joue un jeu et les modèles de projets. Les programmes sont liés statiquement : ils n'ont besoin
 d'aucune bibliothèque du système, donc tout Linux les lance, NixOS compris. La commande trouve le reste à côté d'elle, et son dossier peut être déplacé. Le guide d'un nouveau jeu (`AGENTS.md`) donne à l'agent son chemin
-complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel. `tools/archive_trial.sh` essaie une archive sur un ordinateur qui n'a rien d'autre. Pas encore publiée (◐).
+complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel. `tools/archive_trial.sh` essaie une archive sur un ordinateur qui n'a rien d'autre. Publiée avec chaque version (✓).
 
 Rapport de `fablecart run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
 demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
@@ -75,7 +75,7 @@ Pour Linux, sans droits d'administrateur. `fablecart setup`, lancé depuis l'arc
 - Rien ne change hors de ce dossier sans `--command` ou `--path` : un agent demande d'abord à l'utilisateur. Dans un terminal, `setup` et `uninstall` posent la question eux-mêmes.
 - Une commande `fablecart` qui n'est pas la nôtre n'est jamais remplacée.
 - Quand une cartouche faite par une autre version ne se lance pas, `fablecart play` nomme la version installée qui saurait la jouer. Elle n'est jamais lancée sans demander.
-- Les téléchargements viennent des « Releases » du dépôt public, compilées par GitHub (◐ pas encore publiées). `tools/install_trial.sh` essaie tout cela dans un dossier à lui.
+- Les téléchargements viennent des « Releases » du dépôt public, compilées par GitHub, avec une preuve de leur origine que contrôle `gh attestation verify` (✓). `tools/install_trial.sh` essaie tout cela dans un dossier à lui.
 
 ## Options pour jouer une cartouche telle quelle
 

@@ -76,6 +76,7 @@ check "an unknown version" says "choose one of the installed versions" "$INSTALL
 check "one version less" says '"removed"' "$INSTALLED" uninstall 9.0.0
 check "a damaged download is refused" says "is damaged" "$INSTALLED" update 9.0.0
 check "and nothing changed" test "$("$INSTALLED" --version)" = "fablecart $OWN"
+check "and nothing is left of it" test ! -e "$ROOT/.new"
 check "a file as the source" says '"version": "9.1.0"' "$INSTALLED" update "$WORK/site/download/v9.1.0/fablecart-9.1.0-$SYSTEM.tar.gz"
 check "the list of versions" says '"in_use": true' "$INSTALLED" uninstall
 "$INSTALLED" use "$OWN" > /dev/null

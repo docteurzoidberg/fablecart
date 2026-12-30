@@ -141,7 +141,7 @@ se partage donc tel quel. Tant que la console n'est pas installée à cet endroi
 
 **Fait quand :** les essais couvrent une cartouche d'une autre version, et la description de nos dix jeux et démos vient de leur `cart.txt`, sur le site aussi.
 
-### ● T6b — Installer, mettre à jour, retirer
+### ✓ T6b — Installer, mettre à jour, retirer
 
 - **`fablecart setup`**, lancé depuis l'archive décompressée : se copie dans `versions/N/`, fait pointer `current`, vérifie, et propose la commande. Rien n'est modifié hors de son dossier sans accord.
 - **Commande `fablecart`** (Décisions) : le skill demande, montre ce qui sera modifié, puis vérifie que la commande répond. Si `~/.local/bin` n'est pas dans le `PATH`, `fablecart setup` propose d'ajouter la ligne à la configuration du shell, ou la donne à copier.
@@ -222,12 +222,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — T6 coupée en trois : T6a (version et description dans la cartouche), T6b (installer, mettre à jour, retirer), T6 (dépôt et skill).
 - 2026-12-30 — T6b : archives publiées dès maintenant dans les Releases du dépôt public (décision de l'utilisateur).
 - 2026-12-30 — T6a faite : la cartouche note sa version et sa description ; une ligne inconnue de cart.txt ne fait plus oublier toute la fiche.
+- 2026-12-30 — T6b faite : Fablecart 0.1.0 publiée pour Linux x86-64 et ARM ; installation essayée sur PC, chez GitHub et sur l'uConsole.
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** T1, T5a, T5c et T6a faites. T6b construite et essayée sur PC dans un conteneur.
-- **En cours, non terminé :** T6b : essai sur l'uConsole, et première « Release », 0.1.0, par l'action GitHub (`.github/workflows/release.yml`).
-- **Prochaine action :** lancer l'action à la main, corriger, puis étiquette `v0.1.0` ; mettre l'archive téléchargée dans le README et le guide ; ensuite T6.
+- **Où on en est :** T1, T5a, T5c, T6a et T6b faites. Fablecart 0.1.0 est dans les « Releases » du dépôt public, pour Linux x86-64 et ARM 64 bits.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** T6 : le script qui remplit `fablecart-studio`, puis le skill `fablecart-setup`. Demander avant de créer le dépôt privé sur GitHub.
 - **En attente de l'utilisateur :** rien.

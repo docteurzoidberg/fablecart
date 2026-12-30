@@ -55,7 +55,7 @@ Une page est cochée quand elle passe le contrôle et que l'utilisateur l'a lue.
 |---|---|---|
 | Lancer un jeu qu'on n'a pas créé | maintenant, dans le navigateur ; complétée après D3 de `plan-desktop-app.md` | écrite, à lire par l'utilisateur |
 | Est-ce sans danger ? (cartouches inconnues, compiler les sources d'un autre) | maintenant pour le navigateur | ○ |
-| Installer la console | après T5a et T6 de `plan-toolchains.md` | ○ |
+| Installer la console | maintenant sous Linux ; complétée après T6 et T5b de `plan-toolchains.md` | écrite, à lire par l'utilisateur |
 | Décrire son jeu à un agent, demander des changements, signaler un défaut | maintenant | ○ |
 | Faire son premier jeu sans agent, pas à pas | maintenant | ○ |
 | Dessiner : images, planches, palettes, plans | maintenant | ○ |
@@ -80,12 +80,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - 2026-12-30 — plan créé, après les réponses de l'utilisateur aux cinq questions de cadrage.
 - 2026-12-30 — DC1 faite : contrôle, skill et page « Lancer un jeu » ; console play accepte un fichier
+- 2026-12-30 — Page « Installer la console » écrite et essayée avec la vraie 0.1.0.
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** DC1 faite. Première page écrite, « Lancer un jeu ».
+- **Où on en est :** DC1 faite. Deux pages écrites : « Lancer un jeu » et « Installer la console ».
 - **En cours, non terminé :** rien.
 - **Prochaine action :** DC2, une page à la fois, quand on repasse sur une partie de la console.
-- **En attente de l'utilisateur :** sa lecture de `docs/guide/play-a-game.fr.md`.
+- **En attente de l'utilisateur :** sa lecture de `docs/guide/play-a-game.fr.md` et de `docs/guide/install.fr.md`.

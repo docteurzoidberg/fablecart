@@ -1,4 +1,7 @@
 {
+  "install": {
+    "software/command/src/install.rs": "1b5d7ec358ce"
+  },
   "play-a-game": {
     "software/web/index.html": "4632b0183466",
     "software/web/gamepads.js": "7075a21906eb",
