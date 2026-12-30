@@ -18,7 +18,7 @@ run() {
   "$@" >>"$log" 2>&1 || { status=1; echo "FAILED: $*"; }
 }
 run "reference sheets" python3 tools/check_spec.py
-run "core and Rust cartridges" prototypes/p2-abi/tests/check.sh
+run "core and Rust cartridges" software/tests/check.sh
 run "TypeScript cartridges" prototypes/p3-typescript/tests/check.sh
 run "libraries" prototypes/p6-voxel/tests/check.sh
 run "sound" prototypes/p7-sound/tests/check.sh

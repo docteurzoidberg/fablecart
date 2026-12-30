@@ -1,7 +1,7 @@
 // The keyboard, the gamepads, the mouse and the size of the picture, without a browser.
-import { wholeWidth } from "../../p2-abi/web/whole-screen.js";
-import { allButtons, describe, padButtons, padPlayers } from "../../p2-abi/web/gamepads.js";
-import { mouseButtons, toPixel } from "../../p2-abi/web/mouse.js";
+import { wholeWidth } from "../../../software/web/whole-screen.js";
+import { allButtons, describe, padButtons, padPlayers } from "../../../software/web/gamepads.js";
+import { mouseButtons, toPixel } from "../../../software/web/mouse.js";
 
 const pad = (pressed, axes = [0, 0]) => ({ axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i), value: 0 })) });
 

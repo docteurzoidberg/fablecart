@@ -23,7 +23,7 @@ const server = await serve(0, (result) => deliver(result), { "/temp/": temp });
 export function native(file, inputs, ...extra) {
   const [out, work, long] = ["hashes.txt", "points.txt", "turns.txt"].map((name) => join(temp, name));
   // "../extra/FILE" is in the folder EXTRA, as for the browser.
-  const path = inputs?.startsWith("../extra/") ? join(process.env.EXTRA, inputs.slice(9)) : inputs && join(ROOT, "tests", inputs);
+  const path = inputs?.startsWith("../extra/") ? join(process.env.EXTRA, inputs.slice(9)) : inputs && join(ROOT, "tests/inputs", inputs);
   const options = inputs ? ["--inputs", path, "--hashes", out, "--points", work, "--turns", long] : [];
   const run = spawnSync(join(ROOT, "target/release/headless"), [file, "--frames", FRAMES, ...options, ...extra], { encoding: "utf8" });
   const ok = run.status === 0;

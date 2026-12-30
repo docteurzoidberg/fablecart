@@ -12,7 +12,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 GAME = HERE / "menu-lab/game"
-HEADLESS = ROOT / "prototypes/p2-abi/target/release/headless"
+HEADLESS = ROOT / "software/target/release/headless"
 
 # Name, folder, then for each picture: inputs and frame. A game with a cover has its states only.
 GAMES = [

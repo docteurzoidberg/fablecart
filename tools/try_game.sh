@@ -10,6 +10,6 @@ mkdir -p "$out"
 name="$(basename "$game")"
 "$prototypes/p3-typescript/cart.sh" "$game" "$out/$name.wasm" --libraries "$prototypes/p6-voxel/build/libraries"
 for frame in "$@"; do
-  "$prototypes/p2-abi/target/release/headless" "$out/$name.wasm" --inputs "$inputs" --frames "$frame" --png "$out/$name-$frame.png"
+  "$software/target/release/headless" "$out/$name.wasm" --inputs "$inputs" --frames "$frame" --png "$out/$name-$frame.png"
   echo "$out/$name-$frame.png"
 done

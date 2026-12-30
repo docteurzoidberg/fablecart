@@ -8,7 +8,7 @@ publish = false
 [workspace]
 
 [dependencies]
-console-core = { path = "../../p2-abi/core" }
+console-core = { path = "../../../software/core" }
 png = "0.18"
 swc_common = "28"
 swc_ts_fast_strip = "62"

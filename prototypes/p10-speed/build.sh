@@ -1,9 +1,9 @@
 #!/bin/sh
 # Builds the cartridges of the trials: the lists as written, then the same with nearly as much work as a frame may hold.
-# Needs the tools of p3-typescript, the library of p6-voxel and the tool without a window of p2-abi, built for this computer.
+# Needs the tools of p3-typescript, the library of p6-voxel and the tool without a window of software/native, built for this computer.
 set -e
 cd "$(dirname "$0")"
-. ../wasm-env.sh
+. ../../software/wasm-env.sh
 mkdir -p build/ts
 
 # rust LIST FRAMES CARTRIDGE

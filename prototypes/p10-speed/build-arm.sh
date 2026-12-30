@@ -7,6 +7,6 @@ TARGET=aarch64-unknown-linux-musl
 CC_aarch64_unknown_linux_musl=clang AR_aarch64_unknown_linux_musl=llvm-ar \
 CFLAGS_aarch64_unknown_linux_musl="-ffreestanding -nostdlibinc -I$PWD/arm-include" \
 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld \
-  cargo build --release -p headless --target $TARGET --manifest-path ../p2-abi/Cargo.toml
+  cargo build --release -p headless --target $TARGET --manifest-path ../../software/Cargo.toml
 mkdir -p build
-cp ../p2-abi/target/$TARGET/release/headless build/headless-arm64
+cp ../../software/target/$TARGET/release/headless build/headless-arm64

@@ -14,9 +14,9 @@ done
 cp ../../games/voxel-strike/tests/win-and-restart.inputs "$OUT/games/voxel-strike.inputs"
 cp ../../games/small-time/tests/win-and-restart.inputs "$OUT/games/small-time.inputs"
 cp ../../games/lantern-keep/tests/friend_victory.inputs "$OUT/games/lantern-keep.inputs"
-cp ../p2-abi/web/*.js ../p2-abi/web/index.html "$OUT/web/"
-cp ../p2-abi/target/wasm32-unknown-unknown/release/console_core.wasm "$OUT/web/carts/"
-cp ../p2-abi/target/release/headless "$OUT/headless-x86_64"
+cp ../../software/web/*.js ../../software/web/index.html "$OUT/web/"
+cp ../../software/build/console_core.wasm "$OUT/web/carts/"
+cp ../../software/target/release/headless "$OUT/headless-x86_64"
 [ ! -f build/headless-arm64 ] || cp build/headless-arm64 "$OUT/headless-aarch64"
 # The program with a window, if it was built.
 [ ! -f ../p11-window/target/release/fablecart-window ] || cp ../p11-window/target/release/fablecart-window "$OUT/fablecart-window-x86_64"

@@ -14,7 +14,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets/icon"
-PAGE = ROOT / "prototypes/p2-abi/web/index.html"
+PAGE = ROOT / "software/web/index.html"
 
 COLORS = {
     ".": (0, 0, 0, 0),

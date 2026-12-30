@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs/images"
-GAMEPADS = ROOT / "prototypes/p2-abi/web/gamepads.js"
+GAMEPADS = ROOT / "software/web/gamepads.js"
 WIDTH = 880
 FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif"
 # The diagram has its own background: it is the same on a light page and on a dark one.

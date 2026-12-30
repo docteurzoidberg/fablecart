@@ -12,7 +12,7 @@ for game in */; do
   if [ -f "$game/Cargo.toml" ]; then
     mkdir -p "$game/sdk/src"
     cp "$PROTOTYPES/p8-agent/templates/rust/files/sdk/Cargo.toml" "$game/sdk/"
-    cp "$PROTOTYPES/p2-abi/cart-sdk/src/lib.rs" "$game/sdk/src/"
+    cp "$PROTOTYPES/../software/languages/rust/src/lib.rs" "$game/sdk/src/"
   else
     mkdir -p "$game/sdk"
     cp "$PROTOTYPES/p3-typescript/sdk/cart-sdk.d.ts" "$game/sdk/"

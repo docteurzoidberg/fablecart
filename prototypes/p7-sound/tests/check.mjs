@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 process.env.EXTRA = join(ROOT, "build");
-const { check, checkSameFrames, checkStates, checkStops, finish, listen, native } = await import("../../p2-abi/tests/hosts.mjs");
+const { check, checkSameFrames, checkStates, checkStops, finish, listen, native } = await import("../../../software/tests/hosts.mjs");
 
 const file = (name) => join(ROOT, "build", `${name}.wasm`);
 const build = (name) => spawnSync(join(ROOT, "../p3-typescript/cart.sh"), [join(ROOT, "tests", name), file(name)], { encoding: "utf8" });
@@ -28,7 +28,7 @@ try {
   check("the room has no sound problem", !room.includes("WARNING"), room.split("\n")[1]);
   const wav = readFileSync(join(temp, "sound.wav"));
   check("the WAV file holds 10 seconds", wav.length === 44 + 600 * 800 * 4 && wav.toString("latin1", 0, 4) === "RIFF");
-  const rust = reportOf(join(ROOT, "../p2-abi/target/wasm32-unknown-unknown/release/shooter.wasm"), "shooter.inputs");
+  const rust = reportOf(join(ROOT, "../../software/build/carts/shooter.wasm"), "shooter.inputs");
   check("the Rust shooter plays its song and its effects", ['song "theme"', 'sound "shoot"', 'sound "explosion"'].every((t) => rust.includes(t)));
 
   build("too-loud");

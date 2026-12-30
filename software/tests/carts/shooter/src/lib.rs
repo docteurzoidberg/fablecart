@@ -184,7 +184,7 @@ pub extern "C" fn init() {
         "................",
     ]);
     GAME.set(Some(Game::new()));
-    load_sounds(include_str!("../../../../p3-typescript/game/shooter/sounds.txt"));
+    load_sounds(include_str!("../../../../../prototypes/p3-typescript/game/shooter/sounds.txt"));
     play_music("theme");
     log("shooter ready");
 }

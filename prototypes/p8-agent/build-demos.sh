@@ -4,7 +4,7 @@
 # of p6-voxel.
 set -e
 cd "$(dirname "$0")"
-. ../wasm-env.sh
+. ../../software/wasm-env.sh
 TOOLS=../p3-typescript
 CART="$TOOLS/cli/target/release/cart"
 mkdir -p build

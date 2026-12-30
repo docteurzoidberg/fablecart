@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const DEMOS = fileURLToPath(new URL(".", import.meta.url));
 process.env.EXTRA = DEMOS;
-const { check, checkSameFrames, checkStates, finish, playFrames } = await import("../prototypes/p2-abi/tests/hosts.mjs");
+const { check, checkSameFrames, checkStates, finish, playFrames } = await import("../software/tests/hosts.mjs");
 
 const INPUTS = {
   "airship": "player", "living-colors": "one-day", "rock-shooter": "one-game", "sound-room": "mouse", "swarm": "shapes", "voxel-flight": "flight",

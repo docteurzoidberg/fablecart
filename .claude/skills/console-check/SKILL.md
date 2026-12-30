@@ -23,7 +23,7 @@ While agents use the `fablecart` command, do not compile in `prototypes/`: copy 
 ## See a game
 
 ```bash
-tools/try_game.sh prototypes/p3-typescript/game/planes "$SCRATCH" prototypes/p2-abi/tests/planes.inputs 110 290 450
+tools/try_game.sh prototypes/p3-typescript/game/planes "$SCRATCH" software/tests/inputs/planes.inputs 110 290 450
 ```
 
 Then read the PNG files. Hashes prove that two hosts agree, not that the picture is good: look at one picture at least of
@@ -59,7 +59,7 @@ tools/publish_site.sh            # shows what would be sent; --push sends it, wi
 
 A demo is added in `tools/site/games.json`; a complete game goes to `games/`, a demo of one ability to `demos/`, with the structure of the project of a player, without its `sdk/`
 and its launcher, which contains a personal path: `games/build.sh` makes both again, and `games/build.sh --test` plays its `tests/TESTS.md`. The site is served from a subfolder: only relative addresses in `web/`. The Rust
-compiler writes the paths of the sources in the `.wasm`: compile with the scripts, which load `prototypes/wasm-env.sh`, never
+compiler writes the paths of the sources in the `.wasm`: compile with the scripts, which load `software/wasm-env.sh`, never
 with `cargo` alone for a file to share.
 
 Two traps met online on 2026-12-29, invisible on this computer:
@@ -71,7 +71,7 @@ Two traps met online on 2026-12-29, invisible on this computer:
 ## Show it to the user
 
 ```bash
-node prototypes/p2-abi/tests/server.mjs
+node software/tests/server.mjs
 ```
 
 Run it in the background; it serves the files of the disk, so reloading the page is enough after compiling. Addresses:
@@ -86,4 +86,4 @@ A headless browser with `--virtual-time-budget` makes the page announce a timeou
 
 `a_loop_that_never_ends_is_stopped_by_its_work` needs ten seconds of work of the console in less than ten real seconds. On a computer busy with something else it fails
 (met on 2026-12-30, load of 10). Run `cargo test -p headless --test points` again when the computer is quiet, before looking for a mistake. The other checks of
-`prototypes/p2-abi/tests/check.sh` did not run: start this script again.
+`software/tests/check.sh` did not run: start this script again.

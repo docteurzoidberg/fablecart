@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / "build"
-HEADLESS = HERE / "../p2-abi/target/release/headless"
+HEADLESS = HERE / "../../software/target/release/headless"
 # Frames of a trial: in the lists as written, then in those made here.
 SHORT, HELD, WARM_UP = 120, 600, 10
 AIM = 0.95
@@ -42,7 +42,7 @@ def points(cart, trials, frames):
 
 
 def full_load():
-    source = (HERE / "../p2-abi/core/src/work.rs").read_text()
+    source = (HERE / "../../software/core/src/work.rs").read_text()
     return int(re.search(r"FULL_LOAD: u64 = ([\d_]+);", source)[1].replace("_", ""))
 
 

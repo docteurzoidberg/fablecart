@@ -9,11 +9,11 @@ A function lives in seven places. Forgetting one gives a console that works in o
 
 | Order | File | To do |
 |---|---|---|
-| 1 | `prototypes/p2-abi/core/src/lib.rs` (or `planes.rs`…) | the behavior, with its test |
-| 2 | `prototypes/p2-abi/core/src/web.rs` | export to the page; numbers only: one line of the macro |
-| 3 | `prototypes/p2-abi/web/console.js` | numbers only: a name in `DIRECT`; block of memory: a function with `push` |
-| 4 | `prototypes/p2-abi/native/src/machine.rs` | `func_wrap`; a block of memory goes through `block` |
-| 5 | `prototypes/p2-abi/cart-sdk/src/lib.rs` | declaration, and a Rust wrapper if it takes a pointer |
+| 1 | `software/core/src/lib.rs` (or `planes.rs`…) | the behavior, with its test |
+| 2 | `software/core/src/web.rs` | export to the page; numbers only: one line of the macro |
+| 3 | `software/web/console.js` | numbers only: a name in `DIRECT`; block of memory: a function with `push` |
+| 4 | `software/native/src/machine.rs` | `func_wrap`; a block of memory goes through `block` |
+| 5 | `software/languages/rust/src/lib.rs` | declaration, and a Rust wrapper if it takes a pointer |
 | 6 | `prototypes/p3-typescript/runtime/runtime.c` | `ABI(…)`, `JS(…)`, then the `SDK` table |
 | 7 | `prototypes/p3-typescript/sdk/cart-sdk.d.ts` | declaration and comment: this is the documentation that the agent reads |
 

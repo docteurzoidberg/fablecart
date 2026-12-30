@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 process.env.EXTRA = join(ROOT, "build");
-const { check, checkSameFrames, checkStates, checkStops, finish, native } = await import("../../p2-abi/tests/hosts.mjs");
+const { check, checkSameFrames, checkStates, checkStops, finish, native } = await import("../../../software/tests/hosts.mjs");
 
 const file = (name) => join(ROOT, "build", `${name}.wasm`);
 const build = (source, name) => {

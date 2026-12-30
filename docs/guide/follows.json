@@ -1,10 +1,10 @@
 {
   "play-a-game": {
-    "prototypes/p2-abi/web/index.html": "4632b0183466",
-    "prototypes/p2-abi/web/gamepads.js": "7075a21906eb",
-    "prototypes/p2-abi/web/mouse.js": "a5373893d302",
-    "prototypes/p2-abi/web/speaker.js": "286f8f638cf3",
-    "prototypes/p2-abi/web/whole-screen.js": "144ac807aff1",
+    "software/web/index.html": "4632b0183466",
+    "software/web/gamepads.js": "7075a21906eb",
+    "software/web/mouse.js": "a5373893d302",
+    "software/web/speaker.js": "286f8f638cf3",
+    "software/web/whole-screen.js": "144ac807aff1",
     "prototypes/p8-agent/tool/src/player.rs": "1ae13b67669a"
   }
 }

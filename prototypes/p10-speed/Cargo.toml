@@ -12,7 +12,7 @@ crate-type = ["cdylib"]
 test = false
 
 [dependencies]
-cart-sdk = { path = "../p2-abi/cart-sdk" }
+cart-sdk = { path = "../../software/languages/rust" }
 
 [profile.release]
 opt-level = 3

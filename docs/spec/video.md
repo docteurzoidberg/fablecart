@@ -2,7 +2,7 @@
 
 # Graphics chip
 
-Code: `prototypes/p2-abi/core/src/lib.rs` and `planes.rs`.
+Code: `software/core/src/lib.rs` and `planes.rs`.
 
 ## Screen and colors
 

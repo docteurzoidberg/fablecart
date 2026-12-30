@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-P2 = ROOT / "prototypes/p2-abi"
+P2 = ROOT / "software"
 OUT = ROOT / "docs/images"
 STRIKE = "games/voxel-strike"
 CITY = "games/small-time"

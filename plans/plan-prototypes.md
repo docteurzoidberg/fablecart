@@ -235,7 +235,7 @@ Ensuite : les trois jeux, les démos et les modèles pour l'agent s'en servent.
 
 **Fait quand :** le même jeu affiche le bon nom au clavier et à la manette, une partie rejouée donne le même déroulement, et aucun de nos jeux n'écrit plus un nom de touche.
 
-### ○ P8h — Déménager de `prototypes/` à `software/`
+### ● P8h — Déménager de `prototypes/` à `software/`
 
 Accord de l'utilisateur, 2026-12-30. Après T5c et avant T6 de `plan-toolchains.md` : le chat voleur (P8d) essaie ainsi le code déménagé (sa demande), et les scripts de T6 ne sont écrits qu'une fois.
 

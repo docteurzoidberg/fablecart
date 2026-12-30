@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ROUTES = {
-  "/carts/": "target/wasm32-unknown-unknown/release/", "/tests/": "tests/", "/": "web/",
+  "/carts/": "build/carts/", "/carts/console_core.wasm": "build/console_core.wasm", "/tests/": "tests/inputs/", "/": "web/",
   // Cartridges of the other prototypes.
-  "/p3/": "../p3-typescript/build/", "/p6/": "../p6-voxel/build/", "/p7/": "../p7-sound/build/",
+  "/p3/": "../prototypes/p3-typescript/build/", "/p6/": "../prototypes/p6-voxel/build/", "/p7/": "../prototypes/p7-sound/build/",
 };
 // EXTRA=DIR serves the cartridges of another prototype under /extra/.
 if (process.env.EXTRA) ROUTES["/extra/"] = resolvePath(process.env.EXTRA);

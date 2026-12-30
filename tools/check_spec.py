@@ -6,7 +6,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROTOTYPE = ROOT / "prototypes/p2-abi"
+PROTOTYPE = ROOT / "software"
 SPEC = ROOT / "docs/spec"
 
 # (source file, constant, value in the code, sheet, text that states it in English, in French)

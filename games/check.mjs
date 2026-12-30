@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 const GAMES = fileURLToPath(new URL(".", import.meta.url));
 process.env.EXTRA = GAMES;
-const { browser, check, checkSameFrames, finish, native } = await import("../prototypes/p2-abi/tests/hosts.mjs");
+const { browser, check, checkSameFrames, finish, native } = await import("../software/tests/hosts.mjs");
 
 const INPUTS = { "lantern-keep": "friend_victory", "small-time": "win-and-restart", "voxel-strike": "win-and-restart" };
 const REPORT = join(tmpdir(), `games-load-${process.pid}.json`);

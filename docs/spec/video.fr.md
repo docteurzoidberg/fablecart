@@ -2,7 +2,7 @@
 
 # Puce graphique
 
-Code : `prototypes/p2-abi/core/src/lib.rs` et `planes.rs`.
+Code : `software/core/src/lib.rs` et `planes.rs`.
 
 ## Écran et couleurs
 

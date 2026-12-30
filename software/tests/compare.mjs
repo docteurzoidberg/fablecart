@@ -2,7 +2,7 @@
 import { fileURLToPath } from "node:url";
 import { check, checkSameFrames, checkStates, checkStops, finish } from "./hosts.mjs";
 
-const file = (cart) => fileURLToPath(new URL(`../target/wasm32-unknown-unknown/release/${cart}.wasm`, import.meta.url));
+const file = (cart) => fileURLToPath(new URL(`../build/carts/${cart}.wasm`, import.meta.url));
 
 try {
   await checkSameFrames("rust shooter", file("shooter"), "shooter", "shooter.inputs");

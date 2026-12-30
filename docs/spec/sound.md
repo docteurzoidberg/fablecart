@@ -2,7 +2,7 @@
 
 # Sound chip
 
-Code: `prototypes/p2-abi/core/src/sound.rs` and `sound_text.rs`. Reasons of the choices: study, D12.
+Code: `software/core/src/sound.rs` and `sound_text.rs`. Reasons of the choices: study, D12.
 
 | Item | Value | State |
 |---|---|---|

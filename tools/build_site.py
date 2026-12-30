@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-P2 = ROOT / "prototypes/p2-abi"
+P2 = ROOT / "software"
 QUICKJS = ROOT / "prototypes/p3-typescript/vendor"
 OUT = ROOT / "dist/site"
 PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "mouse.js", "pace.js", "whole-screen.js", "speaker-worklet.js"]
@@ -190,7 +190,7 @@ def shows(game: dict) -> str:
 def main() -> int:
     shutil.rmtree(OUT, ignore_errors=True)
     # Browsers keep files for ten minutes: each version has its own folder, so that old and new scripts never mix.
-    core = P2 / "target/wasm32-unknown-unknown/release/console_core.wasm"
+    core = P2 / "build/console_core.wasm"
     parts = [P2 / "web" / name for name in PLAYER]
     version = hashlib.sha256(b"".join(part.read_bytes() for part in [*parts, core])).hexdigest()[:12]
     folder = OUT / "play" / version

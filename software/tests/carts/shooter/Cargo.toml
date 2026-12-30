@@ -10,4 +10,4 @@ crate-type = ["cdylib"]
 test = false
 
 [dependencies]
-cart-sdk = { path = "../../cart-sdk" }
+cart-sdk = { path = "../../../languages/rust" }

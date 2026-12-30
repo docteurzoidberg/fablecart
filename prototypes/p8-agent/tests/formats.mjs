@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { padChecks } from "./pads.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 process.env.EXTRA = join(ROOT, "build");
-const { browser, check, checkSameFrames, checkStates, finish, native } = await import("../../p2-abi/tests/hosts.mjs");
+const { browser, check, checkSameFrames, checkStates, finish, native } = await import("../../../software/tests/hosts.mjs");
 const file = (name) => join(ROOT, "build", `${name}.wasm`);
 
 try {

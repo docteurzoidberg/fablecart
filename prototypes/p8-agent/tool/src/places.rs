@@ -43,7 +43,7 @@ impl Places {
     }
 
     fn prototypes(root: &Path) -> Self {
-        let (typescript, p2, voxel) = (root.join("p3-typescript"), root.join("p2-abi"), root.join("p6-voxel"));
+        let (typescript, p2, voxel) = (root.join("p3-typescript"), root.with_file_name("software"), root.join("p6-voxel"));
         Self {
             cart: typescript.join("cli/target/release/cart"),
             headless: p2.join("target/release/headless"),
@@ -51,12 +51,12 @@ impl Places {
             runtime: typescript.join("build/runtime.wasm"),
             compiler: typescript.join("build/compiler.wasm"),
             sdk: typescript.join("sdk"),
-            rust_sdk: p2.join("cart-sdk/src/lib.rs"),
+            rust_sdk: p2.join("languages/rust/src/lib.rs"),
             rust_voxel: voxel.join("game-rust/src/voxel.rs"),
             libraries: voxel.join("build/libraries"),
             templates: root.join("p8-agent/templates"),
             page: p2.join("web"),
-            core: p2.join("target/wasm32-unknown-unknown/release/console_core.wasm"),
+            core: p2.join("build/console_core.wasm"),
         }
     }
 
@@ -110,7 +110,7 @@ mod tests {
             std::fs::create_dir_all(folder).unwrap();
         }
         assert_eq!(Places::around(&archive.join("fablecart")).unwrap().runtime, archive.join("engine/runtime.wasm"));
-        assert_eq!(Places::around(&built.join("fablecart")).unwrap().page, root.join("prototypes/p2-abi/web"));
+        assert_eq!(Places::around(&built.join("fablecart")).unwrap().page, root.join("software/web"));
         assert!(Places::around(&root.join("alone/fablecart")).is_err_and(|e| e.contains("decompress the archive again")));
         std::fs::remove_dir_all(root).unwrap();
     }

@@ -3,7 +3,7 @@
 # Needs the tools of p3-typescript.
 set -e
 cd "$(dirname "$0")"
-. ../wasm-env.sh
+. ../../software/wasm-env.sh
 TARGET=target/wasm32-unknown-unknown/release
 TOOLS=../p3-typescript
 mkdir -p build/libraries

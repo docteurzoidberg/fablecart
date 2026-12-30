@@ -2,7 +2,7 @@
 
 # Puce son
 
-Code : `prototypes/p2-abi/core/src/sound.rs` et `sound_text.rs`. Raisons des choix : étude, D12.
+Code : `software/core/src/sound.rs` et `sound_text.rs`. Raisons des choix : étude, D12.
 
 | Élément | Valeur | État |
 |---|---|---|
