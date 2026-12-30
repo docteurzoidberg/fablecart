@@ -75,6 +75,18 @@ jobs:
         with:
           name: archives
           path: archives
+      - name: The fingerprint, as the skill of the players checks it on a Mac
+        if: runner.os == 'macOS'
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: cd archives && grep "$SYSTEM.tar.gz" SHA256SUMS | shasum -a 256 -c
+      - name: The same on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          cd archives
+          $archive = (Get-Item fablecart-*-windows-x86_64.tar.gz).Name
+          if (-not ((Get-FileHash $archive).Hash -eq (Select-String $archive SHA256SUMS).Line.Split(' ')[0])) { exit 1 }
       # On Windows, --real-path changes the PATH of the account: this computer is thrown away.
       - name: Write a game and install the console, with the archive and nothing else
         env:

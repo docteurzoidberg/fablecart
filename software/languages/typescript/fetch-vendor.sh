@@ -20,11 +20,12 @@ case "$(uname -s) $(uname -m)" in
     ts=darwin-x64 ts_sum=d1765962e9176fda231636bcf6e7b42ac0db538dcf52f01c93786a6cd27a1c60 ;;
   *) echo "no build tools for $(uname -s) on $(uname -m)" >&2; exit 1 ;;
 esac
-command -v sha256sum > /dev/null || sha256sum() { shasum -a 256 "$@"; }
+# A Mac has shasum, and its own sha256sum, with other options.
+fingerprint() { if command -v shasum > /dev/null; then shasum -a 256 "$1"; else sha256sum "$1"; fi | cut -d" " -f1; }
 # fetch FILE FINGERPRINT ADDRESS
 fetch() {
   curl -fsSL --retry 2 -o "$1" "$3"
-  echo "$2  $1" | sha256sum -c > /dev/null || { rm "$1"; echo "$3 is not the file that was expected" >&2; exit 1; }
+  [ "$(fingerprint "$1")" = "$2" ] || { rm "$1"; echo "$3 is not the file that was expected" >&2; exit 1; }
 }
 if [ ! -d quickjs ]; then
   fetch quickjs.zip 755a7a2f1c432402e31d7b7e903be09ce30d73a3be6ed4c9f219e1c0621946c7 \
