@@ -271,3 +271,15 @@ cd ../p2-abi && EXTRA="$PWD/../p13-boot/boot-lab/dist" node tests/server.mjs
 ```
 
 Puis ouvrir `http://localhost:8640/?cart=/extra/boot-lab.wasm`.
+
+## p14-menus
+
+Maquettes des menus de la console, dans une cartouche : menu de démarrage, liste des jeux, menu pendant un jeu, états gardés, options et messages, avec trois dispositions et un seul style
+(skill `console-style`). Rien n'y ouvre un vrai jeu. La disposition choisie sera réécrite dans le cœur, et ce dossier disparaîtra alors.
+
+```bash
+cd prototypes/p14-menus && python3 make_pictures.py && FOLDER="$PWD" ../../games/build.sh
+cd ../p2-abi && EXTRA="$PWD/../p14-menus/menu-lab/dist" node tests/server.mjs
+```
+
+Ouvrir ensuite `http://localhost:8640/?cart=/extra/menu-lab.wasm`. E et R changent la disposition.

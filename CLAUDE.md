@@ -47,7 +47,8 @@ follows has changed: read the page again, do not only silence it.
 ## Project skills
 
 In `.claude/skills/`: `console-check` (check and see), `console-contract` (change a function or a limit), `console-game`
-(write a game), `console-docs` (write or correct a page of the guide). Note there the traps met along the way.
+(write a game), `console-docs` (write or correct a page of the guide), `console-style`
+(colors, shapes, sounds and words of every interface: load it before drawing one). Note there the traps met along the way.
 
 ## Parts of the project and tools
 

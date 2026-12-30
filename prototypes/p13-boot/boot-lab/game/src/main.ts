@@ -1,5 +1,5 @@
 import { WINDOW, buttonPressed, clear, cursor, drawTo, loadSounds, mouse, rect, setColor, text, type Button } from "cart-sdk";
-import { check, length as checkLength } from "./check.ts";
+import { check, checkBefore, length as checkLength } from "./check.ts";
 import { cubes, length as cubesLength, loadCubes } from "./cubes.ts";
 import { insert, length as insertLength } from "./insert.ts";
 import { loadLetters } from "./logo.ts";
@@ -9,6 +9,7 @@ import { length as storyLength, story } from "./story.ts";
 /** The ways to start the console, to compare. */
 const STARTS = [
   { name: "1 CHECK", draw: check, length: checkLength },
+  { name: "1 CHECK, FIRST COLORS", draw: checkBefore, length: checkLength },
   { name: "2 INSERT", draw: insert, length: insertLength },
   { name: "3 CUBES", draw: cubes, length: cubesLength },
   { name: "4 STORY", draw: story, length: storyLength },
@@ -65,6 +66,6 @@ function welcome(): void {
   drawTo(WINDOW);
   clear(0);
   text("BOOT LAB", 128, 84, 251, { zoom: 2 });
-  text("FIVE WAYS TO START THE CONSOLE, WITH SOUND", 76, 112, 252);
+  text("SIX WAYS TO START THE CONSOLE, WITH SOUND", 78, 112, 252);
   text("CLICK HERE, OR PRESS ANY BUTTON", 98, 134, 251);
 }

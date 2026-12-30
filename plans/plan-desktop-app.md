@@ -118,9 +118,15 @@ Landlock et seccomp sous Linux (le noyau de l'uConsole, 6.12, a Landlock). Mesur
 **Fait quand :** les trois jeux complets se jouent aussi bien que dans `p11-window` sur l'uConsole ; un programme d'essai placé dans le processus du jeu n'ouvre ni fichier, ni connexion, ni
 autre programme ; un jeu qui plante laisse la fenêtre en vie ; les mesures sont notées.
 
-### ○ D2 — Maquettes du démarrage et des menus
+### ✓ D2 — Maquettes du démarrage et des menus
 
 Plusieurs animations de démarrage façon BIOS, menu principal, liste des jeux et menu en jeu, dessinés en 320×240 avec les fonctions de la console, visibles dans le navigateur.
+
+**Charte graphique** (demande de l'utilisateur, 2026-12-30) : une seule pour toutes les interfaces, animation, menus, outils, site et schémas. Elle est écrite dans le skill
+`console-style`, relu avant de dessiner. Les maquettes de menus la suivent toutes et ne diffèrent que par la disposition.
+
+**Menus** : disposition **LIST** (choix de l'utilisateur, 2026-12-30), mots à gauche et grande image à droite ; maquettes dans `prototypes/p14-menus`. **CHECK** prend les couleurs de la charte (accord
+du même jour) : mêmes mouvements et mêmes sons, fond bleu nuit et nom crème. Les deux seront réécrits dans le cœur (D3).
 
 **Icône de Fablecart** (demande de l'utilisateur, 2026-12-30), choisie le même jour : cartouche rouge, étiquette sombre, F en dégradé du jaune au bleu (variante 1C) ; une seule pour la runtime (menu rofi de l'uConsole, raccourcis Linux, Windows et Mac) et pour le site (favicon). Dessinée en
 32×32, avec une version 16×16 retouchée à la main. **Faite** : `tools/build_icon.py` écrit `assets/icon` (PNG de 16 à 512, `.ico`, `.icns`), et la place dans la page qui joue ; `tools/build_site.py` en fait le favicon.
@@ -199,12 +205,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — D2 : une icône pour la runtime et le site, quatre propositions montrées à l'utilisateur
 - 2026-12-30 — D2 : icône choisie, variante 1C (cartouche rouge, F en couleurs sur étiquette sombre)
 - 2026-12-30 — D2 : icône produite dans tous les formats, posée sur le site et la page de jeu
+- 2026-12-30 — D2 : charte graphique (skill console-style) et trois dispositions de menus à essayer (p14-menus)
+- 2026-12-30 — D2 faite : menus LIST, charte graphique, CHECK aux couleurs de la charte
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** D1 faite (`prototypes/p12-isolated`). D2 commencée : animation CHECK choisie, icône choisie et produite ; restent les maquettes des menus.
+- **Où on en est :** D1 et D2 faites. Choisis : CHECK, l'icône, la charte (skill `console-style`) et la disposition LIST.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** maquettes des menus (D2), puis T5a et T6 de `plan-toolchains.md`, puis D3.
+- **Prochaine action :** T5a puis T6 de `plan-toolchains.md`, puis D3.
 - **En attente de l'utilisateur :** rien.

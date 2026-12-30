@@ -4,6 +4,18 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-desktop-app D2
+
+**Choix de l'utilisateur.** Animation 1 CHECK, icône 1C (cartouche rouge, F en couleurs), menus LIST (parmi SHELF, LIST et TILES), une charte graphique pour toutes les interfaces.
+
+**Construit.** `prototypes/p13-boot` et `prototypes/p14-menus` (maquettes jetables, en cartouches), `tools/build_icon.py`, skill `console-style`. Les images des menus viennent de vraies parties
+(`make_pictures.py`, 92 images en 216 couleurs, plus celles de l'interface).
+
+**Vu en dessinant, à garder pour D3 :** une cartouche n'est jamais jaune, car la sélection ne se verrait plus ; un message court se met en haut, où aucun menu n'a de boutons ; après l'arrêt d'un jeu,
+B ne fait rien, car il n'y a plus rien derrière ; `TOOLS` n'apparaît que pour un jeu qui a ses sources ; toutes les jaquettes d'un écran partagent 256 couleurs avec l'interface.
+
+**CHECK** a repris les couleurs de la charte ; les premières restent dans la maquette pour comparer.
+
 ## 2026-12-30 — plan-documentation DC1
 
 **Construit.** `docs/guide/` (sommaire et page « Lancer un jeu », dans les deux langues), `tools/check_guide.py`, skill `console-docs`, dessin des touches et de la manette tiré de

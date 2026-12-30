@@ -13,15 +13,23 @@ const READY = FIRST + LINES.length * EVERY + 8;
 const TOP = 92;
 export const length = 150;
 
+/** The colors of the skill console-style, and those of the first mockup. */
+const STYLE = { back: 0x1a1c2c, text: 0xf4f4f4, dim: 0xa9b4cc, lights: [0x38b764, 0xffcd75, 0xef5a4c, 0x41a6f6], name: [0xffe8b8, 0xffcd75, 0xf4f4f4, 0x29304a] } as const;
+const FIRST_COLORS = { back: 0x07100d, text: 0x8dffb4, dim: 0x4b9a70, lights: [0x47e08a, 0xffd34d, 0xff6b5e, 0x5aa9ff], name: [0xf4fff8, 0x47e08a, 0xffffff, 0x123324] } as const;
+
+export const check = (t: number): void => draw(t, STYLE);
+export const checkBefore = (t: number): void => draw(t, FIRST_COLORS);
+
 /** The checks of an old computer, where each answer is a note of the tune. */
-export function check(t: number): void {
+function draw(t: number, colors: typeof STYLE | typeof FIRST_COLORS): void {
   if (t === 0) {
-    setColor(1, 0x07100d);
-    setColor(2, 0x8dffb4);
-    setColor(3, 0x4b9a70);
+    setColor(1, colors.back);
+    setColor(2, colors.text);
+    setColor(3, colors.dim);
     setColor(4, 0xffffff);
-    [0x47e08a, 0xffd34d, 0xff6b5e, 0x5aa9ff].forEach((rgb, i) => setColor(40 + i, rgb));
-    letterColors(0xf4fff8, 0x47e08a, 0xffffff, 0x123324);
+    colors.lights.forEach((rgb, i) => setColor(40 + i, rgb));
+    const [top, bottom, edge, shadow] = colors.name;
+    letterColors(top, bottom, edge, shadow);
   }
   LINES.forEach(([, note], i) => {
     if (t === FIRST + i * EVERY) playSound("check", { note });

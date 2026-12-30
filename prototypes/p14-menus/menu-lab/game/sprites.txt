@@ -1,0 +1,20 @@
+# The colors of the skill console-style, then their shades.
+palette style ink=1:1a1c2c night=2:29304a slate=3:4a5578 mist=4:a9b4cc white=5:f4f4f4 yellow=6:ffcd75 red=7:ef5a4c green=8:38b764 blue=9:41a6f6 orange=10:f08a3c purple=11:5c48b0
+palette style redlight=12:ff9a86 reddark=13:a82c34 greenlight=16:8ee090 greendark=17:1f7a4a bluelight=18:9cd4ff bluedark=19:2b6cb0 orangelight=20:ffc080 orangedark=21:a85420 purplelight=22:a090f0 purpledark=23:352868 slatelight=24:7d8bb0 slatedark=25:333b58
+colors ink    all=ink
+colors white  all=white
+colors yellow all=yellow
+colors slate  all=slate
+colors red    all=red
+sheet glyph file=assets/sheets/glyphs.txt size=12x12
+image glyph.open frame=0
+image glyph.online frame=1
+image glyph.options frame=2
+image glyph.quit frame=3
+image glyph.continue frame=4
+image glyph.save frame=5
+image glyph.load frame=6
+image glyph.restart frame=7
+image glyph.report frame=8
+image glyph.tools frame=9
+image glyph.home frame=10

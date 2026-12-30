@@ -1,0 +1,28 @@
+# The shelf with the mouse: a game, its menu, a state saved in a free slot, and back.
+5 l
+10 right
+60 mouse 160,100
+62 click
+100 start
+130 mouse 120,190
+140 click
+200 mouse 100,186
+240 mouse 280,186
+245 click
+300 rightclick
+# The game stops, and starts again.
+350 select
+400 a
+# The tiles: a state is replaced after a question.
+450 l
+460 start
+500 right
+520 a
+560 left
+565 left
+570 up
+575 right
+590 a
+630 right
+640 a
+700 b
