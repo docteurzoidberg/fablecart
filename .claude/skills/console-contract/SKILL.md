@@ -34,6 +34,12 @@ A function that takes longer than a few nanoseconds counts its work in the core:
 `core/src/work.rs`. The cost only depends on what the game asks for (pixels drawn, bytes read), never on a time. Give it a trial in
 `prototypes/p10-speed` to measure it on a small computer.
 
+## The hosts and the turns
+
+A host calls the game for one frame, then passes `waiting()` turns with `wait` (sound only) before the next one: a loop that forgets them plays a
+heavy game too fast. A picture is only built by `draw_picture`: call it before reading the screen, the hash or a state. A new key of `cart.txt` that the
+core reads must be set in both `insert_cartridge` and `Console::from_bytes`. Checks: the cartridge `carts/heavy`, played by `tests/compare.mjs`.
+
 ## Write a library
 
 Model: `prototypes/p6-voxel/library`. Functions with numbers only, exported in camelCase as in the `.d.ts`. Data goes through the

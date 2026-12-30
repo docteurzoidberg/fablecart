@@ -27,7 +27,10 @@ CONSTANTS = [
     ("core/src/sound.rs", "MAX_SOUND_BYTES", "2 * 1024 * 1024", "sound", "2 MB for all", "2 Mo pour tous"),
     ("core/src/sound.rs", "RATE", "48_000", "sound", "48 kHz stereo", "48 kHz stéréo"),
     ("core/src/lib.rs", "MAX_SOUND_FILE", "8 * 1024 * 1024", "sound", "8 MB at most", "8 Mo au plus"),
-    ("native/src/machine.rs", "CALL_BUDGET", "40", "cpu", "more than 2 seconds", "plus de 2 secondes"),
+    ("core/src/work.rs", "FULL_LOAD", "20_000_000", "cpu", "20 million points", "20 millions de points"),
+    ("core/src/pace.rs", "FROZEN", "2 * TURNS_PER_SECOND", "cpu", "2.4 billion points, two seconds of the console", "2,4 milliards de points, soit deux secondes de la console"),
+    ("core/src/pace.rs", "START", "10", "cpu", "ten seconds for `init`", "dix secondes pour `init`"),
+    ("native/src/machine.rs", "CALL_BUDGET", "200", "cpu", "10 seconds of real time", "10 secondes de temps réel"),
 ]
 # (end of the file name, title of the contract section)
 LANGUAGES = [(".md", "## Contract functions"), (".fr.md", "## Fonctions du contrat")]

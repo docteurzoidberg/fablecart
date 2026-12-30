@@ -4,7 +4,7 @@ You write a game for a small virtual console, test it without a window, look at 
 describes the game and then plays it: they do not write code. Everything you need is in this folder.
 
     game/            everything that makes the game
-      cart.txt       title, author, players, mouse, debug, icon, cover
+      cart.txt       title, author, players, fps, mouse, debug, icon, cover
       sprites.txt    describes the pictures: palettes, sheets, animations, maps, models made of cubes, textures
       sounds.txt     sounds and songs
       assets/sheets/ the drawings: characters, objects, tiles, letters
@@ -21,7 +21,7 @@ Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of t
 
 ## The machine
 
-- Screen of 320x240 pixels, 60 frames per second, 256 palette colors. Color 0 is transparent everywhere.
+- Screen of 320x240 pixels, 60 frames per second (or 30, see "Load"), 256 palette colors. Color 0 is transparent everywhere.
 - Five planes, back to front: 0, 1, 2, 3, then WINDOW, which never scrolls (score, dialogs). A plane is a bitmap that keeps
   its content, or a map of tiles (256x256 cells at most) that repeats endlessly. Planes scroll, turn, zoom, or lie down as a floor in perspective.
 - Sprites: any image of 1x1 to 256x256, 512 per frame, turned, zoomed or flipped. A sprite lasts one frame: ask for it again
@@ -76,7 +76,7 @@ the state of the game and chooses the buttons that the rest of the game sees. Ru
 turn the constant off again. To keep a victory as a test, set `debug=yes`, `log` the buttons of the robot when they change, and turn `out/reports/log.txt` (each
 line starts with `frame N:`) into rules for `--inputs`, one per line as in `--press`. `#` starts a comment in these files.
 
-An `update` that lasts more than 2 seconds is stopped. A robot that searches its way must spread its search over several frames.
+An `update` whose work would last more than 2 seconds on a small computer is stopped, at the same place everywhere; `init` has 10 seconds. A robot that searches its way must spread its search over several frames.
 
 ### Keep tests
 
@@ -237,6 +237,7 @@ Its angle on the screen is its angle on the map minus the one of the camera. Do 
 `game/cart.txt` tells the page and the site what they must know:
 
 - `title`, `author`, `players`: fill them in, the page shows them. `dist/` names its file after the title.
+- `fps`: 60, or 30 for twice the work in each frame: see "Load". Everything that counts frames then goes half as fast, except `anim`, sounds and songs.
 - `icon`: an image of the game, such as `hero:4` or `hero.jump`, or a PNG file of 256x256 at most. 16x16 to 64x64 is enough.
 - `cover`: a PNG file of 320x240 that makes people want to play, `game/cover.png`. Nothing makes it for you. When the game is finished, **offer to make
   one**, and make it whenever you are asked: pick the best picture of `out/shots`, or have the game draw one on purpose, with its title and its characters.
@@ -283,6 +284,11 @@ Without a window, the mouse is given as soon as the game asks for it. `click` ha
 The computer of the player may be much slower than this one. The console counts the work of every frame, always the same for the same
 buttons, and `load` compares it with what a small computer can do: **stay under 100 percent in every frame**, and aim for 70 on average.
 
+**A game above 100 percent slows down, on every computer**, the fastest ones included. What a frame has too much is carried over: the next light frames pay
+it back, and each time that a whole frame is owed, the game waits for one more turn. A single heavy frame among light ones is not seen, a game always at 150
+percent runs at 40 frames a second. The picture and the buttons wait, the sound goes on.
+
+- `seconds_lost`: how long the game waited because of its work. The report warns from 1 percent of its time, and `./console build` too.
 - `average_percent`, `heaviest_percent` with its `heaviest_frame`, `frames_over_100`: a few heavy frames while a level loads are fine.
 - `average` and `heaviest`: what costs the most, on average and in the heaviest frame. "code of the game" is your own code.
 - Try the busiest moments of the game: a run that stays on the title proves nothing. `./console play --load` shows it to the player, under the picture.
@@ -312,6 +318,8 @@ To make a game lighter, begin with the first line of `average`:
 - **Planes**: a plane costs the same when it is almost empty. Draw its content into another one, or hide it with `planeOff` while it shows nothing.
 - **Voxel landscapes**: cubes of 2 cells or more with `blocks` cost less than a smooth ground, and a shorter `distance` helps a little.
 - **A heavy frame from time to time**: cut its work into parts, one per frame.
+- **Nothing left to remove**: `fps=30` in `game/cart.txt` gives twice the work to each frame, and `load` counts from there. Movements are less smooth: ask the
+  player first, and double the speeds that count frames.
 
 `speed` gives the time on this computer, which says nothing about others.
 

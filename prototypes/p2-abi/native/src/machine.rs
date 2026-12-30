@@ -1,12 +1,13 @@
 //! A cartridge and its libraries, running in wasmtime. Shared by the host without a window and by the trial with one.
 
-use console_core::{ABI, Console, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, MouseInput, POINTS, STATE_GLOBAL, Work, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
+use console_core::{ABI, Console, FROZEN, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, MORE_TO_START, MouseInput, POINTS, STATE_GLOBAL, Work, frozen_message, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
 use std::{error::Error, fmt, sync::Arc, time::Duration};
 use wasmtime::{Caller, Config, Engine, Extern, Func, Global, Instance, Linker, Memory, Module, Store, Trap, TypedFunc, Val, ValType};
 
 const TICK: Duration = Duration::from_millis(50);
-/// A single call into the cartridge may last about two seconds.
-const CALL_BUDGET: u64 = 40;
+/// A single call into the cartridge may last about ten seconds. The count of its work stops it much earlier, except when the
+/// time goes to what the count sees badly, and when nothing is counted.
+const CALL_BUDGET: u64 = 200;
 
 /// Message sent by the cartridge itself through `fail`.
 #[derive(Debug)]
@@ -303,6 +304,8 @@ pub struct Machine {
     /// Files that the console reads by itself.
     files: Arc<Files>,
     pub live: Live,
+    /// Work of the last frame.
+    pub spent: Spent,
     /// What the game wrote, with the frame.
     pub messages: Vec<(u32, String)>,
 }
@@ -386,8 +389,14 @@ impl Live {
         Ok(Self { store, init, update, parts, points })
     }
 
+    /// Why a call into the cartridge failed.
+    fn describe(&mut self, error: wasmtime::Error, place: &str) -> String {
+        let frozen = self.points.iter().any(|global| global_bits(global.get(&mut self.store)) as i64 == FROZEN);
+        if frozen { frozen_message(place) } else { describe(error, place) }
+    }
+
     /// Work of the game, of its libraries and of the console for them since the last call.
-    pub fn take_points(&mut self) -> Spent {
+    fn take_points(&mut self) -> Spent {
         let code = self.points.iter().map(|global| {
             let points = global_bits(global.get(&mut self.store));
             global.set(&mut self.store, Val::I64(0)).expect("a mutable number");
@@ -420,13 +429,19 @@ impl Machine {
         let files = picture_files(cart);
         live.store.data_mut().console.insert_cartridge(files.clone());
         observe(&mut live);
-        Ok(Self { linker, modules, cart_id: state::cart_id(cart), files, live, messages: Vec::new() })
+        Ok(Self { linker, modules, cart_id: state::cart_id(cart), files, live, spent: Spent::default(), messages: Vec::new() })
     }
 
     pub fn init(&mut self) -> Result<(), String> {
+        for global in &self.live.points {
+            global.set(&mut self.live.store, Val::I64(-(MORE_TO_START as i64))).expect("a mutable number");
+        }
         let result = self.live.init.clone().call(&mut self.live.store, ());
         self.keep_log(0);
-        result.map_err(|e| describe(e, "init"))
+        result.map_err(|e| self.live.describe(e, "init"))?;
+        // Loading has no frame to make longer.
+        self.live.take_points();
+        Ok(())
     }
 
     fn keep_log(&mut self, frame: u32) {
@@ -439,13 +454,22 @@ impl Machine {
         &self.live.store.data().console
     }
 
+    /// One frame of a recording. The turns that it still lasts are left to the host.
     pub fn frame(&mut self, script: &InputScript) -> Result<(), String> {
         let frame = self.console().frame() as u32;
         self.play(script.buttons(frame), script.mouse(frame))
     }
 
-    /// One frame, with what the player holds.
+    /// One frame, with what the player holds, and its picture.
     pub fn play(&mut self, buttons: u64, mouse: MouseInput) -> Result<(), String> {
+        self.compute(buttons, mouse)?;
+        self.live.store.data_mut().console.draw_picture();
+        Ok(())
+    }
+
+    /// The same without the picture, for a host that may not show it: `draw_picture` builds it.
+    /// `waiting` of the console then tells how many turns the frame still lasts.
+    pub fn compute(&mut self, buttons: u64, mouse: MouseInput) -> Result<(), String> {
         let Live { store, update, .. } = &mut self.live;
         let frame = store.data().console.frame() as u32;
         store.data_mut().console.insert_mouse(mouse);
@@ -453,14 +477,20 @@ impl Machine {
         store.set_epoch_deadline(CALL_BUDGET);
         let result = update.call(&mut *store, ());
         if result.is_ok() {
-            store.data_mut().console.end_frame();
+            store.data_mut().console.finish_frame();
         }
         self.keep_log(frame);
-        result.map_err(|e| describe(e, &format!("update, frame {frame}")))
+        result.map_err(|e| self.live.describe(e, &format!("update, frame {frame}")))?;
+        self.spent = self.live.take_points();
+        // Without the count, the rest would look like the whole.
+        let points = if self.spent.code.is_empty() { 0 } else { self.spent.total() };
+        self.live.store.data_mut().console.settle(points);
+        Ok(())
     }
 
     pub fn save(&mut self) -> Vec<u8> {
         let Live { store, parts, .. } = &mut self.live;
+        store.data_mut().console.draw_picture();
         let modules: Vec<ModuleState> = parts
             .iter()
             .map(|(memory, globals)| ModuleState {

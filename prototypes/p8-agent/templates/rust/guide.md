@@ -1,6 +1,6 @@
 ## This game is in Rust
 
-- `game/src/lib.rs` holds a type with the `Game` trait: `new()` is called once, `update()` 60 times per second. Split it into modules as usual.
+- `game/src/lib.rs` holds a type with the `Game` trait: `new()` is called once, `update()` 60 times per second (30 with `fps=30`). Split it into modules as usual.
 - `sdk/src/lib.rs` describes every function of the console: read it first (the block `mod raw` at the top, then the rest).
 - Pictures, packed by the build without `include_str!`: `load_sprites("sprites.txt")` first, in `new()`, then `use_palette("day")`, `show_map(1, "hall")` and
   `sprite_with("hero.walk", x, y, SpriteOptions { origin: Some(Origin::Bottom), ..Default::default() })`. `tile` gives the number of an image, to

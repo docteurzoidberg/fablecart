@@ -21,15 +21,15 @@ const server = await serve(0, (result) => deliver(result), { "/temp/": temp });
 
 /** Runs a cartridge file headless. `hashes` is only set when `inputs` is given. */
 export function native(file, inputs, ...extra) {
-  const [out, work] = ["hashes.txt", "points.txt"].map((name) => join(temp, name));
+  const [out, work, long] = ["hashes.txt", "points.txt", "turns.txt"].map((name) => join(temp, name));
   // "../extra/FILE" is in the folder EXTRA, as for the browser.
   const path = inputs?.startsWith("../extra/") ? join(process.env.EXTRA, inputs.slice(9)) : inputs && join(ROOT, "tests", inputs);
-  const options = inputs ? ["--inputs", path, "--hashes", out, "--points", work] : [];
+  const options = inputs ? ["--inputs", path, "--hashes", out, "--points", work, "--turns", long] : [];
   const run = spawnSync(join(ROOT, "target/release/headless"), [file, "--frames", FRAMES, ...options, ...extra], { encoding: "utf8" });
   const ok = run.status === 0;
   const message = run.stderr.trim();
   const lines = (file) => (ok && inputs ? readFileSync(file, "utf8").trim().split("\n") : []);
-  return { ok, message, hashes: lines(out), points: lines(work).map(Number) };
+  return { ok, message, hashes: lines(out), points: lines(work).map(Number), turns: lines(long).map(Number) };
 }
 
 /** Runs a cartridge in a fresh browser. `cart` is a name or a path of the test server. */
@@ -72,6 +72,16 @@ export async function checkSameFrames(name, file, cart, inputs) {
   const uneven = expected.points.findIndex((points, frame) => points !== web.points?.[frame]);
   check(`${name}, same work`, expected.points.length === FRAMES && uneven === -1 && Math.max(...expected.points) > 0,
     uneven === -1 ? `${Math.round(expected.points.reduce((a, b) => a + b, 0) / FRAMES)} points per frame, ${Math.max(...expected.points)} at most` : `first difference at frame ${uneven}`);
+  checkSameTurns(name, expected, web);
+  return expected;
+}
+
+/** Both hosts must make the same frames longer. */
+export function checkSameTurns(name, expected, web) {
+  const uneven = expected.turns.findIndex((turns, frame) => turns !== web.turns?.[frame]);
+  const longest = Math.max(...expected.turns);
+  check(`${name}, same turns`, expected.turns.length === FRAMES && uneven === -1,
+    uneven === -1 ? `${expected.turns.reduce((a, b) => a + b, 0)} turns for ${FRAMES} frames, ${longest} for the longest` : `first difference at frame ${uneven}`);
 }
 
 /** Both hosts must stop the cartridge with a message that contains every `parts`. */

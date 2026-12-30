@@ -13,18 +13,18 @@ assembler specific to the console will be studied later (decision of 2026-12-28)
 | Accepted additions | tail calls, extended constants, exceptions | ✓ |
 | Refused | threads, relaxed SIMD, GC, memory64, several memories | ✓ |
 | Entry points | `init` once, then `update` at every frame | ✓ |
-| Pace | 60 calls of `update` per second, that is 16.7 ms per frame, console included | ✓ |
-| Frequency, cycles | none: the speed is that of the player's device. The work of each frame is counted in points, without limiting anything yet | ◐ |
-| Recommended budget per frame | 20 million points, called a load of 100 percent, see below | ✓ |
-| Freeze | a call that lasts more than 2 seconds stops the cartridge | ✓ |
+| Pace | 60 calls of `update` per second, that is 16.7 ms per frame, console included; 30 with `fps=30` in [cart.txt](cartridge.md), with twice the work in each | ✓ |
+| Frequency, cycles | no clock: the work of each frame is counted in points, and the same total is allowed on every machine, see below | ✓ |
+| Budget per frame | 20 million points, called a load of 100 percent, see below | ✓ |
+| Freeze | a call whose work passes 2.4 billion points, two seconds of the console, stops the cartridge, at the same place everywhere; ten seconds for `init`, which often computes images. For what the count sees badly, 10 seconds of real time | ✓ |
 
-Consequence of having no frequency: a game that is too heavy slows down on a small device, and stays identical frame by frame.
+A game that is too heavy slows down in the same way on a fast computer and on a small one, and stays identical frame by frame.
 
 ## Points
 
 The console counts the work of the game, of its libraries, and its own work for them. The total only depends on the game and the buttons: it is the same in the
-browser and without a window, on every machine (✓). It tells an agent that its game is too heavy (✓), and will
-then give every player the same speed (○).
+browser and without a window, on every machine (✓). It tells an agent that its game is too heavy (✓), and
+gives every player the same speed (✓).
 
 | Item | Value | State |
 |---|---|---|
@@ -40,12 +40,31 @@ then give every player the same speed (○).
 
 These costs come from measurements on a Raspberry Pi CM4 (✓). On three complete games, the real time is up to 24% below the count, and on the five scenes of
 `demos/benchmark`, the standard game, a full load takes 10 to 12 ms. Known gaps: memory read in any order over more than 128 KB takes 3 to 9 times longer than
-counted, and the count cannot see it; a small loop in TypeScript, small rectangles and straight sprites are counted up to twice too high. The count is not in save states.
+counted, and the count cannot see it; a small loop in TypeScript, small rectangles and straight sprites are counted up to twice too high. The count of the current frame is not in save states.
 
 In a native window on the same computer, without any setting, nearly every scene shows all its pictures up to a load of 100 percent, and late pictures become usual from 115.
 The cause is most often a processor that stays at its lowest speed for some seconds, a fault of Linux before 6.12.54 on this machine. Chromium is late earlier, from about 9 ms of work.
 The PC used to write the console can do 9 times what the console allows: an author does not feel there that a game is too heavy, only the load tells it.
 The table is in `core/src/meter.rs` for the code, and in `core/src/work.rs` for the console.
+
+## Above 100 percent
+
+Decisions of 2026-12-30. The console counts in turns, 60 per second. A frame lasts one turn, or two at 30 frames per second.
+
+| Item | Value | State |
+|---|---|---|
+| Carried over | the work above 100 percent is owed; lighter frames pay it back, but save nothing for later | ✓ |
+| Waiting | each time that a whole turn is owed, the game waits for one more turn: the picture stays, `update` is not called | ✓ |
+| Example | always at 105 percent: 57 frames per second; at 150: 40; a single frame at 180 among light ones: no wait | ✓ |
+| Sound | music and sounds go on at their speed during the wait | ✓ |
+| Buttons | what is pressed during the wait reaches the next frame | ✓ |
+| Loading | the work of `init` is never owed: the first frame begins at once | ✓ |
+| Save states | what is owed and the turns left are part of them | ✓ |
+| Known by the game | no: neither its load nor its frames per second. The author reads them in the report | ✓ |
+| Slower machine than the reference | keeps the speed, up to 4 turns at once, and does not draw the pictures that nobody sees; beyond, the game slows down there | ✓ |
+| Fewer pictures, to save the battery | chosen by the player, in the native program: the game keeps its speed | ◐ |
+
+The rule is in `core/src/pace.rs`. In the recorded games, Small Time and Lantern Keep never wait; Voxel Strike waits 14 turns out of 15,800 frames, 12 of them while it loads.
 
 ## Determinism
 

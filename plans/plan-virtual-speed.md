@@ -40,6 +40,11 @@ Réponses de l'utilisateur du 2026-12-29 aux questions de l'étude.
 - 2026-12-30 — Limite gardée à 20 millions de points par image, avec de rares ralentissements acceptés sur une machine dont le processeur reste coincé à basse vitesse.
 - 2026-12-30 — Pointes de Voxel Strike au-dessus de 100 % acceptées (environ 1 % des images, 138 % au plus) : les supprimer demanderait de réduire les effets.
 - 2026-12-30 — Moteur TypeScript compilé pour la vitesse : 330 Ko de plus par cartouche acceptés, contre 15 % de travail en moins par image.
+- 2026-12-30 — V5, dépassement avec report : ce qui dépasse 100 % s'accumule, les images légères le remboursent, et le jeu attend un tour chaque fois que le retard
+  atteint 100 %. La règle stricte (101 % = deux tours) est écartée.
+- 2026-12-30 — V5, son : la musique et les sons continuent à leur vitesse pendant que le jeu attend.
+- 2026-12-30 — V5, images par seconde : le jeu ne peut pas les lire. À revoir seulement si un vrai besoin apparaît.
+- 2026-12-30 — V5, machine plus lente que l'uConsole : garder la vitesse et sauter des images, sans les dessiner. Trop lente pour cela, elle ralentit le jeu.
 - 2026-12-30 — La lecture au hasard dans plus de 128 Ko de mémoire échappe au compte : écart accepté, aucun des trois jeux complets n'est touché.
 - 2026-12-29 — L'uConsole peut servir librement aux essais (« tu peux utiliser la uconsole comme tu veux pour les test »), à condition de tout nettoyer après.
 
@@ -100,13 +105,12 @@ Comprendre aussi pourquoi `voxel` en cubes passe de 50 à 235 % selon la directi
 
 **Fait quand :** les trois jeux restent sous 100 % hors chargement, ou l'utilisateur a accepté l'écart.
 
-### ○ V5 — Limite appliquée
+### ✓ V5 — Limite appliquée
 
 - Image trop lourde : attendre 1 tour de plus, ou davantage ; décider ce que deviennent le son et la musique pendant l'attente.
 - 30 images par seconde au choix dans `cart.txt`.
 - Plafond d'images montrées par seconde au choix du joueur dans la runtime, pour la batterie. Le jeu garde sa vitesse et ses points : seules des images ne sont pas
-  montrées (à confirmer avec l'utilisateur).
-- Lecture par le jeu de ses images par seconde : à trancher avec l'utilisateur.
+  montrées.
 - Arrêt d'un jeu bloqué selon les points, et non selon le temps réel.
 - Avertissement de `console publish` pour un jeu qui dépasse souvent.
 - Machine plus lente que l'uConsole : ne pas construire les images qui ne seront pas montrées.
@@ -130,12 +134,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — V3 publiée : dépôt et site à jour, benchmark vérifié en ligne dans Chromium
 - 2026-12-30 — V4 mesurée : Small Time 131 → 70 %, Voxel Strike 80 → 71 % ; objet au ras de l'œil corrigé dans voxel ; 2997 images sur 3000 sur l'uConsole pour les trois jeux
 - 2026-12-30 — V4 faite : pointes restantes et cartouches plus grosses acceptées par l'utilisateur ; commit, dépôt et site mis à jour
+- 2026-12-30 — V5 : règle du report, son qui continue, images par seconde non lisibles, vitesse gardée sur machine lente, choisis par l'utilisateur
+- 2026-12-30 — V5 faite : trop lourd, un jeu ralentit aux mêmes images partout, vérifié sur PC, navigateur et uConsole ; 473 contrôles réussis
 
 ## Reprise
 
 *Mise à jour : 2026-12-30*
 
-- **Où on en est :** V4 faite, commitée, poussée et publiée. Les trois jeux montrent 2997 images sur 3000 sur l'uConsole. uConsole nettoyée.
+- **Où on en est :** V0 à V5 faites, le plan est terminé.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** V5, limite appliquée et plafond d'images par seconde. Commencer par relire l'étape : la règle à appliquer quand un jeu dépasse est un choix de l'utilisateur.
-- **En attente de l'utilisateur :** go pour V5.
+- **Prochaine action :** envoyer le commit et publier le site, après accord ; puis archiver ce plan.
+- **En attente de l'utilisateur :** accord pour l'envoi et la publication ; confirmation des 10 secondes de `init`.

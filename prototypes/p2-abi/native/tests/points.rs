@@ -1,5 +1,6 @@
 //! The points added by the console are compared with those that wasmtime counts by itself, with the same costs.
 
+use headless::machine::Machine;
 use console_core::{POINTS, prepare};
 use wasmtime::{Config, Engine, Instance, Module, OperatorCost, Store, Val};
 
@@ -121,4 +122,35 @@ fn without_counting_nothing_is_added() {
     // The number that counts is not part of a save state.
     assert_eq!(plain.globals, counted.globals);
     assert!(prepare(&counted.wasm, true).err().unwrap().contains("reserved"));
+}
+
+/// Plays a game whose `init` turns `start` times around a loop, and whose `update` never ends. Each turn takes 10 points and more.
+fn stopped(start: u32, body: &str) -> (Result<(), String>, Result<(), String>) {
+    let text = format!(
+        r#"(module
+            (func $call (param i32) (result i32) (i32.add (local.get 0) (i32.const 1)))
+            (func $turn (param $times i32) (local $n i32)
+                (loop $again
+                    (local.set $n {body})
+                    (br_if $again (i32.lt_u (local.get $n) (local.get $times)))))
+            (memory (export "memory") 1 1)
+            (func (export "init") (call $turn (i32.const {start})))
+            (func (export "update") (call $turn (i32.const -1))))"#
+    );
+    let mut machine = Machine::new(&wat::parse_str(text).unwrap(), true).unwrap();
+    let init = machine.init();
+    (init, machine.play(0, Default::default()))
+}
+
+#[test]
+fn a_loop_that_never_ends_is_stopped_by_its_work() {
+    let frozen = |result: Result<(), String>, seconds: u32| result.is_err_and(|e| e.starts_with(&format!("timeout: the work would last more than {seconds} seconds, in ")));
+    // A loop alone, then one that calls a function: they are not watched in the same way.
+    for (body, points) in [("(i32.add (local.get $n) (i32.const 1))", 4), ("(call $call (local.get $n))", 14)] {
+        let turns = |seconds: u32| 1_200_000_000 / points * seconds;
+        let (init, update) = stopped(turns(9), body);
+        assert_eq!(init, Ok(()), "{body}");
+        assert!(frozen(update, 2), "{body}");
+        assert!(frozen(stopped(turns(11), body).0, 10), "{body}");
+    }
 }

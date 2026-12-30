@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::{Console, sprites_text::Files};
 
-const MAGIC: &[u8; 4] = b"FCS3";
+const MAGIC: &[u8; 4] = b"FCS4";
 /// Memory is stored by pages of this size, and pages full of zeros are skipped.
 pub const PAGE: usize = 4096;
 /// Generous bound on the console part: 1024 images of 256x256, and the planes.

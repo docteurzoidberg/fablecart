@@ -1,6 +1,6 @@
 ## This game is in TypeScript
 
-- `game/src/main.ts` exports `init()`, called once, and `update()`, called 60 times per second. Add other `.ts` files next to it and import them
+- `game/src/main.ts` exports `init()`, called once, and `update()`, called 60 times per second (30 with `fps=30`). Add other `.ts` files next to it and import them
   with their extension: `import { x } from "./world.ts"`.
 - `sdk/cart-sdk.d.ts` describes every function of the console: read it first. `import { sprite } from "cart-sdk"`.
 - Pictures: `loadSprites("sprites.txt")` first, in `init()` and not beside the constants, then `usePalette("day")`, `showMap(1, "hall")` and

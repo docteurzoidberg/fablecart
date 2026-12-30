@@ -1,19 +1,21 @@
 //! What a game sounded like, for somebody who reads: an agent cannot listen.
 
-use console_core::{BLOCK, Sound, SoundEvent, VOICES, note_name};
+use console_core::{BLOCK, Sound, SoundEvent, TURNS_PER_SECOND, VOICES, note_name};
 use std::{collections::BTreeMap, fmt::Write};
 
 const FULL: f64 = 32768.0;
 /// Below this level, nobody hears anything: -60 dB.
 const SILENT: f64 = FULL / 1000.0;
 /// Shorter silences are not worth a line.
-const LONG_SILENCE: u32 = 30;
+const LONG_SILENCE: usize = 30;
 
 #[derive(Default)]
 pub struct SoundReport {
     first: u32,
     frame: u32,
     samples: Vec<i16>,
+    /// The frame of each block of sound: one that lasts longer has several.
+    blocks: Vec<u32>,
     events: Vec<(u32, SoundEvent)>,
     voices: usize,
 }
@@ -23,12 +25,23 @@ impl SoundReport {
         Self { first, frame: first, ..Default::default() }
     }
 
+    /// The sound of a new frame.
     pub fn record(&mut self, sound: &mut Sound) {
+        self.add(sound, self.frame);
+        self.frame += 1;
+    }
+
+    /// The sound while the last frame still lasts.
+    pub fn record_wait(&mut self, sound: &mut Sound) {
+        self.add(sound, self.frame - 1);
+    }
+
+    fn add(&mut self, sound: &mut Sound, frame: u32) {
+        self.blocks.push(frame);
         self.samples.extend(sound.output());
         self.voices = self.voices.max(sound.busy_voices());
         let events = sound.events.replace(Vec::new()).unwrap_or_default();
-        self.events.extend(events.into_iter().map(|e| (self.frame, e)));
-        self.frame += 1;
+        self.events.extend(events.into_iter().map(|e| (frame, e)));
     }
 
     /// 48 kHz, stereo, 16 bits.
@@ -52,8 +65,7 @@ impl SoundReport {
     pub fn text(&self) -> String {
         let mut out = String::new();
         let mut line = |text: String| writeln!(out, "{text}").expect("writing to a string");
-        let frames = self.frame - self.first;
-        line(format!("frames {} to {}: {:.1} seconds", self.first, self.frame, f64::from(frames) / 60.0));
+        line(format!("frames {} to {}: {:.1} seconds", self.first, self.frame, self.blocks.len() as f64 / f64::from(TURNS_PER_SECOND)));
         line(format!("peak level: {:.0}%, average loudness: {:.1}%", self.peak_percent(), loudness(&self.samples) * 100.0 / FULL));
         line(format!("voices: {} of {VOICES} at most", self.voices));
 
@@ -109,12 +121,13 @@ impl SoundReport {
         let mut found = Vec::new();
         let mut start = None;
         let quiet = self.samples.chunks(BLOCK * 2).map(|frame| loudness(frame) < SILENT).chain([false]);
-        for (frame, quiet) in (self.first..).zip(quiet) {
+        let frame = |block: usize| self.blocks.get(block).copied().unwrap_or(self.frame);
+        for (block, quiet) in quiet.enumerate() {
             match (quiet, start) {
-                (true, None) => start = Some(frame),
+                (true, None) => start = Some(block),
                 (false, Some(from)) => {
-                    if frame - from >= LONG_SILENCE {
-                        found.push((from, frame));
+                    if block - from >= LONG_SILENCE {
+                        found.push((frame(from), frame(block)));
                     }
                     start = None;
                 }

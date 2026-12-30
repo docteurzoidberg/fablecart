@@ -1,8 +1,10 @@
 //! `cart.txt`: what the console and its page must know about a game. One `key=value` per line.
 
+use crate::TURNS_PER_SECOND;
+
 pub const CARD: &str = "cart.txt";
 pub const MAX_PLAYERS: u32 = 4;
-const KEYS: &str = "id, title, author, players, mouse, debug, icon, cover and source";
+const KEYS: &str = "id, title, author, players, fps, mouse, debug, icon, cover and source";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Card {
@@ -11,6 +13,8 @@ pub struct Card {
     pub title: String,
     pub author: String,
     pub players: u32,
+    /// Frames per second: 60, or 30 for twice the work in each one.
+    pub fps: u32,
     /// The game is played with the mouse, perhaps with other buttons too.
     pub mouse: bool,
     /// The messages of `log` are written. Without it, nothing of them leaves the console.
@@ -24,7 +28,7 @@ pub struct Card {
 }
 
 pub fn parse(text: &str) -> Result<Card, String> {
-    let mut card = Card { players: 1, ..Default::default() };
+    let mut card = Card { players: 1, fps: TURNS_PER_SECOND, ..Default::default() };
     for (index, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
         let error = |message: String| format!("{CARD}:{}: {message}", index + 1);
         let line = line.trim();
@@ -55,6 +59,11 @@ pub fn parse(text: &str) -> Result<Card, String> {
                 "no" => card.debug = false,
                 _ => return Err(error(format!("debug must be yes or no, got \"{value}\""))),
             },
+            "fps" => match value {
+                "60" => card.fps = TURNS_PER_SECOND,
+                "30" => card.fps = TURNS_PER_SECOND / 2,
+                _ => return Err(error(format!("fps must be 60 or 30, got \"{value}\""))),
+            },
             "players" => {
                 let players = value.parse().ok().filter(|p| (1..=MAX_PLAYERS).contains(p));
                 card.players = players.ok_or_else(|| error(format!("players must be a number from 1 to {MAX_PLAYERS}, got \"{value}\"")))?;
@@ -78,8 +87,8 @@ mod tests {
     #[test]
     fn cards_are_read_and_mistakes_name_their_line() {
         let card = parse("# hello\nid=ab-12\ntitle = Zoé = 1\n\nplayers=2\n").unwrap();
-        assert_eq!(card, Card { id: "ab-12".into(), title: "Zoé = 1".into(), players: 2, ..Default::default() });
-        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("name=x", "unknown key \"name\"")] {
+        assert_eq!(card, Card { id: "ab-12".into(), title: "Zoé = 1".into(), players: 2, fps: 60, ..Default::default() });
+        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("name=x", "unknown key \"name\"")] {
             assert!(parse(text).unwrap_err().contains(expected), "{text}");
         }
     }

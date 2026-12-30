@@ -1,5 +1,5 @@
 // Console functions available to TypeScript cartridges.
-// main.ts must export init(), called once, and update(), called 60 times per second.
+// main.ts must export init(), called once, and update(), called 60 times per second, or 30 with `fps=30` in cart.txt.
 
 declare module "cart-sdk" {
   /** The gamepad of the console: a cross, four buttons on the right (A, B, X, Y), two on the shoulders (L, R), START and SELECT. */

@@ -7,7 +7,7 @@ A state freezes the whole console, to go back in time and replay. Not to be conf
 
 | Item | Value | State |
 |---|---|---|
-| Content | WebAssembly memory and variables of the game and of each library, images, loaded picture files, planes, palette, player save, buttons, frame number, randomness | ✓ |
+| Content | WebAssembly memory and variables of the game and of each library, images, loaded picture files, planes, palette, player save, buttons, frame number, work owed and turns left to wait, randomness | ✓ |
 | Sound | loaded sounds and songs, samples, voices, position of the music, echo | ✓ |
 | Exactness | replaying the same buttons gives the same pictures and the same sound again | ✓ |
 | Exchange | a state goes from the browser to the console without a window, and back | ✓ |
@@ -17,7 +17,7 @@ A state freezes the whole console, to go back in time and replay. Not to be conf
 
 ## File format
 
-Little-endian integers. Signature `FCS3`, hash of the cartridge, then the console and the number of modules. For each module,
+Little-endian integers. Signature `FCS4`, hash of the cartridge, then the console and the number of modules. For each module,
 libraries first: its variables (64 bits each) and its memory. Console and memories are cut into pages of 4 KB, and only the pages
 that are not empty are written, with their number. A damaged file, or one from another cartridge, is refused.
 

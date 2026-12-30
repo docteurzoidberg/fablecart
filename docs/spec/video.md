@@ -8,7 +8,7 @@ Code: `prototypes/p2-abi/core/src/lib.rs` and `planes.rs`.
 
 | Item | Value | State |
 |---|---|---|
-| Resolution | 320×240, 60 frames per second | ✓ |
+| Resolution | 320×240, 60 frames per second, or 30 at the choice of the author | ✓ |
 | Screen close to 60 pictures per second (within 0.5%) | one frame for each picture of the screen, sound included: 59.9 gives a game 0.17% slower, without a jump | ✓ |
 | Pixel | 8 bits: a color number | ✓ |
 | Palette | 256 colors among 16.7 million, a single one for the whole screen, changeable at any time | ✓ |

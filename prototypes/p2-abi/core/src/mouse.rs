@@ -3,7 +3,7 @@
 //! Its buttons are two more buttons of player 1. A game that asks to hold the mouse (`capture_mouse`) gets its movement
 //! without any border, and no cursor. The host decides when: a page needs a click of the player, and can lose it.
 
-use crate::{Console, HEIGHT, Origin, Sprite, WIDTH, WINDOW, card::CARD, draw_sprite, state::Reader};
+use crate::{Console, HEIGHT, Origin, Sprite, WIDTH, WINDOW, card::CARD, Place, draw_sprite, state::Reader};
 
 /// Left and right buttons, after the 12 of the gamepad.
 pub const CLICK: u32 = 12;
@@ -28,6 +28,12 @@ pub struct MouseInput {
     pub motion: (i32, i32),
     /// The host can give the mouse to a game that asks for it.
     pub available: bool,
+}
+
+/// The cursor of a finished frame.
+pub(crate) enum Shown {
+    Picture(Sprite),
+    Arrow(i32, i32),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -128,20 +134,22 @@ impl Console {
         self.mouse.wanted && !self.mouse.refused
     }
 
-    /// Above everything else, on the finished picture.
-    pub(crate) fn draw_cursor(&mut self) {
+    /// Decides what the cursor shows in the frame that ends, and counts its work.
+    pub(crate) fn place_cursor(&mut self) {
+        self.cursor = None;
         let (x, y) = self.mouse.position;
         if self.mouse.refused || self.mouse.position == NOWHERE || self.mouse.captured || self.mouse.cursor == Cursor::Hidden {
             return;
         }
         if let Cursor::Picture { name, since, origin } = self.mouse.cursor.clone() {
-            match self.library.animated(&name, i64::from(self.frame) - i64::from(since)) {
+            match self.library.animated(&name, self.turns_since(since.into())) {
                 Ok(image) => {
                     if let Ok(image) = usize::try_from(image) {
                         let origin = Origin::new(origin[0], origin[1], origin[2]);
                         let sprite = Sprite { image, x, y, flags: 0, priority: WINDOW, angle: 0.0, zoom: 1.0, origin, colors: None };
-                        let (kind, points) = draw_sprite(&mut self.screen, &self.images[image], &sprite);
-                        self.count(kind, points);
+                        let place = Place::new(&self.images[image], &sprite);
+                        self.count(place.kind, place.points);
+                        self.cursor = Some(Shown::Picture(sprite));
                     }
                     return;
                 }
@@ -149,6 +157,16 @@ impl Console {
                 Err(message) => self.warn(&format!("cursor: {message}")),
             }
         }
+        self.cursor = Some(Shown::Arrow(x, y));
+    }
+
+    /// Above everything else, on the finished picture.
+    pub(crate) fn draw_cursor(&mut self) {
+        let (x, y) = match &self.cursor {
+            None => return,
+            Some(Shown::Picture(sprite)) => return draw_sprite(&mut self.screen, &self.images[sprite.image], sprite),
+            Some(Shown::Arrow(x, y)) => (*x, *y),
+        };
         // The arrow has the colors of the game, whatever its palette is.
         let light = |color: &u32| (color >> 16 & 255) * 3 + (color >> 8 & 255) * 6 + (color & 255);
         let entry = |found: Option<(usize, &u32)>| found.map_or(0, |(index, _)| index as u8);

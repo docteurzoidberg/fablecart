@@ -1,10 +1,11 @@
 //! Trial: plays a cartridge in a window, without a browser.
 //!
-//! fablecart-window CART.wasm [--window] [--saves DIR] [--inputs FILE] [--frames N] [--report FILE] [--mute] [--uncounted]
+//! fablecart-window CART.wasm [--window] [--saves DIR] [--inputs FILE] [--frames N] [--report FILE] [--pictures N] [--mute] [--uncounted]
 //!
 //! It fills the screen, or stays in a window with --window. F11 changes, Escape leaves, as well as START and SELECT held for a second.
 //! --saves keeps what each game saves in this folder: without it, nothing is kept.
 //! --inputs plays a recording at normal speed, --frames stops after N frames, --report writes measures of every frame.
+//! --pictures shows N pictures a second at most, to save the battery: the game keeps its speed.
 //! --mute plays silence: the sound card still gives its rhythm.
 //!
 //! Throwaway: no isolation, no mouse, and no menu.
@@ -14,7 +15,7 @@ mod pace;
 mod sdl;
 mod speaker;
 
-use console_core::{HEIGHT, InputScript, WIDTH, card, resources};
+use console_core::{HEIGHT, InputScript, TURNS_PER_SECOND, WIDTH, card, resources};
 use headless::machine::Machine;
 use pace::Pace;
 use sdl::Sdl;
@@ -36,10 +37,12 @@ struct Args {
     report: Option<PathBuf>,
     counted: bool,
     mute: bool,
+    /// Turns of the console between two pictures.
+    every: u32,
 }
 
 fn parse_args() -> Result<Args, String> {
-    let mut args = Args { cart: PathBuf::new(), fullscreen: true, saves: None, inputs: None, frames: None, report: None, counted: true, mute: false };
+    let mut args = Args { cart: PathBuf::new(), fullscreen: true, saves: None, inputs: None, frames: None, report: None, counted: true, mute: false, every: 1 };
     let mut list = std::env::args().skip(1);
     while let Some(arg) = list.next() {
         let mut value = || list.next().ok_or(format!("{arg} needs a value"));
@@ -50,6 +53,10 @@ fn parse_args() -> Result<Args, String> {
             "--saves" => args.saves = Some(value()?.into()),
             "--inputs" => args.inputs = Some(value()?.into()),
             "--report" => args.report = Some(value()?.into()),
+            "--pictures" => {
+                let pictures = value()?.parse().ok().filter(|n| (1..=TURNS_PER_SECOND).contains(n));
+                args.every = TURNS_PER_SECOND / pictures.ok_or(format!("--pictures needs a number from 1 to {TURNS_PER_SECOND}"))?;
+            }
             "--frames" => args.frames = Some(value()?.parse().map_err(|_| "--frames needs a number")?),
             _ if arg.starts_with("--") => return Err(format!("unknown option {arg}")),
             _ => args.cart = arg.into(),
@@ -98,6 +105,8 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     let (mut pace, mut speaker, mut measures) = (Pace::default(), Speaker::new(), Measures::default());
     let mut rgba = vec![0; WIDTH * HEIGHT * 4];
     let (mut tapped, mut leaving) = (0, 0);
+    // Turns since the last picture, and whether there is a new one to show.
+    let (mut since, mut changed) = (args.every, false);
     let started = Instant::now();
     let mut last = started;
     'game: loop {
@@ -116,17 +125,24 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         let wanted = pace.frames((now - last).as_secs_f64());
         last = now;
         for _ in 0..wanted {
+            since += 1;
+            if machine.console().waiting() > 0 {
+                machine.live.store.data_mut().console.wait();
+                play_sound(&sdl, &machine, &mut speaker, args.mute);
+                continue;
+            }
+            changed = true;
             let frame = machine.console().frame() as u32;
             if args.frames.is_some_and(|limit| frame >= limit) {
                 break 'game;
             }
             let begin = Instant::now();
             match &script {
-                Some(script) => machine.frame(script)?,
+                Some(script) => machine.compute(script.buttons(frame), script.mouse(frame))?,
                 None => {
                     let held = inputs::held(&sdl, &pads, card.players as usize) | tapped;
                     leaving = if held & START_AND_SELECT == START_AND_SELECT { leaving + 1 } else { 0 };
-                    machine.play(held, Default::default())?;
+                    machine.compute(held, Default::default())?;
                     tapped = 0;
                 }
             }
@@ -134,17 +150,11 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
                 measures.computing.push(milliseconds(begin.elapsed()));
             }
             machine.messages.clear();
-            machine.live.take_points();
             if sdl.has_sound() {
-                let waiting = sdl.waiting();
+                let waiting = play_sound(&sdl, &machine, &mut speaker, args.mute);
                 if args.report.is_some() {
                     measures.queued.push(waiting);
                 }
-                let mut samples = speaker.block(machine.console().sound.output(), waiting);
-                if args.mute {
-                    samples.fill(0);
-                }
-                sdl.play(&samples);
             }
             if let (Some(place), Some(save)) = (&place, machine.live.store.data_mut().console.new_save()) {
                 keep(place, save).unwrap_or_else(|e| eprintln!("{}: {e}", place.display()));
@@ -158,7 +168,13 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
             continue;
         }
         let begin = Instant::now();
-        machine.console().write_rgba(&mut rgba);
+        // Only pictures that are shown are built. The others still wait for the screen: it gives the rhythm.
+        if changed && since >= args.every {
+            (since, changed) = (0, false);
+            let console = &mut machine.live.store.data_mut().console;
+            console.draw_picture();
+            console.write_rgba(&mut rgba);
+        }
         sdl.show(&rgba);
         let drawn = Instant::now();
         sdl.present();
@@ -180,6 +196,20 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         fs::write(path, report.to_string())?;
     }
     Ok(())
+}
+
+/// Gives the sound of this turn to the sound card. Returns what still waited there.
+fn play_sound(sdl: &Sdl, machine: &Machine, speaker: &mut Speaker, mute: bool) -> usize {
+    if !sdl.has_sound() {
+        return 0;
+    }
+    let waiting = sdl.waiting();
+    let mut samples = speaker.block(machine.console().sound.output(), waiting);
+    if mute {
+        samples.fill(0);
+    }
+    sdl.play(&samples);
+    waiting
 }
 
 /// The card of the game, or that of a game without one.

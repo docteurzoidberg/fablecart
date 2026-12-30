@@ -30,6 +30,7 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 | `id` | tiré au hasard, donné par `console new`, ou par `console build` s'il manque ; la sauvegarde du joueur lui appartient | ✓ |
 | `title`, `author` | montrés par la page | ✓ |
 | `players` | 1 à 4, pour les manettes | ✓ |
+| `fps` | images par seconde : `60`, la valeur habituelle, ou `30`, avec deux fois plus de travail dans chacune, voir [cpu.md](cpu.fr.md) | ✓ |
 | `mouse` | `yes` quand le jeu lit la souris, `no` sinon et quand la ligne manque | ✓ |
 | `debug` | `yes` pendant que l'auteur cherche une erreur : les messages de `log` sont écrits. `no` sinon et quand la ligne manque : rien n'en sort de la console | ✓ |
 | `icon` | une image du jeu, `PLANCHE`, `PLANCHE:NUMÉRO` ou `PLANCHE.NOM`, ou un fichier PNG de 256×256 au plus | ✓ |

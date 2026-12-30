@@ -3,7 +3,7 @@
 //! headless CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--picture-hashes FILE] [--png FILE]
 //!          [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
 //!          [--wav FILE] [--sound-report FILE] [--json FILE] [--log FILE] [--shots LIST --shots-dir DIR]
-//!          [--start-save FILE] [--end-save FILE] [--points FILE] [--times FILE] [--uncounted]
+//!          [--start-save FILE] [--end-save FILE] [--points FILE] [--turns FILE] [--times FILE] [--uncounted]
 //!
 //! --frames is the number of the last frame, also after --load.
 //! --hashes covers the screen, the palette and the sound. --picture-hashes only covers what the player sees: two games
@@ -14,7 +14,8 @@
 //! --json writes everything an agent wants to know about the run, even when the cartridge fails.
 //! --start-save gives the game what it kept for its player, --end-save writes what it keeps at the end.
 //! --log writes every message of the game, one per line, with its frame.
-//! --points writes the work of each frame, in points: it is the same on every machine.
+//! --points writes the work of each frame, in points: it is the same on every machine. --turns writes how long each frame lasts,
+//! in turns of the console, 60 a second: more than one when the work is above the limit.
 //! --times writes how long each frame took, in microseconds.
 //! --uncounted does not count it, to measure what counting costs.
 //! --history measures what keeping every frame in memory would cost.
@@ -49,6 +50,7 @@ struct Args {
     start_save: Option<String>,
     end_save: Option<String>,
     points: Option<String>,
+    turns: Option<String>,
     times: Option<String>,
     counted: bool,
 }
@@ -62,7 +64,7 @@ fn parse_args() -> Result<Args, String> {
         cart: String::new(), frames: 600, inputs: None, hashes: None, picture_hashes: None, png: None,
         save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
         json: None, log: None, shots: Vec::new(), shots_dir: ".".into(), start_save: None, end_save: None,
-        points: None, times: None, counted: true,
+        points: None, turns: None, times: None, counted: true,
     };
     let mut list = std::env::args().skip(1);
     while let Some(arg) = list.next() {
@@ -75,6 +77,7 @@ fn parse_args() -> Result<Args, String> {
             "--load" => args.load = Some(value()?),
             "--history" => args.history = true,
             "--points" => args.points = Some(value()?),
+            "--turns" => args.turns = Some(value()?),
             "--times" => args.times = Some(value()?),
             "--uncounted" => args.counted = false,
             "--inputs" => args.inputs = Some(value()?),
@@ -156,11 +159,12 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
     let mut hashes = Vec::new();
     let mut points = Vec::new();
     let mut times = Vec::new();
-    machine.live.take_points();
+    let mut turns = Vec::new();
     let mut pictures = Vec::new();
     let mut slowest = Duration::ZERO;
     let mut rewind = None;
     report.sound = SoundReport::new(first);
+    report.full_load = machine.console().full_load();
     let mut history = args.history.then(History::default);
     let started = Instant::now();
     for frame in first..args.frames {
@@ -178,10 +182,9 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
         machine.frame(script)?;
         let spent = begin.elapsed();
         slowest = slowest.max(spent);
-        let work = machine.live.take_points();
-        points.push(work.total());
+        points.push(machine.spent.total());
         times.push(spent);
-        report.record_work(frame, &work);
+        report.record_work(frame, &machine.spent);
         report.record(frame, spent, &mut machine.live.store.data_mut().console)?;
         hashes.push(machine.console().frame_hash());
         if args.picture_hashes.is_some() {
@@ -190,6 +193,14 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
         if let Some(history) = &mut history {
             let memories: Vec<_> = machine.live.parts.iter().map(|(m, _)| m.data(&machine.live.store)).collect();
             history.record(&memories.concat());
+        }
+        let waiting = machine.console().waiting();
+        report.record_waits(frame, waiting);
+        turns.push(waiting + 1);
+        for _ in 0..waiting {
+            let console = &mut machine.live.store.data_mut().console;
+            console.wait();
+            report.sound.record_wait(&mut console.sound);
         }
     }
     eprintln!("{} frames in {:?}, slowest update {slowest:?}", hashes.len(), started.elapsed());
@@ -207,7 +218,11 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
         for expected in &hashes[position..] {
             let frame = machine.console().frame();
             machine.frame(script)?;
-            if machine.console().frame_hash() != *expected {
+            let same = machine.console().frame_hash() == *expected;
+            while machine.console().waiting() > 0 {
+                machine.live.store.data_mut().console.wait();
+            }
+            if !same {
                 return Err(format!("the replay differs at frame {frame}").into());
             }
         }
@@ -215,6 +230,9 @@ fn play(args: &Args, script: &InputScript, machine: &mut Machine, report: &mut R
     }
     if let Some(path) = &args.points {
         fs::write(path, points.iter().map(|p| format!("{p}\n")).collect::<String>())?;
+    }
+    if let Some(path) = &args.turns {
+        fs::write(path, turns.iter().map(|t| format!("{t}\n")).collect::<String>())?;
     }
     if let Some(path) = &args.times {
         fs::write(path, times.iter().map(|t| format!("{:.1}\n", t.as_secs_f64() * 1e6)).collect::<String>())?;

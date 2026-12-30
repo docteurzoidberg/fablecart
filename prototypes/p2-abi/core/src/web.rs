@@ -2,7 +2,7 @@
 //! imported by the cartridge directly. Block transfers go through `transfer`:
 //! the page copies cartridge memory there, then calls the matching function.
 
-use crate::{Console, FULL_LOAD, InputScript, MAX_TRANSFER, MouseInput, PIXELS, Prepared, picture_files, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
+use crate::{Console, InputScript, MAX_TRANSFER, MORE_TO_START, MouseInput, PIXELS, Prepared, picture_files, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
 use std::{cell::RefCell, sync::Arc};
 
 struct Host {
@@ -303,8 +303,40 @@ pub extern "C" fn begin_frame(players_1_2: u32, players_3_4: u32) {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn end_frame() {
-    with(|h| h.console.end_frame())
+pub extern "C" fn finish_frame() {
+    with(|h| h.console.finish_frame())
+}
+
+/// The work of the frame that just ended: see `Console::settle`.
+#[unsafe(no_mangle)]
+pub extern "C" fn settle(points: f64) {
+    with(|h| h.console.settle(points as u64))
+}
+
+/// Turns to pass with `wait_turn` before the next frame.
+#[unsafe(no_mangle)]
+pub extern "C" fn waiting() -> u32 {
+    with(|h| h.console.waiting())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wait_turn() {
+    with(|h| h.console.wait())
+}
+
+/// What to say when the game was stopped because its work never ended. Its place is in the buffer.
+#[unsafe(no_mangle)]
+pub extern "C" fn frozen_message() -> i32 {
+    with(|h| {
+        let message = crate::frozen_message(&String::from_utf8_lossy(&h.buffer));
+        answer(h, Ok(message.into_bytes()))
+    })
+}
+
+/// Points that `init` may use above those of a frame.
+#[unsafe(no_mangle)]
+pub extern "C" fn more_to_start() -> f64 {
+    MORE_TO_START as f64
 }
 
 /// Work done by the console since the last call, in points.
@@ -315,17 +347,21 @@ pub extern "C" fn take_work() -> f64 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn full_load() -> f64 {
-    FULL_LOAD as f64
+    with(|h| h.console.full_load() as f64)
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn frame_hash() -> u64 {
-    with(|h| h.console.frame_hash())
+    with(|h| {
+        h.console.draw_picture();
+        h.console.frame_hash()
+    })
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn render_rgba() -> *const u8 {
     with(|h| {
+        h.console.draw_picture();
         h.console.write_rgba(&mut h.rgba);
         h.rgba.as_ptr()
     })
@@ -456,6 +492,7 @@ pub extern "C" fn global_type(module: usize, index: usize) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn save_state() -> i32 {
     with(|h| {
+        h.console.draw_picture();
         let mut reader = Reader(&h.buffer);
         let mut read = |globals: usize| {
             let size = reader.u32()? as usize;

@@ -73,6 +73,19 @@ try {
     const cut = game("run", "--frames", "100");
     check(`${language}: a long log is cut aloud`, cut.log?.length === 200 && cut.warnings.some((w) => w.includes("of 300 messages")) && readFileSync(join(folder, "out/reports/log.txt"), "utf8").split("\n").length === 301, cut.warnings);
     writeFileSync(join(folder, "game/cart.txt"), quiet);
+    // Too heavy for 60 frames a second, not for 30.
+    const heavy = language === "rust"
+      ? "        for i in 0..10_000_000 { std::hint::black_box(i); }"
+      : "  for (let i = 0; i < 28000; i++) heavy = (heavy * 3 + i) | 0;";
+    writeFileSync(join(folder, source), original.replace(end, `${heavy}\n${end}`) + (language === "rust" ? "" : "\nlet heavy = 0;\n"));
+    const slow = game("run", "--frames", "100");
+    check(`${language}: a heavy game slows down, and it is told`, slow.load?.average_percent > 110 && slow.load.average_percent < 190 && slow.load.seconds_lost > 0.1 && slow.warnings.some((w) => w.startsWith("too heavy: ")), slow.error ?? JSON.stringify(slow.load));
+    check(`${language}: publishing a heavy game is told`, game("build").warnings?.some((w) => w.startsWith("too heavy: ") && w.includes("out/reports/run.json")));
+    writeFileSync(join(folder, "game/cart.txt"), quiet.replace("fps=60", "fps=30"));
+    const half = game("run", "--frames", "100");
+    check(`${language}: 30 frames a second have twice the work`, half.load?.seconds_lost === 0 && !half.warnings.some((w) => w.startsWith("too heavy: ")) && Math.abs(half.load.average_percent * 2 - slow.load.average_percent) < 5, half.error ?? JSON.stringify(half.load));
+    check(`${language}: nothing is told about another version`, !game("build").warnings?.some((w) => w.startsWith("too heavy: ")));
+    writeFileSync(join(folder, "game/cart.txt"), quiet);
     writeFileSync(join(folder, source), original);
     check(`${language}: wrong buttons are explained`, game("run", "--press", "3 jump").error.includes("left, right, up, down, a, b, start, select, x, y, l, r"));
 

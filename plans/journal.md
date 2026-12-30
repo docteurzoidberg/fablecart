@@ -4,6 +4,41 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-30 — plan-virtual-speed V5
+
+**Fait.** Le travail au-dessus de 100 % est dû : le jeu attend un tour chaque fois qu'un tour entier est dû (`core/src/pace.rs`). Mêmes tours dans la page, sans fenêtre et dans la
+fenêtre d'essai. `fps=30` dans `cart.txt`, avertissement « too heavy » dans `console run` et `console build`, jeu bloqué arrêté par ses points.
+
+**Limite de `init`.** 2 secondes ne suffisaient pas : la démo des plans calcule 6,5 s de console au chargement, Small Time 0,8 s, les autres moins de 0,7 s. `init` a donc 10 secondes, et
+son travail n'est pas dû. Choix de Claude, à confirmer par l'utilisateur. Le compteur part de -(10 - 2) secondes. Une boucle sans appel se compare à ce qui restait au début de sa fonction :
+lire le compteur global à chaque tour de boucle coûtait environ 5 % sur Voxel Strike.
+
+**uConsole et PC**, sans fenêtre : empreintes et tours identiques pour la scène trop lourde (600 images), Voxel Strike avec défaite (8000), Small Time et Lantern Keep (5000 chacun).
+
+**uConsole, fenêtre native, plein écran, sans son audible.** Scène trop lourde : 11,86 s pour 711 tours (11,87 s sur PC). Voxel Strike avec défaite : 134,6 s pour 8068 tours. Trois jeux :
+0, 2 et 5 images manquées sur 3000. Attention : le compteur d'images montrées compte aussi l'image répétée pendant une attente. Avec `--pictures 30`, montrer prend 1,59 ms en moyenne au lieu de
+1,81 : gain petit, consommation toujours à mesurer. Résultats dans `prototypes/p10-speed/build/measures/v5/`. Dossier effacé de l'uConsole.
+
+**Contrôles.** `tools/check.sh` : 473 réussis, 0 échec.
+
+## 2026-12-30 — plan-virtual-speed V5
+
+**Règles comparées avant de coder.** Deux façons d'appliquer Q1 (une image trop lourde dure plus longtemps), simulées sur les points des cinq parties enregistrées :
+
+- **stricte** : chaque image dure sa charge arrondie au tour au-dessus (105 % = 2 tours) ;
+- **avec report** : `retard = max(0, retard + charge − 100 %)`, et un tour d'attente à chaque fois que le retard atteint 100 %. Les images légères remboursent.
+
+| Partie | Tours ajoutés, stricte | avec report |
+|---|---|---|
+| Lantern Keep, victoire (7 120 images) | 9 | 0 |
+| Small Time, partie gagnée (17 300) | 30 | 0 |
+| Small Time, partie perdue (12 000) | 4 | 0 |
+| Voxel Strike, victoire (15 800) | 137 | 14, dont 12 au chargement |
+| Voxel Strike, défaite, sol lissé (10 500) | 260 | 68, dont 48 au chargement |
+
+Charge constante, images par seconde : 105 % = 30 (stricte) ou 57 (report) ; 130 % = 30 ou 46 ; 150 % = 30 ou 40 ; 210 % = 20 ou 29.
+Le retard ferait partie de l'état de la console (sauvegardes d'état).
+
 ## 2026-12-30 — plan-virtual-speed V4
 
 **Les trois jeux allégés, sans changer leurs règles.** Parties enregistrées rejouées avant et après : même son et mêmes images, à quelques points près (4 au plus sur 76 800

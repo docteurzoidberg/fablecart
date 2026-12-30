@@ -5,12 +5,20 @@
 //! runs adds them up in a local variable, which engines keep in a register, and gives the total when it returns.
 //!
 //! A function left by an exception loses its points: the same ones everywhere.
+//!
+//! Each turn of a loop also compares the points with `MOST_POINTS`, so that a game that never ends stops at the same place everywhere.
+//! A function that calls itself for ever without a loop is not seen: the hosts also have a limit of time, much longer.
 
+use crate::MOST_POINTS;
 use wasm_encoder::{BlockType, Encode, Instruction};
 use wasmparser::{Catch, FuncType, FunctionBody, Operator, ValType};
 
-/// Global that holds the points since the host last set it to zero.
+/// Global that holds the points since the host last set it to zero, or `FROZEN` when the game was stopped because of them.
+/// A host that starts below zero allows as much more.
 pub const POINTS: &str = "__points";
+
+/// Value of the global after a loop that did not end.
+pub const FROZEN: i64 = i64::MIN;
 
 /// What the metered functions of a module need to know about it.
 #[derive(Default)]
@@ -68,6 +76,9 @@ fn cost(operator: &Operator, imports: &[bool]) -> u32 {
 }
 
 enum Edit {
+    /// Stops the game here, at the beginning of a loop, when it did too much. With `calls`, the points of the functions called count too:
+    /// reading the global each time is slower, so other loops compare with what was left when the function began.
+    Limit { calls: bool },
     /// Adds points before the instruction.
     Add(u32),
     /// Adds points for a length on the stack: keeps it before the instruction, counts it after.
@@ -79,6 +90,8 @@ enum Edit {
 }
 
 struct Label {
+    /// Place of the `Limit` of a loop in the list of edits.
+    limit: Option<usize>,
     is_loop: bool,
     /// A branch leads to its end.
     targeted: bool,
@@ -89,13 +102,24 @@ struct Label {
 /// Finds where points must be added, with the offset of each instruction concerned.
 fn edits(body: &FunctionBody, imports: &[bool]) -> Result<Vec<(usize, Edit)>, wasmparser::BinaryReaderError> {
     let mut edits = Vec::new();
-    let mut labels = vec![Label { is_loop: false, targeted: true, dead: false }];
+    let mut labels = vec![Label { limit: None, is_loop: false, targeted: true, dead: false }];
     let mut dead = false;
     let mut pending = 0u32;
+    // The last instruction began a loop.
+    let mut entered = false;
     let mut reader = body.get_operators_reader()?;
     while !reader.eof() {
         let (operator, offset) = reader.read_with_offset()?;
         let offset = offset as usize;
+        if std::mem::take(&mut entered) {
+            labels.last_mut().expect("the loop").limit = Some(edits.len());
+            edits.push((offset, Edit::Limit { calls: false }));
+        }
+        if matches!(operator, Operator::Call { .. } | Operator::CallIndirect { .. }) {
+            for limit in labels.iter().filter_map(|label| label.limit) {
+                edits[limit].1 = Edit::Limit { calls: true };
+            }
+        }
         if !dead {
             pending = pending.saturating_add(cost(&operator, imports));
         }
@@ -107,23 +131,24 @@ fn edits(body: &FunctionBody, imports: &[bool]) -> Result<Vec<(usize, Edit)>, wa
         let mut leaves = false;
         let mut ends = false;
         match &operator {
-            Operator::Block { .. } => labels.push(Label { is_loop: false, targeted: false, dead }),
+            Operator::Block { .. } => labels.push(Label { limit: None, is_loop: false, targeted: false, dead }),
             Operator::TryTable { try_table } => {
                 for catch in &try_table.catches {
                     match catch {
                         Catch::One { label, .. } | Catch::OneRef { label, .. } | Catch::All { label } | Catch::AllRef { label } => target(*label),
                     }
                 }
-                labels.push(Label { is_loop: false, targeted: false, dead });
+                labels.push(Label { limit: None, is_loop: false, targeted: false, dead });
             }
             Operator::Loop { .. } => {
                 leaves = true;
-                labels.push(Label { is_loop: true, targeted: false, dead });
+                entered = !dead;
+                labels.push(Label { limit: None, is_loop: true, targeted: false, dead });
             }
             Operator::If { .. } => {
                 leaves = true;
                 // Both sides join at its end.
-                labels.push(Label { is_loop: false, targeted: true, dead });
+                labels.push(Label { limit: None, is_loop: false, targeted: true, dead });
             }
             Operator::Else => {
                 leaves = true;
@@ -236,11 +261,11 @@ impl Meter {
         }
         (groups + 2).encode(&mut out);
         out.extend(&module[groups_start..start]);
-        for (count, ty) in [(1u32, wasm_encoder::ValType::I64), (1, wasm_encoder::ValType::I32)] {
+        for (count, ty) in [(2u32, wasm_encoder::ValType::I64), (1, wasm_encoder::ValType::I32)] {
             count.encode(&mut out);
             ty.encode(&mut out);
         }
-        let (points, length) = (total, total + 1);
+        let (points, left, length) = (total, total + 1, total + 2);
         let add = |out: &mut Vec<u8>, added: &[Instruction]| {
             write(out, &[Instruction::LocalGet(points)]);
             write(out, added);
@@ -252,6 +277,10 @@ impl Meter {
             ([one], _) => BlockType::Result(encoded(*one)),
             (_, ty) => BlockType::FunctionType(ty.expect("made for several results")),
         };
+        if edits.iter().any(|(_, edit)| matches!(edit, Edit::Limit { calls: false })) {
+            let most = Instruction::I64Const(MOST_POINTS as i64);
+            write(&mut out, &[most, Instruction::GlobalGet(self.global), Instruction::I64Sub, Instruction::LocalSet(left)]);
+        }
         // Branches out of the function now lead to the end of this block.
         write(&mut out, &[Instruction::Block(block)]);
         let mut copied = start;
@@ -260,6 +289,17 @@ impl Meter {
             out.extend(&module[copied..offset]);
             copied = offset;
             match edit {
+                Edit::Limit { calls } => {
+                    write(&mut out, &[Instruction::LocalGet(points)]);
+                    if calls {
+                        write(&mut out, &[Instruction::GlobalGet(self.global), Instruction::I64Add, Instruction::I64Const(MOST_POINTS as i64)]);
+                    } else {
+                        write(&mut out, &[Instruction::LocalGet(left)]);
+                    }
+                    let stop = [Instruction::I64Const(FROZEN), Instruction::GlobalSet(self.global), Instruction::Unreachable, Instruction::End];
+                    write(&mut out, &[Instruction::I64GtS, Instruction::If(BlockType::Empty)]);
+                    write(&mut out, &stop);
+                }
                 Edit::Add(count) => add(&mut out, &[Instruction::I64Const(i64::from(count))]),
                 Edit::TailCall => self.give(&mut out, Instruction::LocalGet(points)),
                 Edit::Return(depth) => {

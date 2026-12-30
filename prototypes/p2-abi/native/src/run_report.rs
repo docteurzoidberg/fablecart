@@ -1,7 +1,7 @@
 //! Everything an agent wants to know about a run: pictures, values, messages, sound and speed.
 
 use crate::{FULL_LOAD, KINDS, Spent, sound_report::SoundReport};
-use console_core::{Console, HEIGHT, PIXELS, WIDTH, font};
+use console_core::{Console, HEIGHT, PIXELS, TURNS_PER_SECOND, WIDTH, font};
 use serde_json::json;
 use std::{collections::BTreeMap, error::Error, fs, path::{Path, PathBuf}, time::Duration};
 
@@ -71,8 +71,12 @@ pub struct RunReport {
     work: Vec<u64>,
     /// The same in the frame with the most points, and that frame.
     heaviest: (Vec<u64>, u32),
-    /// Frames with more points than a load of 100 percent, and the first one.
+    /// Points of a load of 100 percent for this game.
+    pub full_load: u64,
+    /// Frames with more points than that, and the first one.
     over: (u32, u32),
+    /// Turns that the game waited because of its work, and the first frame that made it wait.
+    waits: (u32, u32),
     /// Most sprites in a frame, and that frame.
     sprites: (usize, u32),
     previous: Vec<u8>,
@@ -95,7 +99,9 @@ impl RunReport {
             modules: Vec::new(),
             work: Vec::new(),
             heaviest: (Vec::new(), 0),
+            full_load: FULL_LOAD,
             over: (0, 0),
+            waits: (0, 0),
             sprites: (0, 0),
             previous: Vec::new(),
             still_since: 0,
@@ -143,7 +149,7 @@ impl RunReport {
         for (sum, points) in self.work.iter_mut().zip(&parts) {
             *sum += points;
         }
-        if spent.total() > FULL_LOAD {
+        if spent.total() > self.full_load {
             self.over = (self.over.0 + 1, if self.over.0 == 0 { frame } else { self.over.1 });
         }
         if self.heaviest.0.is_empty() || spent.total() > self.heaviest.0.iter().sum() {
@@ -151,12 +157,30 @@ impl RunReport {
         }
     }
 
+    /// `turns` is what comes after the frame before the next one.
+    pub fn record_waits(&mut self, frame: u32, turns: u32) {
+        let slower = turns.saturating_sub(self.usual_turns() - 1);
+        if slower > 0 {
+            self.waits = (self.waits.0 + slower, if self.waits.0 == 0 { frame } else { self.waits.1 });
+        }
+    }
+
+    /// Turns of a frame that is not too heavy: 2 at 30 frames a second.
+    fn usual_turns(&self) -> u32 {
+        (self.full_load / FULL_LOAD) as u32
+    }
+
+    /// Seconds that the game lost because of its work.
+    fn seconds_lost(&self) -> f64 {
+        (f64::from(self.waits.0) * 100.0 / f64::from(TURNS_PER_SECOND)).round() / 100.0
+    }
+
     /// The load, and what costs the most.
     fn load(&self, frames: u32) -> serde_json::Value {
         if self.work.is_empty() {
             return serde_json::Value::Null;
         }
-        let percent = |points: u64, frames: u32| ((points as f64 * 1000.0 / FULL_LOAD as f64 / f64::from(frames)).round()) / 10.0;
+        let percent = |points: u64, frames: u32| ((points as f64 * 1000.0 / self.full_load as f64 / f64::from(frames)).round()) / 10.0;
         let names: Vec<&str> = self.modules.iter().map(String::as_str).chain(KINDS.iter().map(|(_, name)| *name)).collect();
         let most_expensive = |work: &[u64], frames: u32| {
             let mut list: Vec<_> = work.iter().zip(&names).filter(|(points, _)| percent(**points, frames) > 0.0).collect();
@@ -168,14 +192,15 @@ impl RunReport {
             "heaviest_percent": percent(self.heaviest.0.iter().sum(), 1),
             "heaviest_frame": self.heaviest.1,
             "frames_over_100": self.over.0,
+            "seconds_lost": self.seconds_lost(),
             "average": most_expensive(&self.work, frames),
             "heaviest": most_expensive(&self.heaviest.0, 1),
-            "note": "percents of what a small computer can do in one frame; the same on every machine. 100 is provisional",
+            "note": "percents of what a small computer can do in one frame; the same on every machine. What is above 100 slows the game down until lighter frames pay it back",
         })
     }
 
     fn end_still(&mut self, frame: u32) {
-        if frame - self.still_since >= STILL {
+        if (frame - self.still_since) * self.usual_turns() >= STILL {
             self.still.push((self.still_since, frame - 1));
         }
     }
@@ -234,11 +259,16 @@ impl RunReport {
         warnings.extend(report.lines().filter_map(|l| l.strip_prefix("WARNING ")).map(|l| format!("sound {l}")));
         warnings.extend(self.still.iter().map(|(from, to)| format!("the picture does not change from frame {from} to {to}")));
         let load = self.load(frames.max(1));
-        // A few heavy frames are often a loading: the report gives the heaviest one anyway.
-        if self.over.0 > 2 && self.over.0 * 100 > frames {
+        // A short wait is often a loading: the report gives it anyway.
+        let turns = frames * self.usual_turns() + self.waits.0;
+        if self.waits.0 * 100 > turns {
             warnings.push(format!(
-                "too heavy for a small computer: {} frames of {frames} above a load of 100 percent, first at frame {}, the heaviest is frame {} with {} percent",
-                self.over.0, self.over.1, self.heaviest.1, load["heaviest_percent"]
+                "too heavy: the game slows down and loses {} seconds out of {:.0}, first at frame {}, the heaviest is frame {} with a load of {} percent",
+                self.seconds_lost(),
+                f64::from(turns) / f64::from(TURNS_PER_SECOND),
+                self.waits.1,
+                self.heaviest.1,
+                load["heaviest_percent"]
             ));
         }
         let skipped: Vec<_> = self.wanted.iter().filter(|f| !self.shots.iter().any(|(s, _)| s == *f)).collect();

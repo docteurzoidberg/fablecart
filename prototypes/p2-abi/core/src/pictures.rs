@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use crate::{
-    Kind, work,
+    Kind, TURNS_PER_SECOND, work,
     Console, HEIGHT, Image, MAX_IMAGES, WIDTH,
     card::{self, CARD},
     default_palette,
@@ -60,13 +60,13 @@ impl Library {
         Ok((sheet, &self.loaded[file].images[position]))
     }
 
-    /// Animations are `SHEET.NAME`, a sheet alone is its first image.
+    /// Animations are `SHEET.NAME`, a sheet alone is its first image. `elapsed` is in turns.
     pub(crate) fn animated(&self, name: &str, elapsed: i64) -> Result<i32, String> {
         if !name.contains('.') {
             return self.sheet(name).map(|(_, images)| images[0]);
         }
         let (file, _, animation) = self.find("animation or image", |p| &p.animations, |a| &a.name, name)?;
-        let step = (elapsed.max(0) * i64::from(animation.speed) / 60) as usize;
+        let step = (elapsed.max(0) * i64::from(animation.speed) / i64::from(TURNS_PER_SECOND)) as usize;
         let count = animation.frames.len();
         let step = if animation.looped { step % count } else { step.min(count - 1) };
         Ok(self.loaded[file].images[animation.sheet][animation.frames[step]])
@@ -222,6 +222,7 @@ impl Console {
         self.players = players(&files);
         self.mouse.refused = refuses_mouse(&files);
         self.log_refused = refuses_log(&files);
+        self.pace.fps = fps(&files);
         self.library.files = files;
     }
 
@@ -332,7 +333,7 @@ impl Console {
     /// Image that shows an animation started at frame `since`, or the first image of a sheet.
     pub fn animation_image(&mut self, name: &[u8], since: i32) -> i32 {
         self.count(Kind::Other, work::NAME);
-        let result = self.library.animated(&utf8(name), i64::from(self.frame) - i64::from(since));
+        let result = self.library.animated(&utf8(name), self.turns_since(since.into()));
         self.answer(result, NO_IMAGE)
     }
 
@@ -547,6 +548,11 @@ fn card(files: &Files) -> Option<card::Card> {
 /// Players that `cart.txt` announces, or 0 without this file.
 pub(crate) fn players(files: &Files) -> u32 {
     card(files).map_or(0, |card| card.players)
+}
+
+/// Frames per second that `cart.txt` asks for.
+pub(crate) fn fps(files: &Files) -> u32 {
+    card(files).map_or(TURNS_PER_SECOND, |card| card.fps)
 }
 
 /// `cart.txt` exists, and does not say `mouse=yes`.

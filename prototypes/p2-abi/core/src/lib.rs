@@ -7,6 +7,7 @@ mod input;
 mod loader;
 mod meter;
 mod mouse;
+mod pace;
 mod pictures;
 mod planes;
 mod sections;
@@ -20,7 +21,8 @@ mod work;
 pub use input::{InputScript, PLAYER_BITS};
 pub use mouse::MouseInput;
 pub use loader::{ABI, MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
-pub use meter::POINTS;
+pub use meter::{FROZEN, POINTS};
+pub use pace::{MORE_TO_START, MOST_POINTS, TURNS_PER_SECOND, frozen_message};
 pub use work::{FULL_LOAD, KINDS, Kind, Work};
 pub use pictures::{MAX_TEXT_ZOOM, MAX_VIDEO_BYTES, picture_files, png_colors};
 pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name, without_comments as sounds_without_comments};
@@ -98,6 +100,11 @@ pub struct Console {
     /// Pictures loaded by name.
     library: pictures::Library,
     sprites: Vec<Sprite>,
+    /// What the last frame shows above its planes, until its picture is drawn.
+    shown: Vec<Sprite>,
+    cursor: Option<mouse::Shown>,
+    /// The picture of the last frame is not drawn yet.
+    undrawn: bool,
     /// Plane that receives `clear`, `rect` and `text`.
     target: usize,
     pub sound: sound::Sound,
@@ -113,6 +120,7 @@ pub struct Console {
     /// Frames in a row that saved something, and the last one.
     save_streak: (u32, u32),
     frame: u32,
+    pace: pace::Pace,
     random_state: u32,
     log: String,
     /// `cart.txt` exists, and does not say `debug=yes`.
@@ -153,6 +161,9 @@ impl Console {
             planes: (0..PLANES).map(|p| Plane::new(p == 0 || p == WINDOW)).collect(),
             library: pictures::Library::default(),
             sprites: Vec::new(),
+            shown: Vec::new(),
+            cursor: None,
+            undrawn: false,
             target: 0,
             sound: sound::Sound::new(),
             buttons: 0,
@@ -163,6 +174,7 @@ impl Console {
             save_changed: false,
             save_streak: (0, 0),
             frame: 0,
+            pace: pace::Pace::default(),
             random_state: 0x2545_f491,
             log: String::new(),
             log_refused: false,
@@ -186,28 +198,51 @@ impl Console {
         self.target = 0;
     }
 
-    /// Builds the picture: each plane, then the sprites of the same priority.
+    /// Ends the frame, and draws its picture.
     pub fn end_frame(&mut self) {
-        self.screen.fill(0);
+        self.finish_frame();
+        self.draw_picture();
+    }
+
+    /// Ends the frame: its sound, and the work of its picture, which only `draw_picture` builds. A host that is late does not
+    /// call it for the pictures that nobody will see: the count stays the same.
+    pub fn finish_frame(&mut self) {
         for (priority, plane) in self.planes.iter().enumerate() {
-            plane.draw(&self.images, priority == WINDOW, &mut self.screen);
             if let Some((kind, points)) = work::plane(plane.shape(priority == WINDOW)) {
                 self.work.add(kind, points);
             }
-            for sprite in self.sprites.iter().filter(|s| s.priority == priority) {
-                let (kind, points) = draw_sprite(&mut self.screen, &self.images[sprite.image], sprite);
-                self.work.add(kind, points);
-            }
         }
-        self.draw_cursor();
+        for sprite in &self.sprites {
+            let place = Place::new(&self.images[sprite.image], sprite);
+            self.work.add(place.kind, place.points);
+        }
+        self.place_cursor();
         let missing: Vec<usize> = self.sprites.iter().map(|s| s.image).filter(|i| self.images[*i].width == 0).collect();
         for image in missing {
             self.warn(&format!("sprite: image {image} was never loaded"));
         }
         self.sprite_count = self.sprites.len();
+        std::mem::swap(&mut self.sprites, &mut self.shown);
         self.sprites.clear();
+        self.undrawn = true;
         self.work.add(Kind::Voices, self.sound.render());
         self.frame = self.frame.wrapping_add(1);
+    }
+
+    /// Builds the picture of the last frame, if it is not done yet: each plane, then the sprites of the same priority.
+    /// Call it before the next frame, and before `screen`, `frame_hash` or a save state.
+    pub fn draw_picture(&mut self) {
+        if !std::mem::take(&mut self.undrawn) {
+            return;
+        }
+        self.screen.fill(0);
+        for (priority, plane) in self.planes.iter().enumerate() {
+            plane.draw(&self.images, priority == WINDOW, &mut self.screen);
+            for sprite in self.shown.iter().filter(|s| s.priority == priority) {
+                draw_sprite(&mut self.screen, &self.images[sprite.image], sprite);
+            }
+        }
+        self.draw_cursor();
     }
 
     pub fn screen(&self) -> &[u8] {
@@ -249,6 +284,7 @@ impl Console {
         self.library.write(&mut out);
         self.mouse.write(&mut out);
         self.sound.write(&mut out);
+        self.pace.write(&mut out);
         out
     }
 
@@ -285,6 +321,7 @@ impl Console {
         console.mouse.refused = pictures::refuses_mouse(files);
         console.log_refused = pictures::refuses_log(files);
         console.sound = sound::Sound::read(&mut reader)?;
+        console.pace = pace::Pace::read(&mut reader, pictures::fps(files))?;
         reader.0.is_empty().then_some(console)
     }
 
@@ -593,12 +630,74 @@ pub fn fnv(bytes: impl Iterator<Item = u8>) -> u64 {
     })
 }
 
-/// Returns the work that it took.
-fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) -> (Kind, u64) {
-    let (w, h) = (image.width, image.height);
-    if w == 0 {
-        return (Kind::Sprite, work::SPRITE);
+/// Where a sprite goes on the screen, and the work that it takes.
+struct Place {
+    kind: Kind,
+    points: u64,
+    left: i32,
+    top: i32,
+    /// Point of the shown image that does not move.
+    pivot: (f64, f64),
+    /// Sine and cosine of a sprite that is turned or zoomed.
+    turn: Option<(f64, f64)>,
+    /// The part of the screen to look at.
+    rows: std::ops::Range<usize>,
+    columns: std::ops::Range<usize>,
+}
+
+impl Place {
+    fn new(image: &Image, sprite: &Sprite) -> Self {
+        let (w, h) = (image.width, image.height);
+        let (flip_x, flip_y) = (sprite.flags & 1 != 0, sprite.flags & 2 != 0);
+        // Where the point that does not move is on the screen.
+        let half = |parts: u8, side: usize| f64::from(parts) * side as f64 / 2.0;
+        let (pivot_x, pivot_y) = match sprite.origin {
+            Origin::Usual => (half(1, w), half(1, h)),
+            Origin::Half(x, y) => (half(x, w), half(y, h)),
+            Origin::Point(x, y) => (f64::from(x), f64::from(y)),
+        };
+        let pivot_x = if flip_x { w as f64 - pivot_x } else { pivot_x };
+        let pivot_y = if flip_y { h as f64 - pivot_y } else { pivot_y };
+        // With an odd size, the pixel in the middle is the one at (x, y): a small part placed at the same point as a larger one,
+        // even or odd, moves on the same frames. Conversions from floating point numbers saturate.
+        let place = |position: i32, pivot: f64| (f64::from(position) - pivot).ceil() as i32;
+        let (left, top) = match sprite.origin {
+            Origin::Usual => (sprite.x, sprite.y),
+            _ => (place(sprite.x, pivot_x), place(sprite.y, pivot_y)),
+        };
+        let nothing = Self { kind: Kind::Sprite, points: work::SPRITE, left, top, pivot: (pivot_x, pivot_y), turn: None, rows: 0..0, columns: 0..0 };
+        if w == 0 {
+            return nothing;
+        }
+        if sprite.angle == 0.0 && sprite.zoom == 1.0 {
+            // Only what is on the screen: a sprite outside costs nothing.
+            let (first_row, last_row) = clip(top, h as i32, HEIGHT);
+            let (first_column, last_column) = clip(left, w as i32, WIDTH);
+            let points = work::SPRITE + work::straight((last_row - first_row) * (last_column - first_column));
+            return Self { points, rows: first_row..last_row, columns: first_column..last_column, ..nothing };
+        }
+        if sprite.zoom < 1.0 / 64.0 {
+            return Self { kind: Kind::TurnedSprite, ..nothing };
+        }
+        let (sin, cos) = planes::rotation(sprite.angle);
+        let (center_x, center_y) = (f64::from(left) + pivot_x, f64::from(top) + pivot_y);
+        let corners = [(0.0, 0.0), (w as f64, 0.0), (0.0, h as f64), (w as f64, h as f64)].map(|(x, y)| {
+            let (dx, dy) = ((x - pivot_x) * sprite.zoom, (y - pivot_y) * sprite.zoom);
+            (center_x + dx * cos - dy * sin, center_y + dx * sin + dy * cos)
+        });
+        let range = |side: fn((f64, f64)) -> f64, limit: usize| {
+            let clamp = |v: f64| v.clamp(0.0, limit as f64) as usize;
+            let (low, high) = corners.iter().fold((f64::MAX, f64::MIN), |(low, high), c| (low.min(side(*c)), high.max(side(*c))));
+            clamp(low - 1.0)..clamp(high + 2.0)
+        };
+        let (rows, columns) = (range(|c| c.1, HEIGHT), range(|c| c.0, WIDTH));
+        let points = work::SPRITE + work::turned(rows.len() * columns.len());
+        Self { kind: Kind::TurnedSprite, points, turn: Some((sin, cos)), rows, columns, ..nothing }
     }
+}
+
+fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
+    let (w, h) = (image.width, image.height);
     let (flip_x, flip_y) = (sprite.flags & 1 != 0, sprite.flags & 2 != 0);
     let read = |x: usize, y: usize| {
         let x = if flip_x { w - 1 - x } else { x };
@@ -606,65 +705,31 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) -> (Kind, u64)
         let color = image.pixels[y * w + x];
         sprite.colors.as_ref().map_or(color, |table| table[usize::from(color)])
     };
-    // Point of the shown image that does not move, and where it is on the screen.
-    let half = |parts: u8, side: usize| f64::from(parts) * side as f64 / 2.0;
-    let (pivot_x, pivot_y) = match sprite.origin {
-        Origin::Usual => (half(1, w), half(1, h)),
-        Origin::Half(x, y) => (half(x, w), half(y, h)),
-        Origin::Point(x, y) => (f64::from(x), f64::from(y)),
-    };
-    let pivot_x = if flip_x { w as f64 - pivot_x } else { pivot_x };
-    let pivot_y = if flip_y { h as f64 - pivot_y } else { pivot_y };
-    // With an odd size, the pixel in the middle is the one at (x, y): a small part placed at the same point as a larger one,
-    // even or odd, moves on the same frames. Conversions from floating point numbers saturate.
-    let place = |position: i32, pivot: f64| (f64::from(position) - pivot).ceil() as i32;
-    let (left, top) = match sprite.origin {
-        Origin::Usual => (sprite.x, sprite.y),
-        _ => (place(sprite.x, pivot_x), place(sprite.y, pivot_y)),
-    };
-    if sprite.angle == 0.0 && sprite.zoom == 1.0 {
-        // Only what is on the screen: a sprite outside costs nothing.
-        let (first_row, last_row) = clip(top, h as i32, HEIGHT);
-        let (first_column, last_column) = clip(left, w as i32, WIDTH);
+    let Place { left, top, pivot: (pivot_x, pivot_y), turn, rows, columns, .. } = Place::new(image, sprite);
+    let Some((sin, cos)) = turn else {
         let inside = |position: usize, origin: i32| (position as i64 - i64::from(origin)) as usize;
-        for row in first_row..last_row {
-            let line = &mut screen[row * WIDTH + first_column..row * WIDTH + last_column];
-            for (pixel, sx) in line.iter_mut().zip(inside(first_column, left)..) {
+        for row in rows {
+            let line = &mut screen[row * WIDTH + columns.start..row * WIDTH + columns.end];
+            for (pixel, sx) in line.iter_mut().zip(inside(columns.start, left)..) {
                 let color = read(sx, inside(row, top));
                 if color != 0 {
                     *pixel = color;
                 }
             }
         }
-        return (Kind::Sprite, work::SPRITE + work::straight((last_row - first_row) * (last_column - first_column)));
-    }
-    if sprite.zoom < 1.0 / 64.0 {
-        return (Kind::TurnedSprite, work::SPRITE);
-    }
-    // Every screen pixel around the image looks up its source pixel.
-    let (sin, cos) = planes::rotation(sprite.angle);
-    let (center_x, center_y) = (f64::from(left) + pivot_x, f64::from(top) + pivot_y);
-    let corners = [(0.0, 0.0), (w as f64, 0.0), (0.0, h as f64), (w as f64, h as f64)].map(|(x, y)| {
-        let (dx, dy) = ((x - pivot_x) * sprite.zoom, (y - pivot_y) * sprite.zoom);
-        (center_x + dx * cos - dy * sin, center_y + dx * sin + dy * cos)
-    });
-    let range = |side: fn((f64, f64)) -> f64, limit: usize| {
-        let clamp = |v: f64| v.clamp(0.0, limit as f64) as usize;
-        let (low, high) = corners.iter().fold((f64::MAX, f64::MIN), |(low, high), c| (low.min(side(*c)), high.max(side(*c))));
-        clamp(low - 1.0)..clamp(high + 2.0)
+        return;
     };
+    // Every screen pixel around the image looks up its source pixel.
+    let (center_x, center_y) = (f64::from(left) + pivot_x, f64::from(top) + pivot_y);
     let turned = |position: usize, center: f64| {
         let distance = (position as f64 + 0.5 - center) / sprite.zoom;
         (distance * cos, distance * sin)
     };
-    let columns = range(|c| c.0, WIDTH);
     // What only depends on the column is computed once: divisions are slow.
     let mut steps = [(0.0, 0.0); WIDTH];
     for column in columns.clone() {
         steps[column] = turned(column, center_x);
     }
-    let rows = range(|c| c.1, HEIGHT);
-    let points = work::SPRITE + work::turned(rows.len() * columns.len());
     for row in rows {
         let (dy_cos, dy_sin) = turned(row, center_y);
         for column in columns.clone() {
@@ -678,7 +743,6 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) -> (Kind, u64)
             }
         }
     }
-    (Kind::TurnedSprite, points)
 }
 
 fn button_mask(button: i32) -> u64 {

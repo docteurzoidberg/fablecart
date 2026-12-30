@@ -17,12 +17,12 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `console play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties ; `--load` montre sous l'image la charge du jeu | ✓ |
 
 Rapport de `console run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
-demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde,
+demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
 travaux les plus chers, voir [cpu.fr.md](cpu.fr.md)). Il est
 rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/reports/log.txt` les a tous.
 
 Avertissements : image jamais chargée, dessin sur un plan qui n'est pas une image, caractère absent de la police, plus de
-512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, plus de 1 % des images au-dessus de 100 % de charge, messages absents du rapport (✓). Les quatre premiers viennent du cœur
+512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, plus de 1 % du temps perdu par un jeu trop lourd (répété par `console build`), messages absents du rapport (✓). Les quatre premiers viennent du cœur
 et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 
 ## Besoins couverts
@@ -70,6 +70,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | `--start-save FICHIER`, `--end-save FICHIER` | sauvegarde du joueur que le jeu trouve au départ, et celle qu'il laisse à la fin |
 | `--history` | mesure le coût d'un historique image par image |
 | `--points FILE` | écrit le travail de chaque image, en [points](cpu.fr.md) |
+| `--turns FILE` | écrit la durée de chaque image, en tours de la console : plus d'un pour un jeu [trop lourd](cpu.fr.md) |
 | `--times FILE` | écrit la durée de chaque image, en microsecondes |
 | `--uncounted` | ne compte pas le travail, pour mesurer ce que le compte coûte |
 

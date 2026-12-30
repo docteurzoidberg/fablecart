@@ -30,6 +30,7 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 | `id` | random, given by `console new`, or by `console build` when it is missing; the save of the player belongs to it | ✓ |
 | `title`, `author` | shown by the page | ✓ |
 | `players` | 1 to 4, for the gamepads | ✓ |
+| `fps` | frames per second: `60`, the usual value, or `30`, with twice the work in each one, see [cpu.md](cpu.md) | ✓ |
 | `mouse` | `yes` when the game reads the mouse, `no` otherwise and when it is missing | ✓ |
 | `debug` | `yes` while the author looks for a mistake: the messages of `log` are written. `no` otherwise and when it is missing: nothing of them leaves the console | ✓ |
 | `icon` | an image of the game, `SHEET`, `SHEET:NUMBER` or `SHEET.NAME`, or a PNG file of 256×256 at most | ✓ |

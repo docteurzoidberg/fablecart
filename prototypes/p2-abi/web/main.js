@@ -13,7 +13,8 @@ import { openMouse } from "./mouse.js";
 import { openRecorder } from "./recorder.js";
 import { openSpeaker } from "./speaker.js";
 
-const WATCHDOG_MS = 2000;
+// The count of the work of a game stops it much earlier, except when the time goes to what the count sees badly.
+const WATCHDOG_MS = 10_000;
 
 const query = new URLSearchParams(location.search);
 const cartName = query.get("cart") ?? "shooter";
@@ -121,9 +122,9 @@ try {
     } else if (data.type === "seen") {
       report({ ok: true, times: data.times, shows: data.shows, shown: data.shown, upTo: data.upTo, followsScreen: data.followsScreen, sound: audio.latest(), message: `${data.shown.length} pictures for ${data.times.length} frames` });
     } else if (data.type === "done") {
-      const { hashes, points, fullLoad, times, total, slowest, average, replayed, timing } = data;
+      const { hashes, points, turns, fullLoad, times, total, slowest, average, replayed, timing } = data;
       const saved = data.saved && base64(data.saved);
-      report({ ok: true, hashes, points, fullLoad, times, total, slowest, average, replayed, timing, saved, playerSave: playerSave === null ? null : atob(playerSave), message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
+      report({ ok: true, hashes, points, turns, fullLoad, times, total, slowest, average, replayed, timing, saved, playerSave: playerSave === null ? null : atob(playerSave), message: `${hashes.length} frames in ${total.toFixed(0)} ms` });
       status.textContent += `, update ${average.toFixed(3)} ms on average, ${slowest.toFixed(1)} ms at worst`;
     }
   };

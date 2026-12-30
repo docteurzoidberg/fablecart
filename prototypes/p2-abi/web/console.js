@@ -4,6 +4,8 @@
 const ABI = "console_v0";
 const STATE_GLOBAL = "__state_global_";
 const POINTS = "__points";
+/** Value of this global when the game was stopped because its work never ended. */
+const FROZEN = -(2n ** 63n);
 const PAGE = 65536;
 const MAX_TRANSFER = 128 * 1024;
 const DIRECT = [
@@ -215,6 +217,30 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
     if (len >= 0) onSave(answer(len));
   };
 
+  /** Work of the game, of its libraries and of the console for them since the last call, in points. */
+  const takePoints = () => {
+    let points = 0n;
+    for (const { exports } of modules) {
+      if (!exports[POINTS]) continue;
+      points += exports[POINTS].value;
+      exports[POINTS].value = 0n;
+    }
+    return Number(points) + core.take_work();
+  };
+
+  /** Calls the game, and tells apart one that never ends. */
+  const play = (call, place) => {
+    try {
+      call();
+    } catch (error) {
+      if (!modules.some(({ exports }) => exports[POINTS]?.value === FROZEN)) throw error;
+      fill([new TextEncoder().encode(place)]);
+      throw new Error(new TextDecoder().decode(answer(core.frozen_message())));
+    }
+  };
+
+  let spent = 0;
+
   return {
     card: readCard(cart.module),
     /** `save` is what the game kept for this player the last time. */
@@ -223,34 +249,42 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
         fill([save]);
         core.insert_save();
       }
-      cart.exports.init();
+      for (const { exports } of modules) if (exports[POINTS]) exports[POINTS].value = BigInt(-core.more_to_start());
+      play(() => cart.exports.init(), "init");
       flushLog();
       flushSave();
+      // Loading has no frame to make longer.
+      takePoints();
     },
     /**
      * `buttons` holds players 1 and 2, then 3 and 4: 16 bits each. `mouse` has x and y in pixels of the console, the
      * movement dx and dy, and `held` when the page holds the mouse. Without it, nothing moves.
+     * The frame then lasts for `waiting()` more turns.
      */
     frame([first, second], mouse) {
       if (mouse) core.insert_mouse(mouse.x, mouse.y, mouse.dx, mouse.dy, mouse.held ? 1 : 0);
       core.begin_frame(first, second);
-      cart.exports.update();
-      core.end_frame();
+      const frame = core.frame();
+      play(() => cart.exports.update(), `update, frame ${frame}`);
+      core.finish_frame();
+      spent = takePoints();
+      // Without the count, the rest would look like the whole.
+      core.settle(counted ? spent : 0);
       flushLog();
       flushSave();
     },
-    /** Work of the game, of its libraries and of the console for them since the last call, in points. */
-    takePoints() {
-      let points = 0n;
-      for (const { exports } of modules) {
-        if (!exports[POINTS]) continue;
-        points += exports[POINTS].value;
-        exports[POINTS].value = 0n;
-      }
-      return Number(points) + core.take_work();
+    /** Turns to pass with `wait` before the next frame: its work was too much for one, or the game has 30 frames a second. */
+    waiting: () => core.waiting(),
+    /** One turn without the game: only the sound goes on. */
+    wait: () => core.wait_turn(),
+    /** Work of the last frame, in points. */
+    get points() {
+      return spent;
     },
     /** Points of a load of 100 percent in one frame. */
-    fullLoad: core.full_load(),
+    get fullLoad() {
+      return core.full_load();
+    },
     hash: () => BigInt.asUintN(64, core.frame_hash()).toString(16).padStart(16, "0"),
     pixels: () => new Uint8ClampedArray(core.memory.buffer, core.render_rgba(), WIDTH * HEIGHT * 4).slice(),
     /** The sound of the last frame: left and right, 16 bits, one after the other. */

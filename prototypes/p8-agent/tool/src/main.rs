@@ -7,7 +7,10 @@ mod player;
 mod tests;
 
 use serde_json::{Value, json};
-use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}};
+use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}, time::SystemTime};
+
+/// Beginning of the warning of a run whose game slows down.
+const TOO_HEAVY: &str = "too heavy: ";
 
 const HELP: &str = "\
 console new DIR --language typescript|rust   creates a game that already runs, in a new folder
@@ -187,6 +190,27 @@ fn build() -> Result<(PathBuf, Vec<String>), Value> {
     }
 }
 
+/// When the last file of a folder changed.
+fn last_change(folder: &Path) -> Option<SystemTime> {
+    let entries = fs::read_dir(folder).ok()?.flatten();
+    entries.filter_map(|entry| if entry.path().is_dir() { last_change(&entry.path()) } else { entry.metadata().ok()?.modified().ok() }).max()
+}
+
+/// What the last runs of this version of the game say about its speed: a game that slows down is published all the same.
+fn slow_runs() -> Vec<String> {
+    let changed = last_change(Path::new("game"));
+    let tests = fs::read_dir("out/tests").into_iter().flatten().flatten().map(|folder| folder.path().join("reports/run.json"));
+    let mut runs: Vec<PathBuf> = tests.chain([PathBuf::from("out/reports/run.json")]).collect();
+    runs.retain(|run| run.metadata().and_then(|m| m.modified()).ok() > changed);
+    runs.sort();
+    let slow = |run: &PathBuf| {
+        let report: Value = serde_json::from_str(&fs::read_to_string(run).ok()?).ok()?;
+        let warning = report["warnings"].as_array()?.iter().filter_map(Value::as_str).find(|w| w.starts_with(TOO_HEAVY))?;
+        Some(format!("{warning}, in {}. Players will see it on every computer: AGENTS.md says how to make a game lighter", text(run)))
+    };
+    runs.iter().filter_map(slow).collect()
+}
+
 /// Makes the file to publish, alone in its folder.
 fn publish() -> Result<Value, Value> {
     let error = |e: String| failure("build", e);
@@ -195,6 +219,7 @@ fn publish() -> Result<Value, Value> {
     if card.debug {
         notes.push("debug=yes: the browser of the players will receive the messages of log(). Write debug=no in game/cart.txt before you publish".into());
     }
+    notes.extend(slow_runs());
     let file = PathBuf::from(format!("dist/{}.wasm", card::file_name(&card.title)));
     fs::create_dir_all("dist").map_err(|e| error(e.to_string()))?;
     // The title may have changed.

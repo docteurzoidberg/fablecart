@@ -38,7 +38,13 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
     const hashes = [];
     const points = [];
     const times = [];
-    console_.takePoints();
+    /** Turns of each frame: more than one when its work is above the limit. */
+    const turns = [];
+    const passTurns = () => {
+      const waiting = console_.waiting();
+      for (let i = 0; i < waiting; i++) console_.wait();
+      return waiting + 1;
+    };
     const replayed = [];
     const timing = {};
     let saved;
@@ -59,7 +65,8 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       slowest = Math.max(slowest, spent);
       busy += spent;
       hashes.push(console_.hash());
-      points.push(console_.takePoints());
+      points.push(console_.points);
+      turns.push(passTurns());
       times.push(spent);
     }
     const total = performance.now() - started;
@@ -71,10 +78,11 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       for (let frame = saveAt; frame < frames; frame++) {
         await guarded(`replay, frame ${frame}`, () => console_.scriptFrame());
         replayed.push(console_.hash());
+        passTurns();
       }
     }
     show();
-    postMessage({ type: "done", hashes, points, fullLoad: console_.fullLoad, times, replayed, saved, timing, total, slowest, average: busy / hashes.length });
+    postMessage({ type: "done", hashes, points, turns, fullLoad: console_.fullLoad, times, replayed, saved, timing, total, slowest, average: busy / hashes.length });
     return;
   }
 
@@ -95,12 +103,11 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   let loads = [];
   const weigh = () => {
     if (!load) return;
-    loads.push((console_.takePoints() * 100) / console_.fullLoad);
+    loads.push((console_.points * 100) / console_.fullLoad);
     if (loads.length < 60) return;
     postMessage({ type: "load", average: loads.reduce((a, b) => a + b, 0) / loads.length, heaviest: Math.max(...loads), over: loads.filter((l) => l > 100).length });
     loads = [];
   };
-  if (load) console_.takePoints();
   // Replays inputs at normal speed, picture and sound included, to measure what a player would see.
   const seen = live > 0 ? { times: [], shows: [], shown: [], upTo: [] } : undefined;
   if (seen) console_.loadScript(script);
@@ -108,7 +115,15 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   const loop = async (now) => {
     const ready = before === undefined ? 1 : pace.frames(now - before);
     before = now;
+    let changed = false;
     for (let i = 0; i < ready; i++) {
+      if (console_.waiting() > 0) {
+        console_.wait();
+        const sound = console_.sound();
+        speaker?.postMessage(sound, [sound.buffer]);
+        continue;
+      }
+      changed = true;
       if (seen) {
         const begin = performance.now();
         await guarded(`update, frame ${console_.frameNumber}`, () => console_.scriptFrame());
@@ -127,7 +142,8 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       const sound = console_.sound();
       speaker?.postMessage(sound, [sound.buffer]);
     }
-    if (ready > 0) {
+    // Only the last frame is drawn: a computer that is late does not build the pictures that nobody sees.
+    if (changed) {
       const begin = performance.now();
       show();
       seen?.shows.push(performance.now() - begin);

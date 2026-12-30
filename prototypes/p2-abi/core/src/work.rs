@@ -151,6 +151,25 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_that_nobody_sees_costs_the_same() {
+        let mut consoles = [Console::new(), Console::new()];
+        for frame in 0..3 {
+            for (index, console) in consoles.iter_mut().enumerate() {
+                console.load_image(1, 16, 16, &[3; 256]);
+                console.clear(frame);
+                console.sprite(1, 10 * frame, 20, 0);
+                console.sprite_ex(1, 100, 20 * frame, 0, 1, 30.0, 2.0);
+                if index == 0 { console.end_frame() } else { console.finish_frame() }
+            }
+            let [first, second] = consoles.each_mut().map(Console::take_work);
+            assert_eq!(first, second);
+        }
+        assert_ne!(consoles[0].frame_hash(), consoles[1].frame_hash());
+        consoles[1].draw_picture();
+        assert_eq!(consoles[0].frame_hash(), consoles[1].frame_hash());
+    }
+
+    #[test]
     fn every_kind_has_its_place() {
         for (place, (kind, _)) in KINDS.iter().enumerate() {
             assert_eq!(*kind as usize, place);
