@@ -35,6 +35,7 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
   les anciennes consoles savent ainsi, au seul numéro, si un jeu plus récent peut marcher.
 - 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
   une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
+- 2026-12-31 — Jeux en plusieurs langues : reprendre l'étude `study-game-languages.md` et trancher avant la 0.2.0.
 - 2026-12-31 — Description d'un jeu dans plusieurs langues : `description.fr=`, `description.en=`…, aucune par défaut ; à défaut de la sienne, le lecteur voit la première écrite, celle de l'auteur. L'agent
   du joueur déduit sa langue de la conversation, ou la demande s'il hésite, et la garde dans `games/PLAYER.md`.
 
@@ -85,6 +86,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — `plans/history/plan-virtual-speed.md` créé : V1 et V2 avant la validation de P9, réglage sur l'uConsole avec P10a.
 - 2026-12-30 — G3 : documentation à prévoir dans un plan dédié (demande de l'utilisateur), questions de cadrage posées
 - 2026-12-30 — `plans/plan-documentation.md` créé : pages pour les créateurs, avec ou sans agent, et leur contrôle
+- 2026-12-31 — Étude study-game-languages.md : jeux en plusieurs langues, première version ; à trancher avant P9, car elle ajoute une fonction.
 
 ## Reprise
 
