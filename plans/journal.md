@@ -4,6 +4,62 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-prototypes P8
+
+**Décisions construites, déplacées du plan** pour l'alléger ; toujours en vigueur, décrites dans les fiches :
+
+- 2026-12-29 — Rapports d'essai regroupés dans `out/reports/` (`run.json`, `log.txt`, `sound.txt`), pour ne plus confondre avec `sounds.txt`
+  (idée de l'utilisateur).
+- 2026-12-29 — Animations : `anim PLANCHE.NOM frames=…`, n'importe où dans le fichier de la planche ; l'ancienne écriture, liée à la ligne
+  au-dessus, disparaît (demande de l'utilisateur).
+
+## 2026-12-31 — plan-prototypes P8b
+
+**Décisions sur les cartes et les images nommées, déplacées du plan** pour l'alléger ; toujours en vigueur :
+
+- 2026-12-29 — Cartes : légende partagée `tiles PLANCHE "#"=0 …` pour toutes les cartes de la planche, et `mapCells("hall", "L")` qui rend les
+  cases d'un caractère (accord de l'utilisateur).
+- 2026-12-29 — Image nommée : `image PLANCHE.NOM frame=N`, utilisable par `sprite("door.open")` et `image("castle.stone")` (accord de
+  l'utilisateur). Toutes les décisions de ce jour sont construites, et Lantern Keep est converti.
+
+## 2026-12-31 — plan-prototypes P8d
+
+**Décision déplacée du plan** pour l'alléger ; tout est construit :
+
+- 2026-12-29 — Après la réécriture des deux jeux (décisions de l'utilisateur). Corriger : dessins lisibles dans le fichier publié, couverture alourdie,
+  images de `fablecart test` écrasées, guide incomplet et message trompeur. Ajouter :
+  `image NOM.x at=0,0 size=7x6` (plusieurs tailles par fichier) ; `palette day navy=65:16203a` (couleurs nommées, lisibles par le code) ; `palette night
+  from=day tint=60688a` et fondu entre deux palettes ; taille d'une image lisible par nom ; noms d'images dans `tiles` ; zoom et couleurs pour le texte d'une
+  police. Le décalage d'un pixel des images impaires, validé aussi, n'était pas un défaut : règle gardée (journal, P8d). Plus tard : objets placés au pixel sur une carte, commande pour comparer deux versions d'un jeu.
+
+## 2026-12-31 — plan-prototypes P8b
+
+**Décision sur les modèles en cubes, déplacée du plan** pour l'alléger ; toujours en vigueur :
+
+- 2026-12-29 — Un format de fichier dédié aux modèles en cubes (voxels) est ajouté au socle (décision de l'utilisateur, après la réécriture de Voxel
+  Strike). Dans `sprites.txt` : `model NOM file=assets/models/NOM.txt size=9x5 materials=LISTE`, avec `view=front depth=N` pour un objet dessiné de face ;
+  une couche après l'autre, de haut en bas ; nombre de couches déduit du fichier ; `drawModel("NOM", x, y, z, options)` ; cubes lisibles par le jeu.
+  Matières : une lettre, une couleur, nuances calculées ou données. Elles utilisent les palettes existantes (idée de l'utilisateur) : `palette day 88=shades(ffe048)`
+  calcule 8 nuances, ou elles sont écrites une à une ; `materials ship r=80 y=88` donne la première des 8 couleurs de chaque lettre. Liste de matières
+  choisie au dessin si besoin ; `fablecart build` signale deux matières qui se chevauchent. Syntaxe validée par l'utilisateur.
+  Une seule pose par modèle pour commencer ; les modèles animés seront étudiés ensuite.
+
+## 2026-12-31 — plan-prototypes P8h
+
+**Énoncé de l'étape, déplacé du plan** pour l'alléger :
+
+- Gardés, relus et nettoyés, pas réécrits de zéro (environ 12 000 lignes) : cœur, page web, partie commune de la console sans fenêtre, moteur TypeScript et assembleur de cartouches, SDK, commande `fablecart` et ses
+  modèles, librairie voxel, et leurs tests. Une partie à la fois, avec un commit pour chacune.
+- Chaque partie donne les mêmes empreintes d'images et de sons avant et après, et les cartouches de `games/` et `demos/` restent identiques à l'octet près.
+- **Organisation de `software/`** (accord de l'utilisateur, 2026-12-30) :
+  - `core/` : le cœur ; `web/` : fait tourner une cartouche dans le navigateur (`fablecart play`, démos, futur site) ; `native/` : la fait tourner sur l'ordinateur (commande et runtime) ;
+  - `command/` : la commande `fablecart`, avec `templates/` ; `runtime/` : la fenêtre et les menus, à l'étape D3 ; `cart/` : ce qui assemble une cartouche ;
+  - `languages/rust/` et `languages/typescript/` : les fonctions de la console dans chaque langage, et le moteur de TypeScript ;
+  - `libraries/voxel/` : `src/` (le calcul, une seule fois, en Rust) et un sous-dossier par langage (`typescript/`, `rust/`) ; `tests/` : essais communs et leurs petits jeux.
+- `headless` disparaît comme programme : `fablecart run` et `fablecart test` jouent eux-mêmes, sans fenêtre et toujours liés statiquement. Nos essais, qui l'appellent avec ses options avancées, passent par
+  la commande.
+- À suivre : scripts de `tools/`, archives, site, fiches, guide, skills, `CLAUDE.md`, README. `prototypes/README.md` devient la documentation de `software/`.
+
 ## 2026-12-31 — plan-toolchains T5b
 
 **Windows.** Archive compilée depuis Linux, 19,4 Mo. Essai complet sur le Windows de l'utilisateur, dans un dossier temporaire effacé ensuite : 0 échec, du premier jeu à la désinstallation. `small-time.wasm` publié sous Windows est

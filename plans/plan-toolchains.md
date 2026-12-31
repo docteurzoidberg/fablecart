@@ -225,6 +225,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — T6 : contenu de fablecart-studio prêt et essayé sur PC, par téléchargement et par compilation ; dépôt GitHub pas encore créé.
 - 2026-12-30 — T5b avancée avant fablecart-studio : installation sous Linux, Windows et Mac (demande de l'utilisateur).
 - 2026-12-31 — T5b : essai complet réussi sous Linux et sur le Windows de l'utilisateur ; archives Mac compilées, à essayer chez GitHub.
+- 2026-12-31 — T5b : 0.1.1 essayée par GitHub sur six machines (Linux, Windows et Mac, x86-64 et ARM), 0 échec ; publication lancée.
 
 ## Reprise
 

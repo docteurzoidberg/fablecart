@@ -339,14 +339,18 @@ chemin de l'ordinateur qui l'a compilé.
 - [x] La même console dans le navigateur et sans fenêtre
 - [x] Des jeux en TypeScript et en Rust
 - [x] Sauvegardes d'état, plans, sprites, son et musique
+- [x] Manettes et souris
 - [x] Des librairies partagées, à commencer par les paysages en voxels
 - [x] Un agent neuf fait un jeu entier à partir d'une phrase, en Rust et en TypeScript
-- [ ] Corriger ce qui a ralenti ces agents
+- [x] Le travail d'un jeu est compté et limité, pour qu'il tourne aussi sur un petit ordinateur
+- [x] Installer, mettre à jour et retirer la console sous Linux, Windows et Mac
+- [ ] Corriger ce qui a ralenti les agents
 - [ ] Le dépôt des joueurs, où un agent installe la console tout seul
-- [ ] Des programmes pour Linux et Windows, sans navigateur, avec chaque jeu fermé dans son propre processus
-- [x] Manettes et souris
-- [ ] Téléphones
+- [ ] Un programme avec sa fenêtre, sans navigateur : animation de démarrage, menus, et chaque jeu fermé dans son propre processus. Linux d'abord, puis Windows
 - [ ] Spécification v0, puis une première vraie version
+- [ ] Téléphones
+- [ ] Ouverture du site web : y publier ses jeux, et jouer à ceux des autres
+- [ ] Des outils pour retoucher soi-même les images et la musique d'un jeu
 - [ ] C, C++, Lua et Python
 
 ## Licence

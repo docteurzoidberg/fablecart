@@ -3,7 +3,7 @@ kind: plan
 status: in-progress
 created: 2026-12-29
 study: study-desktop-app.md
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Plan : Runtime native : jouer et créer sans navigateur
 
@@ -144,6 +144,8 @@ plafond d'images, plein écran, pas de mise en veille, message quand un jeu plan
 (`plan-prototypes.md`), à faire avant la fin de cette étape. Le code va dans `software/`, où P8h a mis le cœur.
 À la fin de cette étape, `prototypes/` est supprimé.
 
+Pause : mêmes règles que dans la page de jeu (P8i de `plan-prototypes.md`) ; perdre le focus met en pause, et le menu en jeu s'ouvre par ses deux gestes (Q3).
+
 Ouverture des jeux (accord de l'utilisateur, 2026-12-30) : traduire un jeu TypeScript en code machine prend 7 s sur l'uConsole, contre 1 s pour Voxel Strike. Or tous ces jeux
 contiennent le même moteur, à l'octet près.
 
@@ -208,6 +210,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — D2 : icône produite dans tous les formats, posée sur le site et la page de jeu
 - 2026-12-30 — D2 : charte graphique (skill console-style) et trois dispositions de menus à essayer (p14-menus)
 - 2026-12-30 — D2 faite : menus LIST, charte graphique, CHECK aux couleurs de la charte
+- 2026-12-31 — D3 complétée : pause à la perte du focus, comme dans la page de jeu.
 
 ## Reprise
 

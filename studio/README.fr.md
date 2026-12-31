@@ -10,6 +10,10 @@ agent, des jeux dont il s'inspire, et un dossier vide pour les tiens.
 > [!NOTE]
 > La console change encore : un jeu fait aujourd'hui devra peut-être être corrigé après une mise à jour. Elle existe pour Linux, Windows et Mac.
 
+> [!IMPORTANT]
+> **Tu peux vérifier d'où vient la console.** Ton agent télécharge des programmes déjà compilés. C'est GitHub qui les compile, depuis le [code public](https://github.com/docteurzoidberg/fablecart), et qui en
+> signe la preuve. Demande à ton agent : « Vérifie d'où vient Fablecart », ou [vérifie toi-même](#vérifier-doù-vient-la-console).
+
 ## Commencer
 
 Il te faut un agent qui peut lancer des commandes sur ton ordinateur, comme Claude Code.
@@ -61,6 +65,20 @@ Ton agent les lit pour apprendre. Tu peux y jouer en ligne, ou les transformer :
 | La nouvelle version de la console | « Mets Fablecart à jour » |
 | La version d'avant | « Reviens à la version précédente de Fablecart » |
 | La retirer | « Retire Fablecart » : tes jeux restent |
+
+## Vérifier d'où vient la console
+
+Il te faut [`gh`](https://cli.github.com), l'outil de GitHub, connecté à ton compte. Télécharge l'archive de ton ordinateur sur la [page des versions](https://github.com/docteurzoidberg/fablecart/releases/latest),
+puis, dans le dossier où elle est arrivée, remplace `ARCHIVE` par son nom :
+
+```bash
+gh attestation verify ARCHIVE --repo docteurzoidberg/fablecart
+```
+
+`Verification succeeded` veut dire : ce fichier a été compilé par GitHub, depuis ce dépôt, et personne ne l'a changé depuis. La preuve ne dit pas que le code est sans défaut : lui, tout le monde peut le lire.
+
+Windows et Mac ne connaissent pas cette preuve, et peuvent quand même dire que l'auteur est inconnu. Tu préfères ne rien exécuter de compilé ailleurs ? Dis à ton agent : « Compile Fablecart toi-même »
+(Linux, Mac, ou WSL sous Windows).
 
 ## Sans agent
 

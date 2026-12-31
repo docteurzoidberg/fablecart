@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2026-12-31
 study: study-console-architecture.md
 ---
 # Plan : Prototypes de la phase d'étude
@@ -53,21 +53,14 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
   QuickJS, sans source ni numéros de ligne ; les essais gardent le code lisible (accord de l'utilisateur).
 - 2026-12-29 — Dossiers d'un jeu : `dist/` ne contient que le livrable (`dist/NOM-DU-JEU.wasm`), `out/` les fichiers intermédiaires du
   développement (décision de l'utilisateur).
-- 2026-12-29 — Rapports d'essai regroupés dans `out/reports/` (`run.json`, `log.txt`, `sound.txt`), pour ne plus confondre avec `sounds.txt`
-  (idée de l'utilisateur).
 - 2026-12-29 — `cart.txt` dans `game/`, code dans `game/src/` (décision de l'utilisateur). Même disposition en Rust et en TypeScript ; images,
   cartes et sons dans `game/`, à côté de `src/`.
 - 2026-12-29 — Sous-dossiers `game/assets/sheets/` (planches et polices) et `game/assets/maps/` (cartes), `assets/` accueillera les autres types de
   fichiers (demande de l'utilisateur) : habitude montrée par le guide et les jeux de
   départ, non imposée (accord de l'utilisateur).
-- 2026-12-29 — Animations : `anim PLANCHE.NOM frames=…`, n'importe où dans le fichier de la planche ; l'ancienne écriture, liée à la ligne
-  au-dessus, disparaît (demande de l'utilisateur).
 - 2026-12-29 — Miniature : `game/cover.png`, 320×240, citée par `cover=` dans `cart.txt` et mise dans la cartouche. Pas de capture automatique : l'agent
   propose d'en faire une, ou la fait à la demande (décision de l'utilisateur). `icon=` accepte aussi un PNG.
-- 2026-12-29 — Cartes : légende partagée `tiles PLANCHE "#"=0 …` pour toutes les cartes de la planche, et `mapCells("hall", "L")` qui rend les
-  cases d'un caractère (accord de l'utilisateur).
-- 2026-12-29 — Image nommée : `image PLANCHE.NOM frame=N`, utilisable par `sprite("door.open")` et `image("castle.stone")` (accord de
-  l'utilisateur). Toutes les décisions de ce jour sont construites, et Lantern Keep est converti.
+- 2026-12-29 — Légende partagée des cartes (`tiles`) et images nommées (`image PLANCHE.NOM`) : construites, `docs/spec/pictures.md` ; texte d'origine dans le journal (P8b).
 - 2026-12-29 — Tests d'un jeu : facultatifs, décrits dans `tests/TESTS.md` par l'agent ou par l'utilisateur, avec le résultat attendu quand c'est
   possible ; `fablecart test` lit ce fichier et compare (demandes de l'utilisateur). Un test sans commande `Run` est du texte libre, listé à part.
 - 2026-12-29 — Format des fichiers validé par l'utilisateur, avec `assets/` ; Small Time publié avec son code (`source=open`).
@@ -77,21 +70,12 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-29 — Les mesures sur téléphone et les autres langages passent après la spécification v0, qui ne couvre que TypeScript et Rust, avec des
   limites mesurées sur PC (décisions de l'utilisateur). Étapes renumérotées dans l'ordre : P9 spécification v0 (ancienne P10), P10 fluidité sur les machines modestes, uConsole (CM4) puis
   téléphone (ancienne P9b), P11 autres langages (ancienne P9).
-- 2026-12-29 — Un format de fichier dédié aux modèles en cubes (voxels) est ajouté au socle (décision de l'utilisateur, après la réécriture de Voxel
-  Strike). Dans `sprites.txt` : `model NOM file=assets/models/NOM.txt size=9x5 materials=LISTE`, avec `view=front depth=N` pour un objet dessiné de face ;
-  une couche après l'autre, de haut en bas ; nombre de couches déduit du fichier ; `drawModel("NOM", x, y, z, options)` ; cubes lisibles par le jeu.
-  Matières : une lettre, une couleur, nuances calculées ou données. Elles utilisent les palettes existantes (idée de l'utilisateur) : `palette day 88=shades(ffe048)`
-  calcule 8 nuances, ou elles sont écrites une à une ; `materials ship r=80 y=88` donne la première des 8 couleurs de chaque lettre. Liste de matières
-  choisie au dessin si besoin ; `fablecart build` signale deux matières qui se chevauchent. Syntaxe validée par l'utilisateur.
-  Une seule pose par modèle pour commencer ; les modèles animés seront étudiés ensuite.
+- 2026-12-29 — Un format de fichier dédié aux modèles en cubes (voxels) est ajouté au socle (décision de l'utilisateur) : `docs/spec/pictures.md`, texte d'origine dans le journal (P8b). Une seule pose par modèle ;
+  les modèles animés seront étudiés ensuite.
 - 2026-12-29 — Textures sur les cubes du sol (idée de l'utilisateur, essai validé) : `texture grass top=blocks.grass side=blocks.turf`, du nom d'une couleur.
   Rien ne change sans texture (condition de l'utilisateur). Au loin, de moins en moins de pixels, et non une couleur unie. Pas sur les modèles pour l'instant.
 - 2026-12-29 — Des outils d'import faciliteront le travail plus tard, dont MagicaVoxel (`.vox`) (décision de l'utilisateur).
-- 2026-12-29 — Après la réécriture des deux jeux (décisions de l'utilisateur). Corriger : dessins lisibles dans le fichier publié, couverture alourdie,
-  images de `fablecart test` écrasées, guide incomplet et message trompeur. Ajouter :
-  `image NOM.x at=0,0 size=7x6` (plusieurs tailles par fichier) ; `palette day navy=65:16203a` (couleurs nommées, lisibles par le code) ; `palette night
-  from=day tint=60688a` et fondu entre deux palettes ; taille d'une image lisible par nom ; noms d'images dans `tiles` ; zoom et couleurs pour le texte d'une
-  police. Le décalage d'un pixel des images impaires, validé aussi, n'était pas un défaut : règle gardée (journal, P8d). Plus tard : objets placés au pixel sur une carte, commande pour comparer deux versions d'un jeu.
+- 2026-12-29 — Corrections et ajouts décidés après la réécriture des deux jeux : construits, texte dans le journal (P8d). Plus tard : objets placés au pixel sur une carte, commande pour comparer deux versions d'un jeu.
 
 ## Règles
 
@@ -239,20 +223,38 @@ Ensuite : les trois jeux, les démos et les modèles pour l'agent s'en servent.
 
 Accord de l'utilisateur, 2026-12-30. Après T5c et avant T6 de `plan-toolchains.md` : le chat voleur (P8d) essaie ainsi le code déménagé (sa demande), et les scripts de T6 ne sont écrits qu'une fois.
 
-- Gardés, relus et nettoyés, pas réécrits de zéro (environ 12 000 lignes) : cœur, page web, partie commune de la console sans fenêtre, moteur TypeScript et assembleur de cartouches, SDK, commande `fablecart` et ses
-  modèles, librairie voxel, et leurs tests. Une partie à la fois, avec un commit pour chacune.
-- Chaque partie donne les mêmes empreintes d'images et de sons avant et après, et les cartouches de `games/` et `demos/` restent identiques à l'octet près.
-- **Organisation de `software/`** (accord de l'utilisateur, 2026-12-30) :
-  - `core/` : le cœur ; `web/` : fait tourner une cartouche dans le navigateur (`fablecart play`, démos, futur site) ; `native/` : la fait tourner sur l'ordinateur (commande et runtime) ;
-  - `command/` : la commande `fablecart`, avec `templates/` ; `runtime/` : la fenêtre et les menus, à l'étape D3 ; `cart/` : ce qui assemble une cartouche ;
-  - `languages/rust/` et `languages/typescript/` : les fonctions de la console dans chaque langage, et le moteur de TypeScript ;
-  - `libraries/voxel/` : `src/` (le calcul, une seule fois, en Rust) et un sous-dossier par langage (`typescript/`, `rust/`) ; `tests/` : essais communs et leurs petits jeux.
-- `headless` disparaît comme programme : `fablecart run` et `fablecart test` jouent eux-mêmes, sans fenêtre et toujours liés statiquement. Nos essais, qui l'appellent avec ses options avancées, passent par
-  la commande.
-- À suivre : scripts de `tools/`, archives, site, fiches, guide, skills, `CLAUDE.md`, README. `prototypes/README.md` devient la documentation de `software/`.
+Détail et organisation : `plans/journal.md` (P8h) et `software/README.fr.md`.
+
 - Supprimés, l'historique de git les garde : essais jetables et mesures. `p10-speed` (scènes du benchmark, mesures sur un petit ordinateur), `p11-window`, `p12-isolated`, `p13-boot` et `p14-menus` partent à la fin de D3, une fois refaits, et `prototypes/` avec eux.
 
 **Fait quand :** tout ce que la console utilise est dans `software/`, `tools/check.sh` et l'archive n'ont plus besoin de `prototypes/`, et les empreintes n'ont pas changé.
+
+### ○ P8i — La page de jeu dans un site
+
+Après le chat voleur (P8d), dans la version qui suit la 0.1.1 (accord de l'utilisateur, 2026-12-31). Besoins de la session du site, qui ouvre la page de jeu dans une iframe de même origine :
+
+- un affichage pour un site : l'image remplit le cadre, avec le message de la souris et le plein écran, sans les lignes techniques ni les touches. Charger `console-style` avant ; garder un moyen de demander le plein écran depuis la page parente ;
+- un signal à la page parente, par `postMessage` vers la même origine : `{ from: "fablecart", state: "started" }` après la première image dessinée, même sans le focus ; `state: "stopped"` avec `message` (500 caractères au plus) pour toute fin
+  anormale, une seule fois, et plus rien après. La ligne d'erreur de la page n'est cachée que si le signal est parti ;
+- la langue des quelques textes par un paramètre, `lang=fr` ;
+- **pause du joueur**, la même dans tous les lecteurs (demande de l'utilisateur, 2026-12-31) : quand le jeu perd le focus, par Échap, par Start + Select tenus une seconde, par un bouton, ou à la demande de la page
+  parente. Image figée et assombrie, son éteint, reprise par un clic ou une touche qui ne compte pas dans le jeu, sans rattraper le temps passé. Le jeu n'en sait rien : aucune nouvelle fonction. Jamais dans
+  les essais rejoués ou mesurés. Échap peut rester au navigateur : perdre la souris ou le plein écran met aussi en pause ;
+- ni script, ni `onerror`, ni style écrits dans `index.html`, pour une politique de sécurité stricte. Le message quand un bloqueur refuse un fichier doit continuer de marcher.
+
+**Fait quand :** la pause marche par chacun de ces moyens et une partie mise en pause se rejoue à l'identique ; dans Chrome et Firefox, une page d'essai reçoit `started` puis `stopped` d'un jeu qui plante, d'une cartouche refusée et d'un fichier absent, sous une politique de sécurité stricte ; ouverte seule, la page n'a gagné que la pause.
+
+### ○ P8j — `fablecart login` et `fablecart publish`
+
+Après P8i, dans la même version (accord de l'utilisateur, 2026-12-31). L'API est décrite dans le projet du site, relue le 2026-12-31.
+
+- `login` : la personne tape sa clé elle-même, dans un terminal, sans qu'elle s'affiche ; gardée dans son compte, jamais montrée à l'agent. `logout` l'efface.
+- `publish` : construit, vérifie le titre et les 8 Mo, joue la cartouche finale et ses tests, demande au site un envoi d'essai, montre l'adresse, et n'envoie un nouveau jeu qu'après l'accord de la personne.
+- 8 Mo au plus dans `fablecart build` aussi, comme le dit déjà la fiche des cartouches.
+- **Essai commun avec la session du site** (demande de l'utilisateur) : prévenir cette session avant, et attendre qu'elle dise que le site local est prêt, avec sa page de jeu. `login` et `publish` acceptent une autre adresse, en http
+  vers `localhost` seulement. L'utilisateur crée son compte d'essai juste avant. À lui demander alors : essayer avec une archive locale, avant de publier la version.
+
+**Fait quand :** le chat voleur part de ce PC avec la vraie commande et se joue sur le site local ; un jeu qui plante n'est pas envoyé ; un refus dit quoi corriger.
 
 ### ○ P9 — Bilan et spécification v0
 
@@ -349,6 +351,9 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — P8h avancée avant T6 : le chat voleur essaiera le code déménagé (demande de l'utilisateur).
 - 2026-12-30 — P8h : organisation de software/ acceptée ; headless devient une partie de la commande fablecart.
 - 2026-12-30 — P8h faite : le code de la console est dans software/, headless a disparu, images et sons identiques, 492 essais réussis.
+- 2026-12-31 — P8i ajoutée : la page de jeu dans un site (affichage, signal, langue, sans script dans la page), pour la version après la 0.1.1.
+- 2026-12-31 — P8j ajoutée : fablecart login et publish, après P8i, avec un essai commun avec la session du site.
+- 2026-12-31 — P8i complétée : pause du joueur, la même dans tous les lecteurs, sans que le jeu le sache.
 
 ## Reprise
 

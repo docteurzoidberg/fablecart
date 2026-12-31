@@ -38,7 +38,7 @@ question at a time.
      - Mac: `grep ARCHIVE SHA256SUMS | shasum -a 256 -c`
      - Windows, in PowerShell: `(Get-FileHash ARCHIVE).Hash -eq (Select-String ARCHIVE SHA256SUMS).Line.Split(' ')[0]`
      It proves that the file arrived whole. Where it comes from is the next line.
-   - If `gh` is there and connected to an account, `gh attestation verify ARCHIVE --repo docteurzoidberg/fablecart` also proves that GitHub compiled it from the public sources. If it says no,
+   - If `gh` is there and connected to an account, `gh attestation verify ARCHIVE --repo docteurzoidberg/fablecart` also proves that GitHub compiled it from the public sources: nothing written and the code 0 mean yes. If it says no,
      install nothing. Without `gh`, do not install it for this: say that only the fingerprint was checked.
    - Decompress it with `tar -xzf`, which Windows has too, and run the program of the folder `fablecart` that comes out: `fablecart setup` (`fablecart.exe setup` on Windows). It copies itself to its
      place. Then remove the temporary folder.
@@ -57,6 +57,7 @@ question at a time.
 |---|---|
 | The latest version | `FABLECART update`, from the folder of this repository: it also gives the new functions to every game of `games/`, and tries each one again. Then tell what changed. Never do it without being asked |
 | A newer guide and newer examples | `git pull` in this repository, then `FABLECART update`. Changes of the player outside of `games/` may stop it: show them, and ask |
+| To check where the console comes from | Download again the archive of the installed version, `FABLECART --version`, from `https://github.com/docteurzoidberg/fablecart/releases/download/vVERSION/NAME`, in a temporary folder. Run `gh attestation verify NAME --repo docteurzoidberg/fablecart`: for an agent it writes nothing when the proof is right, and ends with the code 0. Without `gh` connected to an account, say that this proof cannot be checked, and offer the page https://cli.github.com. Then decompress it, and compare its folder `fablecart` with `versions/VERSION` in the folder of the console: they must hold the same files. Tell both results, and remove the temporary folder |
 | To go back | `FABLECART use VERSION`: the answer of `update` gives the exact line in `back` |
 | To remove versions | `FABLECART uninstall` lists them, with their size. Ask which ones, then `FABLECART uninstall VERSION...` |
 | To remove everything | `FABLECART uninstall --all`. Their progress in the games stays; ask separately before you add `--data`, which erases it. The games of `games/` are never touched |

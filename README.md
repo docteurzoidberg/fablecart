@@ -338,14 +338,18 @@ the computer that compiled it.
 - [x] Same console in the browser and without a window
 - [x] Games in TypeScript and in Rust
 - [x] Save states, planes, sprites, sound and music
+- [x] Gamepads and mouse
 - [x] Shared libraries, starting with voxel landscapes
 - [x] A fresh agent makes a whole game from one sentence, in Rust and in TypeScript
-- [ ] Fix what slowed these agents down
+- [x] The work of a game is counted and limited, so that it also plays on a small computer
+- [x] Install, update and remove the console on Linux, Windows and Mac
+- [ ] Fix what slowed the agents down
 - [ ] The repository of the players, where an agent installs the console by itself
-- [ ] Programs for Linux and Windows, without a browser, with each game closed in its own process
-- [x] Gamepads and mouse
-- [ ] Phones
+- [ ] A program with a window, without a browser: start animation, menus, and each game closed in its own process. Linux first, then Windows
 - [ ] Specification v0, then a first real version
+- [ ] Phones
+- [ ] The website opens: publish your games there, and play those of others
+- [ ] Tools to retouch the pictures and the music of a game yourself
 - [ ] C, C++, Lua and Python
 
 ## License
