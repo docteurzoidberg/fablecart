@@ -183,9 +183,11 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
     };
   };
 
+  // Only what the console gives itself: without `hasOwn`, "constructor" would find the functions of JavaScript behind every object.
+  const provides = (provided, from, name) => Object.hasOwn(provided, from) && Object.hasOwn(provided[from], name) && typeof provided[from][name] === "function";
   const checkImports = (module, provided) => {
     for (const { module: from, name, kind } of WebAssembly.Module.imports(module)) {
-      if (kind !== "function" || typeof provided[from]?.[name] !== "function") {
+      if (kind !== "function" || !provides(provided, from, name)) {
         throw new Error(`the cartridge needs "${from}.${name}", which this console does not provide`);
       }
     }
