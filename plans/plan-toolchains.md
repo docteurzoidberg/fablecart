@@ -113,9 +113,9 @@ La part de T5b dont T6 a besoin : l'archive de la console complète, déjà comp
 
 **Fait quand :** sur un Linux sans Rust ni Node, un jeu TypeScript se crée, s'essaie et s'assemble avec la seule archive ; de même sur l'uConsole.
 
-### ● T5b — Archives pour tous les systèmes
+### ✓ T5b — Archives pour tous les systèmes
 
-Archives essayées par GitHub ; reste à vérifier la version 0.1.1 publiée. Avancée le 2026-12-30, avant la création de `fablecart-studio` : installer et mettre à jour sous Linux, Windows et Mac.
+Avancée le 2026-12-30, avant la création de `fablecart-studio` : installer et mettre à jour sous Linux, Windows et Mac.
 
 - Cinq archives de la console complète, toutes compilées sous Linux avec `cargo-zigbuild` : Linux x86-64 et ARM, Windows x86-64 (aussi pour Windows ARM), Mac Apple et Intel, à partir de macOS 13.
   La runtime, seule ou dans ces archives, vient avec D3 et D5 de `plan-desktop-app.md`.
@@ -230,13 +230,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — T5b : essai complet réussi sous Linux et sur le Windows de l'utilisateur ; archives Mac compilées, à essayer chez GitHub.
 - 2026-12-31 — T5b : 0.1.1 essayée par GitHub sur six machines (Linux, Windows et Mac, x86-64 et ARM), 0 échec ; publication lancée.
 - 2026-12-31 — T2 placée dans la version après la 0.1.1, T3 après la v0 (accord de l'utilisateur).
+- 2026-12-31 — T5b faite : Fablecart 0.1.1 publiée pour Linux, Windows et Mac, téléchargée, vérifiée et installée.
+- 2026-12-31 — T6 : dépôt privé fablecart-studio créé, un commit pour la 0.1.1 ; reste l'essai par un agent neuf (chat voleur).
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** T1, T5a, T5c, T6a et T6b faites. T5b : 0.1.1 essayée sur six machines, fusionnée dans `main`, étiquette `v0.1.1` envoyée. T6 : contenu de `fablecart-studio` prêt dans `studio/`, avec l'encart sur l'origine des programmes.
-- **En cours, non terminé :** publication de la 0.1.1 par GitHub (passage 52878516714).
-- **Prochaine action :** vérifier la version publiée (téléchargement, empreintes, preuve d'origine, installation à part), prévenir la session du site, puis créer le dépôt privé `fablecart-studio` et l'essayer ; ensuite P8d de
-  `plan-prototypes.md`.
-- **En attente de l'utilisateur :** rien ; ses accords du 2026-12-31 couvrent ces actions.
+- **Où on en est :** T1, T5a, T5b, T5c, T6a et T6b faites. Fablecart 0.1.1 publiée et vérifiée. T6 : dépôt privé `fablecart-studio` créé avec son contenu.
+- **En cours, non terminé :** essai du dépôt par un agent neuf, qui installe la console et écrit le chat voleur (P8d de `plan-prototypes.md`).
+- **Prochaine action :** corriger ce que cet essai montre, puis P8i de `plan-prototypes.md`.
+- **En attente de l'utilisateur :** ouvrir `fablecart-studio` au public, quand il le voudra.

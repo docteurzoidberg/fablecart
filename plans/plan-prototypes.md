@@ -228,8 +228,9 @@ Détail et organisation : `plans/journal.md` (P8h) et `software/README.fr.md`.
 Après le chat voleur (P8d), dans la version qui suit la 0.1.1 (accord de l'utilisateur, 2026-12-31). Besoins de la session du site, qui ouvre la page de jeu dans une iframe de même origine :
 
 - un affichage pour un site : l'image remplit le cadre, avec le message de la souris et le plein écran, sans les lignes techniques ni les touches. Charger `console-style` avant ; garder un moyen de demander le plein écran depuis la page parente ;
-- un signal à la page parente, par `postMessage` vers la même origine : `{ from: "fablecart", state: "started" }` après la première image dessinée, même sans le focus ; `state: "stopped"` avec `message` (500 caractères au plus) pour toute fin
-  anormale, une seule fois, et plus rien après. La ligne d'erreur de la page n'est cachée que si le signal est parti ;
+- un signal à la page parente, par `postMessage` vers la même origine : `{ from: "fablecart", state: "started" }` après la première image du worker **puis** un `requestAnimationFrame` de la page (Firefox peut ne rien afficher alors que le worker tourne), même sans le focus ; `state: "stopped"` avec `message` (500 caractères au plus) pour toute fin
+  anormale, une seule fois, et plus rien après. La ligne d'erreur de la page n'est cachée que si le signal est parti. `#status` ne dit « running » qu'à ce moment : aujourd'hui il le dit avant
+  le chargement du jeu, et Firefox sans fenêtre laisse parfois l'image noire 10 s (session du site, 2026-12-31, cause inconnue) ;
 - la langue des quelques textes par un paramètre, `lang=fr` ;
 - **pause du joueur**, la même dans tous les lecteurs (demande de l'utilisateur, 2026-12-31) : quand le jeu perd le focus, par Échap, par Start + Select tenus une seconde, par un bouton, ou à la demande de la page
   parente. Image figée et assombrie, son éteint, reprise par un clic ou une touche qui ne compte pas dans le jeu, sans rattraper le temps passé. Le jeu n'en sait rien : aucune nouvelle fonction. Jamais dans

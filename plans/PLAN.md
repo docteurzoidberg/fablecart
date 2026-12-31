@@ -33,6 +33,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 - 2026-12-31 — **Numéros de version** (accord de l'utilisateur) : une version 0.1.x n'ajoute rien que les jeux puissent utiliser, ni fonction de `console_v0` ni format de cartouche ; dès qu'on en ajoute, c'est 0.2.0. Une ligne de `cart.txt` que les
   anciennes consoles ignorent en jouant, comme `category`, peut aller dans une 0.1.x. Le site et
   les anciennes consoles savent ainsi, au seul numéro, si un jeu plus récent peut marcher.
+- 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
+  une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
 
 ## Règles
 
@@ -86,7 +88,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** G2 en cours. Versions 0.1.0 publiée, 0.1.1 en publication.
+- **Où on en est :** G2 en cours. Version 0.1.1 publiée.
 - **En cours, non terminé :** voir la Reprise de `plan-toolchains.md`.
-- **Prochaine action, dans l'ordre :** T5b et T6 (`plan-toolchains.md`) ; P8d, P8i, P8j (`plan-prototypes.md`) et T2, puis une version ; D3, avec P8g, puis D5 (`plan-desktop-app.md`) ; P9, la v0.
+- **Prochaine action, dans l'ordre :** T6 (`plan-toolchains.md`) et P8d ensemble ; P8i, P8j (`plan-prototypes.md`) et T2, puis une version ; D3, avec P8g, puis D5 (`plan-desktop-app.md`) ; P9, la v0.
 - **En attente de l'utilisateur :** voir `plan-prototypes.md`.

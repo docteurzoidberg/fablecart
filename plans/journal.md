@@ -4,6 +4,16 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-toolchains T5b
+
+**Publication de la 0.1.1.** Essai à blanc (passage 52872940031) puis publication (52878516714), 2026-12-31 :
+
+- Premier passage de la publication arrêté sur le Mac Intel de GitHub : tests de Small Time au-delà de 300 s. La machine entière était plus lente (première étape : 3,1 s contre 1,2 s à l'essai à blanc,
+  où ces tests avaient pris 225 s). Relancée seule, avec les mêmes archives : tout passe, publication faite. Limites élargies pour la suite (900 s par commande, 45 minutes par machine).
+- Vérifié sur ce PC, dans des dossiers personnels vides : empreinte, preuve d'origine, installation neuve identique à l'archive, jeu créé, essayé et assemblé ; 0.1.0 mise à jour en 0.1.1, retour, puis
+  de nouveau 0.1.1.
+- Pas vérifié : la 0.1.1 sur l'uConsole, la fenêtre et le son sur un Mac.
+
 ## 2026-12-31 — plan-prototypes P8b
 
 **Décisions sur les planches, polices et cartes, déplacées du plan** pour l'alléger ; toujours en vigueur :
