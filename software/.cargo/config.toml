@@ -1,0 +1,5 @@
+# Read when cargo runs from this folder: SDL is then built without the parts that the window does not use.
+[env]
+CMAKE_TOOLCHAIN_FILE = { value = "window/sdl-options.cmake", relative = true }
+# Read before the file that cargo-zigbuild makes, and loads it.
+"CMAKE_TOOLCHAIN_FILE_aarch64-unknown-linux-gnu" = { value = "window/sdl-options.cmake", relative = true }

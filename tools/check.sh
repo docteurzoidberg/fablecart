@@ -28,6 +28,11 @@ run "libraries" node software/tests/libraries.mjs
 run "sound" node software/tests/sound.mjs
 run "pictures, gamepads and saves" node software/tests/formats.mjs
 run "real games in the page" node software/tests/live.mjs
+if [ "$(uname)" = Linux ]; then
+  run "window" node software/tests/window.mjs
+  # From its folder: the options of the libraries of the window are there.
+  run "walls around a game" sh -c "cd software && cargo test -q --release -p window --features trials --target-dir target/trials"
+fi
 run "pause, and page inside a site" node software/tests/page.mjs
 run "account, publishing, and Rust missing" node software/tests/site.mjs
 run "agent command" node software/tests/command.mjs

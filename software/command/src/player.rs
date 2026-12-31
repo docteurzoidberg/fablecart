@@ -1,8 +1,8 @@
-//! Serves the web player and the game on this computer only.
+//! Shows a game to the player: in its own window, or in the browser, where it is served on this computer only.
 
-use crate::places::Places;
+use crate::{install::Home, places::Places};
 use serde_json::{Value, json};
-use std::{collections::HashMap, fs, io::{BufRead, BufReader, ErrorKind, Read, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
+use std::{collections::HashMap, fs, io::{BufRead, BufReader, ErrorKind, Read, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{Arc, Mutex}, time::Duration};
 
 /// Where the games of the player are recorded.
 const PLAYED: &str = "out/played";
@@ -22,7 +22,39 @@ pub fn cartridge(file: &Path) -> Result<(), String> {
     }
 }
 
+/// The code of the window when it cannot open: no screen, or a system library that is missing.
+const NO_WINDOW: i32 = 3;
+
+/// Plays in the window until the player closes it. Nothing when this computer has none: the browser is then left.
 /// `record` keeps what the player does, for the author of the game.
+pub fn window(cart: &Path, places: &Places, record: bool) -> Option<Result<Value, Value>> {
+    let mut command = Command::new(&places.window);
+    command.arg(cart).stdout(Stdio::piped()).stderr(Stdio::piped());
+    if let Ok(home) = Home::find() {
+        command.arg("--saves").arg(home.data().join("saves"));
+    }
+    if record {
+        command.args(["--record", PLAYED]);
+    }
+    let output = command.output().ok().filter(|output| output.status.code() != Some(NO_WINDOW))?;
+    let said = String::from_utf8_lossy(&output.stdout);
+    let all = |start: &str| said.lines().filter_map(|line| line.strip_prefix(start)).map(str::to_owned).collect::<Vec<_>>();
+    let (stopped, recorded) = (all("stopped: "), all("recorded: "));
+    let mut answer = json!({ "ok": output.status.success() && stopped.is_empty(), "note": "the player closed the window" });
+    if !recorded.is_empty() {
+        answer["recordings"] = json!(recorded);
+    }
+    if !stopped.is_empty() {
+        answer["step"] = json!("play");
+        answer["error"] = json!(format!("the game stopped: {}", stopped.join("; then: ")));
+    } else if !output.status.success() {
+        answer["step"] = json!("play");
+        answer["error"] = json!(String::from_utf8_lossy(&output.stderr).trim());
+    }
+    Some(if answer["ok"] == true { Ok(answer) } else { Err(answer) })
+}
+
+/// The same in a page of the browser.
 pub fn serve(cart: &Path, places: Places, port: Option<&str>, load: bool, record: bool) -> Result<Value, String> {
     let wanted = port.map(|p| p.parse::<u16>().map_err(|_| "--port needs a number")).transpose()?;
     let ports = wanted.map_or(8650..=8669, |p| p..=p);

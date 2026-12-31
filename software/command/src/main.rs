@@ -39,10 +39,12 @@ fablecart run FILE.wasm [options]               plays a cartridge as it is, from
                                                 screen: made for the tests of the console
 fablecart test [TITLE]                          runs the tests described in tests/TESTS.md, or those with these words in their
                                                 title, and compares them with their expected results
-fablecart play [--port N] [--load]              checks, then serves the game to the player until stopped,
-                                                and records what they play in out/played/N.inputs;
-                                                --load shows under the picture how heavy the game is
-fablecart play FILE.wasm [--port N] [--load]    plays a cartridge made by someone else, from any folder; records nothing
+fablecart play [--browser]                      checks, then opens the game in a window until the player closes it,
+                                                and records what they play in out/played/N.inputs
+fablecart play FILE.wasm [--browser]            plays a cartridge made by someone else, from any folder; records nothing
+    --browser          in a page of the browser, served until stopped. Always so where the console has no window yet
+    --port N           the page at this address
+    --load             the page, with how heavy the game is under the picture
 fablecart --version                             tells the version of the console
 
 fablecart setup [--command] [--path]            from its decompressed archive, installs the console for you alone, in your own folder;
@@ -452,8 +454,14 @@ fn main() -> ExitCode {
             let given = rest.first().filter(|a| !a.starts_with("--")).map(PathBuf::from);
             let record = given.is_none();
             let cart = given.map_or_else(|| build().map(|(cart, _)| cart), |file| player::cartridge(&file).and_then(|()| check_version(&file)).map(|()| file).map_err(|e| failure("play", e)));
-            let serve = |cart: PathBuf| player::serve(&cart, Places::find()?, option("--port"), rest.iter().any(|a| a == "--load"), record);
-            cart.and_then(|cart| serve(cart).map_err(|e| failure("play", e)))
+            // These options are about the page.
+            let page = rest.iter().any(|a| ["--browser", "--port", "--load"].contains(&a.as_str()));
+            let show = |cart: PathBuf| {
+                let places = Places::find().map_err(|e| failure("play", e))?;
+                let window = if page { None } else { player::window(&cart, &places, record) };
+                window.unwrap_or_else(|| player::serve(&cart, places, option("--port"), rest.iter().any(|a| a == "--load"), record).map_err(|e| failure("play", e)))
+            };
+            cart.and_then(show)
         }
         _ => {
             eprintln!("{HELP}");

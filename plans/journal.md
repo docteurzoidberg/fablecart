@@ -4,6 +4,15 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-desktop-app D3a
+
+La fenêtre `software/window` joue un jeu dans un processus sans droits, et `fablecart play` l'ouvre. `--browser` garde la page, qui sert aussi de secours quand la fenêtre ne peut pas s'ouvrir (code de sortie 3).
+
+- **Vérification complète :** 584 contrôles réussis, 0 échec, dont l'image comparée à celle de la console sur quatre jeux, la partie enregistrée rejouée à l'identique, la sauvegarde retrouvée, 13 évasions refusées et cinq pannes provoquées.
+- **Essai de l'utilisateur** dans la vraie fenêtre, avec Cat Burglar : image et son fluides, pause avec Échap et en changeant de fenêtre, progression retrouvée. Manette pas essayée.
+- **Écart :** la fenêtre attendait 12 s au plus, trop peu pour préparer un gros jeu sur un petit ordinateur (vu avec un programme non optimisé). 90 s pour l'ouverture seule, 12 s ensuite.
+- **À savoir :** les essais d'isolement se compilent dans `target/trials`, pour que le programme livré ne contienne jamais leur code.
+
 ## 2026-12-31 — plan-prototypes P8j
 
 Essai commun avec le vrai site, lancé en local par sa session (2026-12-31), avec un compte créé par l'utilisateur et sa clé tapée dans son terminal.

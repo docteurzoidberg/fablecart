@@ -2,7 +2,7 @@
 
 # Play a game
 
-A Fablecart game is a **cartridge**: a single `.wasm` file that holds everything. It is played in a browser, with nothing to install.
+A Fablecart game is a **cartridge**: a single `.wasm` file that holds everything. It is played in a browser, with nothing to install, or in a window of the console.
 
 ## A game online
 
@@ -36,7 +36,10 @@ fablecart play ~/Downloads/lantern-keep.wasm
 
 If this command is unknown, type the full path given in [Install the console](install.md#install-it) instead.
 
-It prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in the terminal stops the console.
+- **On Linux**, the game opens in its window. The buttons and the pause are the same; to leave, close the window, or press Escape twice. Your progress is kept with the
+  console, not in the browser: the two do not mix.
+- **On Windows and Mac**, or with `--browser` at the end of the command, it prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in
+  the terminal stops the console.
 
 Your files are safe: a cartridge can only call the console. The README explains [what protects you](../../README.md#play-a-game-from-someone-you-do-not-know).
 
@@ -50,4 +53,5 @@ Your files are safe: a cartridge can only call the console. The README explains 
 | The gamepad does nothing | press one of its buttons, then look under the picture to see if it is announced |
 | "A file of this page could not be loaded" | reload the page, or turn off your ad blocker for this site |
 | "cartridge error" or "timeout" | the game has stopped: reload the page, and send the message to its author |
+| "THE GAME STOPPED", in the window | the same thing: a key starts the game again, Escape closes the window |
 | "not a cartridge" | this file is not a game, or it was damaged on the way |

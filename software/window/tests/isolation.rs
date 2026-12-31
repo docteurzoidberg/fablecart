@@ -1,0 +1,52 @@
+//! The walls around the game, and the window when its process breaks. Without a screen and without a sound: SDL has drivers for that.
+//! Needs the small games of `software/tests/build.sh`.
+
+use std::{env, fs, net::TcpListener, path::{Path, PathBuf}, process::{Command, Output}, time::Instant};
+
+const WINDOW: &str = env!("CARGO_BIN_EXE_fablecart-window");
+
+fn cart(name: &str) -> PathBuf {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../build/carts").join(name);
+    assert!(file.exists(), "{}: run software/tests/build.sh first", file.display());
+    file
+}
+
+fn folder(name: &str) -> PathBuf {
+    let folder = env::temp_dir().join(format!("fablecart-{name}-{}", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    folder
+}
+
+fn window(cart: &Path, arguments: &[&str]) -> Output {
+    Command::new(WINDOW).arg(cart).args(arguments).env("SDL_VIDEO_DRIVER", "dummy").env("SDL_AUDIO_DRIVER", "dummy").output().unwrap()
+}
+
+/// The same attempts without and with the walls. Without them they must all work, or they would prove nothing.
+#[test]
+fn a_game_that_escapes_reaches_nothing() {
+    let folder = folder("probe");
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port().to_string();
+    for (trial, expected) in [("probe-free", "DONE"), ("probe", "refused")] {
+        fs::write(folder.join("secret"), "x").unwrap();
+        fs::write(folder.join("extra"), "x").unwrap();
+        let output = Command::new(WINDOW).args(["--game-process", trial]).arg(&folder).arg(&port).output().unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        let results: Vec<&str> = text.lines().skip(1).collect();
+        assert_eq!(results.len(), 13, "{text}");
+        assert!(results.iter().all(|line| line.starts_with(expected)), "{trial}\n{text}");
+    }
+    fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn the_window_survives_its_game_process() {
+    for (trial, expected) in [("crash", "the game process stopped"), ("garbage", "a wrong answer"), ("endless", "a wrong answer"), ("half", "does not answer"), ("hang", "does not answer")] {
+        let begin = Instant::now();
+        let output = window(&cart("planes.wasm"), &["--trial", trial, "--frames", "120"]);
+        let said = String::from_utf8_lossy(&output.stdout).into_owned();
+        assert!(said.starts_with("stopped: ") && said.contains(expected), "{trial}: {said} {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(output.status.code(), Some(1), "{trial}");
+        assert!(begin.elapsed().as_secs() < 20, "{trial}: {:?}", begin.elapsed());
+    }
+}

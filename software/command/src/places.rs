@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 pub struct Places {
     /// Makes the cartridges.
     pub cart: PathBuf,
+    /// Plays a game without a browser. Not on every system yet.
+    pub window: PathBuf,
     pub tsc: PathBuf,
     /// The script engine inside the games in TypeScript, and the program that hides their source.
     pub runtime: PathBuf,
@@ -26,6 +28,7 @@ impl Places {
         let tool = |name: &str| root.join("tools").join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
         Self {
             cart: tool("cart"),
+            window: root.join(format!("fablecart-window{}", std::env::consts::EXE_SUFFIX)),
             tsc: root.join("tools/typescript/lib").join(format!("tsc{}", std::env::consts::EXE_SUFFIX)),
             runtime: root.join("engine/runtime.wasm"),
             compiler: root.join("engine/compiler.wasm"),
@@ -44,6 +47,7 @@ impl Places {
         let typescript = software.join("languages/typescript");
         Self {
             cart: software.join("target/release/cart"),
+            window: software.join("target/release/fablecart-window"),
             tsc: typescript.join("vendor/typescript/lib/tsc"),
             runtime: software.join("build/engine/runtime.wasm"),
             compiler: software.join("build/engine/compiler.wasm"),

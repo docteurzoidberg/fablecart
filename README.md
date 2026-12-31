@@ -271,7 +271,7 @@ cartridge error in update, frame 30: TypeError: no sound is named "jmp", known s
 |---|---|
 | `fablecart build` | checks the game, and gives the line of every mistake |
 | `fablecart run` | plays it without a window, and returns the report |
-| `fablecart play` | opens it to you, in your browser |
+| `fablecart play` | opens it to you, in a window on Linux, in your browser elsewhere |
 
 ## The machine
 

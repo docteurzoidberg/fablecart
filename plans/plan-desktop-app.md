@@ -46,7 +46,7 @@ Propositions de Claude, toutes acceptées par l'utilisateur (2026-12-30) :
 
 Réponses de l'utilisateur aux questions de cadrage (2026-12-30) :
 
-- Q1 — Linux (PC et ARM) d'abord, puis Windows ; Mac ensuite, s'il y a de quoi l'essayer.
+- Q1 — Linux (PC et ARM) d'abord, puis Windows, puis Mac (étape D5b, décision du 2026-12-31).
 - Q2 — Les jeux viennent du dépôt du joueur s'il est présent (étape T6 de `plan-toolchains.md`), sinon du dossier où la runtime est lancée. Avec leurs jaquettes.
 - Q3 — Menu en jeu : Échap, ou Start + Select tenus une seconde ; modifiables dans les options.
 - Q4 — Les outils (planches, musique) **modifient** les fichiers du jeu. Ils n'existent que si le jeu est lancé depuis le dépôt du joueur, avec ses sources. Un jeu
@@ -71,7 +71,7 @@ Animations de démarrage (D2, commencée en parallèle de D1 à la demande de l'
 Orientations :
 
 - **`fablecart play`** (accord de l'utilisateur, 2026-12-31) : ouvre la fenêtre par défaut dès qu'elle existe ; le navigateur avec une option, ou en secours là où la
-  fenêtre n'existe pas (Mac, Windows avant D5). Nom de l'option à choisir pendant D3.
+  fenêtre n'existe pas encore. Option `--browser`, la même sur tous les systèmes ; pas d'option `--window` (décision de l'utilisateur, 2026-12-31).
 - **Branches** (accord de l'utilisateur, 2026-12-31) : D3 et D5 passent avant la version suivante, sur la branche `window`. `next` garde de quoi publier une 0.1.2 à tout moment, si le site a besoin
   de la pause plus tôt. Avec P8g dans D3, la version qui porte la fenêtre est la 0.2.0.
 - **Moment** : D3 et D5 avant la v0 ; D4 et les outils (D6 à D8) après.
@@ -137,7 +137,7 @@ Les pages de jeu gardent l'icône du jeu, et prennent celle de Fablecart quand i
 
 **Fait quand :** l'utilisateur a choisi une animation, un style de menus et une icône.
 
-### ○ D3 — Runtime complète sous Linux
+### ● D3 — Runtime complète sous Linux
 
 Après P8h de `plan-prototypes.md`, T6 de `plan-toolchains.md` le chat voleur (décisions du 2026-12-30), P8i et P8j : elle s'essaie sur le vrai dépôt des joueurs, `fablecart-studio`.
 
@@ -158,6 +158,16 @@ contiennent le même moteur, à l'octet près.
 - Jamais de code machine dans une cartouche : elle ne tournerait plus partout, et il échapperait à la liste fermée de fonctions.
 - Mesurer l'ouverture et la taille ajoutée, sur le PC et sur l'uConsole.
 
+Découpage (2026-12-31), chaque morceau essayé avant le suivant :
+
+- **D3a** — la fenêtre joue un jeu dans son processus sans droits : `software/window`, clavier, manettes, souris, sauvegarde du joueur, pause, enregistrement de la partie, message quand le
+  jeu plante ; `fablecart play` l'ouvre, `--browser` garde la page, qui sert aussi de secours. Essais d'évasion et de pannes dans `tools/check.sh`.
+- **D3b** — ouverture rapide : moteur TypeScript traduit d'avance, autre code gardé après la première ouverture.
+- **D3c** — démarrage CHECK, menu principal, liste des jeux avec jaquettes, dessinés par le cœur ; version du jeu vérifiée avant de l'ouvrir.
+- **D3d** — menu en jeu, états, options (boutons, images par seconde, plein écran), veille de l'écran.
+- **D3e** — nom des boutons (P8g).
+- **D3f** — archives Linux avec la fenêtre, compilation chez GitHub, essai sur l'uConsole, fiches et guide, fin de `prototypes/`.
+
 **Fait quand :** sur le PC et sur l'uConsole, l'utilisateur lance la runtime sans cartouche, choisit un jeu, joue, sauve un état et revient au menu, sans toucher au clavier.
 
 ### ○ D4 — Signaler un problème, recharger
@@ -171,10 +181,20 @@ contiennent le même moteur, à l'octet près.
 Juste après D3, avant D4 et avant la v0 (P9 de `plan-prototypes.md`) : décision de l'utilisateur, 2026-12-31.
 
 Même runtime sous Windows, isolée par AppContainer. Archives Linux (x86-64, ARM 64 bits) et Windows : la runtime seule pour jouer, et la même dans la console
-complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `fablecart` : étapes T5a et T5b de `plan-toolchains.md`. Mac : quand il y a de
-quoi l'essayer avec une vraie fenêtre (GitHub en prête, mais sans personne pour regarder ni écouter). Commencer par l'essai d'isolement, seul point jamais essayé sous Windows.
+complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `fablecart` : étapes T5a et T5b de `plan-toolchains.md`. Commencer par l'essai d'isolement, seul point jamais essayé sous Windows.
 
 **Fait quand :** la runtime joue les trois jeux sur un vrai Windows, avec les mêmes essais d'isolement que D1.
+
+### ○ D5b — Mac
+
+Juste après D5, sans retenir la 0.2.0 si elle coince (accord de l'utilisateur, 2026-12-31). Compilée et essayée sur les Mac de GitHub, Apple et Intel ; personne n'a de Mac pour la regarder.
+
+- Commencer par l'isolement, avec le bac à sable d'Apple : vérifier dans sa documentation que la fonction, déclarée dépassée, reste utilisable. S'il ne tient pas, pas de fenêtre sur Mac.
+- La fenêtre s'ouvre par défaut, comme ailleurs. Si elle marche mal, le joueur prend `--browser` et ouvre une « issue » : le dire dans le guide et dans les notes de version, qui annoncent aussi
+  qu'elle n'a pas été essayée par une personne.
+- Mémoire partagée sans `memfd`, icône et nom dans le Dock.
+
+**Fait quand :** sur les deux Mac de GitHub, image, partie rejouée, sauvegarde, évasions et pannes passent les mêmes essais que sous Linux.
 
 Deuxième phase : les outils, seulement dans le dépôt du joueur, avec les sources.
 
@@ -220,12 +240,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — D5 (Windows) passe juste après D3, avant la v0 (décision de l'utilisateur).
 - 2026-12-31 — Décidé : `fablecart play` ouvrira la fenêtre par défaut, le navigateur en option ou en secours (D3).
 - 2026-12-31 — Ordre : D3 et D5 avant la version suivante, sur la branche window ; une 0.1.2 reste possible depuis next.
+- 2026-12-31 — D5b ajoutée : fenêtre sur Mac juste après D5, essayée sur les Mac de GitHub ; --browser partout, pas de --window.
+- 2026-12-31 — D3a faite : fenêtre validée par l'utilisateur avec Cat Burglar (image, son, pause, progression) ; reste une vraie manette à essayer.
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** D1 et D2 faites. Choisis : CHECK, l'icône, la charte (skill `console-style`) et la disposition LIST.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** D3, après P8d, P8i et P8j de `plan-prototypes.md` ; puis D5 (Windows), avant la v0. D4 et les outils après la v0.
-- **En attente de l'utilisateur :** rien.
+- **Où on en est :** D3a faite et validée par l'utilisateur dans la vraie fenêtre (branche `window`). Suite : D3b.
+- **En cours, non terminé :** D3a et les descriptions par langue de `cart.txt` ne sont pas commitées. Deux commits : les descriptions d'abord, pour pouvoir les reprendre sur `next`, puis la fenêtre.
+- **Prochaine action :** D3b, ouverture rapide : mesurer l'ouverture des jeux, puis traduire d'avance le moteur TypeScript.
+- **En attente de l'utilisateur :** accord pour les deux commits ; essai avec une manette, quand il en aura une.

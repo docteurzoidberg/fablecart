@@ -1,0 +1,237 @@
+//! What the window and the game process say to each other. The window never trusts an answer: every size has a limit, and texts
+//! lose their control characters.
+
+use console_core::{BLOCK, HEIGHT, MAX_SAVE, MouseInput, WIDTH};
+use std::io::{self, Read, Write};
+
+pub const PICTURE_BYTES: usize = WIDTH * HEIGHT * 4;
+pub const SOUND_BYTES: usize = BLOCK * 4;
+/// The memory that both processes see: the picture, then the sound of the turn.
+pub const SHARED_BYTES: usize = PICTURE_BYTES + SOUND_BYTES;
+/// A game file is never larger than this.
+pub const MAX_CART: usize = 64 << 20;
+const MAX_TEXT: usize = 2000;
+pub const MAX_ANSWER: usize = MAX_SAVE + 4 * MAX_TEXT + 64;
+
+/// What the window asks. The first two come once, in this order.
+pub enum Request {
+    Cart(Vec<u8>),
+    Start { save: Option<Vec<u8>> },
+    Turn { buttons: u64, mouse: MouseInput, draw: bool },
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Answer {
+    Ready { title: String, id: String, players: u32 },
+    Started,
+    Turn(Turn),
+    /// The game stopped, and why.
+    Failed(String),
+}
+
+#[derive(Debug, Default, PartialEq)]
+pub struct Turn {
+    /// Frames computed since the beginning.
+    pub frame: u32,
+    /// The game computed a frame, or waited because of the work that it owes.
+    pub computed: bool,
+    /// The next turn will not compute a frame either: what the player does is kept for later.
+    pub waiting: bool,
+    /// The picture in the shared memory is new.
+    pub drawn: bool,
+    /// The game asks to hold the mouse.
+    pub wants_mouse: bool,
+    pub computing_ns: u64,
+    pub drawing_ns: u64,
+    pub save: Option<Vec<u8>>,
+}
+
+/// Writes numbers and blocks one after the other.
+#[derive(Default)]
+struct Writer(Vec<u8>);
+
+impl Writer {
+    fn number(&mut self, value: u64) -> &mut Self {
+        self.0.extend(value.to_le_bytes());
+        self
+    }
+
+    fn block(&mut self, bytes: &[u8]) -> &mut Self {
+        self.number(bytes.len() as u64).0.extend(bytes);
+        self
+    }
+
+    fn optional(&mut self, bytes: Option<&[u8]>) -> &mut Self {
+        match bytes {
+            Some(bytes) => self.number(1).block(bytes),
+            None => self.number(0),
+        }
+    }
+}
+
+struct Reader<'a>(&'a [u8]);
+
+impl<'a> Reader<'a> {
+    fn number(&mut self) -> Option<u64> {
+        let (value, rest) = self.0.split_first_chunk()?;
+        self.0 = rest;
+        Some(u64::from_le_bytes(*value))
+    }
+
+    fn block(&mut self, most: usize) -> Option<&'a [u8]> {
+        let size = usize::try_from(self.number()?).ok().filter(|size| *size <= most)?;
+        let (block, rest) = self.0.split_at_checked(size)?;
+        self.0 = rest;
+        Some(block)
+    }
+
+    fn optional(&mut self, most: usize) -> Option<Option<&'a [u8]>> {
+        if self.number()? == 0 { Some(None) } else { self.block(most).map(Some) }
+    }
+
+    /// A text that can be shown anywhere, a terminal included.
+    fn text(&mut self) -> Option<String> {
+        Some(String::from_utf8_lossy(self.block(MAX_TEXT)?).chars().map(|c| if c.is_control() { ' ' } else { c }).collect())
+    }
+
+    fn end<T>(self, value: T) -> Option<T> {
+        self.0.is_empty().then_some(value)
+    }
+}
+
+/// The beginning of a text, cut between two characters.
+fn short(text: &str) -> &[u8] {
+    &text.as_bytes()[..text.floor_char_boundary(MAX_TEXT)]
+}
+
+impl Request {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Writer::default();
+        match self {
+            Self::Cart(bytes) => out.number(0).block(bytes),
+            Self::Start { save } => out.number(1).optional(save.as_deref()),
+            Self::Turn { buttons, mouse, draw } => {
+                let (x, y) = mouse.position.unwrap_or_default();
+                out.number(2).number(*buttons).number(u64::from(*draw)).number(u64::from(mouse.position.is_some())).number(u64::from(mouse.available));
+                [x, y, mouse.motion.0, mouse.motion.1].iter().fold(&mut out, |out, n| out.number(*n as u32 as u64))
+            }
+        };
+        out.0
+    }
+
+    pub fn decode(bytes: &[u8]) -> Option<Self> {
+        let mut from = Reader(bytes);
+        let request = match from.number()? {
+            0 => Self::Cart(from.block(MAX_CART)?.to_vec()),
+            1 => Self::Start { save: from.optional(MAX_SAVE)?.map(<[u8]>::to_vec) },
+            2 => {
+                let (buttons, draw, placed, available) = (from.number()?, from.number()? != 0, from.number()? != 0, from.number()? != 0);
+                let mut next = || from.number().map(|n| n as u32 as i32);
+                let (place, motion) = ((next()?, next()?), (next()?, next()?));
+                Self::Turn { buttons, draw, mouse: MouseInput { position: placed.then_some(place), motion, available } }
+            }
+            _ => return None,
+        };
+        from.end(request)
+    }
+}
+
+impl Answer {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Writer::default();
+        match self {
+            Self::Ready { title, id, players } => out.number(0).block(short(title)).block(short(id)).number(u64::from(*players)),
+            Self::Started => out.number(1),
+            Self::Turn(turn) => out.number(2).number(u64::from(turn.frame)).number(u64::from(turn.computed)).number(u64::from(turn.waiting)).number(u64::from(turn.drawn))
+                .number(u64::from(turn.wants_mouse)).number(turn.computing_ns).number(turn.drawing_ns).optional(turn.save.as_deref()),
+            Self::Failed(why) => out.number(3).block(short(why)),
+        };
+        out.0
+    }
+
+    /// Nothing for an answer that the game process should never give.
+    pub fn decode(bytes: &[u8]) -> Option<Self> {
+        let mut from = Reader(bytes);
+        let answer = match from.number()? {
+            0 => Self::Ready { title: from.text()?, id: from.text()?, players: from.number()?.clamp(1, 4) as u32 },
+            1 => Self::Started,
+            2 => Self::Turn(Turn {
+                frame: u32::try_from(from.number()?).ok()?,
+                computed: from.number()? != 0,
+                waiting: from.number()? != 0,
+                drawn: from.number()? != 0,
+                wants_mouse: from.number()? != 0,
+                computing_ns: from.number()?,
+                drawing_ns: from.number()?,
+                save: from.optional(MAX_SAVE)?.map(<[u8]>::to_vec),
+            }),
+            3 => Self::Failed(from.text()?),
+            _ => return None,
+        };
+        from.end(answer)
+    }
+}
+
+/// A message is its size on 4 bytes, then its content.
+pub fn send(to: &mut impl Write, content: &[u8]) -> io::Result<()> {
+    // One write for a small message: the other side then wakes up once.
+    let mut out = Vec::with_capacity(content.len() + 4);
+    out.extend((content.len() as u32).to_le_bytes());
+    out.extend(content);
+    to.write_all(&out)?;
+    to.flush()
+}
+
+pub fn receive(from: &mut impl Read, most: usize) -> io::Result<Vec<u8>> {
+    let mut size = [0; 4];
+    from.read_exact(&mut size)?;
+    let size = u32::from_le_bytes(size) as usize;
+    if size > most {
+        return Err(io::Error::other("message too long"));
+    }
+    let mut content = vec![0; size];
+    from.read_exact(&mut content)?;
+    Ok(content)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn answers_come_back_the_same() {
+        for answer in [
+            Answer::Ready { title: "Été".into(), id: "ab".into(), players: 2 },
+            Answer::Started,
+            Answer::Turn(Turn { frame: 7, computed: true, waiting: true, drawn: true, wants_mouse: true, computing_ns: 5, drawing_ns: 6, save: Some(vec![1, 2]) }),
+            Answer::Failed("stopped".into()),
+        ] {
+            let bytes = answer.encode();
+            assert_eq!(Answer::decode(&bytes), Some(answer));
+            // Cut anywhere, or longer: refused.
+            assert!((0..bytes.len()).all(|end| Answer::decode(&bytes[..end]).is_none()));
+            assert_eq!(Answer::decode(&[&bytes[..], &[0]].concat()), None);
+        }
+    }
+
+    #[test]
+    fn a_hostile_answer_is_refused_or_made_harmless() {
+        assert_eq!(Answer::decode(&Answer::Failed("a\u{1b}[2Jb".into()).encode()), Some(Answer::Failed("a [2Jb".into())));
+        let huge = Writer::default().number(3).number(u64::MAX).0.clone();
+        assert_eq!(Answer::decode(&huge), None);
+        let save = Turn { save: Some(vec![0; MAX_SAVE + 1]), ..Default::default() };
+        assert_eq!(Answer::decode(&Answer::Turn(save).encode()), None);
+        assert!(receive(&mut &u32::MAX.to_le_bytes()[..], MAX_ANSWER).is_err());
+        let long = "é".repeat(MAX_TEXT);
+        assert!(matches!(Answer::decode(&Answer::Failed(long).encode()), Some(Answer::Failed(text)) if text.len() == MAX_TEXT));
+    }
+
+    #[test]
+    fn requests_come_back_the_same() {
+        let mouse = MouseInput { position: Some((-1, 5)), motion: (3, -4), available: true };
+        match Request::decode(&Request::Turn { buttons: 9, mouse, draw: true }.encode()) {
+            Some(Request::Turn { buttons: 9, mouse: again, draw: true }) => assert_eq!(again, mouse),
+            _ => panic!("another request"),
+        }
+    }
+}

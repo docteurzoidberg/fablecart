@@ -135,6 +135,16 @@ fn parse_frames(text: &str) -> Option<(u32, u32)> {
     (first <= last).then_some((first, last))
 }
 
+/// For the save of a recorded game.
+pub fn base64(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let group = |part: &[u8]| {
+        let bits = part.iter().fold(0, |bits, byte| bits << 8 | u32::from(*byte)) << (8 * (3 - part.len()));
+        (0..4).map(|i| if i <= part.len() { DIGITS[(bits >> (18 - 6 * i) & 63) as usize] as char } else { '=' }).collect::<String>()
+    };
+    bytes.chunks(3).map(group).collect()
+}
+
 fn from_base64(text: &str) -> Option<Vec<u8>> {
     let digits = text.trim_end_matches('=').bytes().map(|b| {
         Some(u32::from(match b {
@@ -187,6 +197,7 @@ mod tests {
     fn a_recording_holds_the_save() {
         for (text, bytes) in [("", &b""[..]), ("TQ==", b"M"), ("TWE=", b"Ma"), ("TWFu", b"Man"), ("/+8A", b"\xff\xef\0")] {
             assert_eq!(from_base64(text).as_deref(), Some(bytes));
+            assert_eq!(base64(bytes), text);
         }
         assert_eq!(InputScript::parse("save TWFu\n3 a").unwrap().save.unwrap(), b"Man");
         assert!(InputScript::parse("save T").is_err() && InputScript::parse("save é").is_err());

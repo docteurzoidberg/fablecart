@@ -14,7 +14,7 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `fablecart build` | vérifie, puis fait `dist/TITRE.wasm`, le seul fichier à publier ; erreurs avec fichier, ligne et colonne | ✓ |
 | `fablecart run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
 | `fablecart test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
-| `fablecart play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties ; `--load` montre sous l'image la charge du jeu | ✓ |
+| `fablecart play` | assemble, ouvre le jeu dans une fenêtre (Linux) jusqu'à ce que le joueur la ferme, et enregistre ses parties. Avec `--browser`, `--port N` ou `--load`, et là où il n'y a pas de fenêtre : le sert à son navigateur ; `--load` montre sous l'image la charge du jeu | ✓ |
 | `fablecart play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
 | `fablecart login` | le joueur tape la clé de son compte sur le site, qui ne s'affiche pas ; elle est gardée avec la console installée, lisible par lui seul, et ne passe par aucun agent. `logout` l'oublie | ◐ essayé avec un site simulé ; le vrai n'est pas ouvert |
 | `fablecart publish` | lance les tests, joue la dernière cartouche pendant dix secondes, demande au site un essai, puis envoie le jeu. Un nouveau jeu attend que le joueur accepte son adresse, qui ne change jamais : `--agreed ADRESSE` | ◐ de même |

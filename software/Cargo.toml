@@ -5,6 +5,7 @@ members = [
     "native",
     "cart",
     "command",
+    "window",
     "languages/rust",
     "libraries/voxel",
     "tests/carts/shooter",

@@ -2,7 +2,7 @@
 
 # Lancer un jeu
 
-Un jeu Fablecart est une **cartouche** : un seul fichier `.wasm`, qui contient tout. Il se joue dans un navigateur, sans rien installer.
+Un jeu Fablecart est une **cartouche** : un seul fichier `.wasm`, qui contient tout. Il se joue dans un navigateur, sans rien installer, ou dans une fenêtre de la console.
 
 ## Un jeu en ligne
 
@@ -36,7 +36,10 @@ fablecart play ~/Downloads/lantern-keep.wasm
 
 Si cette commande n'est pas connue, tape à sa place le chemin complet donné dans [Installer la console](install.fr.md#linstaller).
 
-Elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans le terminal arrête la console.
+- **Sous Linux**, le jeu s'ouvre dans sa fenêtre. Les boutons et la pause sont les mêmes ; pour quitter, ferme la fenêtre, ou appuie deux fois sur Échap. Ta progression est gardée avec la
+  console, pas dans le navigateur : les deux ne se mélangent pas.
+- **Sous Windows et sur Mac**, ou avec `--browser` à la fin de la commande, elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans
+  le terminal arrête la console.
 
 C'est sans risque pour tes fichiers : une cartouche ne peut appeler que la console. Le README explique [comment tu es protégé](../../README.fr.md#jouer-au-jeu-de-quelquun-quon-ne-connaît-pas).
 
@@ -50,4 +53,5 @@ C'est sans risque pour tes fichiers : une cartouche ne peut appeler que la conso
 | La manette ne fait rien | appuie sur un de ses boutons, puis regarde sous l'image si elle est annoncée |
 | « A file of this page could not be loaded » | recharge la page, ou coupe ton bloqueur de publicité pour ce site |
 | « cartridge error » ou « timeout » | le jeu s'est arrêté : recharge la page, et envoie le message à son auteur |
+| « THE GAME STOPPED », dans la fenêtre | la même chose : une touche relance le jeu, Échap ferme la fenêtre |
 | « not a cartridge » | ce fichier n'est pas un jeu, ou il est arrivé abîmé |

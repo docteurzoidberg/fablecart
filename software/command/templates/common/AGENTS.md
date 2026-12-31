@@ -62,7 +62,8 @@ exactly, a bug seen at frame 412 is there again at frame 412 until you fix it.
 
     {{FABLECART}} build      checks the game and makes dist/TITLE.wasm, the only file to publish
     {{FABLECART}} test       runs the tests of tests/TESTS.md, if you wrote some
-    {{FABLECART}} play       serves the game to the player and prints its address, until stopped
+    {{FABLECART}} play       opens the game to the player in a window, and answers when they close it: run it in the background.
+                             Without a window, or with --browser: prints an address, until stopped
     {{FABLECART}}            lists every option
 
 If it is not there, this game comes from another computer: ask the player where Fablecart is installed.

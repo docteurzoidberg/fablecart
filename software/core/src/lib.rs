@@ -18,7 +18,7 @@ pub mod state;
 mod web;
 mod work;
 
-pub use input::{InputScript, PLAYER_BITS};
+pub use input::{InputScript, PLAYER_BITS, base64};
 pub use mouse::MouseInput;
 pub use loader::{ABI, MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
 pub use meter::{FROZEN, POINTS};
