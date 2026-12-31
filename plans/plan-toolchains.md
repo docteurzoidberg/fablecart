@@ -240,6 +240,6 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 *Mise à jour : 2026-12-31*
 
 - **Où on en est :** T1, T2, T5a à T5c, T6a et T6b faites. Fablecart 0.1.1 publiée. T6 : dépôt privé `fablecart-studio` créé, essayé par un agent neuf.
-- **En cours, non terminé :** T2 est sur la branche locale `next`, avec P8i et P8j de `plan-prototypes.md`.
-- **Prochaine action :** voir `plan-prototypes.md`. T3 et T4 après la v0.
+- **En cours, non terminé :** T2 part avec la 0.1.2, à l'essai sur la branche `next`.
+- **Prochaine action :** après la publication, un commit dans `fablecart-studio`. T3 et T4 après la v0.
 - **En attente de l'utilisateur :** ouvrir `fablecart-studio` au public, quand il le voudra.

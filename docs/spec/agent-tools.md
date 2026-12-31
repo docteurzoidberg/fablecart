@@ -16,7 +16,7 @@ A single command, in the folder of the game, with answers in JSON. Code: `softwa
 | `fablecart test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
 | `fablecart play` | assembles, serves the game to the player on their computer, and records what they play; `--load` shows how heavy the game is under the picture | ✓ |
 | `fablecart play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
-| `fablecart login` | the player types the key of their account on the site, which is not shown; it is kept with the installed console, readable by them alone, and goes through no agent. `logout` forgets it | ◐ tried against a pretended site; the real one is not open |
+| `fablecart login` | the player types the key of their account on the site, which is not shown; it is kept with the installed console, readable by them alone, and goes through no agent. `logout` forgets it. The site is `https://fablecart.tppt.eu`; `--site ADDRESS` chooses another one, in `https`, or in `http` on `localhost` for a trial, and `publish` then uses it | ◐ tried against a pretended site; the real one is not open |
 | `fablecart publish` | runs the tests, plays the last cartridge for ten seconds, asks the site for a trial, then sends the game. A new game waits for the player to agree to its address, which never changes: `--agreed ADDRESS` | ◐ the same |
 | `fablecart --version` | tells the version of the console | ✓ |
 

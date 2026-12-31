@@ -4,13 +4,14 @@ use crate::{card, failure, install::{Home, ask, tool}, places, play_alone, test,
 use serde_json::{Value, json};
 use std::{fs, io::{IsTerminal, Write}, path::Path, process::{Command, Stdio}};
 
-/// The site is not open yet. Its address goes here, and nowhere else.
-const SITE: Option<&str> = None;
+/// The site of Fablecart. Its address is written here, and nowhere else.
+const SITE: &str = "https://fablecart.tppt.eu";
 /// Characters of a title or an author. The site refuses more.
 const MAX_NAME: usize = 60;
 /// What was built and played, then sent. Its name is plain, for programs that do not read every letter in a path.
 const SENT: &str = "out/publish/game.wasm";
-const LATER: &str = "Try again later: sending the same game twice changes nothing";
+const LATER: &str = "Try again later";
+const AGAIN: &str = "Try again later: sending the same game twice changes nothing";
 
 struct Account {
     site: String,
@@ -64,6 +65,7 @@ impl Account {
     /// Asks the site with curl, which knows the certificates of the system. The key goes through its input: other programs see the arguments.
     fn call(&self, path: &str, cartridge: Option<&str>) -> Result<Value, Value> {
         let error = |e: String| failure("publish", e);
+        let later = if cartridge.is_some() { AGAIN } else { LATER };
         let protocol = if self.site.starts_with("https:") { "=https" } else { "=http" };
         let mut curl = Command::new(tool("curl"));
         // -q first: the settings of the user could follow a redirection, or write the key somewhere. No redirection is followed.
@@ -89,9 +91,9 @@ impl Account {
             }
             (0, _) => {
                 let why = if matches!(told, Some(Err(_))) { "curl stopped".into() } else { String::from_utf8_lossy(&output.stderr).trim().to_owned() };
-                Err(error(format!("{} does not answer: {why}. {LATER}", self.site)))
+                Err(error(format!("{} does not answer: {why}. {later}", self.site)))
             }
-            (code, _) => Err(error(format!("{} is out of order, with the code {code}. {LATER}", self.site))),
+            (code, _) => Err(error(format!("{} is out of order, with the code {code}. {later}", self.site))),
         }
     }
 }
@@ -99,10 +101,9 @@ impl Account {
 /// The player types their key, which is not shown and never goes through an agent.
 pub fn login(site: Option<&str>) -> Result<Value, Value> {
     let error = |e: String| failure("login", e);
-    let site = site.or(SITE).ok_or_else(|| error("the site of Fablecart is not open yet. For a trial, give an address: login --site http://localhost:3000".into()))?;
-    let site = address(site).map_err(error)?;
+    let site = address(site.unwrap_or(SITE)).map_err(error)?;
     if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
-        let command = if Some(site.as_str()) == SITE { String::new() } else { format!(" --site {site}") };
+        let command = if site == SITE { String::new() } else { format!(" --site {site}") };
         return Err(error(format!("only the player can do this: ask them to run `{} login{command}` in their own terminal, and to type their key there. Never ask them for the key", places::typed())));
     }
     let typed = rpassword::prompt_password(format!("Your key for {site} (it is not shown): ")).map_err(|e| error(e.to_string()))?;

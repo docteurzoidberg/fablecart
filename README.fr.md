@@ -204,13 +204,13 @@ Une petite image Docker avec tout ce qu'il faut pour Rust est prévue, pour ceux
 
 ## Sans agent
 
-Tu peux aussi écrire un jeu toi-même : c'est le même dossier et la même commande.
+Tu peux aussi écrire un jeu toi-même : c'est le même dossier et la même commande. [Installe la console](docs/guide/install.fr.md), puis :
 
 ```bash
-software/target/release/fablecart new ~/my-game --language typescript
+fablecart new ~/my-game --language typescript
 ```
 
-Plus bas, `fablecart` est ce programme : tape son chemin complet, depuis le dossier du jeu, ou ajoute son dossier à ton `PATH`.
+Si cette commande n'est pas connue, tape son chemin complet, donné dans la même page. Les suivantes se tapent depuis le dossier du jeu.
 
 Un jeu entier, dans `game/src/main.ts` :
 

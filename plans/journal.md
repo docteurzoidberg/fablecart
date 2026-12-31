@@ -4,6 +4,13 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-prototypes P8
+
+Préparation de la 0.1.2, demandée par l'utilisateur après un défaut signalé par la session du site.
+
+- **Imports d'une cartouche dans la page :** `checkImports` suivait les prototypes de JavaScript, et acceptait `console_v0.constructor` ou `toString.constructor`. Corrigé dans la page (`Object.hasOwn`) et dans le cœur (seulement la console et les librairies de la cartouche). La 0.1.0 et la 0.1.1 sont touchées ; la page des démos ne lit que ses propres jeux.
+- **Relecture des textes :** la commande du README sans agent donnait encore le chemin du dépôt compilé ; numéros de version de la fiche des cartouches ; notes de version, qui disent maintenant ce qui change.
+
 ## 2026-12-31 — plan-prototypes P8j
 
 Essai commun avec le vrai site, lancé en local par sa session (2026-12-31), avec un compte créé par l'utilisateur et sa clé tapée dans son terminal.
