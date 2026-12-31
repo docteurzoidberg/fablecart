@@ -166,13 +166,14 @@ sauvegarde se relit après fermeture de la page et après une nouvelle version d
 
 ### ● P8d — Démos du README et du site
 
-Demande de l'utilisateur du 2026-12-29. Reste le jeu écrit par un agent neuf.
+Demande de l'utilisateur du 2026-12-29. Reste le choix de l'utilisateur, au lancement du site.
 
 - ✓ Jeux complets : Lantern Keep, Voxel Strike, Small Time.
 - ✓ Small Time et Voxel Strike réécrits à l'identique, trois jeux dans `games/`, ajouts du socle, modèles et sols en cubes (journal, P8d).
 - Juste après T6 de `plan-toolchains.md` (accord de l'utilisateur, 2026-12-30 ; avant : après les runtimes natives) : un agent neuf écrit un nouveau jeu de zéro, en partant de
   `fablecart-studio` comme un vrai joueur, ce qui essaie aussi le dépôt et l'installation. **Jeu choisi par l'utilisateur
-  (2026-12-30) : le chat voleur de poissons**, vu de dessus, l'exemple du README.
+  (2026-12-30) : le chat voleur de poissons**, vu de dessus, l'exemple du README. ✓ Écrit, dans `games/cat-burglar` (accord de l'utilisateur, 2026-12-31), auteur « Claude » en attendant ;
+  absent du README et de la bannière. L'utilisateur choisira au lancement du site les jeux et démos qui y restent.
   Idées gardées pour plus tard : course de karts à deux ; jeu de rythme.
 - ✓ Démos techniques choisies par l'utilisateur, une par capacité, dans `demos/` : son, voxels, 2D simple, couleurs, plans, nuée (liste détaillée : journal,
   P8d). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.
@@ -233,7 +234,7 @@ Demandes de la session du site et de l'utilisateur (2026-12-31), dans la version
 
 **Fait quand :** ✓ chaque moyen de pause essayé, partie rejouée à l'identique, signaux reçus sous une politique de sécurité stricte, dans Chrome et Firefox.
 
-### ● P8j — `fablecart login` et `fablecart publish`
+### ✓ P8j — `fablecart login` et `fablecart publish`
 
 Après P8i, dans la même version (accord de l'utilisateur, 2026-12-31). L'API est décrite dans le projet du site, relue le 2026-12-31.
 
@@ -345,12 +346,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — P8i faite : pause du joueur, page de jeu pour un site, signaux, français ; Chrome et Firefox, 523 contrôles réussis.
 - 2026-12-31 — P8d : chat voleur écrit par un agent neuf depuis fablecart-studio, 5 tests réussis ; à jouer par l'utilisateur.
 - 2026-12-31 — P8j : login, publish, logout, category et limite de 8 Mo écrits, essayés contre un faux site ; reste l'essai commun.
+- 2026-12-31 — P8j faite : login, publish, mise à jour, retrait et changement de clé essayés avec l'utilisateur sur le vrai site en local.
+- 2026-12-31 — Chat voleur ajouté à games/ ; pause de la nouvelle page essayée par l'utilisateur : elle marche.
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** P8i faite. P8j écrite et essayée contre un faux site. Chat voleur (P8d) écrit par un agent neuf. 559 contrôles réussis.
+- **Où on en est :** P8i et P8j faites. `login` et `publish` essayés avec l'utilisateur sur le vrai site, en local.
 - **En cours, non terminé :** P8i, P8j, T2 et les corrections du guide des agents sont sur la branche locale `next`, pas encore poussée. `main` reste à la 0.1.1 : elle ne doit pas décrire une version qui n'est pas publiée.
-- **Prochaine action :** essai commun de P8j avec la session du site, puis version suivante (0.1.2 : rien de neuf pour les jeux), puis D3 et D5 de `plan-desktop-app.md`, P8g avant la fin de D3, puis P9.
-- **En attente de l'utilisateur :** jouer au chat voleur et dire s'il entre dans `games/`, sous quel auteur ; compte d'essai et clé sur le site local ; accord pour la version ; lire `play-a-game.fr.md` et `install.fr.md` ; essayer une vraie manette dans le navigateur ; avis sur Small Time et le retard du son ; choix de P8b à P8e à confirmer à P9.
+- **Prochaine action :** D3 et D5 de `plan-desktop-app.md` (branche `window`), P8g avant la fin de D3, version 0.2.0, puis P9. Dès que l'utilisateur a répondu à la session du site : nouvelle page de jeu (pause) dans le vrai site, et un jeu qui plante envoyé pour de vrai.
+- **En attente de l'utilisateur :** au lancement du site, choisir les jeux et démos qui y restent ; accord pour la version ; lire `play-a-game.fr.md` et `install.fr.md` ; essayer une vraie manette dans le navigateur ; avis sur Small Time et le retard du son ; choix de P8b à P8e à confirmer à P9.

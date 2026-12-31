@@ -4,6 +4,18 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-prototypes P8j
+
+Essai commun avec le vrai site, lancé en local par sa session (2026-12-31), avec un compte créé par l'utilisateur et sa clé tapée dans son terminal.
+
+- Fausse clé refusée. Chat voleur envoyé : l'adresse est montrée d'abord, puis version 1 après l'accord ; le fichier servi a la même empreinte que celui construit ici.
+- Même fichier : rien n'est renvoyé. Description changée : version 2 sans redemander l'adresse ; la sauvegarde du joueur survit.
+- Jeu d'un autre (Lantern Keep) : refusé. Jeu retiré : page 410 ; republié : version 3, même adresse, accord redemandé (gardé : le jeu redevient visible de tous).
+- Clé changée : l'ancienne est refusée, la nouvelle marche. `logout` efface la clé.
+- Un jeu qui plante n'est pas envoyé : essayé seulement contre le faux site (`software/tests/site.mjs`).
+- Pas essayé : blocage après cinq fausses clés (429), coupure du réseau, `login` tapé sous Windows ou sur un Mac.
+- Le site sert encore la page de la 0.1.1 : pas de pause. La nouvelle page reste à essayer dans le vrai site avant de publier.
+
 ## 2026-12-31 — plan-toolchains T2
 
 **Rust manquant** (2026-12-31), `software/command/src/rust.rs`. Trois cas : Rust absent, cible WebAssembly absente, cible absente sans `rustup`. `fablecart new --language rust` prévient et crée le jeu quand même ; `fablecart build` explique au lieu de

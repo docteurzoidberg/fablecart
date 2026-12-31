@@ -12,7 +12,7 @@ updated: 2026-12-31
 ## Objectif
 
 Une application pour Linux, Windows et Mac qui ouvre un jeu en fenêtre ou en plein écran, sans navigateur, et qui montre ce qu'il contient : sprites,
-planches, cartes, palettes, sons (demande de l'utilisateur, 2026-12-29). Le navigateur reste la première façon de jouer : l'application s'y ajoute.
+planches, cartes, palettes, sons (demande de l'utilisateur, 2026-12-29). Le navigateur reste, pour le site et là où la fenêtre n'existe pas.
 
 ## Décisions
 
@@ -70,6 +70,10 @@ Animations de démarrage (D2, commencée en parallèle de D1 à la demande de l'
 
 Orientations :
 
+- **`fablecart play`** (accord de l'utilisateur, 2026-12-31) : ouvre la fenêtre par défaut dès qu'elle existe ; le navigateur avec une option, ou en secours là où la
+  fenêtre n'existe pas (Mac, Windows avant D5). Nom de l'option à choisir pendant D3.
+- **Branches** (accord de l'utilisateur, 2026-12-31) : D3 et D5 passent avant la version suivante, sur la branche `window`. `next` garde de quoi publier une 0.1.2 à tout moment, si le site a besoin
+  de la pause plus tôt. Avec P8g dans D3, la version qui porte la fenêtre est la 0.2.0.
 - **Moment** : D3 et D5 avant la v0 ; D4 et les outils (D6 à D8) après.
 - **NixOS** (accord de l'utilisateur, 2026-12-30 ; remplace la décision du 2026-12-29) : pas de paquet, l'uConsole prend la même archive que les autres Linux ; rien de propre à NixOS dans ce
   dépôt. La fenêtre a besoin des bibliothèques du système : en donner la liste au projet NixOS de l'uConsole, qui les rend visibles (essai SDL3 du 2026-12-30). À prévoir dans la runtime : la veille de l'écran
@@ -142,6 +146,8 @@ plafond d'images, plein écran, pas de mise en veille, message quand un jeu plan
 (`plan-prototypes.md`), à faire avant la fin de cette étape. Le code va dans `software/`, où P8h a mis le cœur.
 À la fin de cette étape, `prototypes/` est supprimé ; les essais d'isolement et de pannes de `p12-isolated` passent avant dans `software/`, car D5 les rejoue sous Windows.
 
+`fablecart play` ouvre cette fenêtre au lieu du navigateur (voir Orientations) ; le guide, les fiches et l'`AGENTS.md` des joueurs changent avec.
+
 Pause : mêmes règles que dans la page de jeu (P8i de `plan-prototypes.md`) ; perdre le focus met en pause, et le menu en jeu s'ouvre par ses deux gestes (Q3).
 
 Ouverture des jeux (accord de l'utilisateur, 2026-12-30) : traduire un jeu TypeScript en code machine prend 7 s sur l'uConsole, contre 1 s pour Voxel Strike. Or tous ces jeux
@@ -212,6 +218,8 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — D2 faite : menus LIST, charte graphique, CHECK aux couleurs de la charte
 - 2026-12-31 — D3 complétée : pause à la perte du focus, comme dans la page de jeu.
 - 2026-12-31 — D5 (Windows) passe juste après D3, avant la v0 (décision de l'utilisateur).
+- 2026-12-31 — Décidé : `fablecart play` ouvrira la fenêtre par défaut, le navigateur en option ou en secours (D3).
+- 2026-12-31 — Ordre : D3 et D5 avant la version suivante, sur la branche window ; une 0.1.2 reste possible depuis next.
 
 ## Reprise
 

@@ -34,6 +34,8 @@ EXAMPLES = {
     "voxel-flight": ("Voxel Flight", "a flight over a valley of cubes", "un vol au-dessus d'une vallée de cubes", "the voxel library: landscape, textures, things placed in it"),
     "lantern-keep": ("Lantern Keep", "a platform game in a castle, for one or two", "un jeu de plateforme dans un château, seul ou à deux",
                      "platforms, levels drawn as text, light and darkness, two players, a robot that proves that the game can be won"),
+    "cat-burglar": ("Cat Burglar", "a cat steals fish out of the sight of the merchants", "un chat vole des poissons à l'insu des marchands",
+                    "stealth: what each person sees, drawn on the ground, noises that attract, pursuits, a level per map, stars and progress that are saved"),
     "small-time": ("Small Time", "a city, cars and the police", "une ville, des voitures et la police",
                    "a big map, vehicles, crowds and pursuits that stay light, missions, menus"),
     "voxel-strike": ("Voxel Strike", "a shooter in relief, with bosses", "un jeu de tir en relief, avec des boss", "**in Rust**: models made of cubes, stages, bosses, explosions"),
