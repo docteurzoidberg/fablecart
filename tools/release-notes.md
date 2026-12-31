@@ -1,5 +1,11 @@
 Early version: the console still changes, and a game made today may need to be built again with a later one.
 
+**New in 0.1.2**
+
+- **Safer: update if you play the games of others.** In the browser, a hostile cartridge could ask for functions of JavaScript that are not for games. It is now refused.
+- You can pause any game: Escape, a button, START and SELECT, or another window.
+- `fablecart new` and `build` say what to install when Rust is missing.
+
 The whole console, in one file per system. TypeScript needs nothing more, Rust needs its compiler.
 
 | Your computer | File |

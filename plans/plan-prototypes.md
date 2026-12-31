@@ -262,7 +262,7 @@ Avant la v0 aussi (défauts signalés par la session du site, 2026-12-31) :
 
 - le cœur de la console ne déclare pas de maximum de mémoire : une cartouche piégée peut le faire grandir, jusqu'à 4 Go en théorie, aussi chez le joueur. Mesurer nos jeux en marche, puis fixer un maximum, et prévenir la session du
   site avant : elle en écrit déjà un elle-même ;
-- le contrôle d'une cartouche par le cœur accepte une fonction de `console_v0` qui n'existe pas ; seul le lancement la refuse. À refuser dès le contrôle.
+- le contrôle d'une cartouche par le cœur accepte une fonction de `console_v0` qui n'existe pas ; seul le lancement la refuse. À refuser dès le contrôle. (Un autre module que la console ou une librairie de la cartouche est refusé depuis la 0.1.2.)
 
 La spécification se valide sur le code de `software/` (P8h) ; `prototypes/` n'existe plus depuis la fin de D3.
 
@@ -348,12 +348,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — P8j : login, publish, logout, category et limite de 8 Mo écrits, essayés contre un faux site ; reste l'essai commun.
 - 2026-12-31 — P8j faite : login, publish, mise à jour, retrait et changement de clé essayés avec l'utilisateur sur le vrai site en local.
 - 2026-12-31 — Chat voleur ajouté à games/ ; pause de la nouvelle page essayée par l'utilisateur : elle marche.
+- 2026-12-31 — Version 0.1.2 publiée et vérifiée : cinq archives, empreintes et preuves justes, mise à jour depuis la 0.1.1
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** P8i et P8j faites. `login` et `publish` essayés avec l'utilisateur sur le vrai site, en local.
-- **En cours, non terminé :** P8i, P8j, T2 et les corrections du guide des agents sont sur la branche locale `next`, pas encore poussée. `main` reste à la 0.1.1 : elle ne doit pas décrire une version qui n'est pas publiée.
-- **Prochaine action :** D3 et D5 de `plan-desktop-app.md` (branche `window`), P8g avant la fin de D3, version 0.2.0, puis P9. Dès que l'utilisateur a répondu à la session du site : nouvelle page de jeu (pause) dans le vrai site, et un jeu qui plante envoyé pour de vrai.
-- **En attente de l'utilisateur :** au lancement du site, choisir les jeux et démos qui y restent ; accord pour la version ; lire `play-a-game.fr.md` et `install.fr.md` ; essayer une vraie manette dans le navigateur ; avis sur Small Time et le retard du son ; choix de P8b à P8e à confirmer à P9.
+- **Où on en est :** version 0.1.2 publiée le 2026-12-31, avec P8i, P8j, T2 et le contrôle des imports d'une cartouche. Vérifiée comme par un inconnu ; `fablecart-studio` à jour.
+- **En cours, non terminé :** le lien de `fablecart-studio` vers Cat Burglar est mort tant que la page des démos n'est pas republiée.
+- **Prochaine action :** D3 et D5 de `plan-desktop-app.md` (branche `window`), P8g avant la 0.2.0, puis P9.
+- **En attente de l'utilisateur :** accord pour republier la page des démos ; compte au nom du site, et sa clé ; choix des jeux et démos à publier à l'ouverture ; lire `play-a-game.fr.md` et `install.fr.md` ; essayer une vraie manette dans le navigateur ; avis sur Small Time et le retard du son ; P8b à P8e, à confirmer à P9.

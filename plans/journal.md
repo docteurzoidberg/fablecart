@@ -69,6 +69,21 @@ La fenêtre `software/window` joue un jeu dans un processus sans droits, et `fab
 - **Écart :** la fenêtre attendait 12 s au plus, trop peu pour préparer un gros jeu sur un petit ordinateur (vu avec un programme non optimisé). 90 s pour l'ouverture seule, 12 s ensuite.
 - **À savoir :** les essais d'isolement se compilent dans `target/trials`, pour que le programme livré ne contienne jamais leur code.
 
+## 2026-12-31 — plan-prototypes P8
+
+Version 0.1.2 publiée. Un passage d'essai (43 minutes), puis la publication, tous deux réussis du premier coup sur les six ordinateurs.
+
+- Vérifiée depuis un dossier personnel vide sous Linux : empreintes des cinq archives, preuves de GitHub, installation, mise à jour depuis la 0.1.1, jeu écrit, joué et construit.
+- `fablecart-studio` : dix exemples, avec Cat Burglar.
+- `login` et `publish` passent encore par `curl` ; la 0.2.0 s'en passera (`plan-desktop-app.md`).
+
+## 2026-12-31 — plan-prototypes P8
+
+Préparation de la 0.1.2, demandée par l'utilisateur après un défaut signalé par la session du site.
+
+- **Imports d'une cartouche dans la page :** `checkImports` suivait les prototypes de JavaScript, et acceptait `console_v0.constructor` ou `toString.constructor`. Corrigé dans la page (`Object.hasOwn`) et dans le cœur (seulement la console et les librairies de la cartouche). La 0.1.0 et la 0.1.1 sont touchées ; la page des démos ne lit que ses propres jeux.
+- **Relecture des textes :** la commande du README sans agent donnait encore le chemin du dépôt compilé ; numéros de version de la fiche des cartouches ; notes de version, qui disent maintenant ce qui change.
+
 ## 2026-12-31 — plan-prototypes P8j
 
 Essai commun avec le vrai site, lancé en local par sa session (2026-12-31), avec un compte créé par l'utilisateur et sa clé tapée dans son terminal.

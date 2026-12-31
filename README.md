@@ -203,13 +203,13 @@ A small Docker image with everything that Rust needs is planned, for those who d
 
 ## Without an agent
 
-You can also write a game yourself: it is the same folder and the same command.
+You can also write a game yourself: it is the same folder and the same command. [Install the console](docs/guide/install.md), then:
 
 ```bash
-software/target/release/fablecart new ~/my-game --language typescript
+fablecart new ~/my-game --language typescript
 ```
 
-Below, `fablecart` is this program: type its full path, from the folder of the game, or add its folder to your `PATH`.
+If this command is unknown, type its full path, given in the same page. The next ones are typed from the folder of the game.
 
 A whole game, in `game/src/main.ts`:
 
