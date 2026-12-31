@@ -1,6 +1,6 @@
 //! Plays a cartridge in a window, without a browser. The game runs in another process, which has no right at all.
 //!
-//! fablecart-window [CART.wasm] [--fullscreen] [--mute] [--saves DIR] [--record DIR] [--translated DIR] [--played FILE]
+//! fablecart-window [CART.wasm] [--fullscreen] [--mute] [--saves DIR] [--states DIR] [--record DIR] [--translated DIR] [--played FILE]
 //!                  [--inputs FILE] [--frames N] [--picture FILE] [--report FILE] [--pictures N]
 //! fablecart-window --prepare DIR ENGINE.wasm [LIBRARY.wasm]...
 //!
@@ -31,7 +31,9 @@ mod saves;
 mod screen;
 mod sdl;
 mod speaker;
+mod states;
 mod translated;
+mod words;
 
 use console_core::{InputScript, LIBRARY_PREFIX, TURNS_PER_SECOND, pack};
 use game::link::Link;
@@ -46,6 +48,8 @@ pub struct Args {
     pub fullscreen: bool,
     pub mute: bool,
     pub saves: Option<PathBuf>,
+    /// Where the states of the games go. Without it, the menu during a game does not have them.
+    pub states: Option<PathBuf>,
     pub record: Option<PathBuf>,
     pub translated: Option<PathBuf>,
     pub played: Option<PathBuf>,
@@ -57,7 +61,7 @@ pub struct Args {
     pub every: u32,
     /// How the game process goes wrong, for the tests.
     pub trial: String,
-    /// Numbers of keys, one every 800 ms.
+    /// Numbers of keys, one every 800 ms. 0 is none.
     #[cfg(feature = "trials")]
     pub typed: Vec<i32>,
 }
@@ -65,7 +69,7 @@ pub struct Args {
 impl Args {
     fn parse(list: &[String]) -> Result<Self, Box<dyn Error>> {
         let mut args = Self {
-            cart: None, fullscreen: false, mute: false, saves: None, record: None, translated: None, played: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
+            cart: None, fullscreen: false, mute: false, saves: None, states: None, record: None, translated: None, played: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
             #[cfg(feature = "trials")]
             typed: Vec::new(),
         };
@@ -76,6 +80,7 @@ impl Args {
                 "--fullscreen" => args.fullscreen = true,
                 "--mute" => args.mute = true,
                 "--saves" => args.saves = Some(value()?.into()),
+                "--states" => args.states = Some(value()?.into()),
                 "--record" => args.record = Some(value()?.into()),
                 "--translated" => args.translated = Some(value()?.into()),
                 "--played" => args.played = Some(value()?.into()),
@@ -157,7 +162,7 @@ fn main() -> ExitCode {
         Err(error) => return failed(&error, NO_WINDOW),
     };
     #[cfg(feature = "trials")]
-    screen.typed.extend((1..).zip(&args.typed).map(|(count, key)| (std::time::Instant::now() + std::time::Duration::from_millis(count * 800), *key)));
+    screen.types(&args.typed);
     let result = match &cart {
         None => menu::run(&args, &mut screen),
         Some((file, cart)) => {

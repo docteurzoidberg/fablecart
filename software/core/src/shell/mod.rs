@@ -1,14 +1,18 @@
-//! The console without a game: its start, its menu and the list of the games. It is drawn with the functions that the games have, on a console of
+//! The menus of the console: its start, its first menu, the list of the games, and the menu during a game. It is drawn with the functions that the games have, on a console of
 //! its own, so that every host shows the same. The host finds the games, opens them, and gives the buttons.
 //!
 //! Its look follows `.claude/skills/console-style`.
 
 mod check;
+mod colors;
+mod pause;
 mod style;
 
 use crate::{Console, HEIGHT, MouseInput, WIDTH, mouse::{CLICK, RIGHT_CLICK}};
+use pause::Paused;
 use style::{Area, BLUE, COVER, FOOTER, GREEN, INK, LINE, MIST, NIGHT, RED, SLATE, WHITE};
 
+pub use pause::{SLOT_COLORS, SLOTS, Slot};
 pub use style::COVER_COLORS;
 
 pub const COVER_WIDTH: usize = 160;
@@ -71,6 +75,14 @@ pub enum Act {
     /// Opens the game of this place in the list.
     Play(usize),
     Quit,
+    /// Back to the game that was stopped.
+    Continue,
+    /// Writes a state of the game in this slot, then says so with `saved` or `refuse`.
+    Save(usize),
+    Load(usize),
+    Restart,
+    /// The player leaves the game.
+    Leave,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -80,12 +92,26 @@ enum Screen {
     Main,
     Games,
     Online,
-    /// Whether to open a game made for a later console.
+    Ask(Question),
+    /// The menu during a game.
+    Paused,
+    Save,
+    Load,
+}
+
+/// The first answer is always the safe one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Question {
+    /// Opens a game made for a later console.
     Later,
+    /// Writes over a state.
+    Replace,
+    Restart,
 }
 
 const MAIN: [&str; 3] = ["OPEN", "ONLINE", "QUIT"];
-const ANSWERS: [&str; 2] = ["BACK", "TRY"];
+/// Frames of a short message.
+const TOLD: u32 = 110;
 
 pub struct Shell {
     pub console: Console,
@@ -104,6 +130,14 @@ pub struct Shell {
     held: [u32; 4],
     /// The game whose cover gave its colors.
     colored: Option<usize>,
+    /// The game that is stopped under the menu.
+    paused: Option<Paused>,
+    item: usize,
+    slot: usize,
+    /// Frames since the menu of a game opened.
+    since: u32,
+    /// A short message, and the frames that it still has.
+    told: (String, u32),
 }
 
 impl Shell {
@@ -115,6 +149,7 @@ impl Shell {
         style::load(&mut console);
         Self {
             console, version: version.into(), place: place.into(), screen: Screen::Check(0), games: Vec::new(), main: 0, game: 0, answer: 0, top: 0, held: [0; 4], colored: None,
+            paused: None, item: 0, slot: 0, since: 0, told: Default::default(),
         }
     }
 
@@ -132,7 +167,7 @@ impl Shell {
         self.games = games;
         (self.game, self.top) = (0, 0);
         self.colored = None;
-        if self.screen == Screen::Later {
+        if self.screen == Screen::Ask(Question::Later) {
             self.screen = Screen::Games;
         }
     }
@@ -157,6 +192,7 @@ impl Shell {
                 None
             }
             _ => {
+                self.since = self.since.saturating_add(1);
                 let act = self.read();
                 self.draw();
                 act
@@ -192,7 +228,9 @@ impl Shell {
         match self.screen {
             Screen::Main => (0..MAIN.len()).map(|i| (i, (8, 76 + i as i32 * 22, COLUMN, LINE))).collect(),
             Screen::Games => (self.top..self.games.len()).take(ROWS).map(|i| (i, (8, 28 + (i - self.top) as i32 * 20, COLUMN, LINE))).collect(),
-            Screen::Later => (0..ANSWERS.len()).map(|i| (i, (120 + i as i32 * 86, 140, 86, LINE))).collect(),
+            Screen::Paused => self.pause_places(),
+            Screen::Save | Screen::Load => self.slot_places(),
+            Screen::Ask(_) => (0..2).map(|i| (i, (120 + i as i32 * 86, 140, 86, LINE))).collect(),
             Screen::Check(_) | Screen::Online => Vec::new(),
         }
     }
@@ -207,7 +245,9 @@ impl Shell {
     fn focus(&mut self) -> &mut usize {
         match self.screen {
             Screen::Games => &mut self.game,
-            Screen::Later => &mut self.answer,
+            Screen::Ask(_) => &mut self.answer,
+            Screen::Paused => &mut self.item,
+            Screen::Save | Screen::Load => &mut self.slot,
             _ => &mut self.main,
         }
     }
@@ -223,11 +263,10 @@ impl Shell {
 
     fn read(&mut self) -> Option<Act> {
         if self.pressed(B) || self.pressed(RIGHT_CLICK as i32) {
-            self.back();
-            return None;
+            return self.back();
         }
         let steps = [LEFT, RIGHT, UP, DOWN].map(|button| self.repeated(button));
-        let by = if self.screen == Screen::Later { steps[1] - steps[0] } else { steps[3] - steps[2] };
+        let by = if matches!(self.screen, Screen::Ask(_)) { steps[1] - steps[0] } else { steps[3] - steps[2] };
         let count = self.count();
         if count == 0 {
             return None;
@@ -247,14 +286,25 @@ impl Shell {
         if accepted { self.accept() } else { None }
     }
 
-    fn back(&mut self) {
+    fn say(&mut self, message: &str) {
+        self.told = (message.into(), TOLD);
+    }
+
+    fn back(&mut self) -> Option<Act> {
         let before = match self.screen {
-            Screen::Main | Screen::Check(_) => return,
+            Screen::Main | Screen::Check(_) => return None,
+            Screen::Paused => {
+                self.sound("back");
+                return Some(Act::Continue);
+            }
             Screen::Games | Screen::Online => Screen::Main,
-            Screen::Later => Screen::Games,
+            Screen::Ask(Question::Later) => Screen::Games,
+            Screen::Ask(Question::Replace) => Screen::Save,
+            Screen::Ask(Question::Restart) | Screen::Save | Screen::Load => Screen::Paused,
         };
         self.screen = before;
         self.sound("back");
+        None
     }
 
     fn accept(&mut self) -> Option<Act> {
@@ -271,13 +321,15 @@ impl Shell {
                     return None;
                 }
                 self.answer = 0;
-                if game.later.is_some() { (Screen::Later, None) } else { (Screen::Games, Some(Act::Play(self.game))) }
+                if game.later.is_some() { (Screen::Ask(Question::Later), None) } else { (Screen::Games, Some(Act::Play(self.game))) }
             }
-            Screen::Later if self.answer == 0 => {
-                self.back();
-                return None;
-            }
-            Screen::Later => (Screen::Games, Some(Act::Play(self.game))),
+            Screen::Ask(_) if self.answer == 0 => return self.back(),
+            Screen::Ask(Question::Later) => (Screen::Games, Some(Act::Play(self.game))),
+            Screen::Ask(Question::Replace) => (Screen::Paused, Some(Act::Save(self.slot))),
+            Screen::Ask(Question::Restart) => (Screen::Paused, Some(Act::Restart)),
+            Screen::Paused => return self.accept_paused(),
+            Screen::Save => return self.accept_save(),
+            Screen::Load => return self.accept_load(),
             Screen::Online | Screen::Check(_) => return None,
         };
         self.screen = next;
@@ -293,7 +345,18 @@ impl Shell {
             Screen::Games if self.games.is_empty() => self.draw_nothing(),
             Screen::Games => self.draw_games(),
             Screen::Online => self.message("ONLINE", "NOT OPEN YET", "THE GAMES OF THE SITE WILL BE LISTED HERE."),
-            Screen::Later => self.draw_later(),
+            Screen::Ask(question) => self.draw_question(question),
+            Screen::Paused => self.draw_paused(),
+            Screen::Save => self.draw_slots("SAVE"),
+            Screen::Load => self.draw_slots("LOAD"),
+        }
+        if self.told.1 > 0 {
+            self.told.1 -= 1;
+            let text = style::cut(&self.told.0, 280);
+            let width = style::wide(&text, 1) + 20;
+            // At the top, where no menu has its buttons.
+            style::panel(&mut self.console, (160 - width / 2, 5, width, 15), WHITE, INK);
+            style::write_middle(&mut self.console, &text, 160, 10, INK, 1);
         }
     }
 
@@ -378,34 +441,25 @@ impl Shell {
         style::footer(&mut self.console, &[("A", "PLAY"), ("B", "BACK")]);
     }
 
-    fn draw_later(&mut self) {
-        let version = self.games[self.game].later.clone().unwrap_or_default();
-        style::header(&mut self.console, "OPEN", "");
-        let text = format!("THIS GAME WAS MADE WITH FABLECART {version}, AND YOUR CONSOLE IS {}. IT MAY STOP, OR NOT START.", self.version);
-        style::panel(&mut self.console, (20, 70, 280, 96), NIGHT, SLATE);
-        self.console.rect(30, 81, 6, 10, BLUE);
-        style::write(&mut self.console, "MADE FOR A LATER CONSOLE", 42, 81, WHITE, 2);
-        style::paragraph(&mut self.console, &text, (42, 100, 246, 36), MIST);
-        self.lines(|_, index| ANSWERS[index].into());
-        style::footer(&mut self.console, &[("A", "ACCEPT"), ("B", "BACK")]);
-    }
-
     fn cover(&mut self, index: usize, y: i32) {
         let area = (SIDE, y, COVER_WIDTH as i32, COVER_HEIGHT as i32);
-        let game = &self.games[index];
-        if let Some(cover) = game.cover.as_ref().filter(|cover| cover.is_whole()) {
-            if self.colored != Some(index) {
-                for (color, rgb) in (COVER..).zip(&cover.colors) {
-                    self.console.set_color(color, *rgb as i32);
-                }
-                self.colored = Some(index);
-            }
-            let pixels: Vec<u8> = cover.pixels.iter().map(|pixel| pixel + COVER as u8).collect();
-            self.console.draw_pixels(area.0, area.1, area.2, area.3, &pixels);
-        } else {
-            style::label(&mut self.console, &game.title, area);
+        match self.games[index].cover.clone().filter(Cover::is_whole) {
+            Some(cover) => self.picture(&cover, area, index),
+            None => style::label(&mut self.console, &self.games[index].title, area),
         }
         style::frame(&mut self.console, area, SLATE);
+    }
+
+    /// `owner` tells whether the colors of this picture are already there.
+    fn picture(&mut self, picture: &Cover, (x, y, w, h): Area, owner: usize) {
+        if self.colored != Some(owner) {
+            for (color, rgb) in (COVER..).zip(&picture.colors) {
+                self.console.set_color(color, *rgb as i32);
+            }
+            self.colored = Some(owner);
+        }
+        let pixels: Vec<u8> = picture.pixels.iter().map(|pixel| pixel + COVER as u8).collect();
+        self.console.draw_pixels(x, y, w, h, &pixels);
     }
 }
 

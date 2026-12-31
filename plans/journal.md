@@ -4,6 +4,21 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-desktop-app D3d
+
+Deux corrections pendant l'attente des avis sur les écrans.
+
+- **Imports d'une cartouche dans la page** (signalé par la session du site). `checkImports` cherchait les fonctions avec `provided[from]?.[name]`, qui suit les prototypes de JavaScript : `console_v0.constructor` ou `toString.constructor` étaient acceptés. Reproduit avec la vraie page et le vrai cœur dans Node ; la 0.1.1 a la même ligne. Corrigé par `Object.hasOwn` dans la page. Le cœur refuse en plus tout import qui ne vient ni de `console_v0`, ni d'une librairie de la cartouche. Un nom inconnu de `console_v0` reste refusé par les deux hôtes, pas par le cœur seul. Essais : `compare.mjs` (cinq imports, deux hôtes) et `loader.rs`. La fenêtre et `fablecart run` n'étaient pas touchés.
+- **Essai du parcours des menus** : il échouait selon la vitesse de l'ordinateur. Sans traduction gardée, un jeu s'ouvre en 740 à 875 ms, et la touche suivante partait à 800 ms, parfois avant que le jeu écoute. L'horloge des touches attend maintenant la fin de l'ouverture, et une seule touche part à la fois. Passé fenêtre figée 6 s et ordinateur surchargé.
+
+## 2026-12-31 — plan-desktop-app D3d
+
+- Menu en jeu : `core/src/shell/pause.rs`, sur la dernière image du jeu assombrie. Palette partagée : 152 couleurs pour l'image d'un état, 64 pour le jeu derrière. Ouverture du menu : 3 ms sur le PC.
+- Un état est demandé au processus fermé entre deux tours (`Request::Save`, `Request::Load`) ; un état refusé laisse la partie continuer. Fichiers : `data/states/ID/auto.state` et `1.state` à `4.state`, petite image 160×120 puis l'état habituel.
+- L'enregistrement de la partie (`out/played/N.inputs`) s'arrête quand le joueur reprend un état : il commence avec le jeu et ne saurait pas le rejouer. À reprendre en D4 (« y compris après un Load »).
+- Perdre le premier plan ouvre aussi ce menu, à la place du message PAUSED.
+- Pas encore là : OPTIONS, REPORT (D4), TOOLS, et l'écran d'un jeu qui s'est arrêté, toujours un simple texte.
+
 ## 2026-12-31 — plan-desktop-app D3c
 
 - Le menu est dessiné par `software/core/src/shell`, sur une console à lui : tous les hôtes montreront la même chose. L'hôte trouve les jeux, les ouvre et donne les boutons.

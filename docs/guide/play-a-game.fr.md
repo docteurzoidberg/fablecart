@@ -36,7 +36,8 @@ fablecart play ~/Downloads/lantern-keep.wasm
 
 Si cette commande n'est pas connue, tape à sa place le chemin complet donné dans [Installer la console](install.fr.md#linstaller).
 
-- **Sous Linux**, le jeu s'ouvre dans sa fenêtre. Les boutons et la pause sont les mêmes ; pour quitter, ferme la fenêtre, ou appuie deux fois sur Échap. Ta progression est gardée avec la
+- **Sous Linux**, le jeu s'ouvre dans sa fenêtre. Les boutons sont les mêmes. Échap, ou START et SELECT tenus une seconde, arrête le jeu et ouvre son **menu** : continuer, sauver la partie où tu en
+  es (SAVE), la reprendre (LOAD), recommencer, ou quitter. Quand tu quittes, l'état AUTO est écrit tout seul. Ta progression est gardée avec la
   console, pas dans le navigateur : les deux ne se mélangent pas.
 - **Sous Linux, sans nom de fichier**, `fablecart play` ouvre le menu de la console : la liste des jeux de ton dossier, avec leur jaquette, le dernier joué en premier. Quitter un jeu te ramène à la liste.
 - **Sous Windows et sur Mac**, ou avec `--browser` à la fin de la commande, elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans

@@ -36,7 +36,8 @@ fablecart play ~/Downloads/lantern-keep.wasm
 
 If this command is unknown, type the full path given in [Install the console](install.md#install-it) instead.
 
-- **On Linux**, the game opens in its window. The buttons and the pause are the same; to leave, close the window, or press Escape twice. Your progress is kept with the
+- **On Linux**, the game opens in its window. The buttons are the same. Escape, or START and SELECT held for a second, stops the game and opens its **menu**: continue, save the game where you
+  are (SAVE), go back to it (LOAD), begin again, or leave. When you leave, the state AUTO is written by itself. Your progress is kept with the
   console, not in the browser: the two do not mix.
 - **On Linux, without the name of a file**, `fablecart play` opens the menu of the console: the list of the games of your folder, with their covers, the last one played first. Leaving a game brings you back to the list.
 - **On Windows and Mac**, or with `--browser` at the end of the command, it prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in

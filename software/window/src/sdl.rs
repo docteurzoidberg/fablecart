@@ -126,12 +126,12 @@ impl Sdl {
         }
     }
 
-    /// Year, month and day where the player lives, for a number of seconds since 1970.
-    pub fn date(&self, seconds: u64) -> (i32, i32, i32) {
+    /// Year, month and day, then hour and minute, where the player lives, for a number of seconds since 1970.
+    pub fn date(&self, seconds: u64) -> ((i32, i32, i32), (i32, i32)) {
         let mut date = SDL_DateTime::default();
         // SAFETY: SDL fills the date, or leaves its zeros.
         unsafe { SDL_TimeToDateTime(i64::try_from(seconds).unwrap_or(0).saturating_mul(1_000_000_000), &mut date, true) };
-        (date.year, date.month, date.day)
+        ((date.year, date.month, date.day), (date.hour, date.minute))
     }
 
     pub fn set_title(&self, title: &str) {

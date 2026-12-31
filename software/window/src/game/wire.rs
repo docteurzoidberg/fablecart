@@ -15,6 +15,8 @@ pub const MAX_CART: usize = 64 << 20;
 pub const MAX_CODE: usize = 128 << 20;
 /// Far more libraries than there are.
 const MAX_MODULES: u64 = 64;
+/// More than the largest memory of a game and the largest console.
+pub const MAX_STATE: usize = 96 << 20;
 const MAX_TEXT: usize = 2000;
 const COVER_PIXELS: usize = COVER_WIDTH * COVER_HEIGHT;
 pub const MAX_ANSWER: usize = MAX_SAVE + COVER_PIXELS + 4 * MAX_TEXT + 4096;
@@ -30,6 +32,10 @@ pub enum Request {
     Turn { buttons: u64, mouse: MouseInput, draw: bool },
     /// What the list of the games shows of this cartridge. The game does not run.
     Card(Vec<u8>),
+    /// Between two turns: everything needed to go on from here.
+    Save,
+    /// Goes on from this state.
+    Load(Vec<u8>),
 }
 
 #[derive(Debug, PartialEq)]
@@ -42,6 +48,9 @@ pub enum Answer {
     Started,
     Turn(Turn),
     Card(Card),
+    State(Vec<u8>),
+    /// Why the state is refused, or nothing when it is loaded. The game goes on in both cases.
+    Loaded(Option<String>),
     /// The game stopped, and why.
     Failed(String),
 }
@@ -164,6 +173,8 @@ impl Request {
             Self::Known { codes, keep } => out.number(3).number(u64::from(*keep)).codes(codes),
             Self::Open => out.number(4),
             Self::Card(bytes) => out.number(5).block(bytes),
+            Self::Save => out.number(6),
+            Self::Load(state) => out.number(7).block(state),
         };
         out.0
     }
@@ -185,6 +196,8 @@ impl Request {
             }
             4 => Self::Open,
             5 => Self::Card(from.block(MAX_CART)?.to_vec()),
+            6 => Self::Save,
+            7 => Self::Load(from.block(MAX_STATE)?.to_vec()),
             _ => return None,
         };
         from.end(request)
@@ -202,6 +215,9 @@ impl Answer {
             Self::Failed(why) => out.number(3).block(short(why)),
             Self::Programs(names) => names.iter().fold(out.number(4).number(names.len() as u64), |out, name| out.block(name)),
             Self::Translated(codes) => out.number(5).codes(codes),
+            Self::State(state) => out.number(7).block(state),
+            Self::Loaded(None) => out.number(8).number(0),
+            Self::Loaded(Some(why)) => out.number(8).number(1).block(short(why)),
             Self::Card(card) => {
                 out.number(6).block(short(&card.title)).block(short(&card.author)).number(u64::from(card.players)).block(short(&card.made_with));
                 let Some(cover) = &card.cover else { return out.number(0).0.clone() };
@@ -230,6 +246,8 @@ impl Answer {
             3 => Self::Failed(from.text()?),
             4 => Self::Programs(from.many(|from| from.block(size_of::<Name>())?.try_into().ok())?),
             5 => Self::Translated(from.codes()?),
+            7 => Self::State(from.block(MAX_STATE)?.to_vec()),
+            8 => Self::Loaded(if from.number()? == 0 { None } else { Some(from.text()?) }),
             6 => Self::Card(Card {
                 title: from.text()?,
                 author: from.text()?,
@@ -278,6 +296,9 @@ mod tests {
             Answer::Failed("stopped".into()),
             Answer::Programs(vec![[1; 32], [2; 32]]),
             Answer::Translated(vec![None, Some(vec![1, 2, 3])]),
+            Answer::State(vec![4, 5]),
+            Answer::Loaded(None),
+            Answer::Loaded(Some("another cartridge".into())),
             Answer::Card(Card { title: "Été".into(), author: "Me".into(), players: 1, made_with: "0.1.0".into(), cover: None }),
         ] {
             let bytes = answer.encode();

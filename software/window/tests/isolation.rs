@@ -57,30 +57,36 @@ fn the_player_goes_from_the_menu_to_a_game_and_back() {
     const A: i32 = 27;
     const ESCAPE: i32 = 41;
     const UP: i32 = 82;
+    const DOWN: i32 = 81;
+    const NONE: i32 = 0;
     const RIGHT: i32 = 79;
     let folder = folder("menu");
     fs::copy(cart("duel.wasm"), folder.join("duel.wasm")).unwrap();
-    // Skips the start, opens the list, plays, stops the game and leaves it, plays again, leaves, goes back to the first screen and quits.
+    // Skips the start, opens the list and plays. Stops the game, saves its state in the first place, loads it, and goes back to the list.
+    // Plays again, leaves, goes back to the first screen and quits.
     // A game where nothing was pressed is not recorded.
-    let keys = [A, A, A, RIGHT, ESCAPE, ESCAPE, A, RIGHT, ESCAPE, ESCAPE, ESCAPE, UP, A].map(|key: i32| key.to_string()).join(",");
+    let keys = [A, A, A, RIGHT, ESCAPE, DOWN, A, A, DOWN, A, A, NONE, ESCAPE, UP, A, A, RIGHT, ESCAPE, UP, A, ESCAPE, UP, A].map(|key: i32| key.to_string()).join(",");
     let played = folder.join("data/played.txt");
-    let mut window = Command::new(WINDOW).current_dir(&folder).arg("--type").arg(keys).arg("--record").arg(folder.join("record")).arg("--played").arg(&played)
+    let mut window = Command::new(WINDOW).current_dir(&folder).arg("--type").arg(keys).arg("--states").arg(folder.join("states")).arg("--record").arg(folder.join("record")).arg("--played").arg(&played)
         .env("SDL_VIDEO_DRIVER", "dummy").env("SDL_AUDIO_DRIVER", "dummy").spawn().unwrap();
     let begin = Instant::now();
     let status = loop {
         if let Some(status) = window.try_wait().unwrap() {
             break Some(status);
         }
-        if begin.elapsed().as_secs() > 30 {
+        if begin.elapsed().as_secs() > 90 {
             window.kill().unwrap();
             break None;
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     };
     let games = fs::read_dir(folder.join("record")).map_or(0, |files| files.count());
+    let state = |name: &str| fs::read_dir(folder.join("states")).ok().and_then(|mut games| games.next()?.ok()).is_some_and(|game| game.path().join(name).is_file());
+    let states = [state("1.state"), state("auto.state"), state("2.state")];
     let dates = fs::read_to_string(&played).unwrap_or_default();
     fs::remove_dir_all(&folder).unwrap();
     assert!(status.is_some_and(|status| status.success()), "{status:?}");
     assert_eq!(games, 2);
+    assert_eq!(states, [true, true, false]);
     assert!(dates.trim_end().ends_with("duel.wasm") && dates.lines().count() == 1, "{dates}");
 }

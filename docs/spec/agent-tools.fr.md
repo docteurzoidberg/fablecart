@@ -68,6 +68,7 @@ Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décomp
 | `data/` | ce que les jeux gardent pour leur joueur : aucune mise à jour n'y touche. Pour la future version avec fenêtre | ◐ étape D3 |
 | `translated/` | programmes des jeux, déjà traduits pour ce processeur pour qu'ils s'ouvrent aussitôt : le moteur de TypeScript à l'installation de la console, les autres à leur première ouverture. 200 Mo au plus ; refait s'il manque. Pour la même version | ◐ étape D3 |
 | `data/played.txt` | quand chaque jeu a été joué pour la dernière fois, pour l'ordre du menu : une ligne chacun, secondes puis chemin | ◐ étape D3 |
+| `data/states/` | les états de chaque jeu, dans un dossier à son identifiant : `auto.state`, écrit quand le joueur quitte, et `1.state` à `4.state`. Une petite image, puis le fichier habituel d'un état | ◐ étape D3 |
 
 | Commande | Effet | État |
 |---|---|---|

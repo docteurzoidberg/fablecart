@@ -28,6 +28,7 @@ Demandes de l'utilisateur pour l'étude D0 (2026-12-30), à compléter avec ses 
 - Démarrée sans cartouche en paramètre, la runtime affiche un menu.
 - Entrées du menu : « Ouvrir » une cartouche ; « Online », la liste des cartouches hébergées sur le site, quand le site permettra d'en envoyer et aura un catalogue
   (`history/study-website.md`) ; « Options » ; « Quitter ».
+- **Online dès la 0.2.0** (utilisateur, 2026-12-31) : le site ouvre dans un jour ou deux ; le code est prêt avant, pour ne pas refaire une version. Si le site ne répond pas, l'écran le dit.
 - Pendant un jeu, un **menu dédié**, différent de celui du démarrage : « Save » et « Load » d'un état de la console (pas la sauvegarde du joueur) ; « Outils », avec un
   visualisateur de planches et un outil pour la musique, tous deux à faire plus tard (étapes D6 et D7).
   À trancher dans l'étude : la touche et la combinaison de manette, le nombre d'états gardés, les autres entrées (reprendre, recommencer, quitter le jeu), ce que
@@ -166,7 +167,7 @@ Découpage (2026-12-31), chaque morceau essayé avant le suivant :
   jeu plante ; `fablecart play` l'ouvre, `--browser` garde la page, qui sert aussi de secours. Essais d'évasion et de pannes dans `tools/check.sh`.
 - **D3b** — ouverture rapide : moteur TypeScript traduit à l'installation, autre code gardé après la première ouverture.
 - **D3c** — démarrage CHECK, menu principal, liste des jeux avec jaquettes, dessinés par le cœur ; version du jeu vérifiée avant de l'ouvrir.
-- **D3d** — menu en jeu, états, options (boutons, images par seconde, plein écran), veille de l'écran.
+- **D3d** — d'abord le menu en jeu et les états, ensuite les options (boutons, images par seconde, plein écran) et la veille de l'écran.
 - **D3e** — nom des boutons (P8g) ; avant, reprendre avec l'utilisateur `study-game-languages.md` (langue du joueur donnée au jeu), qui pose la même question des parties rejouées.
 - **D3f** — archives Linux avec la fenêtre, compilation chez GitHub, essai sur l'uConsole, fiches et guide, fin de `prototypes/`.
 
@@ -218,7 +219,7 @@ Mesurer d'abord sur l'uConsole le temps d'écriture d'un état.
 
 **Fait quand :** les trois marchent sur le PC et sur l'uConsole, ou l'obstacle est décrit et soumis à l'utilisateur.
 
-Plus tard, sans étape : « Online », quand le site a son catalogue.
+« Online » se fait dans D3d (décision du 2026-12-31) : la liste du site, le téléchargement et les mises à jour.
 
 ## Suivi
 
@@ -247,12 +248,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — Descriptions par langue et D3a commitées sur window ; D3b commencée.
 - 2026-12-31 — D3b faite : jeux TypeScript ouverts en 0,07 s sur PC, moteur traduit à l'installation ; durée de celle-ci sur l'uConsole à mesurer en D3f.
 - 2026-12-31 — D3c écrite et vérifiée (598 essais) : CHECK, menu, liste avec jaquettes, retour au menu après un jeu. Attend l'avis de l'utilisateur avant le commit.
+- 2026-12-31 — D3d, première partie écrite : menu en jeu (continuer, sauver, reprendre, recommencer, quitter), quatre états et un automatique.
+- 2026-12-31 — D3d : écrans acceptés par l'utilisateur ; défaut des imports corrigé dans la page et le cœur (la 0.1.1 est touchée)
+- 2026-12-31 — Commits sur window : correction des imports (aussi sur next), D3c, première partie de D3d ; rien n'est envoyé
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** D3a et D3b faites, sur la branche locale `window`. D3c écrite et compilée : `core/src/shell` (démarrage CHECK, menu, liste, question avant un jeu plus récent), `window/src/menu.rs`, `library.rs`, `game/cover.rs` ; `fablecart play` hors d'un jeu ouvre le menu. `software/tests/window.mjs` : tout passe, dont sept essais du menu. L'aller-retour menu, partie, menu est essayé avec des touches scriptées (`--type`, version d'essai seulement).
-- **En cours, non terminé :** rien n'est commité pour D3c. Restent `cargo test … --features trials` avec l'essai corrigé, puis `tools/check.sh` : la machine est prêtée à la session du site.
-- **Prochaine action :** ces deux vérifications, puis montrer les images à l'utilisateur et commiter avec son accord. Ensuite D3d.
-- **En attente de l'utilisateur :** avis sur les écrans, et sur ONLINE qui dit « NOT OPEN YET » ; essai avec une manette, quand il en aura une ; `study-game-languages.md` à reprendre avant D3e.
+- **Où on en est :** D3a, D3b, D3c et la première partie de D3d (menu en jeu, états) commitées sur la branche locale `window`, écrans acceptés par l'utilisateur. Défaut des imports d'une cartouche corrigé sur `next` et repris dans `window` ; la 0.1.1 publiée est touchée.
+- **En cours, non terminé :** rien. Rien n'est envoyé.
+- **Prochaine action :** la fin de D3d : ONLINE (liste de `GET /api/v1/games`, téléchargement avec contrôle de l'empreinte, jeux gardés, mises à jour, écran quand le site ne répond pas), puis options et veille de l'écran.
+- **En attente de l'utilisateur :** publier ou non une 0.1.2 depuis `next` avec la correction des imports ; adresse du site à mettre dans le code avant la 0.2.0 ; essai avec une manette, quand il en aura une ; `study-game-languages.md` à reprendre avant D3e.

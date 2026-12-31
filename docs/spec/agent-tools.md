@@ -68,6 +68,7 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 | `data/` | what the games keep for their player: no update touches it. For the future program with a window | ◐ step D3 |
 | `translated/` | programs of the games, already translated for this processor so that they open at once: the engine of TypeScript when the console is installed, the others at their first opening. 200 MB at most; made again when it is missing. For the same program | ◐ step D3 |
 | `data/played.txt` | when each game was played last, for the order of the menu: one line for each, seconds then path | ◐ step D3 |
+| `data/states/` | the states of each game, in a folder with its id: `auto.state`, written when the player leaves, and `1.state` to `4.state`. A small picture, then the usual file of a state | ◐ step D3 |
 
 | Command | Effect | State |
 |---|---|---|

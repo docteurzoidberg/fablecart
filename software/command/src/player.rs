@@ -31,7 +31,7 @@ pub fn window(cart: Option<&Path>, places: &Places, record: bool) -> Option<Resu
     let mut command = Command::new(&places.window);
     command.args(cart).stdout(Stdio::piped()).stderr(Stdio::piped());
     if let Ok(home) = Home::find() {
-        command.arg("--saves").arg(home.data().join("saves")).arg("--translated").arg(home.translated()).arg("--played").arg(home.data().join("played.txt"));
+        command.arg("--saves").arg(home.data().join("saves")).arg("--states").arg(home.data().join("states")).arg("--translated").arg(home.translated()).arg("--played").arg(home.data().join("played.txt"));
     }
     if record {
         command.args(["--record", PLAYED]);

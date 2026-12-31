@@ -7,3 +7,4 @@ sound move     wave=square duty=50 volume=26 attack=1 decay=40 sustain=0 length=
 sound accept   wave=square duty=50 volume=46 attack=1 decay=90 sustain=30 length=130 release=60 notes=A5,D6 step=60 echo=20
 sound back     wave=square duty=50 volume=40 attack=1 decay=90 sustain=30 length=130 release=60 notes=A5,D5 step=60 echo=20
 sound error    wave=square duty=50 volume=50 attack=1 decay=160 sustain=30 length=180 release=60 note=D3
+sound done     wave=square duty=25 volume=40 attack=1 decay=200 sustain=20 length=330 release=200 notes=D5,F#5,A5,D6 step=60 echo=35

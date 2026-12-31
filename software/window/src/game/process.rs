@@ -91,6 +91,13 @@ fn describe(cart: &[u8]) -> Result<Card, String> {
     Ok(Card { title, author, players, made_with, cover: files.get(COVER).and_then(|file| cover::read(file)) })
 }
 
+/// Only the reports of the other host read these lists: they would grow for ever.
+fn forget_reports(machine: &mut Machine) {
+    let console = &mut machine.live.store.data_mut().console;
+    console.sound.events = None;
+    console.watched = None;
+}
+
 fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn Error>> {
     let cart = match wires.request()? {
         Request::Cart(cart) => cart,
@@ -99,10 +106,7 @@ fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn E
     };
     let card = read_card(&resources(&cart));
     let mut machine = open(wires, &cart)?;
-    let console = &mut machine.live.store.data_mut().console;
-    // Only the reports of the other host read these lists: they would grow for ever.
-    console.sound.events = None;
-    console.watched = None;
+    forget_reports(&mut machine);
     wires.answer(&Answer::Ready { title: card.title, id: card.id, players: card.players })?;
     let Request::Start { save } = wires.request()? else { return Err("the save comes last".into()) };
     if let Some(save) = save {
@@ -114,7 +118,21 @@ fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn E
     let mut rgba = vec![0; PICTURE_BYTES];
     let mut undrawn = false;
     loop {
-        let Request::Turn { buttons, mouse, draw } = wires.request()? else { return Err("only turns come now".into()) };
+        let (buttons, mouse, draw) = match wires.request()? {
+            Request::Turn { buttons, mouse, draw } => (buttons, mouse, draw),
+            Request::Save => {
+                wires.answer(&Answer::State(machine.save()))?;
+                continue;
+            }
+            Request::Load(state) => {
+                let refused = machine.load(&state).err().map(|why| why.to_string());
+                forget_reports(&mut machine);
+                undrawn = true;
+                wires.answer(&Answer::Loaded(refused))?;
+                continue;
+            }
+            _ => return Err("only turns and states come now".into()),
+        };
         let mut turn = Turn { computed: machine.console().waiting() == 0, ..Default::default() };
         let begin = Instant::now();
         if turn.computed {

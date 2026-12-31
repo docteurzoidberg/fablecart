@@ -31,21 +31,37 @@ pub struct Screen {
     /// Buttons held since before `forget`: they count again once they are released. Nothing until the next frame looks at them.
     old: Option<u64>,
     pub asked: Asked,
-    /// Keys that nobody presses, and when.
+    /// Keys that nobody presses, and when the last one was.
     #[cfg(feature = "trials")]
-    pub typed: std::collections::VecDeque<(std::time::Instant, i32)>,
+    typed: (std::time::Instant, std::collections::VecDeque<i32>),
 }
 
 impl Screen {
     pub fn open(fullscreen: bool) -> Result<Self, Box<dyn Error>> {
         let sdl = Sdl::open("Fablecart", WIDTH, HEIGHT, fullscreen)?;
-        Ok(Self { pads: sdl.pads(Vec::new(), inputs::described), sdl, mouse: Mouse::default(), tapped: 0, old: Some(0), asked: Asked::default(), #[cfg(feature = "trials")] typed: Default::default() })
+        Ok(Self { pads: sdl.pads(Vec::new(), inputs::described), sdl, mouse: Mouse::default(), tapped: 0, old: Some(0), asked: Asked::default(), #[cfg(feature = "trials")] typed: (std::time::Instant::now(), Default::default()) })
+    }
+
+    /// Presses these keys, one every 800 ms.
+    #[cfg(feature = "trials")]
+    pub fn types(&mut self, keys: &[i32]) {
+        self.typed = (std::time::Instant::now(), keys.iter().copied().collect());
+    }
+
+    /// The next key waits for 800 ms from now.
+    #[cfg(feature = "trials")]
+    pub fn type_later(&mut self) {
+        self.typed.0 = std::time::Instant::now();
     }
 
     pub fn look(&mut self) {
         #[cfg(feature = "trials")]
-        while let Some((_, key)) = self.typed.pop_front_if(|(when, _)| *when <= std::time::Instant::now()) {
-            self.key(key);
+        if self.typed.0.elapsed().as_millis() >= 800 {
+            // One at a time, even when a slow computer is late: two together would be one press.
+            self.typed.0 = std::time::Instant::now();
+            if let Some(key) = self.typed.1.pop_front().filter(|key| *key != 0) {
+                self.key(key);
+            }
         }
         while let Some(event) = self.sdl.event() {
             match event {

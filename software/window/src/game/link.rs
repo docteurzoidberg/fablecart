@@ -1,7 +1,7 @@
 //! The window's side: starts the process of the game, and waits for its answers without ever being stuck.
 
 use crate::translated::Translated;
-use super::{process::{PROCESS, SHARED_FD}, shared::{self, Shared}, wire::{self, Answer, Card, MAX_ANSWER, MAX_CODE, Request}};
+use super::{process::{PROCESS, SHARED_FD}, shared::{self, Shared}, wire::{self, Answer, Card, MAX_ANSWER, MAX_CODE, MAX_STATE, Request}};
 use std::{error::Error, io::Read, os::{fd::AsRawFd, unix::process::CommandExt}, process::{Child, ChildStdin, ChildStdout, Command, Stdio}, time::{Duration, Instant}};
 
 /// The game process stops a stuck game by itself after ten seconds: longer than that, it is the process that is stuck.
@@ -51,7 +51,11 @@ impl Link {
         let _ = wire::send(&mut self.to, &request.encode());
         let begin = Instant::now();
         let patience = if matches!(request, Request::Cart(_) | Request::Known { .. } | Request::Open) { OPENING } else { PATIENCE };
-        let most = if matches!(request, Request::Known { .. }) { MAX_CODE + MAX_ANSWER } else { MAX_ANSWER };
+        let most = MAX_ANSWER + match request {
+            Request::Known { .. } => MAX_CODE,
+            Request::Save => MAX_STATE,
+            _ => 0,
+        };
         let mut bytes: Vec<u8> = Vec::new();
         let mut wanted = 4;
         loop {

@@ -68,6 +68,12 @@ fn read_pages(reader: &mut Reader<'_>) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
+/// Whether this cartridge made the state.
+pub fn belongs(cart_id: u64, bytes: &[u8]) -> bool {
+    let mut reader = Reader(bytes);
+    reader.take(4) == Some(MAGIC) && reader.u64() == Some(cart_id)
+}
+
 /// `files` are those of the cartridge, given by `picture_files`.
 pub fn decode(cart_id: u64, bytes: &[u8], files: &Arc<Files>) -> Result<State, String> {
     let mut reader = Reader(bytes);

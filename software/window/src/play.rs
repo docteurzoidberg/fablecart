@@ -1,7 +1,7 @@
 //! Plays one game: a turn of the console for each sixtieth of a second, whatever the screen.
 
-use crate::{Args, game::{link::Link, wire::{Answer, PICTURE_BYTES, Request}}, measures::Measures, pace::Pace, record::Recorder, saves, screen::Screen, speaker::Speaker, translated::Translated};
-use console_core::{BLOCK, TURNS_PER_SECOND};
+use crate::{Args, menu::Stage, states::States, game::{link::Link, wire::{Answer, PICTURE_BYTES, Request}}, measures::Measures, pace::Pace, record::Recorder, saves, screen::Screen, speaker::Speaker, translated::Translated};
+use console_core::{BLOCK, TURNS_PER_SECOND, shell::{Act, Shell}};
 use std::{error::Error, fs, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 const START_AND_SELECT: u64 = 0b1100_0000;
@@ -16,6 +16,8 @@ const DARK: u8 = 70;
 enum End {
     /// The player leaves, or the recording is over.
     Left,
+    /// The player begins again.
+    Again,
     Stopped(String),
 }
 
@@ -24,6 +26,7 @@ pub fn run(args: &Args, file: &Path, cart: &[u8], screen: &mut Screen) -> Result
     loop {
         let why = match play(args, file, cart, screen)? {
             End::Left => return Ok(()),
+            End::Again => continue,
             End::Stopped(why) => why,
         };
         screen.hold_mouse(false);
@@ -70,6 +73,9 @@ fn explain(args: &Args, screen: &mut Screen, why: &str) -> bool {
 
 /// Shows the last picture again while the game process works for long.
 fn meanwhile(screen: &mut Screen) -> bool {
+    // A game that opens does not listen yet.
+    #[cfg(feature = "trials")]
+    screen.type_later();
     screen.look();
     screen.sdl.show(NORMAL);
     screen.sdl.present();
@@ -82,6 +88,8 @@ struct Player<'a> {
     players: u32,
     /// Where the save of the player goes.
     place: Option<PathBuf>,
+    states: Option<States>,
+    title: String,
     recorder: Option<Recorder>,
     speaker: Speaker,
     measures: Measures,
@@ -121,6 +129,7 @@ impl<'a> Player<'a> {
         let Answer::Ready { title, id, players } = answer else { return Err(wrong()) };
         screen.sdl.set_title(if title.is_empty() { "Fablecart" } else { &title });
         let place = args.saves.as_ref().map(|folder| saves::place(folder, &id, file));
+        let states = args.states.as_ref().map(|folder| States::new(folder, &id, file, cart));
         let save = place.as_ref().and_then(|path| fs::read(path).ok()).or_else(|| args.script.as_ref()?.save.clone());
         let mut recorder = args.record.as_ref().map(|folder| Recorder::new(folder));
         if let (Some(recorder), Some(save)) = (&mut recorder, &save) {
@@ -129,7 +138,7 @@ impl<'a> Player<'a> {
         let Some(answer) = Self::ask(&mut link, &Request::Start { save }, screen)? else { return Ok(None) };
         let Answer::Started = answer else { return Err(wrong()) };
         Ok(Some(Self {
-            args, link, players, place, recorder,
+            args, link, players, place, states, title, recorder,
             speaker: Speaker::new(), measures: Measures::new(opening.elapsed()), rgba: vec![0; PICTURE_BYTES], sound: vec![0; BLOCK * 2],
             frame: 0, waiting: false, wants_mouse: false, asking: 0, since: args.every,
         }))
@@ -181,19 +190,59 @@ impl<'a> Player<'a> {
         Ok(Some(begin.elapsed() + Duration::from_nanos(done.drawing_ns)))
     }
 
-    /// The player stops the game for a moment, and the game does not know it. Says whether to go on.
-    fn pause(&mut self, screen: &mut Screen) -> bool {
+    /// The menu of the game, which does not know that it is stopped. Says how the game ends, or nothing when it goes on.
+    fn pause(&mut self, screen: &mut Screen) -> Result<Option<End>, String> {
         // What was played is safe, whatever happens next.
         let _ = self.recorder.as_ref().and_then(Recorder::write);
         screen.hold_mouse(false);
         self.asking = 0;
-        let go_on = message(screen, "PAUSED\n\nAny button: go on\nEscape: leave", None);
+        let slots = self.states.as_ref().map(|states| states.slots(screen)).unwrap_or_default();
+        let mut stage = Stage::new(Shell::pause(&self.title, &self.rgba, slots, self.args.cart.is_none()));
+        let end = loop {
+            match stage.show(self.args, screen, |_| {}, |_, _| false) {
+                Some(Act::Continue) => break None,
+                Some(Act::Restart) => break Some(End::Again),
+                Some(Act::Save(index)) => match (self.write(index)?, &self.states) {
+                    (Ok(()), Some(states)) => stage.shell.saved(index, states.slot(index, screen)),
+                    (why, _) => stage.shell.refuse(&why.err().unwrap_or_default()),
+                },
+                Some(Act::Load(index)) => match self.read(index)? {
+                    None => break None,
+                    Some(why) => stage.shell.refuse(&why),
+                },
+                // The window closes, or the player goes back to the first menu.
+                _ => break Some(End::Left),
+            }
+        };
         self.speaker.rest();
-        screen.hold_mouse(go_on && self.wants_mouse);
-        go_on
+        screen.forget();
+        screen.hold_mouse(end.is_none() && self.wants_mouse);
+        // The menu goes away at once, even if the next picture of the game takes time.
+        screen.sdl.picture(&self.rgba);
+        Ok(end)
     }
 
-    fn play(&mut self, screen: &mut Screen) -> Result<(), String> {
+    /// Writes a state. The first error stops the game, the other one is told to the player.
+    fn write(&mut self, slot: usize) -> Result<Result<(), String>, String> {
+        let Some(states) = &self.states else { return Ok(Err("nothing can be saved here".into())) };
+        let Answer::State(state) = self.link.ask(&Request::Save, || true)? else { return Err("the game process sent a wrong answer".into()) };
+        Ok(states.write(slot, &self.rgba, &state).map_err(|e| format!("not saved: {e}")))
+    }
+
+    /// Goes on from a state, or tells why not.
+    fn read(&mut self, slot: usize) -> Result<Option<String>, String> {
+        let Some(state) = self.states.as_ref().and_then(|states| states.state(slot)) else { return Ok(Some("this state cannot be read".into())) };
+        let Answer::Loaded(refused) = self.link.ask(&Request::Load(state), || true)? else { return Err("the game process sent a wrong answer".into()) };
+        if refused.is_none() {
+            // What is recorded begins with the game: it stops here, where the player goes elsewhere.
+            self.recorder = None;
+            self.waiting = false;
+        }
+        Ok(refused)
+    }
+
+    fn play(&mut self, screen: &mut Screen) -> Result<End, String> {
+        let mut end = End::Left;
         let mut pace = Pace::default();
         let over = |frame: u32| self.args.frames.is_some_and(|limit| frame >= limit);
         screen.forget();
@@ -206,7 +255,8 @@ impl<'a> Player<'a> {
             }
             // The first picture is there before any pause.
             if !self.args.alone() && self.frame > 0 && (screen.asked.escape || screen.asked.away || self.asking >= HELD) {
-                if !self.pause(screen) {
+                if let Some(chosen) = self.pause(screen)? {
+                    end = chosen;
                     break;
                 }
                 last = Instant::now();
@@ -216,7 +266,7 @@ impl<'a> Player<'a> {
             last = now;
             let mut showing = Duration::ZERO;
             for turn in 1..=wanted {
-                let Some(time) = self.turn(screen, turn == wanted || over(self.frame + 1))? else { return Ok(()) };
+                let Some(time) = self.turn(screen, turn == wanted || over(self.frame + 1))? else { return Ok(End::Left) };
                 showing += time;
                 if over(self.frame) {
                     break;
@@ -232,10 +282,14 @@ impl<'a> Player<'a> {
             screen.sdl.present();
             self.measures.picture(showing + (drawn - begin), drawn.elapsed());
         }
+        // The player finds the game again as they left it.
+        if matches!(end, End::Left) && !self.args.alone() && self.frame > 0 && self.states.is_some() && let Err(why) = self.write(0)? {
+            eprintln!("{why}");
+        }
         if let Some(path) = &self.args.report {
             fs::write(path, self.measures.report(&screen.sdl, &pace, &self.speaker)).map_err(|e| format!("{}: {e}", path.display()))?;
         }
-        Ok(())
+        Ok(end)
     }
 }
 
@@ -254,11 +308,12 @@ fn play(args: &Args, file: &Path, cart: &[u8], screen: &mut Screen) -> Result<En
             println!("recorded: {file}");
         }
     }
-    if let Err(why) = result {
-        return Ok(End::Stopped(why));
-    }
+    let end = match result {
+        Ok(end) => end,
+        Err(why) => return Ok(End::Stopped(why)),
+    };
     if let Some(path) = &args.picture {
         fs::write(path, &player.rgba)?;
     }
-    Ok(End::Left)
+    Ok(end)
 }
