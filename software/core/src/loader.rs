@@ -39,16 +39,19 @@ pub fn prepare(cart: &[u8], counted: bool) -> Result<Vec<Prepared>, String> {
         if modules.iter().any(|m| m.name == name) {
             return Err(format!("library \"{name}\" is packed twice"));
         }
-        let library = prepare_module(wasm, name, free, counted).map_err(|e| format!("library \"{name}\": {e}"))?;
+        let library = prepare_module(wasm, name, &[], free, counted).map_err(|e| format!("library \"{name}\": {e}"))?;
         free -= library.pages;
         modules.push(library);
     }
-    modules.push(prepare_module(cart, "", free, counted)?);
+    let libraries: Vec<&str> = modules.iter().map(|m| m.name.as_str()).collect();
+    let cart = prepare_module(cart, "", &libraries, free, counted)?;
+    modules.push(cart);
     Ok(modules)
 }
 
 /// A library memory only grows up to the maximum that it declares. The cartridge gets the rest.
-fn prepare_module(cart: &[u8], name: &str, limit: u64, counted: bool) -> Result<Prepared, String> {
+/// `libraries` are the only modules that this one can import from, beside the console.
+fn prepare_module(cart: &[u8], name: &str, libraries: &[&str], limit: u64, counted: bool) -> Result<Prepared, String> {
     let mut pages = 0;
     Validator::new_with_features(features())
         .validate_all(cart)
@@ -82,6 +85,9 @@ fn prepare_module(cart: &[u8], name: &str, limit: u64, counted: bool) -> Result<
                     let import = import.map_err(|e| e.to_string())?;
                     if !matches!(import.ty, TypeRef::Func(_)) {
                         return Err(format!("import \"{}.{}\": only functions can be imported", import.module, import.name));
+                    }
+                    if import.module != ABI && !libraries.contains(&import.module) {
+                        return Err(format!("the cartridge needs \"{}.{}\", which this console does not provide", import.module, import.name));
                     }
                     meter.imports.push(import.module == ABI);
                 }
@@ -277,6 +283,36 @@ mod tests {
         assert_eq!(modules.iter().map(|m| (m.name.as_str(), m.pages)).collect::<Vec<_>>(), [("voxel", 6), ("", 250)]);
         assert!(with(251, Cart { pages: 6, ..Default::default() }).err().unwrap().contains("the limit is 16000 KB"));
         assert!(with(1, Cart { pages: 1, shared: true, ..Default::default() }).err().unwrap().starts_with("library \"voxel\": "));
+    }
+
+    #[test]
+    fn only_the_console_and_the_packed_libraries_can_be_imported() {
+        let importing = |from: &str| {
+            let mut module = Module::new();
+            let mut types = TypeSection::new();
+            types.ty().function([], []);
+            module.section(&types);
+            module.section(ImportSection::new().import(from, "thing", EntityType::Function(0)));
+            module.section(ExportSection::new().export("init", ExportKind::Func, 0));
+            module.finish()
+        };
+        let with_library = |from: &str, library: &[u8]| {
+            let mut wasm = importing(from);
+            let mut section = Vec::new();
+            wasm_encoder::Encode::encode(&wasm_encoder::CustomSection { name: "lib:voxel".into(), data: library.into() }, &mut section);
+            wasm.push(0);
+            wasm.append(&mut section);
+            prepare(&wasm, true).map(|modules| modules.len())
+        };
+        let plain = importing(ABI);
+        assert!(prepare(&plain, true).is_ok());
+        assert_eq!(with_library("voxel", &plain), Ok(2));
+        // The objects of JavaScript answer to these names in a page.
+        for from in ["voxel", "console_v9", "toString", "constructor", "__proto__", ""] {
+            assert!(prepare(&importing(from), true).err().unwrap().contains("does not provide"), "{from}");
+        }
+        // A library only sees the console.
+        assert!(with_library("voxel", &importing("voxel")).unwrap_err().starts_with("library \"voxel\": "));
     }
 
     #[test]
