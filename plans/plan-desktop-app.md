@@ -29,7 +29,7 @@ Demandes de l'utilisateur pour l'étude D0 (2026-12-30), à compléter avec ses 
 - Entrées du menu : « Ouvrir » une cartouche ; « Online », la liste des cartouches hébergées sur le site, quand le site permettra d'en envoyer et aura un catalogue
   (`history/study-website.md`) ; « Options » ; « Quitter ».
 - Pendant un jeu, un **menu dédié**, différent de celui du démarrage : « Save » et « Load » d'un état de la console (pas la sauvegarde du joueur) ; « Outils », avec un
-  visualisateur de planches et un outil pour la musique, tous deux à faire plus tard (étape D3).
+  visualisateur de planches et un outil pour la musique, tous deux à faire plus tard (étapes D6 et D7).
   À trancher dans l'étude : la touche et la combinaison de manette, le nombre d'états gardés, les autres entrées (reprendre, recommencer, quitter le jeu), ce que
   montrent les outils d'un jeu publié. À savoir : un état ne se recharge que dans la cartouche exacte qui l'a fait ; une nouvelle version du jeu le refuse.
 - Animation de démarrage dans le style d'un BIOS, ajoutée au socle, donc la même dans le navigateur et en natif. À concevoir avec l'utilisateur. Rejoint son idée du
@@ -70,9 +70,7 @@ Animations de démarrage (D2, commencée en parallèle de D1 à la demande de l'
 
 Orientations :
 
-- **Moment** : après P9 (spécification v0), pour ne pas suivre un contrat qui change encore. L'essai D1 peut se faire dans P10a, sur l'uConsole.
-- **Moment, précisé le 2026-12-29 par l'utilisateur** : un essai réduit de D1 sur l'uConsole, jetable, sans isolement et avec nos trois jeux seulement, passe avant
-  l'étude. Un nouveau plan pour les runtimes complètes suit les mesures et la limite de vitesse (`history/plan-virtual-speed.md`), avant le nouveau jeu par un agent neuf.
+- **Moment** : D3 et D5 avant la v0 ; D4 et les outils (D6 à D8) après.
 - **NixOS** (accord de l'utilisateur, 2026-12-30 ; remplace la décision du 2026-12-29) : pas de paquet, l'uConsole prend la même archive que les autres Linux ; rien de propre à NixOS dans ce
   dépôt. La fenêtre a besoin des bibliothèques du système : en donner la liste au projet NixOS de l'uConsole, qui les rend visibles (essai SDL3 du 2026-12-30). À prévoir dans la runtime : la veille de l'écran
   pendant le jeu, car la manette ne compte pas comme une activité ; pas d'OpenGL récent (3.1 au plus, à vérifier).
@@ -137,12 +135,12 @@ Les pages de jeu gardent l'icône du jeu, et prennent celle de Fablecart quand i
 
 ### ○ D3 — Runtime complète sous Linux
 
-Après P8h de `plan-prototypes.md`, T6 de `plan-toolchains.md` et le chat voleur (décisions du 2026-12-30) : elle s'essaie sur le vrai dépôt des joueurs, `fablecart-studio`.
+Après P8h de `plan-prototypes.md`, T6 de `plan-toolchains.md` le chat voleur (décisions du 2026-12-30), P8i et P8j : elle s'essaie sur le vrai dépôt des joueurs, `fablecart-studio`.
 
 Démarrage, menu principal, jeux du dépôt du joueur ou du dossier courant avec leurs jaquettes, menu en jeu, états, sauvegarde du joueur, jusqu'à 4 joueurs, souris, réglage des boutons,
 plafond d'images, plein écran, pas de mise en veille, message quand un jeu plante. Icônes et jaquettes lues dans le processus sans droits. Le nom des boutons vient de P8g
 (`plan-prototypes.md`), à faire avant la fin de cette étape. Le code va dans `software/`, où P8h a mis le cœur.
-À la fin de cette étape, `prototypes/` est supprimé.
+À la fin de cette étape, `prototypes/` est supprimé ; les essais d'isolement et de pannes de `p12-isolated` passent avant dans `software/`, car D5 les rejoue sous Windows.
 
 Pause : mêmes règles que dans la page de jeu (P8i de `plan-prototypes.md`) ; perdre le focus met en pause, et le menu en jeu s'ouvre par ses deux gestes (Q3).
 
@@ -168,7 +166,7 @@ Juste après D3, avant D4 et avant la v0 (P9 de `plan-prototypes.md`) : décisio
 
 Même runtime sous Windows, isolée par AppContainer. Archives Linux (x86-64, ARM 64 bits) et Windows : la runtime seule pour jouer, et la même dans la console
 complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `fablecart` : étapes T5a et T5b de `plan-toolchains.md`. Mac : quand il y a de
-quoi l'essayer.
+quoi l'essayer avec une vraie fenêtre (GitHub en prête, mais sans personne pour regarder ni écouter). Commencer par l'essai d'isolement, seul point jamais essayé sous Windows.
 
 **Fait quand :** la runtime joue les trois jeux sur un vrai Windows, avec les mêmes essais d'isolement que D1.
 

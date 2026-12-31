@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Plan : Fantasy Console
 
@@ -30,7 +30,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
     lesquelles supprimer ;
   - les sources d'un jeu ne sont pas touchées : son `sdk/` est renouvelé, ses tests rejoués, et l'utilisateur voit ce qui a changé ;
   - avant ce gel, tout peut changer. Un état dont le format a changé est refusé, dit comme tel par le menu, et jamais effacé.
-- 2026-12-31 — **Numéros de version** (accord de l'utilisateur) : une version 0.1.x n'ajoute rien que les jeux puissent utiliser, ni fonction de `console_v0` ni format de cartouche ; dès qu'on en ajoute, c'est 0.2.0. Le site et
+- 2026-12-31 — **Numéros de version** (accord de l'utilisateur) : une version 0.1.x n'ajoute rien que les jeux puissent utiliser, ni fonction de `console_v0` ni format de cartouche ; dès qu'on en ajoute, c'est 0.2.0. Une ligne de `cart.txt` que les
+  anciennes consoles ignorent en jouant, comme `category`, peut aller dans une 0.1.x. Le site et
   les anciennes consoles savent ainsi, au seul numéro, si un jeu plus récent peut marcher.
 
 ## Règles
@@ -61,16 +62,9 @@ Site web complet : dans son propre projet, privé, depuis le 2026-12-30 (début 
 
 Documentation : `plan-documentation.md`. Ses pages s'écrivent au fur et à mesure (décision de l'utilisateur, 2026-12-30).
 
-Démarrage de la console (idée de l'utilisateur, 2026-12-29, pour plus tard) : le chargement s'affiche dans l'image de la console, avec une animation de
-démarrage, au lieu d'un texte sur la page. À voir aussi pour la runtime de PC (`plan-desktop-app.md`).
+Démarrage de la console : animation CHECK choisie ; écrite dans le cœur à l'étape D3 de `plan-desktop-app.md`, et montrée aussi par la page pendant le chargement.
 
-À étudier alors : sur le futur site, garantir qu'un auteur ne puisse prendre ni le nom ni l'`id` d'un autre (demande de l'utilisateur,
-2026-12-29). L'`id` de `cart.txt`, tiré au hasard, relie un jeu à sa sauvegarde, mais il se lit dans la cartouche, donc se copie.
-Souhait de
-l'utilisateur : au plus simple, sans compte ni connexion pour les auteurs. Piste : signature. La commande `fablecart` crée une clé sur
-le PC de l'auteur, hors du dossier du jeu, et signe la cartouche ; le site lie l'`id` et le nom d'auteur à la première clé qui les
-publie, et refuse les autres. La signature s'ajoute à la cartouche sans changer son format : rien à prévoir dans P8c. À étudier : clé
-perdue ou volée.
+Nom d'auteur et `id` protégés (demande de l'utilisateur, 2026-12-29) : réglé par les comptes du site, qui relie un jeu au compte qui l'a publié. La piste d'une signature des cartouches est abandonnée.
 
 **Fait quand :** les critères de son plan sont remplis et l'utilisateur accepte la publication.
 
@@ -90,9 +84,9 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 ## Reprise
 
-*Mise à jour : 2026-12-28*
+*Mise à jour : 2026-12-31*
 
-- **Où on en est :** cadrage terminé, phase de prototypes en cours (G2).
-- **En cours, non terminé :** voir la Reprise de `plans/plan-prototypes.md`.
-- **Prochaine action :** celle de `plans/plan-prototypes.md`.
-- **En attente de l'utilisateur :** voir `plans/plan-prototypes.md`.
+- **Où on en est :** G2 en cours. Versions 0.1.0 publiée, 0.1.1 en publication.
+- **En cours, non terminé :** voir la Reprise de `plan-toolchains.md`.
+- **Prochaine action, dans l'ordre :** T5b et T6 (`plan-toolchains.md`) ; P8d, P8i, P8j (`plan-prototypes.md`) et T2, puis une version ; D3, avec P8g, puis D5 (`plan-desktop-app.md`) ; P9, la v0.
+- **En attente de l'utilisateur :** voir `plan-prototypes.md`.

@@ -19,8 +19,8 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
 - 2026-12-29 — Rust demande son compilateur ; une image Docker prête à l'emploi est proposée, la plus petite possible (décision de l'utilisateur).
 - 2026-12-29 — `emsdk` n'est pas nécessaire pour Rust : la cible `wasm32-unknown-unknown` et l'éditeur de liens `rust-lld` viennent avec Rust. Un kit C
   (`wasi-sdk` ou `emsdk`) ne sert qu'à C et C++.
-- 2026-12-29 — La console se télécharge en archive, avec ses outils déjà compilés pour chaque système (accord de l'utilisateur). Organisation du dossier à
-  décider à l'étape T5a.
+- 2026-12-29 — La console se télécharge en archive, avec ses outils déjà compilés pour chaque système (accord de l'utilisateur). Organisation du dossier :
+  T5a.
 - 2026-12-29 — Les outils sont compilés et essayés par GitHub Actions pour chaque système (accord de l'utilisateur).
 - 2026-12-29 — Sans Rust sur la machine, la console propose l'image Docker si Docker est présent, sinon d'installer Rust (accord de l'utilisateur). Elle
   n'installe rien d'elle-même, et ne conseille pas d'installer Docker exprès.
@@ -30,7 +30,7 @@ Docker prête à l'emploi, la plus petite possible, remplace l'installation du c
 - 2026-12-30 — **Deux archives par système** : la runtime seule, pour jouer ; la console complète, runtime comprise, pour créer des jeux (accord de l'utilisateur).
   Les deux se décompressent n'importe où, sans droits d'administrateur.
 - 2026-12-30 — Le dépôt des joueurs s'appelle **`fablecart-studio`** (choix de l'utilisateur). Il vient **avant** la runtime complète (D3 de `plan-desktop-app.md`), qui affiche ses jeux.
-  T5 est donc coupée : T5a, Linux seulement, maintenant ; T5b, Windows et Mac, avec la première version publique.
+  T5 est donc coupée : T5a, Linux ; T5b, Windows et Mac (avancée depuis, voir plus bas).
 - 2026-12-30 — **Où la console s'installe** (accord de l'utilisateur) : dans le dossier de l'utilisateur, hors de `fablecart-studio` et sans droits d'administrateur. Linux : `~/.local/share/fablecart/` ;
   Windows : `%LOCALAPPDATA%\Fablecart` ; Mac : `~/Library/Application Support/Fablecart`. Dedans : `versions/N/` (toutes sont gardées), `current` qui mène à la courante, et `data/`
   (progression, états, options), qu'aucune mise à jour ni aucun retrait de version ne touche. Raccourcis et lanceurs des jeux passent par `current`.
@@ -68,6 +68,8 @@ README et fiche des langages : TypeScript conseillé, outils nécessaires pour c
 
 ### ○ T2 — Message quand Rust manque
 
+Dans la version qui suit la 0.1.1, avec P8i et P8j de `plan-prototypes.md` (accord de l'utilisateur, 2026-12-31).
+
 `fablecart build` sur un jeu Rust, sans `cargo` ou sans la cible WebAssembly, dit quoi faire selon la machine :
 
 - Docker présent : `fablecart build --docker` d'abord, puis l'installation de Rust. Tant que l'image n'existe pas (T3), seule l'installation est proposée ;
@@ -80,6 +82,8 @@ l'utilisateur avant d'installer quoi que ce soit.
 **Fait quand :** chaque cas est couvert par un essai de `tests/check.mjs`, et le guide de l'agent est à jour.
 
 ### ○ T3 — Image Docker pour Rust
+
+Après la v0 (accord de l'utilisateur, 2026-12-31) : TypeScript ne demande rien à installer.
 
 Contenu minimal estimé d'après l'installation de ce PC, environ 530 Mo décompressés : LLVM (208 Mo), `rustc_driver` (164 Mo), bibliothèque standard
 WebAssembly (100 Mo), `cargo` (36 Mo), `rust-lld` (19 Mo). À essayer pour réduire :
@@ -111,10 +115,10 @@ La part de T5b dont T6 a besoin : l'archive de la console complète, déjà comp
 
 ### ● T5b — Archives pour tous les systèmes
 
-Avancée le 2026-12-30, avant la création de `fablecart-studio` : installer et mettre à jour sous Linux, Windows et Mac.
+Archives essayées par GitHub ; reste à vérifier la version 0.1.1 publiée. Avancée le 2026-12-30, avant la création de `fablecart-studio` : installer et mettre à jour sous Linux, Windows et Mac.
 
 - Cinq archives de la console complète, toutes compilées sous Linux avec `cargo-zigbuild` : Linux x86-64 et ARM, Windows x86-64 (aussi pour Windows ARM), Mac Apple et Intel, à partir de macOS 13.
-  L'archive de la runtime seule attend D3.
+  La runtime, seule ou dans ces archives, vient avec D3 et D5 de `plan-desktop-app.md`.
 - Installation dans `%LOCALAPPDATA%\Fablecart` sous Windows (`current` est une jonction, commande par le `PATH` du compte) et `~/Library/Application Support/Fablecart` sous Mac.
 - Pas de signature payante : les documents disent que Windows et Mac peuvent prévenir que l'auteur est inconnu.
 - `tools/trial.py` remplace les trois essais en shell et tourne sur les trois systèmes. Le `PATH` de Windows et tout ce qui touche au Mac ne s'essaient que chez GitHub.
@@ -145,8 +149,7 @@ se partage donc tel quel. Tant que la console n'est pas installée à cet endroi
 - **`fablecart setup`**, lancé depuis l'archive décompressée : se copie dans `versions/N/`, fait pointer `current`, vérifie, et propose la commande. Rien n'est modifié hors de son dossier sans accord.
 - **Commande `fablecart`** (Décisions) : le skill demande, montre ce qui sera modifié, puis vérifie que la commande répond. Si `~/.local/bin` n'est pas dans le `PATH`, `fablecart setup` propose d'ajouter la ligne à la configuration du shell, ou la donne à copier.
   Il sait aussi la retirer.
-  - Windows, proposé, à essayer avec T5b : `%LOCALAPPDATA%\Fablecart\current` ajouté au `PATH` de l'utilisateur (registre, pas `setx`, qui coupe les longs `PATH`) ; `current` est une jonction, à
-    vérifier sans droits d'administrateur. Seul `fablecart.exe` est à la racine de l'archive : rien d'autre n'entre dans le `PATH`.
+  - Windows (T5b) : `%LOCALAPPDATA%\Fablecart\current` ajouté au `PATH` de l'utilisateur (registre, pas `setx`, qui coupe les longs `PATH`) ; `current` est une jonction. Seul `fablecart.exe` est à la racine de l'archive : rien d'autre n'entre dans le `PATH`.
 - **`fablecart update`** (règles du 2026-12-30, `PLAN.md`) : installe la nouvelle version à côté de l'ancienne, renouvelle le `sdk/` des jeux de `games/`, rejoue leurs tests et dit ce qui a
   changé ; une commande revient à la version d'avant. Jamais automatique.
 - **`fablecart uninstall`** (demande de l'utilisateur) : montre les versions avec leur date et leur taille (environ 50 Mo chacune), et demande lesquelles supprimer. La version en service ne part qu'en
@@ -171,15 +174,15 @@ encore, et qu'un jeu peut ne plus marcher après une mise à jour.
 - **`fablecart setup`** fait le travail (regarder la machine, installer, vérifier), sans agent si on veut. **Le skill** pose les questions et l'appelle. Avant
   que la console soit là, le skill ne fait que la télécharger ou la compiler.
 - **Télécharger** : archive de la machine, empreinte vérifiée, preuve d'origine de GitHub (« attestation ») contrôlable en une commande.
-- **Compiler soi-même** : le skill clone le dépôt actuel à la version voulue, hors du dossier des jeux, et lance une seule commande, à écrire. Demande Rust et
-  `wasi-sdk` (560 Mo) ; les scripts ne prennent aujourd'hui que Linux x86-64. `tsc` vient tout compilé de `npm` : le dire ; le compiler demanderait Go.
+- **Compiler soi-même** : le skill clone le dépôt actuel à la version voulue, hors du dossier des jeux, et lance `tools/build_here.sh` (Linux, WSL compris, et Mac). Demande Rust et
+  `wasi-sdk` (560 Mo). `tsc` vient tout compilé de `npm` : le dire ; le compiler demanderait Go.
 - **Langages en plus** : Rust (T2, T3), puis ceux de T4, un par entrée dans `fablecart setup`. Rien n'est installé sans accord.
 - **Raccourcis** (demande de l'utilisateur, 2026-12-30) : à la fin, le skill propose d'en créer un, selon le système, avec l'icône de `assets/icon`. Jamais sans accord, jamais en
   administrateur, et `fablecart setup` sait aussi les retirer. Le raccourci ouvre la runtime sur son menu : la question n'est donc posée qu'une fois la runtime disponible (Linux après D3,
   Windows après D5 de `plan-desktop-app.md`), et le skill, relancé, la pose à qui a installé avant.
   - Linux : un fichier `.desktop` et les icônes dans `~/.local/share` ; menus des bureaux et rofi, donc l'uConsole.
   - Windows : menu Démarrer de l'utilisateur, et bureau s'il le veut. Console installée dans WSL : le raccourci ouvre la runtime Windows.
-  - Mac : une petite application dans `~/Applications`, avec T5b.
+  - Mac : une petite application dans `~/Applications`, quand la runtime y marche.
 - Relancé, le skill ajoute un langage, met à jour ou cherche une panne.
 - À vérifier sur un vrai Mac : un téléchargement en ligne de commande échappe-t-il au blocage d'Apple ?
 
@@ -193,8 +196,8 @@ Demande de l'utilisateur, 2026-12-29 : en Rust **et** en TypeScript, dans le **d
 **Rien de propre à NixOS dans ce dépôt** (sa décision, 2026-12-29), et **pas de paquet** (2026-12-30, voir Décisions) : la console vient de l'archive, qui marche telle quelle sur l'uConsole (T5a).
 TypeScript n'y demande rien de plus. Rust demande son compilateur, installé par le projet NixOS de l'uConsole. À faire ici, utile à tout Linux :
 
-- un `Cargo.lock` par programme, et aucune connexion pendant la compilation en dehors des dépendances de Cargo ;
-- version minimale de Rust déclarée (`rust-version`) : 1.99.1, celle de la console, compile nos trois programmes et Voxel Strike (essai de l'autre session sur PC, commit
+- ✓ un seul `Cargo.lock`, celui de `software/` ; aucune connexion pendant la compilation en dehors des dépendances de Cargo ;
+- version minimale de Rust déclarée (`rust-version`) : 1.99.1, celle de la console, compilait nos trois programmes d'alors et Voxel Strike (essai de l'autre session sur PC, commit
   acd5994, 2026-12-29 ; compilé seulement) ;
 - un jeu de `games/` ne compile pas seul dans un clone neuf : `games/build.sh` y remet `sdk/`. Le dire dans la documentation ;
 - liste des bibliothèques système de la runtime avec fenêtre, et dossier de chaque programme à compiler.
@@ -226,13 +229,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — T5b avancée avant fablecart-studio : installation sous Linux, Windows et Mac (demande de l'utilisateur).
 - 2026-12-31 — T5b : essai complet réussi sous Linux et sur le Windows de l'utilisateur ; archives Mac compilées, à essayer chez GitHub.
 - 2026-12-31 — T5b : 0.1.1 essayée par GitHub sur six machines (Linux, Windows et Mac, x86-64 et ARM), 0 échec ; publication lancée.
+- 2026-12-31 — T2 placée dans la version après la 0.1.1, T3 après la v0 (accord de l'utilisateur).
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** T1, T5a, T5c, T6a et T6b faites ; Fablecart 0.1.0 publiée pour Linux. T5b : cinq archives fabriquées, essai complet réussi sous Linux et Windows. T6 : contenu de `fablecart-studio` prêt dans `studio/`.
-- **En cours, non terminé :** T5b et T6, rien n'est commité depuis `918a797`. Le Mac, le `PATH` de Windows et la compilation sur Mac n'ont jamais été essayés : c'est le rôle de l'action GitHub.
-- **Prochaine action :** commit et envoi, passage à blanc de l'action, corrections, puis version 0.1.1. Le guide parle déjà de Windows et Mac : ne pas laisser longtemps entre l'envoi et la version. Ensuite, dépôt privé
-  `fablecart-studio`, puis le chat voleur par un agent neuf (P8d de `plan-prototypes.md`).
-- **En attente de l'utilisateur :** son accord pour l'envoi, la version 0.1.1, le dépôt privé, et l'endroit où l'agent neuf installera la console.
+- **Où on en est :** T1, T5a, T5c, T6a et T6b faites. T5b : 0.1.1 essayée sur six machines, fusionnée dans `main`, étiquette `v0.1.1` envoyée. T6 : contenu de `fablecart-studio` prêt dans `studio/`, avec l'encart sur l'origine des programmes.
+- **En cours, non terminé :** publication de la 0.1.1 par GitHub (passage 52878516714).
+- **Prochaine action :** vérifier la version publiée (téléchargement, empreintes, preuve d'origine, installation à part), prévenir la session du site, puis créer le dépôt privé `fablecart-studio` et l'essayer ; ensuite P8d de
+  `plan-prototypes.md`.
+- **En attente de l'utilisateur :** rien ; ses accords du 2026-12-31 couvrent ces actions.

@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Plan : Documentation
 
@@ -18,7 +18,7 @@ d'un jeu qu'il n'a pas créé jusqu'à la publication du sien, avec ou sans agen
 Réponses de l'utilisateur du 2026-12-30.
 
 - Q1 — **Lecteurs : les créateurs**, avec un agent et aussi sans. Les joueurs sont considérés comme des créateurs : la documentation couvre donc aussi « lancer un jeu qu'on n'a pas créé ».
-- Q2 — Des pages Markdown **dans le dépôt** d'abord. Le site aura son propre plan (`history/study-website.md`) et les reprendra.
+- Q2 — Des pages Markdown **dans le dépôt** d'abord. Le site, qui a son propre projet, les reprendra.
 - Q3 — En français et en anglais, **écrites en français puis traduites**. Un skill vérifie que les deux pages existent et que la documentation suit le socle.
 - Q4 — Plan maintenant. Les pages s'écrivent **au fur et à mesure**, quand on repasse sur une partie qui mérite d'être documentée.
 - Plan, dossier `docs/guide/` et liste des pages acceptés ; DC1 vient après D1 de `plan-desktop-app.md`.
@@ -55,7 +55,7 @@ Une page est cochée quand elle passe le contrôle et que l'utilisateur l'a lue.
 |---|---|---|
 | Lancer un jeu qu'on n'a pas créé | maintenant, dans le navigateur ; complétée après D3 de `plan-desktop-app.md` | écrite, à lire par l'utilisateur |
 | Est-ce sans danger ? (cartouches inconnues, compiler les sources d'un autre) | maintenant pour le navigateur | ○ |
-| Installer la console | maintenant sous Linux ; complétée après T6 et T5b de `plan-toolchains.md` | écrite, à lire par l'utilisateur |
+| Installer la console | écrite pour Linux, Windows et Mac ; le chemin par l'agent s'ajoute quand `fablecart-studio` est public | à lire par l'utilisateur |
 | Décrire son jeu à un agent, demander des changements, signaler un défaut | maintenant | ○ |
 | Faire son premier jeu sans agent, pas à pas | maintenant | ○ |
 | Dessiner : images, planches, palettes, plans | maintenant | ○ |
@@ -64,7 +64,7 @@ Une page est cochée quand elle passe le contrôle et que l'utilisateur l'a lue.
 | Garder les scores et la progression | maintenant | ○ |
 | Un jeu qui tourne partout : la vitesse de la console | maintenant | ○ |
 | Chercher un défaut : rejouer, regarder, écouter | maintenant | ○ |
-| Partager son jeu | quand le site existe | ○ |
+| Partager son jeu | l'envoi du fichier, maintenant ; le site, après P8j de `plan-prototypes.md` et son ouverture | ○ |
 
 **Fait quand :** toutes les pages gardées sont cochées.
 
@@ -84,9 +84,9 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 ## Reprise
 
-*Mise à jour : 2026-12-30*
+*Mise à jour : 2026-12-31*
 
-- **Où on en est :** DC1 faite. Deux pages écrites : « Lancer un jeu » et « Installer la console ».
+- **Où on en est :** DC1 faite. Deux pages écrites : « Lancer un jeu » et « Installer la console », pour Linux, Windows et Mac.
 - **En cours, non terminé :** rien.
 - **Prochaine action :** DC2, une page à la fois, quand on repasse sur une partie de la console.
 - **En attente de l'utilisateur :** sa lecture de `docs/guide/play-a-game.fr.md` et de `docs/guide/install.fr.md`.

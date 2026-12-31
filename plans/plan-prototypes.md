@@ -42,7 +42,7 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
   casse aucun jeu, la baisser oui. Plafond prévu de 4095, pour réserver 2 bits par case de carte.
 - 2026-12-29 — Manette : disposition de la Super Nintendo (croix, A, B, X, Y, L, R, START, SELECT), 1 à 4 joueurs.
 - 2026-12-29 — Sauvegarde du joueur : un seul bloc de 64 Ko par jeu, gardé sur l'appareil du joueur, relié à l'`id` de la
-  fiche `cart.txt`, attribué automatiquement et au hasard (idée de l'utilisateur). Noms d'auteurs et `id` protégés sur le futur site : à étudier plus tard (`PLAN.md`, G3).
+  fiche `cart.txt`, attribué automatiquement et au hasard (idée de l'utilisateur). Noms d'auteurs et `id` protégés par les comptes du site.
 - 2026-12-29 — Code des jeux TypeScript : `source=hidden` (défaut) ou `source=open` dans `cart.txt`. Caché : le jeu publié contient le bytecode de
   QuickJS, sans source ni numéros de ligne ; les essais gardent le code lisible (accord de l'utilisateur).
 - 2026-12-29 — Dossiers d'un jeu : `dist/` ne contient que le livrable (`dist/NOM-DU-JEU.wasm`), `out/` les fichiers intermédiaires du
@@ -201,7 +201,7 @@ Idée acceptée par l'utilisateur le 2026-12-30, après l'essai sur l'uConsole :
 Aujourd'hui, chaque jeu écrit les noms des touches en dur. La console, qui sait avec quoi l'on joue, donnerait le bon nom : touche du clavier, bouton de la manette
 branchée, et **touche choisie par le joueur si l'on propose plus tard de changer les touches**. Même contrat dans le navigateur et dans les runtimes natives.
 
-C'est un ajout au contrat, donc avant P9. À trancher avec l'utilisateur :
+C'est un ajout au contrat, donc avant P9, et dans une version 0.2.0 (`PLAN.md`) : prévenir la session du site. À trancher avec l'utilisateur :
 
 1. Forme : une fonction qui rend le nom (`button_name("select")`), ou une marque dans le texte que la console remplace en dessinant.
 2. Même partie, mêmes images : le nom change d'un joueur à l'autre. Il ne doit pas pouvoir changer le déroulement d'une partie rejouée, et les tests gardent toujours
@@ -256,7 +256,7 @@ Après P8i, dans la même version (accord de l'utilisateur, 2026-12-31). L'API e
 
 Après D3 et D5 de `plan-desktop-app.md` : la console avec fenêtre marche sous Linux et sous Windows avant la v0 (décision de l'utilisateur, 2026-12-31).
 
-Correction de l'étude d'après les mesures faites sur PC, puis documents d'architecture et de spécification : contrat, cartouche,
+Correction de l'étude d'après les mesures faites sur PC et sur l'uConsole, puis documents d'architecture et de spécification : contrat, cartouche,
 plans, son, limites, états, librairies, outils pour agents.
 
 Préparer le gel de `console_v0` (décision du 2026-12-30, `PLAN.md`) : relire chaque fonction et chaque coût avant de les figer, écrire dans la spécification ce qui peut encore s'ajouter, et
@@ -274,8 +274,8 @@ La spécification se valide sur le code de `software/` (P8h) ; `prototypes/` n'e
 
 ### ○ P10 — Jeux fluides sur les machines modestes
 
-But fixé par l'utilisateur le 2026-12-29 : les jeux gourmands sont fluides à partir d'un Raspberry Pi 4. Faite après P9 : les limites de la v0 sont fixées
-d'après les mesures sur PC, et marquées comme à confirmer ici. Deux sous-étapes, l'uConsole d'abord car plus limitée.
+But fixé par l'utilisateur le 2026-12-29 : les jeux gourmands sont fluides à partir d'un Raspberry Pi 4. La limite de travail d'une image est déjà réglée sur
+l'uConsole (`history/plan-virtual-speed.md`). Deux sous-étapes ; le téléphone après P9.
 
 Mesurer dans les deux cas : Voxel Strike, Small Time, Lantern Keep, 1 000 sprites, plans, terrain voxel, son ; moyenne et image la plus lente, en Rust et
 en TypeScript.
@@ -288,25 +288,17 @@ Pistes si une machine ne tient pas 60 images par seconde, de la plus simple à l
 
 **Fait quand :** P10a et P10b sont faites, et les limites de l'étude (D11) sont confirmées ou corrigées, dans la spécification aussi.
 
-### ○ P10a — uConsole (Raspberry Pi CM4)
+### ● P10a — uConsole (Raspberry Pi CM4)
 
-Machine de référence. Lire d'abord sa fiche (demande de l'utilisateur) : le chemin est dans `CLAUDE.local.md`, hors du dépôt. Mesures avec l'outil sans
-fenêtre compilé pour ARM 64 bits, puis avec `bench.html` et les vrais jeux dans Firefox et Chromium. Rien n'y est écrit ni installé sans l'accord de
-l'utilisateur.
+Machine de référence. Lire d'abord sa fiche : le chemin est dans `CLAUDE.local.md`, hors du dépôt. CM4 à 1,5 GHz, écran 1280 × 720.
 
-- Machine : CM4, 4 Go, 4 cœurs Cortex-A72 à 1,5 GHz sans surcadençage, Linux ARM 64 bits, écran 1280 × 720 à 59,9 Hz. L'image de la console s'y affiche
-  agrandie exactement 3 fois (960 × 720).
-- Avant chaque mesure, vérifier `scaling_max_freq` : écran en veille (10 minutes sans touche), le processeur est bridé à 600 MHz.
-- Relever si le navigateur utilise l'accélération matérielle : pas encore vérifié.
-- Boutons : la croix tape les flèches du clavier ; A, B, X, Y, Select et Start sont les boutons 2, 3, 1, 4, 9 et 10 d'une manette. À prévoir (déduit
-  du code, pas essayé) : `gamepads.js` suppose la disposition standard des navigateurs, donc certains boutons seraient mélangés. Il faudra reconnaître une
-  manette non standard, avec une table pour celle-ci ou un réglage des boutons par le joueur.
-- Pas de L ni de R : un jeu qui en a besoin doit y rester jouable, au clavier par exemple. À trancher avec l'utilisateur.
+- ✓ Fenêtre native, plein écran : les trois jeux montrent 2997 images sur 3000 ; limite et coûts réglés, écrits dans `docs/spec/cpu.md` ; `fablecart run` donne la charge et prévient (journal, V3 à V5).
+- ✓ A, B, Select et Start font ce qu'il faut dans la fenêtre native.
+- Dans un navigateur : Chromium est en retard dès 9 ms de calcul environ ; accélération matérielle pas vérifiée. La référence est la runtime native (choix de l'utilisateur).
+- Reste : `gamepads.js` suppose la disposition standard des navigateurs, donc certains boutons seraient mélangés (déduit, pas essayé). Et la machine n'a ni L ni R : un jeu qui en a besoin doit y rester
+  jouable. À voir avec le réglage des boutons, à l'étape D3 de `plan-desktop-app.md`, avec l'utilisateur.
 
-Ensuite, `fablecart run` prévient l'agent quand un jeu dépasse le budget de cette machine, calculé d'après le rapport de vitesse mesuré avec le PC.
-
-**Fait quand :** les trois jeux complets tiennent 60 images par seconde, ou l'obstacle est décrit et soumis à l'utilisateur ; budget conseillé par image
-écrit dans `docs/spec/cpu.md`.
+**Fait quand :** les trois jeux complets tiennent 60 images par seconde (✓), le budget est écrit dans `docs/spec/cpu.md` (✓), et ces deux questions de boutons sont réglées.
 
 ### ○ P10b — Téléphone Android
 
@@ -354,6 +346,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — P8i complétée : pause du joueur, la même dans tous les lecteurs, sans que le jeu le sache.
 - 2026-12-31 — P8j complétée : category=game ou demo dans cart.txt, pour la version après la 0.1.1.
 - 2026-12-31 — Ordre : P8d, P8i, P8j, D3, D5 (Windows), P8g avant la fin de D3, P9.
+- 2026-12-31 — P10a : trois jeux fluides sur l'uConsole en fenêtre native ; reste les boutons (navigateur, absence de L et R).
 
 ## Reprise
 
