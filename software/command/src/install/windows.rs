@@ -37,19 +37,27 @@ pub fn touch(folder: &Path) {
     let _ = file.and_then(|f| f.set_modified(SystemTime::now()));
 }
 
-/// Windows refuses to remove a program that runs: this one goes out of its folder, and disappears when it ends.
-pub fn leave(folder: &Path) -> Answer<()> {
-    if super::runs_in(folder) { self_replace::self_delete_outside_path(folder).map_err(at(folder)) } else { Ok(()) }
+/// Windows refuses to remove a program that runs: this one goes to the temporary folder, and disappears when it ends. When that folder is on another
+/// disk, it goes beside ours: never inside, or the folder of the console could not be removed.
+pub fn leave(folder: &Path, root: &Path) -> Answer<()> {
+    if super::runs_in(folder) { self_replace::self_delete_outside_path(root).map_err(at(folder)) } else { Ok(()) }
 }
 
 fn same(first: &str, second: &str) -> bool {
     first.trim_end_matches('\\').eq_ignore_ascii_case(second.trim_end_matches('\\'))
 }
 
-/// A list of folders with one more, or without it. The rest stays as it was written.
+/// A list of folders with one more, or without it. The rest stays as it was written, a last semicolon included.
 fn with(list: &str, folder: &str) -> String {
-    let separator = if list.is_empty() || list.ends_with(';') { "" } else { ";" };
-    if list.split(';').any(|f| same(f, folder)) { list.to_owned() } else { format!("{list}{separator}{folder}") }
+    if list.split(';').any(|f| same(f, folder)) {
+        list.to_owned()
+    } else if list.is_empty() {
+        folder.to_owned()
+    } else if list.ends_with(';') {
+        format!("{list}{folder};")
+    } else {
+        format!("{list};{folder}")
+    }
 }
 
 fn without(list: &str, folder: &str) -> String {
@@ -129,9 +137,9 @@ mod tests {
         let ours = r"C:\Users\me\AppData\Local\Fablecart\current";
         for before in ["", r"%USERPROFILE%\bin", r"C:\a;;C:\b;"] {
             let after = with(before, ours);
-            assert!(after.starts_with(before) && after.ends_with(ours));
+            assert!(after.starts_with(before) && after.trim_end_matches(';').ends_with(ours));
             assert_eq!(with(&after, ours), after);
-            assert_eq!(without(&after, ours).trim_end_matches(';'), before.trim_end_matches(';'));
+            assert_eq!(without(&after, ours), before);
         }
         assert_eq!(without(&format!(r"C:\a;{}\;C:\b", ours.to_uppercase()), ours), r"C:\a;C:\b");
     }

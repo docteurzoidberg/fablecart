@@ -30,6 +30,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
     lesquelles supprimer ;
   - les sources d'un jeu ne sont pas touchées : son `sdk/` est renouvelé, ses tests rejoués, et l'utilisateur voit ce qui a changé ;
   - avant ce gel, tout peut changer. Un état dont le format a changé est refusé, dit comme tel par le menu, et jamais effacé.
+- 2026-12-31 — **Numéros de version** (accord de l'utilisateur) : une version 0.1.x n'ajoute rien que les jeux puissent utiliser, ni fonction de `console_v0` ni format de cartouche ; dès qu'on en ajoute, c'est 0.2.0. Le site et
+  les anciennes consoles savent ainsi, au seul numéro, si un jeu plus récent peut marcher.
 
 ## Règles
 

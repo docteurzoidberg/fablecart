@@ -32,7 +32,7 @@ pub fn touch(folder: &Path) {
 }
 
 /// A program can be removed while it runs.
-pub fn leave(_folder: &Path) -> Answer<()> {
+pub fn leave(_folder: &Path, _root: &Path) -> Answer<()> {
     Ok(())
 }
 

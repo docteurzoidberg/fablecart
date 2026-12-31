@@ -350,7 +350,7 @@ impl Home {
         }
         // Before the links: this program may have been found through them.
         for version in &wanted {
-            system::leave(&self.folder(version))?;
+            system::leave(&self.folder(version), &self.root)?;
         }
         if left.is_empty() {
             // The links go first: nothing must lead to a console that is gone.

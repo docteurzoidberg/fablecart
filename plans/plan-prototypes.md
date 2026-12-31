@@ -262,6 +262,12 @@ plans, son, limites, états, librairies, outils pour agents.
 Préparer le gel de `console_v0` (décision du 2026-12-30, `PLAN.md`) : relire chaque fonction et chaque coût avant de les figer, écrire dans la spécification ce qui peut encore s'ajouter, et
 commencer la collection d'anciennes cartouches, avec les empreintes de leurs images et de leurs sons, rejouée par `tools/check.sh`.
 
+Avant la v0 aussi (défauts signalés par la session du site, 2026-12-31) :
+
+- le cœur de la console ne déclare pas de maximum de mémoire : une cartouche piégée peut le faire grandir, jusqu'à 4 Go en théorie, aussi chez le joueur. Mesurer nos jeux en marche, puis fixer un maximum, et prévenir la session du
+  site avant : elle en écrit déjà un elle-même ;
+- le contrôle d'une cartouche par le cœur accepte une fonction de `console_v0` qui n'existe pas ; seul le lancement la refuse. À refuser dès le contrôle.
+
 La spécification se valide sur le code de `software/` (P8h) ; `prototypes/` n'existe plus depuis la fin de D3.
 
 **Fait quand :** l'utilisateur a validé la spécification v0, et le plan de la première version publique peut être écrit.

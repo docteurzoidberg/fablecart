@@ -41,6 +41,8 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 
 `fablecart build` refuse une clé inconnue. Une console qui joue une cartouche l'ignore : une version plus récente a pu l'écrire.
 
+Le numéro de version dit si une cartouche plus récente peut marcher : de 0.1.0 à 0.1.1, rien de nouveau pour les jeux, ni fonction de `console_v0` ni format. Une nouveauté fait 0.2.0.
+
 Les deux images sont réécrites en entrant dans la cartouche : ce qu'un logiciel de dessin dit de son auteur ne sort pas.
 
 ## Le fichier à publier
