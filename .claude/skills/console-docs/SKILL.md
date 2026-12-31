@@ -12,7 +12,7 @@ the pages to write is in step DC2 of `plans/plan-documentation.md`.
 
 - A change that a player or an author can see corrects its page in the same commit.
 - A part that was just finished or explained to the user, and has no page: propose it, and add it to the list of DC2.
-- Never for what does not exist yet. A page about the installer waits for the installer.
+- Never for what does not exist yet: a page about publishing on the site waits for the site.
 
 ## Write
 

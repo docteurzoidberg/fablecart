@@ -11,7 +11,7 @@ recorded there with its date, not only in the conversation.
 | What | Language |
 |---|---|
 | Code, identifiers, comments, displayed messages, file and folder names, data keys, scripts, commit messages | English |
-| `CLAUDE.md`, `.claude/skills/`, agent guides in `templates/` | English |
+| `CLAUDE.md`, `.claude/skills/`, agent guides in `software/command/templates/` | English |
 | `README.md`, `studio/README.md`, `software/README.md`, `prototypes/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
 | `docs/guide/` | written in French first (`NAME.fr.md`), then translated (`NAME.md`) |
 | `plans/` (working notebook) and conversations with the user | French |
@@ -46,9 +46,19 @@ follows has changed: read the page again, do not only silence it.
 
 ## Project skills
 
-In `.claude/skills/`: `console-check` (check and see), `console-contract` (change a function or a limit), `console-game`
-(write a game), `console-docs` (write or correct a page of the guide), `console-style`
-(colors, shapes, sounds and words of every interface: load it before drawing one). Note there the traps met along the way.
+In `.claude/skills/`. **Load the skill before the first change of the session in its part** (table asked by the user, 2026-12-31), even if you believe you
+remember it, and again after a summary of the conversation: an old copy may come back with it.
+
+| Before touching | Load |
+|---|---|
+| `software/core`, a function or a limit that games see, the hosts, the SDKs | `console-contract` |
+| `games/`, `demos/`, `software/tests/carts/`, the guides of `software/command/templates/` | `console-game` |
+| `docs/guide/`, or anything that a player or an author will see change | `console-docs` |
+| a menu, the page that plays a game, an icon, a picture, a message of the console | `console-style` |
+| `release.yml`, the archives, the installation, `studio/`, a version | `console-release` |
+| before saying that a change of code is finished, or when a check fails | `console-check` |
+
+Note in each one the traps met along the way.
 
 ## Parts of the project and tools
 
@@ -60,6 +70,9 @@ In `.claude/skills/`: `console-check` (check and see), `console-contract` (chang
 <!-- nouveau-projet:end -->
 
 ## Publishing
+
+A version of the console: load the skill `console-release`. Before each one, the plans, sheets, guide and README are read again in full (request of the user, 2026-12-31). A change of `release.yml` or of its scripts
+corrects this skill in the same commit.
 
 Public repository `docteurzoidberg/fablecart` and demos on GitHub Pages: decision of 2026-12-28, see `plans/PLAN.md` for the
 state. Everything that is committed is meant to be read by everyone. Published files never point to a private file or a personal

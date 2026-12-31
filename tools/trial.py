@@ -39,7 +39,8 @@ class Answer:
     """What a program answered. The text has everything, for a message; `data` is its JSON."""
 
     def __init__(self, *command: object, **options: object) -> None:
-        run = subprocess.run([str(part) for part in command], capture_output=True, stdin=subprocess.DEVNULL, timeout=300, **options)
+        # Long enough for the slowest computer of GitHub: an Intel Mac took from 225 to more than 300 seconds for the tests of one game.
+        run = subprocess.run([str(part) for part in command], capture_output=True, stdin=subprocess.DEVNULL, timeout=900, **options)
         self.text = (run.stdout + run.stderr).decode(errors="replace").replace("\r\n", "\n")
         self.ok = run.returncode == 0
         try:

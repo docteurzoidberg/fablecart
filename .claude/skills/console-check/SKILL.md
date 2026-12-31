@@ -13,9 +13,9 @@ tools/check.sh
 
 It finds Chromium by itself (otherwise, `CHROME=/path`), compares the sheets with the code, compiles, then plays every cartridge
 in both hosts. It needs `software/languages/typescript/vendor/`; if it is missing, `fetch-vendor.sh` downloads it (600 MB: ask
-first). Compiling the native host again takes one to two minutes: give the command 10 minutes.
+first). It takes about 15 minutes on two cores: run it in the background, and alone (`CLAUDE.local.md` may say how on this computer).
 
-After a change of `engine/runtime.c`, run `software/languages/typescript/build-engine.sh` first: `check.sh` only compiles it when it
+After a change of `software/languages/typescript/engine/runtime.c`, run `software/languages/typescript/build-engine.sh` first: `check.sh` only compiles it when it
 is absent, and would therefore test the old engine.
 
 While agents use the `fablecart` command, do not compile in `software/`: copy the repository elsewhere and check the copy.
@@ -57,8 +57,8 @@ python3 tools/build_site.py      # makes dist/site, fails if a personal path is 
 tools/publish_site.sh            # shows what would be sent; --push sends it, with the agreement of the user
 ```
 
-A demo is added in `tools/site/games.json`; a complete game goes to `games/`, a demo of one ability to `demos/`, with the structure of the project of a player, without its `sdk/`
-and its launcher, which contains a personal path: `games/build.sh` makes both again, and `games/build.sh --test` plays its `tests/TESTS.md`. The site is served from a subfolder: only relative addresses in `web/`. The Rust
+A demo is added in `tools/site/games.json`; a complete game goes to `games/`, a demo of one ability to `demos/`, with the structure of the project of a player, without its `sdk/`:
+`games/build.sh` makes it again, and `games/build.sh --test` plays its `tests/TESTS.md`. The site is served from a subfolder: only relative addresses in `software/web/`. The Rust
 compiler writes the paths of the sources in the `.wasm`: compile with the scripts, which load `software/wasm-env.sh`, never
 with `cargo` alone for a file to share.
 
@@ -85,5 +85,8 @@ A headless browser with `--virtual-time-budget` makes the page announce a timeou
 ## "the cartridge did not return" in the test of the points
 
 `a_loop_that_never_ends_is_stopped_by_its_work` needs ten seconds of work of the console in less than ten real seconds. On a computer busy with something else it fails
-(met on 2026-12-30, load of 10). Run `cargo test -p native --test points` again when the computer is quiet, before looking for a mistake. The other checks of
-`software/tests/check.sh` did not run: start this script again.
+(met on 2026-12-30, load of 10). Run `cargo test -p native --test points` in `software/` again when the computer is quiet, before looking for a mistake.
+
+## The archives and the installation
+
+`tools/trial.py` tries them on Linux, Windows and Mac: skill `console-release`.

@@ -1,9 +1,11 @@
 ---
 name: console-contract
-description: Add, change or remove a function of the contract between the games and the Fablecart fantasy console (module console_v0), a limit or a state of the console — list of the files to touch in both hosts, the Rust SDK and the TypeScript engine, rules for determinism and save states. Load it before changing the core (core/src), the native and web hosts, cart-sdk or runtime.c, therefore for any new capability (sound, planes, sprites, gamepads, player saves, libraries).
+description: Add, change or remove a function of the contract between the games and the Fablecart fantasy console (module console_v0), a limit or a state of the console — list of the files to touch in both hosts, the Rust SDK and the TypeScript engine, rules for determinism and save states. Load it before changing the core (software/core), the native and web hosts, the Rust SDK (software/languages/rust) or runtime.c, therefore for any new capability (sound, planes, sprites, gamepads, player saves, libraries).
 ---
 
 # Change the contract of the console
+
+A new function is something that games can use: the next version is then 0.x.0, and not 0.1.x (skill `console-release`). Tell the user before starting.
 
 A function lives in seven places. Forgetting one gives a console that works in one host and not in the other.
 
@@ -17,7 +19,7 @@ A function lives in seven places. Forgetting one gives a console that works in o
 | 6 | `software/languages/typescript/engine/runtime.c` | `ABI(…)`, `JS(…)`, then the `SDK` table |
 | 7 | `software/languages/typescript/sdk/cart-sdk.d.ts` | declaration and comment: this is the documentation that the agent reads |
 
-The comments of `cart-sdk/src/lib.rs` are the documentation of the agent in Rust: same care. If the function changes the way of
+The comments of `software/languages/rust/src/lib.rs` are the documentation of the agent in Rust: same care. If the function changes the way of
 working, correct `software/command/templates/common/AGENTS.md` too. A call without a visible effect is reported by
 `Console::warn`, once: nothing helps an agent more.
 
@@ -31,25 +33,25 @@ The files of a game (`sprites.txt`, `cart.txt`, scripted inputs) are read by the
 parser, so that a mistake has one message. After a change of the core, compile **both** hosts again, or an old one runs without telling.
 
 A function that takes longer than a few nanoseconds counts its work in the core: `self.count(Kind::…, points)`, with its cost in
-`core/src/work.rs`. The cost only depends on what the game asks for (pixels drawn, bytes read), never on a time. Give it a trial in
+`software/core/src/work.rs`. The cost only depends on what the game asks for (pixels drawn, bytes read), never on a time. Give it a trial in
 `prototypes/p10-speed` to measure it on a small computer.
 
 ## The hosts and the turns
 
 A host calls the game for one frame, then passes `waiting()` turns with `wait` (sound only) before the next one: a loop that forgets them plays a
 heavy game too fast. A picture is only built by `draw_picture`: call it before reading the screen, the hash or a state. A new key of `cart.txt` that the
-core reads must be set in both `insert_cartridge` and `Console::from_bytes`. Checks: the cartridge `carts/heavy`, played by `tests/compare.mjs`.
+core reads must be set in both `insert_cartridge` and `Console::from_bytes`. Checks: the cartridge `software/tests/carts/heavy`, played by `software/tests/compare.mjs`.
 
 ## Write a library
 
 Model: `software/libraries/voxel`. Functions with numbers only, exported in camelCase as in the `.d.ts`. Data goes through the
 images of the console (`read_image`, `draw_pixels`). No allocation, not even `format!`: its memory only grows if it
 declares a maximum, and the game stops without a clear message. Tables start
-at zero, otherwise they make the file bigger. Prove that it serves two languages by comparing their hashes, as `tests/check.mjs`
+at zero, otherwise they make the file bigger. Prove that it serves two languages by comparing their hashes, as `software/tests/libraries.mjs`
 does.
 
 A function that takes a name or options for scripts goes in `NAME.js`, beside `NAME.d.ts`, over the one that takes numbers; for Rust, in
-`rust/voxel.rs`, which `fablecart new` copies.
+`software/libraries/voxel/rust/voxel.rs`, which `fablecart new` copies.
 
 ## Rules
 
@@ -69,7 +71,7 @@ A function that takes a name or options for scripts goes in `NAME.js`, beside `N
 
 ## Finish
 
-`build-engine.sh` (it makes the engine of the games and the compiler that hides their source: always both), then the checks of the skill `console-check`. Have a game played in `tests/check.mjs` use the function: this is
+`software/languages/typescript/build-engine.sh` (it makes the engine of the games and the compiler that hides their source: always both), then the checks of the skill `console-check`. Have a game played by `software/tests/typescript.mjs` or `compare.mjs` use the function: this is
 what proves that both hosts agree and that states are complete. Call it too in a page of `demos/benchmark/game/src/pages.ts`, which holds every function: `demos/check.mjs`
 fails otherwise.
 

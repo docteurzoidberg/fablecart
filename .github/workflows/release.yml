@@ -1,4 +1,5 @@
 # Compiles the console, tries it, and publishes its archives. A tag such as v0.1.0 publishes; started by hand, it only tries.
+# The skill console-release (.claude/skills) describes it step by step: change both together.
 name: release
 on:
   push:
@@ -63,7 +64,7 @@ jobs:
           - { runner: macos-15, system: macos-aarch64 }
           - { runner: macos-15-intel, system: macos-x86_64 }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash

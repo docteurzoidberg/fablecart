@@ -1,98 +1,45 @@
 ---
 name: console-game
-description: Write, try or fix a game or a demo for the Fablecart fantasy console, in TypeScript (or Rust) — structure, loop of writing, checking, playing without a window, looking and replaying, and known traps. Load it as soon as the user asks for a game, a demo, a level, a graphic effect or a trial that runs on the console, even if no language is named.
+description: Write, try or fix a game or a demo inside the repository of the Fablecart fantasy console — which guide to read, where complete games, demos and small games of the tests go, how to try them and add them to the checks. Load it as soon as the user asks for a game, a demo, a level, a graphic effect or a trial that runs on the console, even if no language is named.
 ---
 
-# Write a game for the console
+# Write a game in this repository
 
-The documentation of the players' agents is `software/command/templates/common/AGENTS.md`, with one guide per language beside
-it. **When a game runs into something missing or surprising, correct that guide first**, or better, have the console report the
-mistake.
+**First read the guide that the agents of the players receive, whole:** `software/command/templates/common/AGENTS.md`, then `guide.md` of the language, in
+`software/command/templates/typescript/` or `software/command/templates/rust/`. It explains the machine, the files, the commands, the pictures, the sounds, the load and the traps. Nothing of
+it is repeated here. Every function is in `software/languages/typescript/sdk/cart-sdk.d.ts`, or in `software/languages/rust/src/lib.rs`.
 
-For a game outside of the repository: `software/target/release/fablecart new FOLDER --language typescript` (or
-`rust`), then follow its `AGENTS.md`. What follows is about the small games of the tests, in `software/tests/carts/`. Three complete games
-to look at: `games/lantern-keep`, `games/small-time` (TypeScript), `games/voxel-strike` (Rust, with models made of cubes).
-One demo per ability in `demos/`: `rock-shooter` (the simplest code), `airship` (planes), `living-colors` (palettes), `swarm` (sprites),
-`sound-room` (sounds), `voxel-flight` (landscape), `benchmark` (every function, then the speed). `demos/build.sh --test` compiles them and plays their tests.
+**When something is missing there, wrong or surprising, correct that guide**, not this skill. Better still, have the console report the mistake.
 
-## Before writing
+## Where it goes
 
-Read `software/languages/typescript/sdk/cart-sdk.d.ts`: every function is there, in one page. Details and limits are in
-`docs/spec/video.md`. Examples: `game/shooter` (small complete game), `game/planes` (planes, rotation, floor, tiles).
+| What | Where | Tried by |
+|---|---|---|
+| A game for the user, outside of the repository | `software/target/release/fablecart new FOLDER --language typescript` (or `rust`) | its own `AGENTS.md` |
+| A complete game that is kept | `games/`, one folder as a player would have it | `games/build.sh --test` |
+| A demo of one ability | `demos/`, same form | `demos/build.sh --test` |
+| A small game that proves a function | `software/tests/carts/` | `tools/check.sh` |
 
-## Structure
+`sdk/`, `out/` and `dist/` are made by the scripts, never committed. A game or a demo shown on the site is also added to `tools/site/games.json`.
 
-A game made with the command has `game/cart.txt`, `sprites.txt`, `sounds.txt`, `assets/sheets/`, `assets/maps/` and `src/main.ts` (or `lib.rs`). Small demos of the console
-have their `main.ts` directly in their folder: both work with `cart.sh`. A folder in `software/tests/carts/`, with a `main.ts` that exports `init` and `update`:
+## What to look at
 
-```ts
-import { WINDOW, button, clear, drawTo, loadImage, sprite, text } from "cart-sdk";
+- `games/lantern-keep`, `games/small-time` (TypeScript), `games/voxel-strike` (Rust, with models made of cubes).
+- `demos/`: `rock-shooter` (the simplest code), `airship` (planes), `living-colors` (palettes), `swarm` (sprites), `sound-room` (sounds), `voxel-flight` (landscape),
+  `benchmark` (every function, then the speed).
+- `software/tests/carts/pictures`: every kind of line of `sprites.txt`, in both languages. `software/tests/carts/duel`: two players and a save.
+- Sprites on a plane shown with `floor`: `seenFrom` in `demos/airship/game/src/ship.ts`, and the formula of `docs/spec/video.md`.
 
-let x = 150;
+## A small game of the tests
 
-export function init(): void {
-  loadImage(0, [".33.", "3333", "3333", ".33."]);
-}
+A folder of `software/tests/carts/` with a `main.ts` that exports `init` and `update`, and its `sounds.txt` if it has sounds; or with a `game/` folder, like the one of a player, when it needs `cart.txt`
+or `sprites.txt`.
 
-export function update(): void {
-  if (button("right")) x += 2;
-  clear(1);
-  sprite(0, x, 118, { zoom: 2 });
-  drawTo(WINDOW);
-  clear(0);
-  text("HELLO", 4, 4, 255);
-}
-```
+1. Write its buttons in a file: `20-60 right+a`, one rule per line. Models: `software/tests/inputs/`.
+2. `tools/try_game.sh FOLDER OUTPUT INPUTS FRAME…` checks the types, plays, and writes one PNG per frame. **Look at them.** With a `game/` folder, `FOLDER` is this one.
+3. To keep it, add it to `software/tests/build.sh`, then to `software/tests/typescript.mjs`, or `compare.mjs` in Rust: same pictures and sound in both hosts, and complete states.
 
-`update` runs 60 times per second: it moves the game forward, then draws. Local imports carry their extension (`"./art.ts"`).
+## Make a game lighter without changing it
 
-## Pictures
-
-`sprites.txt` in the folder of the game, loaded by `loadSprites`: sheets, animations, fonts, palettes, color lists, maps and models made of cubes. The format is in
-`docs/spec/pictures.md`; models: `software/tests/carts/pictures` (everything, in both languages) and `software/tests/carts/duel` (two players and a
-save). `loadImage` stays for images computed by the game. Do not cut sheets or play animations by hand.
-
-## Libraries
-
-`import { draw } from "voxel"` is enough: the tool adds the library to the cartridge. It is described in
-`software/libraries/voxel/typescript/voxel.d.ts`, `software/tests/carts/objects` shows models of `sprites.txt`, `demos/voxel-flight` textures on the ground, and `software/tests/carts/voxel-ts` shows the usual layout: still sky on plane 0, landscape on
-plane 1, sprites placed by `project`. `tools/try_game.sh` compiles a game with the libraries.
-
-## Sounds and music
-
-A `sounds.txt` file in the folder of the game, loaded by `loadSounds("sounds.txt")` in `init`, then `playMusic("theme")` and
-`playSound("coin")`. The format is described in `cart-sdk.d.ts`; models: `software/tests/carts/shooter-ts/sounds.txt` and
-`software/tests/carts/room/sounds.txt`. An agent cannot hear: play with `fablecart run FILE.wasm … --sound-report FILE`, then read the `WARNING`
-lines and check that every expected sound appears at the right frame.
-
-- A music volume between 25 and 70 leaves room for the effects. Aim at a peak level of 40 to 80%.
-- A sound with `length=hold` lasts until `stopSound`: keep its number.
-- `playSound` at every frame for an engine or the wind uses up the voices: one sound, then `tuneSound`.
-- A song that loops has tracks whose length divides the longest one. The `|` bars have every measure checked.
-
-## Working loop
-
-1. Write scripted inputs that go through the game (`20-60 right+a`, one rule per line, frame numbers).
-2. `tools/try_game.sh FOLDER OUTPUT INPUTS FRAME…` checks the types, plays, and captures the requested frames.
-3. **Look at the PNG files**: that is where colors, overlaps and cut texts show.
-4. For a bug, `log(...)` writes to the output, and the same game replays identically.
-5. A game that is kept is added to `tests/check.mjs` (hashes and save states).
-
-## Traps
-
-- **Color 0 is transparent**, in images and in planes. For an opaque black, take another entry of the palette and set it to
-  black.
-- **A sprite lasts one frame**, a plane keeps its content. So `clear(0)` on `WINDOW` before writing the score again, but no need
-  to redraw a still sky.
-- At the start, only plane 0 and `WINDOW` are pictures: `clear`, `rect` and `text` do nothing on the others.
-- `planeTiles`, `planeBitmap` and `planeOff` also reset the scrolling and the rotation of the plane.
-- A map repeats forever, but `getTile` returns -1 outside: bring the position back into the map yourself.
-- The font has capitals, small letters and western European accents, 4 pixels per character: 80 per line. Accents go 2 pixels
-  above `y`, so text at `y = 0` loses them.
-- Rotation and floor: the angle of a plane is the angle of the camera. A sprite lying on the map therefore takes the opposite.
-- Sprites on a floor: `seenFrom` in `game/planes/world.ts` and the formula of `docs/spec/video.md`.
-- No DOM, `fetch`, timer or npm package. `enum` and `namespace` are refused.
-- Compute images in `init`, not at every `update`. `load` in the report of `fablecart run` tells how heavy each frame is for a
-  small computer, and what costs the most: stay under 100 percent. To find which function is heavy, do it twice in a copy of the game: the difference is its
-  cost. Turning it off changes the game, and the numbers with it. After such a change, compare `fablecart run FILE.wasm … --hashes` before and after: a lighter game must
-  play the same (`games/small-time` and `games/voxel-strike`, 2026-12-30).
+The guide says where to look. To find which function is heavy, do its work twice in a copy of the game: the difference is its cost. Turning it off changes the game, and the numbers with it.
+Then compare `fablecart run FILE.wasm … --hashes FILE` before and after: a lighter game must play the same.
