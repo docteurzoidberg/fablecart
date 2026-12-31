@@ -68,7 +68,7 @@ def compare_pair(english: Path, french: Path, name: str) -> list[str]:
 
 def compare_languages() -> list[str]:
     problems = []
-    for english in [ROOT / "README.md", ROOT / "prototypes/README.md", ROOT / "software/README.md", *sorted(p for p in SPEC.glob("*.md") if not p.name.endswith(".fr.md"))]:
+    for english in [ROOT / "README.md", ROOT / "software/README.md", *sorted(p for p in SPEC.glob("*.md") if not p.name.endswith(".fr.md"))]:
         french = english.with_suffix(".fr.md")
         name = str(english.relative_to(ROOT))
         problems += compare_pair(english, french, name) if french.exists() else [f"{name}: no French version"]

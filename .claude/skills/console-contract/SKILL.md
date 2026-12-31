@@ -34,7 +34,7 @@ parser, so that a mistake has one message. After a change of the core, compile *
 
 A function that takes longer than a few nanoseconds counts its work in the core: `self.count(Kind::…, points)`, with its cost in
 `software/core/src/work.rs`. The cost only depends on what the game asks for (pixels drawn, bytes read), never on a time. Give it a trial in
-`prototypes/p10-speed` to measure it on a small computer.
+`tools/speed` to measure it on a small computer.
 
 ## The hosts and the turns
 
@@ -75,4 +75,4 @@ A function that takes a name or options for scripts goes in `NAME.js`, beside `N
 what proves that both hosts agree and that states are complete. Call it too in a page of `demos/benchmark/game/src/pages.ts`, which holds every function: `demos/check.mjs`
 fails otherwise.
 
-After a change of a cost or of the limit of a frame, `prototypes/p10-speed/build.sh` fills the scenes of the benchmark again.
+After a change of a cost or of the limit of a frame, `tools/speed/build.sh` fills the scenes of the benchmark again.

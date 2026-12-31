@@ -8,13 +8,18 @@
   python3 speed.py browser firefox
   python3 speed.py curve chromium                 a few trials at more and more load: from which one are pictures late?
   python3 speed.py jump chromium                  from a rest to a heavy load at once
-  python3 speed.py window|full|curve|jump native  the same without a browser, with the program of p11-window
+  python3 speed.py window|full|curve|jump native  the same without a browser, in the window of the console
   python3 speed.py openings firefox               opens a game many times: does it always start and go on?
   python3 speed.py window firefox                 plays the games at normal speed in a window: keep it in front
   python3 speed.py full chromium                  the same with trials that nearly fill a frame: none may be late
 
 Every measure is done with and without counting the work, several times: the same frames are played, so the fastest
-time of each frame is kept. Writes a table, and everything in results-NAME.json. See pack.sh for the files it needs.
+time of each frame is kept. Writes a table, and everything in results-NAME.json. 
+On the computer of the sources: tools/check.sh, tools/build_archive.py for the Linux systems to measure, then tools/speed/build.sh and tools/speed/pack.sh. The folder that
+the last one makes is copied to the computer to measure, which only needs Python 3, and a browser for the measures in a page. trials.txt and trials-ts.txt say how many
+times each trial does its work; full.py repeats it until a frame is nearly full; standard.py fills the scenes of demos/benchmark, to run again when a cost or the limit changes.
+
+On a small computer, keep the screen awake and the power plugged in, and the window in front: many slow down their processor otherwise.
 """
 import argparse
 import json
@@ -31,6 +36,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+PROGRAMS = HERE / platform.machine()
 TRIAL_FRAMES = 120
 WARM_UP = 10
 # Trials at normal speed last longer: a processor may change its speed only every few seconds, 6.4 on the uConsole. Their work is
@@ -119,7 +125,7 @@ def warm_up():
 
 def play_native(cart, frames, inputs, counted):
     with tempfile.TemporaryDirectory() as folder:
-        command = [HERE / f"fablecart-{platform.machine()}", "run", HERE / "games" / cart, "--frames", str(frames)]
+        command = [PROGRAMS / "fablecart", "run", HERE / "games" / cart, "--frames", str(frames)]
         command += ["--points", f"{folder}/points", "--times", f"{folder}/times"]
         command += ["--inputs", HERE / "games" / inputs] if inputs else []
         command += [] if counted else ["--uncounted"]
@@ -201,7 +207,7 @@ class Browser:
 
 
 class Window:
-    """The program of p11-window, on the whole screen. It needs SDL2: give LD_LIBRARY_PATH where the system does not find it."""
+    """The window of the console, on the whole screen."""
 
     program, agent = "window", None
 
@@ -209,8 +215,8 @@ class Window:
         """The time of a picture is taken once it is on the screen: after the work that delayed it."""
         with tempfile.TemporaryDirectory() as folder:
             report = Path(folder, "report.json")
-            command = [str(HERE / f"fablecart-window-{platform.machine()}"), str(HERE / "games" / cart)]
-            command += ["--mute", "--frames", str(frames), "--report", str(report)] + (["--inputs", str(HERE / "games" / inputs)] if inputs else [])
+            command = [str(PROGRAMS / "fablecart-window"), str(HERE / "games" / cart)]
+            command += ["--mute", "--fullscreen", "--frames", str(frames), "--report", str(report)] + (["--inputs", str(HERE / "games" / inputs)] if inputs else [])
             subprocess.run(command, check=True, stderr=None if self.agent is None else subprocess.DEVNULL)
             answer = json.loads(report.read_text())
         self.agent = answer["computer"]

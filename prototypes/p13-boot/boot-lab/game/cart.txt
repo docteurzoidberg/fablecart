@@ -1,7 +1,0 @@
-# Saves of the players belong to this id: never change it, but remove it from a copy that becomes another game.
-id=1eohp1k8mzdt4atk
-title=Boot Lab
-author=Fablecart
-players=1
-mouse=yes
-source=open

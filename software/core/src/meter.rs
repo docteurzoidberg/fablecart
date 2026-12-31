@@ -39,7 +39,7 @@ const BYTES_PER_POINT_LOG2: i32 = 1;
 
 /// Points of an instruction: about half nanoseconds on the reference machine, a Raspberry Pi CM4.
 ///
-/// These costs come from the trials of `p10-speed` and three complete games, whose real time they follow. Two things cannot be seen
+/// These costs come from the trials of `tools/speed` and three complete games, whose real time they follow. Two things cannot be seen
 /// here: reading more than 128 KB in any order takes 3 to 9 times longer than counted, and a jump takes longer when the processor cannot
 /// guess where it leads. Operations on floats are between those of a real game, about 3, and a chain where each one waits for the last, 5.
 fn cost(operator: &Operator, imports: &[bool]) -> u32 {

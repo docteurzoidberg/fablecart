@@ -39,7 +39,7 @@ the user can tell if it sounds good: give them the address.
 
 A game that stops without any message, not even the one of the watchdog, means that the page itself waits. Met on 2026-12-30: reading
 `AudioContext.outputLatency` blocked Firefox on Linux for ever, about once in six openings. Never read it during a game. It needs a visible window with
-sound: tests without a window or with `&frames=` never open the sound. `python3 speed.py openings firefox` (`prototypes/p10-speed`) opens a game
+sound: tests without a window or with `&frames=` never open the sound. `python3 speed.py openings firefox` (`tools/speed`) opens a game
 twelve times. To find such a cause, leave the page blocked and read the stack of its process with `gdb -p PID -batch -ex bt`.
 
 A picture of the page taken by Playwright in Firefox without a window sometimes lasts 10 seconds, and the game stands still meanwhile, black if it had just started: 8 times in 240, never in 120 without a

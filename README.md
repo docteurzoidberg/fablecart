@@ -27,7 +27,7 @@ You never have to write a line of code.
 
 > [!WARNING]
 > **Prototype, work in progress.** Nothing is stable: the contract between the games and the console, the tools and the formats
-> change without notice, and a game written today may not run tomorrow. The code in `prototypes/` is throwaway code.
+> change without notice, and a game written today may not run tomorrow.
 
 ## See it move
 
@@ -325,7 +325,6 @@ cartridge is also behind the walls of the browser itself.
 | `games/` | the complete games written by agents: their source, their pictures, their sounds and their tests |
 | `demos/` | the seven demos of this page, with the same structure |
 | [`software/`](software/README.md) | the code of the console, how to compile it and how to check it |
-| [`prototypes/`](prototypes/README.md) | trial code of the study phase, that goes away little by little |
 | `plans/` | working notebook, in French: decisions, steps, journal |
 | `tools/` | `check.sh` checks everything, `build_site.py` makes the demo site, `build_images.py` the pictures of this page |
 | `.claude/skills/` | working methods for the agents that develop the console |

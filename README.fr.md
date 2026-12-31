@@ -27,7 +27,7 @@ Tu n'as jamais à écrire une ligne de code.
 
 > [!WARNING]
 > **Prototype, travail en cours.** Rien n'est stable : le contrat entre les jeux et la console, les outils et les formats
-> changent sans prévenir, et un jeu écrit aujourd'hui ne tournera peut-être plus demain. Le code de `prototypes/` est jetable.
+> changent sans prévenir, et un jeu écrit aujourd'hui ne tournera peut-être plus demain.
 
 ## En mouvement
 
@@ -326,7 +326,6 @@ cartouche est aussi derrière les murs du navigateur lui-même.
 | `games/` | les jeux complets écrits par des agents : leur code, leurs images, leurs sons et leurs tests |
 | `demos/` | les sept démos de cette page, avec la même structure |
 | [`software/`](software/README.fr.md) | le code de la console, comment le compiler et comment le vérifier |
-| [`prototypes/`](prototypes/README.fr.md) | code d'essai de la phase d'étude, qui disparaît peu à peu |
 | `plans/` | carnet de travail, en français : décisions, étapes, journal |
 | `tools/` | `check.sh` vérifie tout, `build_site.py` assemble le site des démos, `build_images.py` les images de cette page |
 | `.claude/skills/` | méthodes de travail pour les agents qui développent la console |

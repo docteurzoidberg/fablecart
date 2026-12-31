@@ -7,7 +7,7 @@ description: The visual style of Fablecart, to follow for every interface and pi
 
 **In one sentence: a small console of the nineties that was well looked after.** Square pixels, a dark blue night, a red cartridge, four lights, few words.
 
-It comes from what the user chose on 2026-12-30: the icon (`tools/build_icon.py`) and the start animation CHECK (`prototypes/p13-boot`). A change of this sheet is their
+It comes from what the user chose on 2026-12-30: the icon (`tools/build_icon.py`) and the start animation CHECK. A change of this sheet is their
 decision: propose it, do not slip it into a drawing.
 
 ## Colors
@@ -42,7 +42,7 @@ decision: propose it, do not slip it into a drawing.
 
 ## Layout of the menus
 
-LIST, chosen by the user on 2026-12-30 among three (`prototypes/p14-menus`): the words in a column on the left, one big picture of what is selected on the right. During a game, the column is
+LIST, chosen by the user on 2026-12-30 among three: the words in a column on the left, one big picture of what is selected on the right. During a game, the column is
 a panel on the left side, and the picture of the game stays visible beside it. A new screen follows the same plan before another one is invented.
 
 ## Letters

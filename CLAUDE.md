@@ -12,7 +12,7 @@ recorded there with its date, not only in the conversation.
 |---|---|
 | Code, identifiers, comments, displayed messages, file and folder names, data keys, scripts, commit messages | English |
 | `CLAUDE.md`, `.claude/skills/`, agent guides in `software/command/templates/` | English |
-| `README.md`, `studio/README.md`, `software/README.md`, `prototypes/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
+| `README.md`, `studio/README.md`, `software/README.md`, `docs/spec/` | English, each with a French twin `NAME.fr.md` |
 | `docs/guide/` | written in French first (`NAME.fr.md`), then translated (`NAME.md`) |
 | `plans/` (working notebook) and conversations with the user | French |
 
@@ -96,7 +96,7 @@ One command per part, to run before saying that a change is finished:
 - `games/` and `demos/`: `games/build.sh --test` and `demos/build.sh --test`, included in `tools/check.sh`. One folder per complete game or demo, as a player would have it; `sdk/`, `out/`
   and `dist/` are made by the script, never committed.
 - `software/`: the code of the console; folders, commands to build and one test alone in `software/README.md`.
-- `prototypes/`: trials that remain, with their commands in `prototypes/README.md`. Nothing in `software/`, `games/`, `demos/` or `tools/` relies on them. The folder is deleted at the end of step D3.
+- `tools/speed/`: measures the speed of a computer, and fills the scenes of `demos/benchmark`; its commands are at the top of `speed.py`. The trials of the study phase (`prototypes/`) are only in the history of git.
 
 ## Git
 

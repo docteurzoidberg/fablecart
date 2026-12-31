@@ -1,4 +1,4 @@
-// How many things each scene of the speed part holds. Made by prototypes/p10-speed/standard.py.
+// How many things each scene of the speed part holds. Made by tools/speed/standard.py.
 import type { SceneName } from "./scenes.ts";
 
 /** Pages that call every function of the console come first. */

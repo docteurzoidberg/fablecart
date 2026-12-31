@@ -1,5 +1,5 @@
 // Benchmark: every function of the console, then the speed, with five scenes that hold nearly all the work a frame may contain.
-// A game knows nothing about time: the computer that plays it counts the late pictures (prototypes/p10-speed).
+// A game knows nothing about time: the computer that plays it counts the late pictures (tools/speed).
 import { WINDOW, buttonName, buttonPressed, clear, color, cursor, drawTo, frame, loadSounds, loadSprites, planeBitmap, planeOff, playMusic, rect, stopMusic, text, usePalette, watch } from "cart-sdk";
 import { landscape } from "voxel";
 import { AMOUNTS, LENGTH, WITH_PAGES } from "./amounts.ts";
