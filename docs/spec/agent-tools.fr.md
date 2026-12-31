@@ -21,7 +21,7 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 **L'archive.** `tools/build_archive.py` fait un fichier par sorte d'ordinateur, pour Linux sur x86-64 et ARM 64 bits, Windows sur x86-64, et Mac à processeur Apple ou Intel. Tous sont compilés sous Linux. Décompressée n'importe où, sans droits d'administrateur, elle contient la
 commande, ses outils, le compilateur de TypeScript, le moteur des scripts, les librairies, la page qui joue un jeu et les modèles de projets. Sous Linux, les programmes sont liés statiquement : ils n'ont besoin
 d'aucune bibliothèque du système, donc tout Linux les lance, NixOS compris. Sous Windows et Mac, ils n'utilisent que ce que chaque ordinateur possède. Ils n'ont pas de signature payante. La commande trouve le reste à côté d'elle, et son dossier peut être déplacé. Le guide d'un nouveau jeu (`AGENTS.md`) donne à l'agent son chemin
-complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel. `tools/trial.py` essaie une archive sur un ordinateur qui n'a rien d'autre, sur les trois systèmes. Publiée avec chaque version (✓ Linux, ◐ Windows et Mac avec la prochaine).
+complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel. `tools/trial.py` essaie une archive sur un ordinateur qui n'a rien d'autre, sur les trois systèmes. Publiée avec chaque version (✓).
 
 Rapport de `fablecart run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
 demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
@@ -77,7 +77,7 @@ Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décomp
 - Une commande `fablecart` qui n'est pas la nôtre n'est jamais remplacée.
 - Quand une cartouche faite par une autre version ne se lance pas, `fablecart play` nomme la version installée qui saurait la jouer. Elle n'est jamais lancée sans demander.
 - Les téléchargements viennent des « Releases » du dépôt public, compilées par GitHub, avec une preuve de leur origine que contrôle `gh attestation verify` (✓). `tools/trial.py` essaie tout cela dans un dossier à lui.
-- Pour ne rien exécuter de compilé ailleurs : `tools/build_here.sh` compile la console depuis ses sources et l'installe au même endroit (✓ Linux et WSL, ◐ Mac). Pas sous Windows même.
+- Pour ne rien exécuter de compilé ailleurs : `tools/build_here.sh` compile la console depuis ses sources et l'installe au même endroit (✓ Linux, WSL et Mac). Pas sous Windows même.
 - Les joueurs auront leur propre dépôt, `fablecart-studio` : guide de leur agent, skill `fablecart-setup`, exemples, et un dossier pour leurs jeux. `tools/build_studio.py` le fabrique depuis `studio/`,
   `games/` et `demos/`, et `tools/trial.py --studio` suit son guide (◐ pas encore publié).
 

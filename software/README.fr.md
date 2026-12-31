@@ -16,7 +16,7 @@
 
 ## Compiler
 
-Essayé sous Linux x86-64 (WSL) ; sur Mac, pas encore. Sous Windows, passe par WSL. Il faut Rust et clang. Les outils de TypeScript se téléchargent à part, environ 600 Mo :
+Essayé sous Linux x86-64, WSL compris, et sur un Mac à processeur Apple. Sous Windows, passe par WSL. Il faut Rust et clang. Les outils de TypeScript se téléchargent à part, environ 600 Mo :
 
 ```bash
 rustup target add wasm32-unknown-unknown

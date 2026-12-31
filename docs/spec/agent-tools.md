@@ -21,7 +21,7 @@ A single command, in the folder of the game, with answers in JSON. Code: `softwa
 **The archive.** `tools/build_archive.py` makes one file per kind of computer, for Linux on x86-64 and ARM 64 bits, Windows on x86-64, and Mac with an Apple or an Intel processor. All are compiled on Linux. Decompressed anywhere, without administrator rights, it holds the
 command, its tools, the compiler of TypeScript, the engine of the scripts, the libraries, the page that plays a game and the models of projects. On Linux the programs are linked statically: they need no
 library of the system, so any Linux runs them, NixOS included. On Windows and Mac they only use what every computer has. They have no paid signature. `fablecart` finds the rest beside itself, and its folder can move. The guide of a new game (`AGENTS.md`) gives its full path to the agent, without
-the name of the user: the folder of a game can be shared as it is. `tools/trial.py` tries an archive on a computer that has nothing else, on the three systems. Published with each version (✓ Linux, ◐ Windows and Mac with the next one).
+the name of the user: the folder of a game can be shared as it is. `tools/trial.py` tries an archive on a computer that has nothing else, on the three systems. Published with each version (✓).
 
 Report of `fablecart run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
 and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame, load (average, heaviest frame, seconds lost, most
@@ -77,7 +77,7 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 - A command `fablecart` that is not ours is never replaced.
 - When a cartridge made by another version does not play, `fablecart play` names the installed version that may play it. It is never started without asking.
 - Downloads come from the releases of the public repository, compiled by GitHub, with a proof of their origin that `gh attestation verify` checks (✓). `tools/trial.py` tries all of this in a folder of its own.
-- To run nothing compiled elsewhere: `tools/build_here.sh` compiles the console from its sources and installs it at the same place (✓ Linux and WSL, ◐ Mac). Not on Windows itself.
+- To run nothing compiled elsewhere: `tools/build_here.sh` compiles the console from its sources and installs it at the same place (✓ Linux, WSL and Mac). Not on Windows itself.
 - The players will have a repository of their own, `fablecart-studio`: guide of their agent, skill `fablecart-setup`, examples, and a folder for their games. `tools/build_studio.py` makes it from `studio/`,
   `games/` and `demos/`, and `tools/trial.py --studio` follows its guide (◐ not published yet).
 

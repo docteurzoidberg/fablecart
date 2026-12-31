@@ -16,7 +16,7 @@
 
 ## Compile
 
-Tried on Linux x86-64 (WSL); on a Mac, not yet. On Windows, use WSL. You need Rust and clang. The tools for TypeScript are downloaded separately, about 600 MB:
+Tried on Linux x86-64, WSL included, and on a Mac with an Apple processor. On Windows, use WSL. You need Rust and clang. The tools for TypeScript are downloaded separately, about 600 MB:
 
 ```bash
 rustup target add wasm32-unknown-unknown

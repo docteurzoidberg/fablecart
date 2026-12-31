@@ -24,7 +24,7 @@ TypeScript est le langage conseillé : rien à installer en plus de la console.
 | C, C++ | `wasi-sdk` ou `emsdk` | ◐ étape P11 |
 | Lua, Python | rien : interpréteur embarqué | ◐ étape P11 |
 
-La console se télécharge prête à l'emploi pour Linux, sur x86-64 et ARM 64 bits (voir [agent-tools.md](agent-tools.fr.md)). Windows et Mac : ◐, avec la prochaine version.
+La console se télécharge prête à l'emploi pour Linux sur x86-64 et ARM 64 bits, pour Windows, et pour Mac à processeur Apple ou Intel (✓, voir [agent-tools.md](agent-tools.fr.md)).
 
 ### TypeScript
 
