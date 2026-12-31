@@ -17,8 +17,10 @@ The console has twelve buttons. Each game says what it uses them for; under the 
 - **Gamepad**: plug it in, then press one of its buttons, or the browser does not see it. The left stick works like the cross. Trust the place of the buttons, not the
   letters written on them: they change from one brand to another.
 - **Several players**: with fewer gamepads than players, the keyboard is player 1 and the gamepads are the next ones.
-- **Mouse**: some games use it. If the game holds it, click on the picture to begin, and press Escape to get it back.
-- **Full screen**: the button is under the picture. Escape leaves it.
+- **Mouse**: some games use it. If the game holds it, click on the picture to begin, and press Escape to get it back: the game pauses.
+- **Pause**: Escape, the "Pause" button under the picture, or START and SELECT held for a second. The game also stops by itself when you go to another window. A key or a click starts it
+  again, exactly where it was.
+- **Full screen**: the button is under the picture. Escape leaves it, and pauses the game.
 
 ## Your progress
 
@@ -42,6 +44,7 @@ Your files are safe: a cartridge can only call the console. The README explains 
 
 | What you see | What to try |
 |---|---|
+| "PAUSED" | the game is waiting: click on the picture or press a key |
 | No sound | press a key or click: browsers wait for you to do something before they play a sound |
 | The keys do nothing | click once in the page: after you type an address, the keyboard can stay in the bar of the browser |
 | The gamepad does nothing | press one of its buttons, then look under the picture to see if it is announced |

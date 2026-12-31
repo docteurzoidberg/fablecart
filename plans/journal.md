@@ -4,6 +4,41 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-toolchains T2
+
+**Rust manquant** (2026-12-31), `software/command/src/rust.rs`. Trois cas : Rust absent, cible WebAssembly absente, cible absente sans `rustup`. `fablecart new --language rust` prévient et crée le jeu quand même ; `fablecart build` explique au lieu de
+montrer l'erreur du compilateur. Chaque message dit de demander à la personne avant d'installer. Docker n'est pas proposé tant que l'image de T3 n'existe pas. Essais dans `software/tests/site.mjs`, avec de faux programmes.
+
+## 2026-12-31 — plan-prototypes P8j
+
+**`login`, `publish`, catégorie, limite de 8 Mo** (2026-12-31), écrits d'après l'API du projet du site, essayés seulement contre un faux site local (`software/tests/site.mjs`). Code : `software/command/src/site.rs`.
+
+- La clé est tapée dans un terminal et ne s'affiche pas (bibliothèque `rpassword`, ajoutée). Elle est gardée dans `data/account.json` de la console installée, lisible par la personne seule. `curl` la reçoit par son entrée, pas en argument, et ne suit aucune redirection. Un
+  agent qui lance `login` reçoit la commande à donner à la personne.
+- `publish` : clé vérifiée, tests du jeu, construction, cartouche finale jouée 10 secondes, essai demandé au site, puis envoi. Un nouveau jeu n'est envoyé qu'avec `--agreed ADRESSE`, l'adresse que l'essai vient de donner : un agent ne peut donc
+  pas accepter sans l'avoir vue. Une mise à jour part tout de suite.
+- **Le site n'est pas ouvert** : la commande n'a pas d'adresse par défaut (`SITE` dans `site.rs`), il faut `--site`. Le guide des agents et celui des joueurs ne parlent pas encore de publier.
+- `category` : absente d'un nouveau `cart.txt`, `demo` dans nos sept démos ; le site des démos la lit au lieu de `kind` dans `games.json`.
+- Reste : l'essai commun avec le vrai site local, et `login` tapé sous Windows et sur un Mac.
+
+## 2026-12-31 — plan-prototypes P8i
+
+**Page de jeu.** La pause arrête le worker entre deux images (`pause.js`) ; ce qui la termine est caché au jeu jusqu'à ce que le bouton soit relâché. Souris tenue par le jeu : elle est redemandée avant la reprise, donc le jeu ne voit jamais
+qu'il l'a perdue. `start.js` n'est pas un module : il parle même quand un bloqueur refuse un autre fichier. Essais : `software/tests/page.mjs` (Chromium, politique stricte, fausse page de site) et un essai à la main avec
+Firefox 162 et Chromium : départ à la souris, au clavier et relance, sans pause au départ ; plein écran demandé par la page du site ; Échap réel. Pas essayé : vraie manette, téléphone, Safari.
+
+## 2026-12-31 — plan-prototypes P8d
+
+**Chat voleur, « Cat Burglar », écrit par un agent neuf** (2026-12-31, version 0.1.1, 30 minutes). Il est parti de `fablecart-studio` cloné, a installé la console par téléchargement sans difficulté, puis écrit six marchés, un chien, des
+pigeons, des étoiles, une couverture et cinq tests, dont une victoire complète de 20 300 images jouée par un robot. Charge : 47 % en moyenne, 2 images au-dessus de 100 %. Le jeu est dans la copie locale du dépôt des joueurs, pas dans ce dépôt.
+
+Ce qui l'a gêné, vérifié puis corrigé dans le guide des agents :
+- limite d'une image : elle est dite en secondes, le rapport compte en pour cent ; le guide donne maintenant l'équivalent (12 000 %, 6 000 à 30 images par seconde) ;
+- un essai avec le robot fausse la charge et remplit le journal ; seul l'enregistrement rejoué compte ;
+- `tint=` teinte aussi les textes et le score ; boucles autour de `rect` ; sprites de la fenêtre au-dessus d'un fond dessiné ; auteur ; scène d'une seule image pour la couverture.
+
+Idées non construites, à choisir par l'utilisateur : agrandir une image de `--shots` ; écrire les boutons d'un robot directement en fichier `--inputs` ; détailler « code of the game » par fonction ; des couleurs que `tint=` laisse intactes.
+
 ## 2026-12-31 — plan-toolchains T5b
 
 **Publication de la 0.1.1.** Essai à blanc (passage 52872940031) puis publication (52878516714), 2026-12-31 :

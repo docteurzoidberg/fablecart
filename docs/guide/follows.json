@@ -1,13 +1,15 @@
 {
   "install": {
-    "software/command/src/install.rs": "36415cea7421"
+    "software/command/src/install.rs": "db530bcd1caf"
   },
   "play-a-game": {
-    "software/web/index.html": "4632b0183466",
-    "software/web/gamepads.js": "7075a21906eb",
-    "software/web/mouse.js": "a5373893d302",
-    "software/web/speaker.js": "286f8f638cf3",
+    "software/web/pause.js": "d6d8f6b0d734",
+    "software/web/texts.js": "f730644271cf",
+    "software/web/index.html": "3b9e0e60cd71",
+    "software/web/gamepads.js": "c856eb26185c",
+    "software/web/mouse.js": "fb018044cf37",
+    "software/web/speaker.js": "57f198d5841c",
     "software/web/whole-screen.js": "144ac807aff1",
-    "software/command/src/player.rs": "1ae13b67669a"
+    "software/command/src/player.rs": "30808a3a745c"
   }
 }

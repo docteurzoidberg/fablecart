@@ -15,7 +15,8 @@
 | Cursor | drawn by the console above everything: an arrow, or an image or animation chosen by the game; it is in the pictures of the agents | ✓ |
 | Mouse held by the game | movement without any border and no cursor, to look around in first person; a page needs a click of the player, and Escape ends it | ✓ |
 | Click shorter than a frame | seen by the game all the same, for one frame | ✓ |
-| Pause | by the player, in every game, and when the game loses the focus; the game knows nothing of it | ◐ step P8i |
+| Pause | by the player, in every game: Escape, START and SELECT held for a second, or the button of the page; also when the page loses the keyboard, the mouse that it held or the whole screen. A key, a click or a button of a gamepad ends it, and the game does not see it. The game knows nothing of the pause, and a replay never stops | ✓ |
+| Page inside a site | `view=site` shows the picture alone, `lang=fr` chooses the language of the texts for the players; described below | ✓ |
 | Names of the buttons | those of the device of the player, given to a game that wants to write them | ◐ step P8g |
 | Wheel, middle button, keyboard read by the game | later | ◐ |
 | Controls on a touch screen | to be studied: a gamepad drawn on the screen | ◐ |
@@ -46,6 +47,19 @@ Without a window, a game that asks for the mouse gets it on the next frame, exce
 
 `fablecart play` writes the same rules from what the player does (✓): the game is then replayed exactly, without them. A line
 `save BASE64` holds the save that the player had at the start.
+
+## The page inside a site
+
+A site opens the page that plays a game in a frame, from its own address. They then speak with `postMessage`, and only with the same origin (✓):
+
+| Message | From | When |
+|---|---|---|
+| `{ from: "fablecart", state: "started" }` | the page | after the first picture of the game, once |
+| `{ from: "fablecart", state: "stopped", message }` | the page | the game ended by a mistake, or could not start; 500 characters at most, once, and nothing afterwards |
+| `{ from: "fablecart-site", action: "pause" }` | the site | pauses the game; only the player ends the pause |
+
+With `view=site`, an error is only written in the page when the site could not hear it. A click on `#fullscreen` in the frame, during a click of the player, shows the picture on the whole screen. The page works under a strict
+security policy: it has no script and no style written inside it.
 
 ## Contract functions
 

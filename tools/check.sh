@@ -28,6 +28,8 @@ run "libraries" node software/tests/libraries.mjs
 run "sound" node software/tests/sound.mjs
 run "pictures, gamepads and saves" node software/tests/formats.mjs
 run "real games in the page" node software/tests/live.mjs
+run "pause, and page inside a site" node software/tests/page.mjs
+run "account, publishing, and Rust missing" node software/tests/site.mjs
 run "agent command" node software/tests/command.mjs
 run "guide" python3 tools/check_guide.py
 run "mistakes in the guide" python3 tools/check_guide.py --self-test

@@ -223,23 +223,17 @@ Détail et organisation : `plans/journal.md` (P8h) et `software/README.fr.md`.
 
 **Fait quand :** tout ce que la console utilise est dans `software/`, `tools/check.sh` et l'archive n'ont plus besoin de `prototypes/`, et les empreintes n'ont pas changé.
 
-### ○ P8i — La page de jeu dans un site
+### ✓ P8i — La page de jeu dans un site
 
-Après le chat voleur (P8d), dans la version qui suit la 0.1.1 (accord de l'utilisateur, 2026-12-31). Besoins de la session du site, qui ouvre la page de jeu dans une iframe de même origine :
+Demandes de la session du site et de l'utilisateur (2026-12-31), dans la version qui suit la 0.1.1. Décrite dans `docs/spec/input.fr.md`, essais dans le journal, P8i.
 
-- un affichage pour un site : l'image remplit le cadre, avec le message de la souris et le plein écran, sans les lignes techniques ni les touches. Charger `console-style` avant ; garder un moyen de demander le plein écran depuis la page parente ;
-- un signal à la page parente, par `postMessage` vers la même origine : `{ from: "fablecart", state: "started" }` après la première image du worker **puis** un `requestAnimationFrame` de la page (Firefox peut ne rien afficher alors que le worker tourne), même sans le focus ; `state: "stopped"` avec `message` (500 caractères au plus) pour toute fin
-  anormale, une seule fois, et plus rien après. La ligne d'erreur de la page n'est cachée que si le signal est parti. `#status` ne dit « running » qu'à ce moment : aujourd'hui il le dit avant
-  le chargement du jeu, et Firefox sans fenêtre laisse parfois l'image noire 10 s (session du site, 2026-12-31, cause inconnue) ;
-- la langue des quelques textes par un paramètre, `lang=fr` ;
-- **pause du joueur**, la même dans tous les lecteurs (demande de l'utilisateur, 2026-12-31) : quand le jeu perd le focus, par Échap, par Start + Select tenus une seconde, par un bouton, ou à la demande de la page
-  parente. Image figée et assombrie, son éteint, reprise par un clic ou une touche qui ne compte pas dans le jeu, sans rattraper le temps passé. Le jeu n'en sait rien : aucune nouvelle fonction. Jamais dans
-  les essais rejoués ou mesurés. Échap peut rester au navigateur : perdre la souris ou le plein écran met aussi en pause ;
-- ni script, ni `onerror`, ni style écrits dans `index.html`, pour une politique de sécurité stricte. Le message quand un bloqueur refuse un fichier doit continuer de marcher.
+- `view=site` : l'image seule, qui remplit le cadre ; `lang=fr` ; signaux `started` et `stopped` à une page de même origine ; ni script ni style écrits dans `index.html`.
+- **Pause du joueur**, la même dans tous les lecteurs (demande de l'utilisateur) : focus perdu, Échap, Start + Select une seconde, bouton, ou demande de la page parente. Le jeu n'en sait rien : aucune nouvelle fonction. Jamais dans
+  les essais rejoués ou mesurés. D3 reprend les mêmes règles.
 
-**Fait quand :** la pause marche par chacun de ces moyens et une partie mise en pause se rejoue à l'identique ; dans Chrome et Firefox, une page d'essai reçoit `started` puis `stopped` d'un jeu qui plante, d'une cartouche refusée et d'un fichier absent, sous une politique de sécurité stricte ; ouverte seule, la page n'a gagné que la pause.
+**Fait quand :** ✓ chaque moyen de pause essayé, partie rejouée à l'identique, signaux reçus sous une politique de sécurité stricte, dans Chrome et Firefox.
 
-### ○ P8j — `fablecart login` et `fablecart publish`
+### ● P8j — `fablecart login` et `fablecart publish`
 
 Après P8i, dans la même version (accord de l'utilisateur, 2026-12-31). L'API est décrite dans le projet du site, relue le 2026-12-31.
 
@@ -348,12 +342,15 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — P8j complétée : category=game ou demo dans cart.txt, pour la version après la 0.1.1.
 - 2026-12-31 — Ordre : P8d, P8i, P8j, D3, D5 (Windows), P8g avant la fin de D3, P9.
 - 2026-12-31 — P10a : trois jeux fluides sur l'uConsole en fenêtre native ; reste les boutons (navigateur, absence de L et R).
+- 2026-12-31 — P8i faite : pause du joueur, page de jeu pour un site, signaux, français ; Chrome et Firefox, 523 contrôles réussis.
+- 2026-12-31 — P8d : chat voleur écrit par un agent neuf depuis fablecart-studio, 5 tests réussis ; à jouer par l'utilisateur.
+- 2026-12-31 — P8j : login, publish, logout, category et limite de 8 Mo écrits, essayés contre un faux site ; reste l'essai commun.
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** P8h faite ; le code de la console est dans `software/`. Version 0.1.1 en cours de publication (T5b de `plan-toolchains.md`).
-- **En cours, non terminé :** voir la Reprise de `plan-toolchains.md`.
-- **Prochaine action :** T6 (`fablecart-studio`), puis dans l'ordre : chat voleur (P8d), P8i, P8j, version suivante et essai commun avec le site, D3 et D5 de `plan-desktop-app.md`, P8g avant la fin de D3, puis P9.
-- **En attente de l'utilisateur :** lire `docs/guide/play-a-game.fr.md` et `docs/guide/install.fr.md` ; essayer une vraie manette dans le navigateur ; avis sur Small Time et sur le retard du son ; choix de P8b à P8e à confirmer à P9.
+- **Où on en est :** P8i faite. P8j écrite et essayée contre un faux site. Chat voleur (P8d) écrit par un agent neuf. 559 contrôles réussis.
+- **En cours, non terminé :** P8i, P8j, T2 et les corrections du guide des agents sont sur la branche locale `next`, pas encore poussée. `main` reste à la 0.1.1 : elle ne doit pas décrire une version qui n'est pas publiée.
+- **Prochaine action :** essai commun de P8j avec la session du site, puis version suivante (0.1.2 : rien de neuf pour les jeux), puis D3 et D5 de `plan-desktop-app.md`, P8g avant la fin de D3, puis P9.
+- **En attente de l'utilisateur :** jouer au chat voleur et dire s'il entre dans `games/`, sous quel auteur ; compte d'essai et clé sur le site local ; accord pour la version ; lire `play-a-game.fr.md` et `install.fr.md` ; essayer une vraie manette dans le navigateur ; avis sur Small Time et le retard du son ; choix de P8b à P8e à confirmer à P9.

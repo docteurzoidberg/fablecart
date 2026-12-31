@@ -66,7 +66,7 @@ README et fiche des langages : TypeScript conseillé, outils nécessaires pour c
 
 **Fait quand :** `tools/check_spec.py` passe et les deux langues disent la même chose.
 
-### ○ T2 — Message quand Rust manque
+### ✓ T2 — Message quand Rust manque
 
 Dans la version qui suit la 0.1.1, avec P8i et P8j de `plan-prototypes.md` (accord de l'utilisateur, 2026-12-31).
 
@@ -232,12 +232,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — T2 placée dans la version après la 0.1.1, T3 après la v0 (accord de l'utilisateur).
 - 2026-12-31 — T5b faite : Fablecart 0.1.1 publiée pour Linux, Windows et Mac, téléchargée, vérifiée et installée.
 - 2026-12-31 — T6 : dépôt privé fablecart-studio créé, un commit pour la 0.1.1 ; reste l'essai par un agent neuf (chat voleur).
+- 2026-12-31 — T2 faite : new et build disent quoi installer quand Rust ou sa cible manque ; trois cas essayés.
+- 2026-12-31 — T6 : un agent neuf a installé la console depuis fablecart-studio et écrit le chat voleur sans blocage.
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** T1, T5a, T5b, T5c, T6a et T6b faites. Fablecart 0.1.1 publiée et vérifiée. T6 : dépôt privé `fablecart-studio` créé avec son contenu.
-- **En cours, non terminé :** essai du dépôt par un agent neuf, qui installe la console et écrit le chat voleur (P8d de `plan-prototypes.md`).
-- **Prochaine action :** corriger ce que cet essai montre, puis P8i de `plan-prototypes.md`.
+- **Où on en est :** T1, T2, T5a à T5c, T6a et T6b faites. Fablecart 0.1.1 publiée. T6 : dépôt privé `fablecart-studio` créé, essayé par un agent neuf.
+- **En cours, non terminé :** T2 est sur la branche locale `next`, avec P8i et P8j de `plan-prototypes.md`.
+- **Prochaine action :** voir `plan-prototypes.md`. T3 et T4 après la v0.
 - **En attente de l'utilisateur :** ouvrir `fablecart-studio` au public, quand il le voudra.

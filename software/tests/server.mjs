@@ -10,7 +10,7 @@ const ROUTES = {
 };
 // EXTRA=DIR serves the cartridges of another folder under /extra/.
 if (process.env.EXTRA) ROUTES["/extra/"] = resolvePath(process.env.EXTRA);
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm" };
 
 export function serve(port, onResult = () => {}, routes = {}) {
   Object.assign(ROUTES, routes);

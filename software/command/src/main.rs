@@ -6,6 +6,8 @@ mod install;
 mod places;
 mod player;
 mod run_report;
+mod rust;
+mod site;
 mod sound_report;
 mod tests;
 mod version;
@@ -17,6 +19,9 @@ use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}, ti
 
 /// Beginning of the warning of a run whose game slows down.
 const TOO_HEAVY: &str = "too heavy: ";
+
+/// Bytes of a cartridge, once published.
+const MAX_CARTRIDGE: u64 = 8 << 20;
 
 const HELP: &str = "\
 fablecart new DIR --language typescript|rust    creates a game that already runs, in a new folder
@@ -49,9 +54,12 @@ fablecart update [VERSION|FILE.tar.gz]          downloads and installs the lates
 fablecart use VERSION                           goes back to an installed version, or forward again
 fablecart uninstall [VERSION...] [--all [--data]]   lists the installed versions, or removes some, or all of them;
                                                 --data also removes what the games kept for you
+fablecart login [--site ADDRESS]                keeps the key of your account on the site, which you type yourself; logout forgets it
+fablecart publish [--agreed ADDRESS]            tests the game and plays its cartridge, then sends it to the site. A new game is only sent
+                                                once the player has agreed to the address that the first answer tells
 fablecart renew                                 gives a game the functions of this version, and tries it again
 
-new, setup, update, use and uninstall work from any folder, the others in the folder of a game. Buttons: left right up down
+new, setup, update, use, uninstall, login and logout work from any folder, the others in the folder of a game. Buttons: left right up down
 a b x y l r start select, and 2:left for player 2.";
 
 /// What went wrong, for the JSON answer.
@@ -140,7 +148,11 @@ fn new(folder: &Path, language: &str) -> Result<Value, Value> {
         fs::write(folder.join(card::FILE), card::new(&name))
     };
     create().map_err(|e| failure("new", e))?;
-    Ok(json!({ "ok": true, "folder": folder, "next": "read AGENTS.md in this folder: it gives the commands" }))
+    let mut answer = json!({ "ok": true, "folder": folder, "next": "read AGENTS.md in this folder: it gives the commands" });
+    if let Some(missing) = (language == "rust").then(rust::missing).flatten() {
+        answer["warnings"] = json!([missing]);
+    }
+    Ok(answer)
 }
 
 fn command(program: &Path, arguments: &[&str]) -> Result<String, String> {
@@ -200,7 +212,7 @@ fn build() -> Result<(PathBuf, Vec<String>), Value> {
         };
         let arguments = ["build", "--release", "--quiet", "--target", "wasm32-unknown-unknown", "--message-format", "short"];
         let cargo = Path::new("cargo");
-        run_command(cargo, Command::new(cargo).args(arguments).env("CARGO_ENCODED_RUSTFLAGS", anonymous_paths())).map_err(error)?;
+        run_command(cargo, Command::new(cargo).args(arguments).env("CARGO_ENCODED_RUSTFLAGS", anonymous_paths())).map_err(|e| rust::missing().map_or_else(|| error(e), |missing| failure("build", missing)))?;
         let program = "target/wasm32-unknown-unknown/release/game.wasm";
         let output = command(&places.cart, &["pack", program, "-o", text(&out), "--libraries", libraries, "--files", "game", "--console", version::OWN]);
         notes.extend(warnings(&output.map_err(|e| failure("build", from_project(&e)))?));
@@ -257,13 +269,19 @@ fn publish() -> Result<Value, Value> {
         arguments.extend(["--compiler", text(&places.compiler)]);
     }
     command(&places.cart, &arguments).map_err(error)?;
+    let bytes = fs::metadata(&file).map_or(0, |m| m.len());
+    if bytes > MAX_CARTRIDGE {
+        // Nothing that cannot be published is left where the file to publish is.
+        fs::remove_file(&file).map_err(|e| error(e.to_string()))?;
+        return Err(error(format!("the cartridge has {bytes} bytes, {MAX_CARTRIDGE} at most: use smaller or fewer pictures and samples, or draw and compute them in the game")));
+    }
     let missing = [
         (card.description.is_empty(), "no description: write one short sentence in game/cart.txt, that says what the player does"),
         (card.cover.is_empty(), "no cover: when the game is finished, offer to make game/cover.png for its page"),
     ];
     let note = missing.iter().filter(|(missing, _)| *missing).map(|(_, text)| *text).collect::<Vec<_>>().join("; ");
     let source = if script && card.open_source { "readable by anyone in the published file" } else { "not in the published file" };
-    Ok(json!({ "ok": true, "publish": file, "bytes": fs::metadata(&file).map_or(0, |m| m.len()), "source": source, "warnings": notes, "note": note }))
+    Ok(json!({ "ok": true, "publish": file, "bytes": bytes, "source": source, "warnings": notes, "note": note }))
 }
 
 /// Options of `run`, for the console without a window.
@@ -415,6 +433,9 @@ fn main() -> ExitCode {
         Some("run") => run(rest).map_err(|answer| if answer["frames"].is_null() { empty_report(answer) } else { answer }),
         Some("test") => test(rest),
         Some("renew") => renew(),
+        Some("login") => site::login(option("--site")),
+        Some("logout") => site::logout(),
+        Some("publish") => site::publish(option("--agreed")),
         Some(step @ ("setup" | "update" | "use" | "uninstall")) => {
             let first = rest.first().map(String::as_str);
             let act = |home: install::Home| match step {

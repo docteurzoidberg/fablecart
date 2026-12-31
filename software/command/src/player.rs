@@ -88,6 +88,7 @@ fn answer(mut stream: TcpStream, cart: &Path, places: &Places, port: u16, record
             let kind = match file.extension()?.to_str()? {
                 "html" => "text/html",
                 "js" => "text/javascript",
+                "css" => "text/css",
                 "wasm" => "application/wasm",
                 _ => "text/plain",
             };
@@ -104,7 +105,8 @@ fn file(path: &str, cart: &Path, places: &Places) -> Option<PathBuf> {
     match path {
         "/game.wasm" => Some(cart.to_owned()),
         "/" => Some(places.page.join("index.html")),
-        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/gamepads.js" | "/mouse.js" | "/pace.js" | "/whole-screen.js" | "/speaker-worklet.js" => Some(places.page.join(&path[1..])),
+        "/main.js" | "/worker.js" | "/console.js" | "/speaker.js" | "/recorder.js" | "/gamepads.js" | "/mouse.js" | "/pace.js" | "/whole-screen.js" | "/speaker-worklet.js" | "/pause.js"
+        | "/texts.js" | "/start.js" | "/page.css" => Some(places.page.join(&path[1..])),
         "/carts/console_core.wasm" => Some(places.core.clone()),
         _ => None,
     }

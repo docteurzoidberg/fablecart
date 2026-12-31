@@ -16,6 +16,8 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `fablecart test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
 | `fablecart play` | assemble, sert le jeu au joueur sur son PC, et enregistre ses parties ; `--load` montre sous l'image la charge du jeu | ✓ |
 | `fablecart play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
+| `fablecart login` | le joueur tape la clé de son compte sur le site, qui ne s'affiche pas ; elle est gardée avec la console installée, lisible par lui seul, et ne passe par aucun agent. `logout` l'oublie | ◐ essayé avec un site simulé ; le vrai n'est pas ouvert |
+| `fablecart publish` | lance les tests, joue la dernière cartouche pendant dix secondes, demande au site un essai, puis envoie le jeu. Un nouveau jeu attend que le joueur accepte son adresse, qui ne change jamais : `--agreed ADRESSE` | ◐ de même |
 | `fablecart --version` | donne la version de la console | ✓ |
 
 **L'archive.** `tools/build_archive.py` fait un fichier par sorte d'ordinateur, pour Linux sur x86-64 et ARM 64 bits, Windows sur x86-64, et Mac à processeur Apple ou Intel. Tous sont compilés sous Linux. Décompressée n'importe où, sans droits d'administrateur, elle contient la
@@ -50,7 +52,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Lire les variables du jeu | `watch(nom, nombre)` dans le jeu | ✓ |
 | Créer images, animations, polices, cartes, sons et musique en texte | [pictures.md](pictures.fr.md), [sound.md](sound.fr.md) ; fichiers PNG acceptés aussi | ✓ |
 | Démarrer un projet, documentation courte pour LLM | `fablecart new`, `AGENTS.md` | ✓, éprouvé par trois agents neufs, en Rust et en TypeScript |
-| Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; publication sur le futur site par `fablecart publish` ◐ étape P8j | ◐ |
+| Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; publication sur le futur site par `fablecart publish` ◐ | ◐ |
 | Couche MCP et skill pour les agents des joueurs | | ◐ |
 
 ## Installer, mettre à jour, retirer

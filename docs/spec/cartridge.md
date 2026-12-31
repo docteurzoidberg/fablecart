@@ -10,7 +10,7 @@ A game is **a single `.wasm` file**: the program and its files (study, D2).
 | Embedded files | one custom section per file, named `res:PATH` | ✓ |
 | Files added by `cart build` | the `.ts` scripts, and every `.txt` and `.wav` of the folder of the game | ✓ |
 | Pictures | the files that `sprites.txt` names, in every language; PNG files already converted, see [pictures.md](pictures.md) | ✓ |
-| Size | 8 MB at most | ◐ not enforced |
+| Size | 8 MB at most (8,388,608 bytes) for the file to publish: `fablecart build` refuses more | ✓ |
 | Must export | `init`, `update` and `memory` | ✓ |
 | Can import | the functions of the module `console_v0` and those of its libraries | ✓ |
 | Shared libraries | one custom section per library, named `lib:NAME`, see [languages.md](languages.md) | ✓ |
@@ -38,7 +38,7 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 | `icon` | an image of the game, `SHEET`, `SHEET:NUMBER` or `SHEET.NAME`, or a PNG file of 256×256 at most | ✓ |
 | `cover` | a PNG file of 320×240, for the page of the game; made on request, never by itself | ✓ |
 | `source` | `hidden`, the usual value, or `open`: see below | ✓ |
-| `category` | `game`, the usual value, or `demo` for what shows an ability of the console; to sort the games of a site | ◐ step P8j |
+| `category` | `game`, the usual value, or `demo` for what shows an ability of the console; to sort the games of a site. Another value is refused by `fablecart build`, and counts as `game` for a player | ✓ |
 
 `fablecart build` refuses an unknown key. A console that plays a cartridge ignores it: a later version may have written it.
 

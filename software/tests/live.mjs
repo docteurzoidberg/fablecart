@@ -1,78 +1,23 @@
 // Real games in the page: player 1 on the keyboard and player 2 on a pretended gamepad, then the mouse, free and held by the game.
 // The recordings are then replayed.
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { closeAll, openPage as open, until, wait } from "./driver.mjs";
 import { removeFolder } from "./remove.mjs";
 
 const HERE = fileURLToPath(new URL("..", import.meta.url));
 const TOOL = join(HERE, "target/release/fablecart");
 const temp = mkdtempSync(join(tmpdir(), "live-"));
 const game = join(temp, "duel");
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const browsers = new Set();
+const openPage = (url) => open(temp, url);
 let failures = 0;
 const check = (name, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `: ${detail}`}`);
   if (!ok) failures++;
 };
-const until = async (test) => {
-  for (let tries = 0; tries < 100; tries++) {
-    const value = await test();
-    if (value) return value;
-    await wait(100);
-  }
-  throw new Error("nothing happened in 10 s");
-};
-
-/** Opens a page, and returns functions to drive it. */
-async function openPage(url) {
-  const profile = join(temp, "profile");
-  rmSync(join(profile, "DevToolsActivePort"), { force: true });
-  const chrome = spawn(process.env.CHROME, ["--headless", "--mute-audio", "--no-sandbox", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
-  browsers.add(chrome);
-  chrome.once("exit", () => browsers.delete(chrome));
-  const port = await until(() => existsSync(join(profile, "DevToolsActivePort")) && readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]);
-  const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page"));
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve) => (socket.onopen = resolve));
-  const waiting = new Map();
-  socket.onmessage = ({ data }) => {
-    const { id, result, error } = JSON.parse(data);
-    if (!id) return;
-    waiting.get(id).resolve(result ?? error);
-    waiting.delete(id);
-  };
-  let last = 0;
-  // Without this, a browser that stops leaves the test waiting forever.
-  socket.onclose = () => waiting.forEach(({ reject }) => reject(new Error("the browser has stopped")));
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
-    waiting.set(++last, { resolve, reject });
-    socket.send(JSON.stringify({ id: last, method, params }));
-  });
-  const run = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.value;
-  const key = (type, code) => run(`dispatchEvent(new KeyboardEvent("${type}", { code: "${code}", cancelable: true }))`);
-  await send("Page.enable");
-  await send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `window.pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
-             navigator.getGamepads = () => [window.pad, null, null, null];
-             window.told = [];
-             console.log = (...values) => window.told.push(values.join(" "));`,
-  });
-  await send("Page.navigate", { url });
-  await until(async () => (await run("document.querySelector('#controls')?.textContent"))?.length > 0);
-  const close = async () => {
-    await send("Page.navigate", { url: "about:blank" });
-    const exited = new Promise((resolve) => chrome.once("exit", resolve));
-    // The browser may leave before it answers.
-    send("Browser.close").catch(() => {});
-    await exited;
-  };
-  return { run, key, send, close };
-}
-
 /** Runs the command that begins a recording. */
 const replayed = async (folder, recording) => JSON.parse(await new Promise((resolve) => {
   let text = "";
@@ -117,13 +62,16 @@ async function playWithMouse() {
     await wait(200);
     // What Escape does.
     await page.run("document.exitPointerLock()");
-    await until(hint);
+    const paused = () => page.run("!document.querySelector('#pause').hidden");
+    await until(paused);
+    check("Escape gives the mouse back and pauses the game", !(await hint()));
     await wait(200);
     await mouse("mouseMoved", 30, 40);
     await wait(100);
     if (process.env.SHOT_MOUSE) writeFileSync(process.env.SHOT_MOUSE, Buffer.from((await page.send("Page.captureScreenshot")).data, "base64"));
     await click(30, 40);
     await until(held);
+    await until(async () => !(await paused()));
     await wait(200);
     await page.key("keydown", "Enter");
     await wait(100);
@@ -143,7 +91,7 @@ async function playWithMouse() {
     check("the clicks that give the mouse are not those of the game", clicks === 1, `${clicks} clicks\n${recording}`);
     const replay = await replayed(look, recording);
     const { captured, angle } = replay.watched ?? {};
-    check("the replay holds the mouse at the same moments", replay.ok && replay.warnings.every((warning) => warning.startsWith("too heavy")) && captured.changes === 5 && captured.last === 0, `${replay.error} ${replay.warnings} ${JSON.stringify(captured)}`);
+    check("the replay holds the mouse at the same moments", replay.ok && replay.warnings.every((warning) => warning.startsWith("too heavy")) && captured.changes === 3 && captured.last === 0, `${replay.error} ${replay.warnings} ${JSON.stringify(captured)}`);
     // Ten movements of 20.25, and 0.15 degrees each: the quarters add up.
     // Without a screen, Chromium sometimes invents a movement when the mouse is held: only the turn between two moments counts.
     const angles = angle.timeline.split(" ").map((step) => Number(step.split("=")[1]));
@@ -229,7 +177,7 @@ try {
 } finally {
   server?.kill();
   // A test that fails halfway leaves its browser open.
-  await Promise.all([...browsers].map((chrome) => new Promise((resolve) => (chrome.once("exit", resolve), chrome.kill()))));
+  await closeAll();
   removeFolder(temp);
 }
 process.exit(failures ? 1 : 0);

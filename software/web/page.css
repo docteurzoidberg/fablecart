@@ -1,0 +1,28 @@
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px;
+       background: #16161d; color: #c9c9d4; font: 14px system-ui, sans-serif; }
+canvas { width: min(96vw, 960px); image-rendering: pixelated; background: #000; }
+#frame { position: relative; display: grid; place-content: center; background: #000; }
+#hint { position: absolute; inset: auto 0 12%; margin: auto; width: fit-content; padding: 8px 14px; border-radius: 6px;
+        background: #000c; color: #fff; pointer-events: none; }
+#buttons { display: flex; gap: 8px; }
+button { padding: 6px 12px; border: 1px solid #4a4a5a; border-radius: 6px; background: #24242e; color: inherit; font: inherit; cursor: pointer; }
+#status.error, #load.error { color: #ff8080; }
+#status.ok { color: #8fe08f; }
+pre { margin: 0; max-height: 6em; overflow: auto; }
+
+/* The pause: the picture stays, darker, under a panel of the console. Colors and shapes: skill console-style. */
+.paused canvas { filter: brightness(0.35); }
+.paused #frame { cursor: pointer; }
+#pause { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: 90%; box-sizing: border-box; padding: 16px 24px;
+         border: 2px solid #4a5578; background: #29304a; color: #f4f4f4; text-align: center;
+         clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
+#pause strong { display: block; margin-bottom: 8px; font-size: 24px; letter-spacing: 2px; }
+#pause span { color: #a9b4cc; }
+
+/* In the page of a site: the picture alone, as large as the frame allows. */
+.site body { min-height: 0; height: 100vh; gap: 0; overflow: hidden; background: #000; }
+.site canvas { width: min(100vw, 133.334vh); }
+.site :is(#buttons, #controls, #sound, #load, #log, #status) { display: none; }
+.site #status.error:not(.told) { display: block; position: absolute; inset: auto 0 0; padding: 8px; background: #1a1c2c; text-align: center; }
+[hidden], .site [hidden] { display: none; }
+#said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

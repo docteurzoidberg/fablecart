@@ -19,7 +19,7 @@ TypeScript is the recommended language: nothing to install besides the console.
 | Language | Needed to write a game | State |
 |---|---|---|
 | TypeScript, JavaScript | nothing: the engine is compiled beforehand, the type checker comes with the console; no Node | ✓ |
-| Rust | `rustup` and the target `wasm32-unknown-unknown`; no `emsdk`, no C compiler | ✓ |
+| Rust | `rustup` and the target `wasm32-unknown-unknown`; no `emsdk`, no C compiler. `fablecart new` and `build` say what is missing | ✓ |
 | Rust, without installing it | a Docker image, as small as possible | ◐ after v0, `plans/plan-toolchains.md` |
 | C, C++ | `wasi-sdk` or `emsdk` | ◐ step P11 |
 | Lua, Python | nothing: embedded interpreter | ◐ step P11 |

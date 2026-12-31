@@ -17,8 +17,10 @@ La console a douze boutons. Chaque jeu dit à quoi il s'en sert ; sous l'image, 
 - **Manette** : branche-la, puis appuie sur un de ses boutons, sinon le navigateur ne la voit pas. Le stick gauche marche comme la croix. Fie-toi à la place des boutons, pas
   aux lettres écrites dessus : elles changent d'une marque à l'autre.
 - **À plusieurs** : s'il y a moins de manettes que de joueurs, le clavier est le joueur 1 et les manettes sont les suivants.
-- **Souris** : certains jeux s'en servent. Si le jeu la capture, clique dans l'image pour commencer, et appuie sur Échap pour la récupérer.
-- **Plein écran** : le bouton est sous l'image. Échap en sort.
+- **Souris** : certains jeux s'en servent. Si le jeu la capture, clique dans l'image pour commencer, et appuie sur Échap pour la récupérer : le jeu se met en pause.
+- **Pause** : Échap, le bouton « Pause » sous l'image, ou START et SELECT tenus une seconde. Le jeu s'arrête aussi tout seul quand tu passes à une autre fenêtre. Une touche ou un clic le
+  reprend, exactement où il en était.
+- **Plein écran** : le bouton est sous l'image. Échap en sort, et met le jeu en pause.
 
 ## Ta progression
 
@@ -42,6 +44,7 @@ C'est sans risque pour tes fichiers : une cartouche ne peut appeler que la conso
 
 | Ce que tu vois | À essayer |
 |---|---|
+| « PAUSED » | le jeu attend : clique dans l'image ou appuie sur une touche |
 | Pas de son | appuie sur une touche ou clique : les navigateurs attendent un geste avant de jouer un son |
 | Les touches ne font rien | clique une fois dans la page : après avoir tapé une adresse, le clavier peut rester dans la barre du navigateur |
 | La manette ne fait rien | appuie sur un de ses boutons, puis regarde sous l'image si elle est annoncée |

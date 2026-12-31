@@ -26,13 +26,16 @@ pub struct Home {
 
 type Answer<T> = Result<T, String>;
 
+/// The real program of the system: on Windows, another one could have this name in the PATH.
+pub use system::tool;
+
 fn at(path: &Path) -> impl Fn(std::io::Error) -> String {
     let path = path.display().to_string();
     move |error| format!("{path}: {error}")
 }
 
 /// Asks a person. An agent has no terminal: it reads what to ask in the answer.
-fn ask(question: &str) -> Option<String> {
+pub fn ask(question: &str) -> Option<String> {
     if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
         return None;
     }
@@ -138,6 +141,11 @@ impl Home {
 
     fn of(user: PathBuf) -> Self {
         Self { root: system::root(&user), user }
+    }
+
+    /// What belongs to the player, which an update never touches.
+    pub fn data(&self) -> PathBuf {
+        self.root.join("data")
     }
 
     fn shown(&self, path: &Path) -> String {
@@ -360,7 +368,7 @@ impl Home {
         for version in &wanted {
             remove_folder(&self.folder(version))?;
         }
-        let kept = self.root.join("data");
+        let kept = self.data();
         if data {
             remove_folder(&kept)?;
         }
@@ -374,7 +382,7 @@ impl Home {
         }
         let mut answer = json!({ "ok": true, "removed": wanted, "installed": left });
         if kept.exists() && left.is_empty() {
-            answer["note"] = json!(format!("{} still has what the games kept for their player", self.shown(&kept)));
+            answer["note"] = json!(format!("{} still has what the games kept for their player, and the key of the site", self.shown(&kept)));
         }
         Ok(answer)
     }

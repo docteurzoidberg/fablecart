@@ -6,7 +6,16 @@ pub const CARD: &str = "cart.txt";
 pub const MAX_PLAYERS: u32 = 4;
 /// Characters of a description.
 pub const MAX_DESCRIPTION: usize = 160;
-const KEYS: &str = "id, title, author, description, players, fps, mouse, debug, icon, cover and source";
+const KEYS: &str = "id, title, author, description, players, fps, mouse, debug, icon, cover, source and category";
+
+/// Where a site puts the game.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Category {
+    #[default]
+    Game,
+    /// It shows an ability of the console.
+    Demo,
+}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Card {
@@ -29,6 +38,7 @@ pub struct Card {
     pub cover: String,
     /// Whether the published game holds its TypeScript, which anyone can then read.
     pub open_source: bool,
+    pub category: Category,
 }
 
 /// Version of the console that made a cartridge, among its files. The star keeps it apart from those of the game.
@@ -54,6 +64,11 @@ impl Card {
                 "open" => self.open_source = true,
                 "hidden" => self.open_source = false,
                 _ => return Err(format!("source must be hidden or open, got \"{value}\"")),
+            },
+            "category" => match value {
+                "game" => self.category = Category::Game,
+                "demo" => self.category = Category::Demo,
+                _ => return Err(format!("category must be game or demo, got \"{value}\"")),
             },
             "mouse" => self.mouse = yes(value)?,
             "debug" => self.debug = yes(value)?,
@@ -118,7 +133,7 @@ mod tests {
     fn cards_are_read_and_mistakes_name_their_line() {
         let card = parse("# hello\nid=ab-12\ntitle = Zoé = 1\n\nplayers=2\n").unwrap();
         assert_eq!(card, Card { id: "ab-12".into(), title: "Zoé = 1".into(), players: 2, fps: 60, ..Default::default() });
-        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("name=x", "unknown key \"name\""), (&format!("description={}", "é".repeat(161)), "at most 160 characters, got 161")] {
+        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("category=puzzle", "category must be game or demo"), ("name=x", "unknown key \"name\""), (&format!("description={}", "é".repeat(161)), "at most 160 characters, got 161")] {
             assert!(parse(text).unwrap_err().contains(expected), "{text}");
         }
     }

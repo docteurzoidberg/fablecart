@@ -30,6 +30,7 @@ Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of t
 - 12 buttons, those of a Super Nintendo gamepad, for 1 to 4 players. Player 1 can use the keyboard: arrows, X for A, C for B, S for X, D for Y,
   E for L, R for R, Enter for START, right Shift for SELECT. On the screen, name the button and its key.
 - A mouse for player 1, in games that announce it: see "The mouse" below.
+- The player can pause every game, with Escape or by leaving the window. The game does not know it, and has nothing to do. A pause of its own is only useful for a menu.
 - A save of 64 KB, which stays with the player from one game to the next.
 - No clock, no files, no network. The same buttons always give exactly the same game, random numbers included.
 
@@ -77,10 +78,13 @@ with the game that was played: replay it before changing the code.
 
 Buttons written by hand stop working at the first change. Write a small robot in the game instead, behind a constant that is off: it reads
 the state of the game and chooses the buttons that the rest of the game sees. Run with it, watch the score and the lives, then
-turn the constant off again. To keep a victory as a test, set `debug=yes`, `log` the buttons of the robot when they change, and turn `out/reports/log.txt` (each
-line starts with `frame N:`) into rules for `--inputs`, one per line as in `--press`. `#` starts a comment in these files.
+turn the constant off again. To keep a victory as a test, set `debug=yes`, and when the buttons of the robot change, `log` those that it held until now as a finished rule, such as
+`120-184 right+a`. Keep these lines of `out/reports/log.txt`, without the `frame N: ` that begins each one: they are a file for `--inputs`. `#` starts a comment in these files.
 
-An `update` whose work would last more than 2 seconds on a small computer is stopped, at the same place everywhere; `init` has 10 seconds. A robot that searches its way must spread its search over several frames.
+The robot works too, so a run with it can be reported too heavy, with a long log. Only judge the load when you play its recording, with the robot off.
+
+An `update` whose work would last more than 2 seconds on a small computer is stopped, at the same place everywhere; `init` has 10 seconds. In `load`, 2 seconds are
+a frame at 12000 percent (6000 with `fps=30`): a `heaviest_percent` of several thousand is close to it. A robot that searches its way must spread its search over several frames.
 
 ### Keep tests
 
@@ -167,7 +171,8 @@ everything, one line per thing. `#` at the beginning of a word starts a comment.
   follow each other, and `65=` or `navy=65:` moves to another entry. What no line gives keeps its starting color. `navy` is then the same entry in every
   palette, and can be written in `colors` and
   `materials` lines, and `color("navy")` gives its number to the code. `80=shades(e83c3c)` computes 8 shades of a color, from dark to light, in entries 80
-  to 87. `from=` starts from another palette, and `tint=` multiplies its colors: a night in one line. Changing the palette changes the whole
+  to 87. `from=` starts from another palette, and `tint=` multiplies its colors: a night in one line. The colors of the texts and of the score are tinted too: to keep them, give them again
+  on the line, as `gold` above. Changing the palette changes the whole
   picture at once; mixPalettes / mix_palettes stops anywhere between two of them, for a fade or a sunset.
 - `colors`: the same image in other colors, for one sprite or one plane. The first number replaces color 0, the second one color 1, and so
   on; `17=8` only changes color 17, and what is not given stays as it is; `all=` paints everything in one color. Enemies of several kinds and a flash when something is hit need no other image.
@@ -240,15 +245,18 @@ Its angle on the screen is its angle on the map minus the one of the camera. Do 
 
 `game/cart.txt` tells the page and the site what they must know:
 
-- `title`, `author`, `players`: fill them in, the page shows them. `dist/` names its file after the title.
+- `title`, `author`, `players`: fill them in, the page shows them. `dist/` names its file after the title. `author` is the name that the player wants to show, as everyone will read it: ask
+  them, never take one from their computer. Until they answer, write `an agent`.
 - `description`: one short sentence, 160 characters at most, that says what the player does. Sites and menus show it: write it when the game is finished.
 - `fps`: 60, or 30 for twice the work in each frame: see "Load". Everything that counts frames then goes half as fast, except `anim`, sounds and songs.
 - `icon`: an image of the game, such as `hero:4` or `hero.jump`, or a PNG file of 256x256 at most. 16x16 to 64x64 is enough.
 - `cover`: a PNG file of 320x240 that makes people want to play, `game/cover.png`. Nothing makes it for you. When the game is finished, **offer to make
-  one**, and make it whenever you are asked: pick the best picture of `out/shots`, or have the game draw one on purpose, with its title and its characters.
+  one**, and make it whenever you are asked: pick the best picture of `out/shots`, or have the game draw one on purpose, with its title and its characters: a scene
+  added for one run, whose picture you copy from `out/shots`, then removed.
 - `source`: with `hidden`, the published game holds compiled scripts, without comments or line numbers. With `open`, anyone can read its TypeScript. Ask
   before opening it: what is published cannot be taken back. Rust is always compiled. In both cases, comments are removed from every text file, and drawings, maps
   and models are compressed: not readable at first sight, but not secret. Trials keep everything in `out/game.wasm`.
+- `category=demo`: only when the player asks for a demo, which shows an ability of the console. Without this line it is a game, and sites sort them.
 - `id`: never change it, the saves of the players belong to it. A copy that becomes another game must lose its `id` line, and gets a new one.
 
 - For two players or more, write `players=2`, and read the buttons of each player. With one gamepad, player 1 has the keyboard and player 2
@@ -271,8 +279,8 @@ have no mouse.
 - The console draws the cursor above everything, and it is in your pictures. It is an arrow; `cursor` replaces it with an image or an animation of `sprites.txt`, such
   as a hand over a button or a sight, hides it, or gives the arrow back.
 - To look around in first person, `captureMouse(true)` / `capture_mouse(true)`: no cursor and no border, only `dx` and `dy`. In a browser, the player must click first, and
-  Escape takes the mouse back at any time. So when `mouse().captured` is false, pause and draw "PAUSED": the page tells the player to click, and this click is
-  not given to the game. Free the mouse for a menu.
+  Escape takes the mouse back at any time: the page then pauses the game by itself. The game can still be without the mouse, at the start or when the browser refuses it. So when `mouse().captured` is
+  false, wait and draw "PAUSED": the page tells the player to click, and this click is not given to the game. Free the mouse for a menu.
 
 In `--press` and in the files of `--inputs`:
 
@@ -315,7 +323,8 @@ What one frame costs, in percent:
 To make a game lighter, begin with the first line of `average`:
 
 - **Code of the game**: compute heavy things once in `init`, look only at what is near the camera, spread long searches over several
-  frames, and compare with everything only when something moves. In TypeScript, loops over pixels or cells are the usual cause.
+  frames, and compare with everything only when something moves. In TypeScript, loops over pixels or cells are the usual cause, also when each turn only calls `rect` or `setTile`: the loop costs more than what it
+  draws. To know what a function costs, do its work twice in a copy of the game: the difference is its cost.
 - **Things that look at each other**: comparing each car with every car, or every person with every car, is often the heaviest part. Put them in
   squares of the map first, and only compare those of the same squares.
 - **A long list to put in order** to take the few closest ones: look for these few only.
@@ -359,6 +368,7 @@ One text describes all sounds, then all songs:
 ## Traps
 
 - `button` is true while held, `button_pressed` / `buttonPressed` only on the first frame: use the second one for menus, jumps and shots.
+- Drawing on WINDOW does not hide the sprites whose `priority` is WINDOW, such as the hearts of the score: for a screen that closes, stop asking for them.
 - Planes made of tiles ignore clear, rect and text. Making a plane again also forgets its scroll.
 - The angle of a plane is the one of the camera; the angle of a sprite is the one of the picture. Both are in degrees, clockwise.
 - Positions may be fractions: keep them in your state, they are rounded when drawing.

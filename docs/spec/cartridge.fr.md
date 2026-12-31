@@ -10,7 +10,7 @@ Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D
 | Fichiers embarqués | une section personnalisée par fichier, nommée `res:CHEMIN` | ✓ |
 | Fichiers ajoutés par `cart build` | les scripts `.ts`, et tous les `.txt` et `.wav` du dossier du jeu | ✓ |
 | Images | les fichiers que cite `sprites.txt`, dans tous les langages ; les PNG déjà convertis, voir [pictures.md](pictures.fr.md) | ✓ |
-| Taille | 8 Mo au plus | ◐ non appliquée |
+| Taille | 8 Mo au plus (8 388 608 octets) pour le fichier à publier : `fablecart build` refuse au-delà | ✓ |
 | Doit exporter | `init`, `update` et `memory` | ✓ |
 | Peut importer | les fonctions du module `console_v0` et celles de ses librairies | ✓ |
 | Librairies partagées | une section personnalisée par librairie, nommée `lib:NOM`, voir [languages.md](languages.fr.md) | ✓ |
@@ -38,7 +38,7 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 | `icon` | une image du jeu, `PLANCHE`, `PLANCHE:NUMÉRO` ou `PLANCHE.NOM`, ou un fichier PNG de 256×256 au plus | ✓ |
 | `cover` | un fichier PNG de 320×240, pour la page du jeu ; fait à la demande, jamais tout seul | ✓ |
 | `source` | `hidden`, valeur habituelle, ou `open` : voir plus bas | ✓ |
-| `category` | `game`, valeur habituelle, ou `demo` pour ce qui montre une capacité de la console ; pour ranger les jeux d'un site | ◐ étape P8j |
+| `category` | `game`, valeur habituelle, ou `demo` pour ce qui montre une capacité de la console ; pour ranger les jeux d'un site. Une autre valeur est refusée par `fablecart build`, et compte comme `game` chez un joueur | ✓ |
 
 `fablecart build` refuse une clé inconnue. Une console qui joue une cartouche l'ignore : une version plus récente a pu l'écrire.
 

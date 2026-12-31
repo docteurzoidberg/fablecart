@@ -42,6 +42,9 @@ A game that stops without any message, not even the one of the watchdog, means t
 sound: tests without a window or with `&frames=` never open the sound. `python3 speed.py openings firefox` (`prototypes/p10-speed`) opens a game
 twelve times. To find such a cause, leave the page blocked and read the stack of its process with `gdb -p PID -batch -ex bt`.
 
+A picture of the page taken by Playwright in Firefox without a window sometimes lasts 10 seconds, and the game stands still meanwhile, black if it had just started: 8 times in 240, never in 120 without a
+picture (measured by the session of the site, 2026-12-31). It is the tool, not the console.
+
 A new browser profile downloads and stores many things during its first minutes: it slows a measure down. `speed.py` turns that off, and plays once before counting.
 
 ## Two hosts disagree

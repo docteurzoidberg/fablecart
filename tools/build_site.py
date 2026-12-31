@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SOFTWARE = ROOT / "software"
 QUICKJS = ROOT / "software/languages/typescript/vendor"
 OUT = ROOT / "dist/site"
-PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "mouse.js", "pace.js", "whole-screen.js", "speaker-worklet.js"]
+PLAYER = ["index.html", "main.js", "worker.js", "console.js", "speaker.js", "recorder.js", "gamepads.js", "mouse.js", "pace.js", "whole-screen.js", "speaker-worklet.js", "pause.js", "texts.js", "start.js",
+          "page.css"]
 PERSONAL = re.compile(rb"/home/|/Users/|/mnt/[a-z]/|[A-Z]:\\Users|/root/|" + re.escape(str(Path.home()).encode()))
 
 SITE = "https://docteurzoidberg.github.io/fablecart/"
@@ -50,7 +51,7 @@ START = """<script type="module">
         if (location.hash.startsWith("#updated=")) history.replaceState(null, "", location.pathname + location.search);
         await import(`./${mine}/main.js`).catch((error) => {
           console.error(error);
-          failed();
+          window.fablecart?.failed();
         });
       }
     </script>"""
@@ -201,9 +202,12 @@ def main() -> int:
     (OUT / "play/version.txt").write_text(version)
     player = OUT / "play/index.html"
     title = "<title>Fablecart</title>"
-    script = '<script type="module" src="main.js" onerror="failed()"></script>'
+    script = '<script type="module" src="main.js"></script>'
+    beside = ['href="page.css"', 'src="start.js"']
     page = player.read_text()
-    assert title in page and script in page, "index.html changed: correct build_site.py"
+    assert all(part in page for part in [title, script, *beside]), "index.html changed: correct build_site.py"
+    for part in beside:
+        page = page.replace(part, part.replace('="', f'="{version}/'))
     player.write_text(page.replace(title, f"{title}\n    {SHARE}").replace(script, START.replace("VERSION", version)))
     shutil.copy(core, folder / "carts")
     for game in GAMES:
@@ -212,6 +216,7 @@ def main() -> int:
         files = packed(cart)
         told = card(files.get("cart.txt", b"").decode())
         game["title"] = told.get("title") or game["title"]
+        game["category"] = told.get("category", "game")
         game["text"] = told["description"]
         if int(told.get("players", 1)) > 1:
             game["keys"] = f"1 to {told['players']} players. {game['keys']}"
@@ -222,8 +227,8 @@ def main() -> int:
         inputs = ["--inputs", str(ROOT / game["inputs"])] if "inputs" in game else []
         subprocess.run([SOFTWARE / "target/release/fablecart", "run", cart, *inputs, "--frames", str(game["frame"]), "--png", cart.with_suffix(".png")],
                        check=True, capture_output=True)
-    cards = {kind: "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()} | {"shows": shows(game)}) for game in GAMES if game["kind"] == kind)
-             for kind in ("game", "demo")}
+    cards = {category: "\n".join(CARD.format(**{k: html.escape(str(v)) for k, v in game.items()} | {"shows": shows(game)}) for game in GAMES if game["category"] == category)
+             for category in ("game", "demo")}
     (OUT / "index.html").write_text(PAGE.format(site=SITE, share=SHARE, games=cards["game"], demos=cards["demo"]))
     shutil.copy(ROOT / "docs/images/banner.png", OUT)
     shutil.copy(ROOT / "assets/icon/fablecart.ico", OUT / "favicon.ico")

@@ -16,6 +16,8 @@ A single command, in the folder of the game, with answers in JSON. Code: `softwa
 | `fablecart test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
 | `fablecart play` | assembles, serves the game to the player on their computer, and records what they play; `--load` shows how heavy the game is under the picture | ✓ |
 | `fablecart play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
+| `fablecart login` | the player types the key of their account on the site, which is not shown; it is kept with the installed console, readable by them alone, and goes through no agent. `logout` forgets it | ◐ tried against a pretended site; the real one is not open |
+| `fablecart publish` | runs the tests, plays the last cartridge for ten seconds, asks the site for a trial, then sends the game. A new game waits for the player to agree to its address, which never changes: `--agreed ADDRESS` | ◐ the same |
 | `fablecart --version` | tells the version of the console | ✓ |
 
 **The archive.** `tools/build_archive.py` makes one file per kind of computer, for Linux on x86-64 and ARM 64 bits, Windows on x86-64, and Mac with an Apple or an Intel processor. All are compiled on Linux. Decompressed anywhere, without administrator rights, it holds the
@@ -50,7 +52,7 @@ are also written in the log of the browser, once each.
 | Read the variables of the game | `watch(name, number)` in the game | ✓ |
 | Create images, animations, fonts, maps, sounds and music as text | [pictures.md](pictures.md), [sound.md](sound.md); PNG files accepted too | ✓ |
 | Start a project, short documentation for LLMs | `fablecart new`, `AGENTS.md` | ✓, proven by three fresh agents, in Rust and in TypeScript |
-| Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; publishing on the future site with `fablecart publish` ◐ step P8j | ◐ |
+| Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; publishing on the future site with `fablecart publish` ◐ | ◐ |
 | MCP layer and skill for the players' agents | | ◐ |
 
 ## Install, update, remove

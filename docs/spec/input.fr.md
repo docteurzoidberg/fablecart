@@ -15,7 +15,8 @@
 | Curseur | dessiné par la console au-dessus de tout : une flèche, ou une image ou animation choisie par le jeu ; il est dans les images des agents | ✓ |
 | Souris tenue par le jeu | mouvement sans aucun bord et pas de curseur, pour regarder autour de soi à la première personne ; une page a besoin d'un clic du joueur, et Échap y met fin | ✓ |
 | Clic plus court qu'une image | vu quand même par le jeu, pendant une image | ✓ |
-| Pause | par le joueur, dans tous les jeux, et quand le jeu perd le focus ; le jeu n'en sait rien | ◐ étape P8i |
+| Pause | par le joueur, dans tous les jeux : Échap, START et SELECT tenus une seconde, ou le bouton de la page ; aussi quand la page perd le clavier, la souris qu'elle tenait ou le plein écran. Une touche, un clic ou un bouton de manette y met fin, et le jeu ne le voit pas. Le jeu ne sait rien de la pause, et une partie rejouée ne s'arrête jamais | ✓ |
+| Page dans un site | `view=site` montre l'image seule, `lang=fr` choisit la langue des textes pour les joueurs ; décrit plus bas | ✓ |
 | Nom des boutons | celui de l'appareil du joueur, donné au jeu qui veut l'écrire | ◐ étape P8g |
 | Molette, bouton du milieu, clavier lu par le jeu | plus tard | ◐ |
 | Contrôles sur un écran tactile | à étudier : une manette dessinée à l'écran | ◐ |
@@ -46,6 +47,19 @@ Sans fenêtre, un jeu qui demande la souris l'obtient à l'image suivante, sauf 
 
 `fablecart play` écrit les mêmes règles d'après ce que fait le joueur (✓) : sa partie se rejoue alors exactement, sans lui. Une
 ligne `save BASE64` contient la sauvegarde qu'avait le joueur au départ.
+
+## La page dans un site
+
+Un site ouvre la page qui joue un jeu dans un cadre, depuis sa propre adresse. Ils se parlent alors par `postMessage`, et seulement avec la même origine (✓) :
+
+| Message | De | Quand |
+|---|---|---|
+| `{ from: "fablecart", state: "started" }` | la page | après la première image du jeu, une fois |
+| `{ from: "fablecart", state: "stopped", message }` | la page | le jeu s'est arrêté par une erreur, ou n'a pas pu démarrer ; 500 caractères au plus, une fois, et plus rien ensuite |
+| `{ from: "fablecart-site", action: "pause" }` | le site | met le jeu en pause ; seul le joueur y met fin |
+
+Avec `view=site`, une erreur n'est écrite dans la page que si le site n'a pas pu l'entendre. Un clic sur `#fullscreen` dans le cadre, pendant un clic du joueur, montre l'image en plein écran. La page marche sous une politique
+de sécurité stricte : elle ne contient ni script ni style.
 
 ## Fonctions du contrat
 

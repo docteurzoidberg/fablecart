@@ -61,6 +61,8 @@ CHROME=/path/to/chrome node software/tests/sound.mjs
 | `sound.mjs` | the sound, its report, and live listening in the browser |
 | `formats.mjs` | pictures described by files, gamepads, mouse and saves |
 | `live.mjs` | real games in the page, with a pretended gamepad and with the mouse |
+| `page.mjs` | the pause of the player, and the page inside the one of a site, under strict security rules |
+| `site.mjs` | the account of the player and `fablecart publish`, against a pretended site; what a computer without Rust is told |
 | `command.mjs` | a new game in each language, and what the command answers to every mistake |
 | `pace.mjs` | how many frames to compute for each picture of the screen |
 

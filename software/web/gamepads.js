@@ -39,12 +39,12 @@ export function allButtons(keyboard, pads, players) {
   return [(masks[0] | (masks[1] << 16)) >>> 0, (masks[2] | (masks[3] << 16)) >>> 0];
 }
 
-/** One line for the players. */
-export function describe(count, players, mouse = false) {
-  const keys = "arrows, X: A, C: B, S: X, D: Y, E: L, R: R, Enter: START, right Shift: SELECT";
+/** One line for the players. `words` are the `controls` of texts.js. */
+export function describe(count, players, mouse, words) {
+  const colon = words.keys.includes(" :") ? " :" : ":";
   const pads = padPlayers(count, players);
-  const keyboard = `${players > 1 ? "Player 1" : "Keyboard"}: ${keys}`;
-  const others = pads.map((player) => `Player ${player + 1}: gamepad`);
+  const keyboard = `${players > 1 ? `${words.player} 1` : words.keyboard}${colon} ${words.keys}`;
+  const others = pads.map((player) => `${words.player} ${player + 1}${colon} ${words.gamepad}`);
   const missing = players - Math.max(1, pads.length + (pads[0] === 1 ? 1 : 0));
-  return [...(mouse ? [`${players > 1 ? "Player 1" : "Mouse"}: move${players > 1 ? " the mouse" : ""} and click`] : []), keyboard, ...others, ...(missing > 0 ? [`plug a gamepad and press one of its buttons for player ${players - missing + 1}`] : [])].join(" · ");
+  return [...(mouse ? [players > 1 ? `${words.player} 1${colon} ${words.moveMouse}` : `${words.mouse}${colon} ${words.click}`] : []), keyboard, ...others, ...(missing > 0 ? [`${words.plug} ${players - missing + 1}`] : [])].join(" · ");
 }

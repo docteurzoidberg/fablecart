@@ -1,11 +1,11 @@
 // Opens the sound output. The worker sends the sound of each frame straight to it, through a port.
 
 /**
- * `label` receives a short description, once per second. `measure` adds the delay of the browser itself.
+ * `label` receives a short description, once per second, and `silent` before the first sound. `measure` adds the delay of the browser itself.
  * Never read outputLatency in a game: Firefox on Linux can wait for its answer for ever, and the page stays still
  * (seen with Firefox 162 and PipeWire, 2026-12-30).
  */
-export async function openSpeaker(label, measure = false) {
+export async function openSpeaker(label, silent, measure = false) {
   const context = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
   await context.audioWorklet.addModule(new URL("speaker-worklet.js", import.meta.url));
   const node = new AudioWorkletNode(context, "speaker", { numberOfInputs: 0, outputChannelCount: [2] });
@@ -16,8 +16,8 @@ export async function openSpeaker(label, measure = false) {
   // Browsers keep the sound off until the player does something.
   const show = (text) => (label.textContent = text);
   const wake = () => context.state === "suspended" && context.resume();
-  for (const event of ["keydown", "pointerdown"]) addEventListener(event, wake);
-  show("Press a key or click to hear the sound");
+  for (const event of ["keydown", "pointerdown", "pointerup"]) addEventListener(event, wake);
+  show(silent);
   let latest = {};
   node.port.onmessage = ({ data }) => {
     const output = measure ? 1000 * (context.outputLatency || context.baseLatency || 0) : undefined;

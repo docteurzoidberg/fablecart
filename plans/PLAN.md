@@ -88,7 +88,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** G2 en cours. Version 0.1.1 publiée.
-- **En cours, non terminé :** voir la Reprise de `plan-toolchains.md`.
-- **Prochaine action, dans l'ordre :** T6 (`plan-toolchains.md`) et P8d ensemble ; P8i, P8j (`plan-prototypes.md`) et T2, puis une version ; D3, avec P8g, puis D5 (`plan-desktop-app.md`) ; P9, la v0.
+- **Où on en est :** G2 en cours. Version 0.1.1 publiée. P8i et T2 faites, P8j écrite.
+- **En cours, non terminé :** ce travail est commité sur la branche locale `next`, pas encore poussée : voir la Reprise de `plan-prototypes.md`.
+- **Prochaine action, dans l'ordre :** essai commun de P8j avec le site, puis une version ; D3, avec P8g, puis D5 (`plan-desktop-app.md`) ; P9, la v0.
 - **En attente de l'utilisateur :** voir `plan-prototypes.md`.

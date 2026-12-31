@@ -16,9 +16,10 @@ export const mouseButtons = (buttons) => (buttons & 1 ? CLICK : 0) | (buttons & 
 
 /**
  * `onMove` receives { x, y, dx, dy, held }, `onButtons` a mask, `onWaiting` true while the game asks for the mouse and
- * needs a click of the player to get it: a rule of the browsers.
+ * needs a click of the player to get it: a rule of the browsers. `onLost` is called when the player or the system takes back a mouse
+ * that the game holds, before the game knows it.
  */
-export function openMouse(canvas, { onMove, onButtons, onWaiting }) {
+export function openMouse(canvas, { onMove, onButtons, onWaiting, onLost }) {
   const state = { x: -1, y: -1, held: false };
   let wanted = false;
   // The button went down on the picture, or on a picture that was only waiting for a click.
@@ -69,7 +70,9 @@ export function openMouse(canvas, { onMove, onButtons, onWaiting }) {
     onButtons(0);
   });
   document.addEventListener("pointerlockchange", () => {
-    state.held = document.pointerLockElement === canvas;
+    const held = document.pointerLockElement === canvas;
+    if (state.held && !held && wanted) onLost();
+    state.held = held;
     move();
     onWaiting(wanted && !state.held);
   });
@@ -81,6 +84,10 @@ export function openMouse(canvas, { onMove, onButtons, onWaiting }) {
       if (on && !state.held && supported) request();
       if (!on && state.held) document.exitPointerLock();
       onWaiting(wanted && !state.held);
+    },
+    /** After a pause, during a click or a key of the player: holds the mouse again if the game wants it. Browsers can refuse. */
+    async takeBack() {
+      if (wanted && !state.held && supported) await request();
     },
   };
 }

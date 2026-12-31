@@ -12,6 +12,8 @@ let tapped = [0, 0];
 let mouse = { x: -1, y: -1, dx: 0, dy: 0, held: false };
 let giveSave;
 const playerSave = new Promise((resolve) => (giveSave = resolve));
+// The player stopped the game for a moment: no frame is played, and the game does not know it.
+let paused = false;
 
 /** `held` is given in a real game: the frame, and what the player does. */
 const guarded = async (place, call, held) => {
@@ -102,6 +104,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   tapped = [0, 0];
   const pace = new Pace();
   let before;
+  let started = false;
   // Loads of the last second, for the author who asked to see them.
   let loads = [];
   const weigh = () => {
@@ -116,6 +119,12 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   if (seen) console_.loadScript(script);
   /** `now` is the time of the picture of the screen, more regular than the time of this call. */
   const loop = async (now) => {
+    if (paused) {
+      // The time that passes meanwhile is not caught up.
+      before = undefined;
+      requestAnimationFrame(next);
+      return;
+    }
     const ready = before === undefined ? 1 : pace.frames(now - before);
     before = now;
     let changed = false;
@@ -153,6 +162,8 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       seen?.shown.push(now);
       // The number of frames computed so far: which ones a picture ends.
       seen?.upTo.push(seen.times.length);
+      if (!started) postMessage({ type: "started" });
+      started = true;
     }
     if (seen?.times.length >= live) return postMessage({ type: "seen", ...seen, followsScreen: pace.followsScreen });
     requestAnimationFrame(next);
@@ -169,6 +180,13 @@ onmessage = ({ data }) => {
   if (data.type === "buttons") {
     buttons = data.buttons;
     tapped = tapped.map((mask, i) => mask | buttons[i]);
+  }
+  if (data.type === "pause") paused = true;
+  if (data.type === "resume") {
+    paused = false;
+    // What was pressed or moved before the pause is forgotten.
+    tapped = [...buttons];
+    mouse = { ...mouse, dx: 0, dy: 0 };
   }
   if (data.type === "mouse") mouse = { ...data.mouse, dx: mouse.dx + data.mouse.dx, dy: mouse.dy + data.mouse.dy };
 };
