@@ -1,5 +1,5 @@
 // A starting point: something to move, a sound, a value to watch. Replace it with the game.
-import { WINDOW, button, buttonPressed, clear, drawTo, frame, loadSounds, loadSprites, playSound, rect, sprite, text, usePalette, watch } from "cart-sdk";
+import { WINDOW, button, buttonName, buttonPressed, clear, drawTo, frame, loadSounds, loadSprites, playSound, rect, sprite, text, usePalette, watch } from "cart-sdk";
 
 const GROUND = 200;
 
@@ -39,7 +39,9 @@ export function update(): void {
   drawTo(WINDOW);
   clear(0);
   text(`Jumps: ${jumps}`, 4, 4, 1);
-  text("Arrows: move   X: jump", 116, 120, 1);
+  // The names that this player reads: keys, or buttons of their gamepad.
+  const help = `${buttonName("cross")}: move   ${buttonName("a")}: jump`;
+  text(help, 160 - help.length * 2, 120, 1);
 
   watch("x", x);
   watch("jumps", jumps);

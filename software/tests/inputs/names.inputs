@@ -1,0 +1,8 @@
+# The player reads French first, and changes what they hold.
+language fr-CA,en
+0 device keyboard
+30 device 2:xbox
+60 device playstation5
+90 device nintendo
+120 device 2:playstation
+150 device gamepad

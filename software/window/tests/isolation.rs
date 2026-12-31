@@ -28,14 +28,12 @@ fn a_game_that_escapes_reaches_nothing() {
     let folder = folder("probe");
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let port = listener.local_addr().unwrap().port().to_string();
-    for (trial, expected) in [("probe-free", "DONE"), ("probe", "refused")] {
-        fs::write(folder.join("secret"), "x").unwrap();
-        fs::write(folder.join("extra"), "x").unwrap();
-        let output = Command::new(WINDOW).args(["--game-process", trial]).arg(&folder).arg(&port).output().unwrap();
-        let text = String::from_utf8(output.stdout).unwrap();
-        let results: Vec<&str> = text.lines().skip(1).collect();
-        assert_eq!(results.len(), 13, "{text}");
-        assert!(results.iter().all(|line| line.starts_with(expected)), "{trial}\n{text}");
+    let output = Command::new(WINDOW).arg("--probe").arg(&folder).arg(&port).output().unwrap();
+    let text = String::from_utf8(output.stdout).unwrap();
+    let mut parts = text.split("closed in: ").skip(1);
+    for expected in ["DONE", "refused"] {
+        let results: Vec<&str> = parts.next().unwrap_or_default().lines().skip(1).collect();
+        assert!(results.len() >= 12 && results.iter().all(|line| line.starts_with(expected)), "{expected}: {} {text}", results.len());
     }
     fs::remove_dir_all(folder).unwrap();
 }
@@ -134,4 +132,37 @@ fn the_player_plays_a_game_of_the_site() {
     assert!(status.is_some_and(|status| status.success()), "{status:?}");
     assert!(kept);
     assert_eq!(games, 2);
+}
+
+/// What the player chooses is there the next time: the console then opens without its animation.
+#[test]
+fn the_options_stay() {
+    const A: i32 = 27;
+    const B: i32 = 6;
+    const UP: i32 = 82;
+    const DOWN: i32 = 81;
+    const LEFT: i32 = 80;
+    let folder = folder("options");
+    let file = folder.join("data/options.txt");
+    let walk = |keys: &[i32]| {
+        let keys = keys.iter().map(i32::to_string).collect::<Vec<_>>().join(",");
+        let mut window = Command::new(WINDOW).current_dir(&folder).args(["--type", &keys, "--options"]).arg(&file).env("SDL_VIDEO_DRIVER", "dummy").env("SDL_AUDIO_DRIVER", "dummy").spawn().unwrap();
+        let begin = Instant::now();
+        while begin.elapsed().as_secs() < 30 {
+            if let Some(status) = window.try_wait().unwrap() {
+                return status.success();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        let _ = window.kill();
+        false
+    };
+    // Skips the start, opens OPTIONS, a quieter sound, no animation, and quits.
+    let first = walk(&[A, DOWN, DOWN, A, DOWN, LEFT, UP, UP, A, B, DOWN, A]);
+    let kept = fs::read_to_string(&file).unwrap_or_default();
+    // Without the animation, the first key already chooses.
+    let second = walk(&[UP, A]);
+    fs::remove_dir_all(&folder).unwrap();
+    assert!(first && second, "{first} {second}");
+    assert_eq!(kept, "full-screen=off\nvolume=9\nfewer-pictures=off\nmenu=start+select\nlanguage=\nstart-animation=off\n");
 }

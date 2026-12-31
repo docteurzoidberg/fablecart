@@ -6,6 +6,7 @@
 mod check;
 mod colors;
 mod online;
+mod options;
 mod pause;
 mod style;
 
@@ -15,6 +16,7 @@ use pause::Paused;
 use style::{Area, BLUE, COVER, FOOTER, GREEN, INK, LINE, MIST, NIGHT, RED, SLATE, WHITE};
 
 pub use online::{Kept, Offer, Want};
+pub use options::{LOUDEST, Opens, Options};
 pub use pause::{SLOT_COLORS, SLOTS, Slot};
 pub use style::COVER_COLORS;
 
@@ -99,6 +101,7 @@ enum Screen {
     Online,
     /// A game of the site is coming.
     Getting,
+    Options,
     Ask(Question),
     /// The menu during a game.
     Paused,
@@ -120,12 +123,14 @@ enum Question {
     Restart,
 }
 
-const MAIN: [&str; 3] = ["OPEN", "ONLINE", "QUIT"];
+const MAIN: [&str; 4] = ["OPEN", "ONLINE", "OPTIONS", "QUIT"];
 /// Frames of a short message.
 const TOLD: u32 = 110;
 
 pub struct Shell {
     pub console: Console,
+    /// The host gives those that it kept, and looks at them after each turn.
+    pub options: Options,
     screen: Screen,
     version: String,
     /// The name of the folder where the games come from.
@@ -147,6 +152,7 @@ pub struct Shell {
     paused: Option<Paused>,
     item: usize,
     slot: usize,
+    option: usize,
     /// Frames since the menu of a game opened.
     since: u32,
     /// A short message, and the frames that it still has.
@@ -161,14 +167,21 @@ impl Shell {
         debug_assert_eq!(loaded, 0, "{}", console.last_error);
         style::load(&mut console);
         Self {
-            console, version: version.into(), place: place.into(), screen: Screen::Check(0), games: Vec::new(), main: 0, game: 0, answer: 0, top: 0, held: [0; 4], colored: None,
-            online: Online::default(), paused: None, item: 0, slot: 0, since: 0, told: Default::default(),
+            console, options: Options::default(), version: version.into(), place: place.into(), screen: Screen::Check(0), games: Vec::new(), main: 0, game: 0, answer: 0, top: 0, held: [0; 4], colored: None,
+            online: Online::default(), paused: None, item: 0, slot: 0, option: 0, since: 0, told: Default::default(),
         }
     }
 
     /// The animation is over, or the player did not want to see it.
     pub fn has_started(&self) -> bool {
         !matches!(self.screen, Screen::Check(_))
+    }
+
+    /// The player does not want to see the animation.
+    pub fn skip_start(&mut self) {
+        if !self.has_started() {
+            self.screen = Screen::Main;
+        }
     }
 
     pub fn games(&self) -> &[Game] {
@@ -248,6 +261,7 @@ impl Shell {
             Screen::Online => (self.online.top..self.online.offers.len()).take(ROWS).map(|i| (i, (8, 28 + (i - self.online.top) as i32 * 20, COLUMN, LINE))).collect(),
             Screen::Paused => self.pause_places(),
             Screen::Save | Screen::Load => self.slot_places(),
+            Screen::Options => self.option_places(),
             Screen::Ask(_) => (0..2).map(|i| (i, (120 + i as i32 * 86, 140, 86, LINE))).collect(),
             Screen::Check(_) | Screen::Getting => Vec::new(),
         }
@@ -268,6 +282,7 @@ impl Shell {
             Screen::Ask(_) => &mut self.answer,
             Screen::Paused => &mut self.item,
             Screen::Save | Screen::Load => &mut self.slot,
+            Screen::Options => &mut self.option,
             _ => &mut self.main,
         }
     }
@@ -306,6 +321,10 @@ impl Shell {
         if let Some((index, _)) = under && (moved || click) {
             self.select(index);
         }
+        if self.screen == Screen::Options {
+            self.read_option(steps, under.is_some());
+            return None;
+        }
         let accepted = self.pressed(A) || self.pressed(START) || click && under.is_some();
         if accepted { self.accept() } else { None }
     }
@@ -322,6 +341,8 @@ impl Shell {
                 return Some(Act::Continue);
             }
             Screen::Games => Screen::Main,
+            Screen::Options if self.paused.is_some() => Screen::Paused,
+            Screen::Options => Screen::Main,
             Screen::Online | Screen::Getting => {
                 self.forget_wait();
                 if self.screen == Screen::Online { Screen::Main } else { Screen::Online }
@@ -346,6 +367,10 @@ impl Shell {
                     self.ask_site();
                     (Screen::Online, None)
                 }
+                "OPTIONS" => {
+                    self.open_options();
+                    (Screen::Options, None)
+                }
                 _ => (Screen::Main, Some(Act::Quit)),
             },
             Screen::Games => {
@@ -367,7 +392,7 @@ impl Shell {
             Screen::Paused => return self.accept_paused(),
             Screen::Save => return self.accept_save(),
             Screen::Load => return self.accept_load(),
-            Screen::Getting | Screen::Check(_) => return None,
+            Screen::Options | Screen::Getting | Screen::Check(_) => return None,
         };
         self.screen = next;
         self.colored = None;
@@ -384,6 +409,7 @@ impl Shell {
             Screen::Games => self.draw_games(),
             Screen::Online => self.draw_online(),
             Screen::Getting => self.draw_getting(),
+            Screen::Options => self.draw_options(),
             Screen::Ask(question) => self.draw_question(question),
             Screen::Paused => self.draw_paused(),
             Screen::Save => self.draw_slots("SAVE"),

@@ -202,13 +202,14 @@ Idée acceptée par l'utilisateur le 2026-12-30, après l'essai sur l'uConsole :
 Aujourd'hui, chaque jeu écrit les noms des touches en dur. La console, qui sait avec quoi l'on joue, donnerait le bon nom : touche du clavier, bouton de la manette
 branchée, et **touche choisie par le joueur si l'on propose plus tard de changer les touches**. Même contrat dans le navigateur et dans les runtimes natives.
 
-C'est un ajout au contrat, donc avant P9, et dans une version 0.2.0 (`PLAN.md`) : prévenir la session du site. À trancher avec l'utilisateur :
+C'est un ajout au contrat, donc avant P9, et dans une version 0.2.0 (`PLAN.md`) : prévenir la session du site. Réponses de l'utilisateur, 2026-12-31 :
 
-1. Forme : une fonction qui rend le nom (`button_name("select")`), ou une marque dans le texte que la console remplace en dessinant.
-2. Même partie, mêmes images : le nom change d'un joueur à l'autre. Il ne doit pas pouvoir changer le déroulement d'une partie rejouée, et les tests gardent toujours
-   le même nom.
-3. Place à l'écran : un nom va de « X » à « RIGHT SHIFT ». Longueur maximale, ou petit dessin de taille fixe ?
-4. Quel appareil nommer quand le clavier et une manette servent ensemble : le dernier utilisé ? Et le joueur 2 ?
+1. Une fonction, `button_name("select")` (`buttonName` en TypeScript).
+2. Les noms sont enregistrés avec la partie ; les tests gardent toujours A, B, SELECT…
+3. 8 caractères au plus : « R SHIFT ».
+4. **La manette d'abord** : dès qu'elle est branchée, ses noms s'affichent, même si le joueur tape au clavier. À plusieurs, chacun a les noms de son appareil.
+
+Faite avec la langue du joueur (`study-game-languages.md`, réponses du même jour).
 
 Ensuite : les trois jeux, les démos et les modèles pour l'agent s'en servent.
 

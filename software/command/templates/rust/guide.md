@@ -7,7 +7,8 @@
   compare with `image("castle.stone", 0)`. `for (column, row) in map_cells("hall", 'L')` finds what was drawn with an L.
 - `text_with("PAUSE", 100, 90, -1, TextOptions { font: Some("title"), zoom: 2, ..Default::default() })` writes with a font of the game, `color("navy")` is
   the number of a named color, `mix_palettes("day", "night", 0.5)` stops halfway.
-- `button_of(2, Button::A)` is the button of player 2. `save(&str)` keeps a text of your own, `load()` gives it back.
+- `button_of(2, Button::A)` is the button of player 2. `button_name(Button::A)` is what this player reads on it, `button_name_of(2, Button::A)` for player 2, `cross_name(1)` for
+  the whole cross, and `language()` one of the `languages=` of `cart.txt`. `save(&str)` keeps a text of your own, `load()` gives it back.
 - It needs Rust on this computer. When it is missing, `new` and `build` say what to install: **ask the player first**, or propose TypeScript, which needs nothing.
 - Sounds are in `game/sounds.txt`, included with `include_str!("../sounds.txt")`.
 - The standard library is there, without files, threads, clock or network. Use `random` of the SDK, never a crate. A panic stops the game

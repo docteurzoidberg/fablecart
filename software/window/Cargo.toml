@@ -4,10 +4,18 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+default-run = "fablecart-window"
+
+[lib]
+name = "window"
 
 [[bin]]
 name = "fablecart-window"
 path = "src/main.rs"
+
+# Runs the code of the game. Another program, without anything of the screen: Windows can then close all of it.
+[[bin]]
+name = "fablecart-game"
 
 [features]
 # For the tests alone: what escaped code would try, and a game process that breaks on purpose.
@@ -22,10 +30,18 @@ serde_json = "1"
 sha2 = "0.10"
 sdl3-sys = { version = "=0.6.8", default-features = false, features = ["build-from-source-static"] }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 landlock = "0.4.8"
-libc = "0.2"
 seccompiler = "0.5"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_Security_Isolation", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_Registry",
+  "Win32_System_SystemInformation", "Win32_System_Threading",
+] }
 
 [[test]]
 name = "isolation"

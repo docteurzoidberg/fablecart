@@ -1,20 +1,32 @@
 // The command of the agents: a new game runs at once, reports are complete, and mistakes are explained.
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync as writeFile } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** The clock of a virtual computer can go back a little: cargo then takes a source that has just changed for an old one. */
+function writeFileSync(file, ...rest) {
+  if (file.endsWith(".rs")) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+  writeFile(file, ...rest);
+}
+
 const TOOL = fileURLToPath(new URL("../target/release/fablecart", import.meta.url));
 const VILLAGE = fileURLToPath(new URL("./carts/pictures/game/assets/sheets/village.png", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "agent-"));
+// Never the games of the person who runs the tests, nor their screen or their speakers, even when a test goes wrong.
+const env = {
+  ...process.env, HOME: join(temp, "home"), USERPROFILE: join(temp, "home"), CARGO_HOME: process.env.CARGO_HOME ?? join(homedir(), ".cargo"), RUSTUP_HOME: process.env.RUSTUP_HOME ?? join(homedir(), ".rustup"),
+  SDL_VIDEO_DRIVER: "dummy", SDL_AUDIO_DRIVER: "dummy",
+};
+mkdirSync(env.HOME);
 let failures = 0;
 const check = (name, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `: ${detail}`}`);
   if (!ok) failures++;
 };
 const answer = (program, args, cwd = temp) => {
-  const run = spawnSync(program, args, { cwd, encoding: "utf8" });
+  const run = spawnSync(program, args, { cwd, env, encoding: "utf8", timeout: 300000 });
   try {
     return { code: run.status, ...JSON.parse(run.stdout) };
   } catch {
@@ -88,6 +100,8 @@ try {
     check(`${language}: nothing is told about another version`, !game("build").warnings?.some((w) => w.startsWith("too heavy: ")));
     writeFileSync(join(folder, "game/cart.txt"), quiet);
     writeFileSync(join(folder, source), original);
+    const said = game("run", "--frames", "2", "--language", "xx");
+    check(`${language}: a language that the game does not have is refused`, !said.ok && said.error.includes("languages="), JSON.stringify(said.error));
     check(`${language}: wrong buttons are explained`, game("run", "--press", "3 jump").error.includes("left, right, up, down, a, b, start, select, x, y, l, r"));
 
     // Pictures: mistakes stop the build with their place, even in a file that the game does not load.
@@ -181,7 +195,7 @@ try {
     check(`${language}: dist has only the game to publish`, closed.ok && closed.publish === "dist/my-game.wasm" && closed.note === "" && readdirSync(join(folder, "dist")).join() === "my-game.wasm", closed.error);
     const bytes = readFileSync(file, "latin1");
     check(`${language}: the published game has its cover, not its source`, bytes.includes("res:*cover.png") && !bytes.includes("A starting point") && !bytes.includes(homedir()));
-    const hashes = (cart) => spawnSync(TOOL, ["run", cart, "--frames", "60", "--hashes", "out/hashes"], { cwd: folder }).status === 0 && readFileSync(join(folder, "out/hashes"), "utf8");
+    const hashes = (cart) => spawnSync(TOOL, ["run", cart, "--frames", "60", "--hashes", "out/hashes"], { cwd: folder, env }).status === 0 && readFileSync(join(folder, "out/hashes"), "utf8");
     check(`${language}: the published game is the tested one`, hashes(file) && hashes(file) === hashes("out/game.wasm"));
     if (language === "typescript") check("an open game shows its source", published("source=open").source.startsWith("readable") && readFileSync(file, "latin1").includes("A starting point"));
     writeFileSync(join(folder, "game/cover.png"), readFileSync(VILLAGE));
@@ -223,9 +237,9 @@ try {
   writeFileSync(join(voxelGame, "game/sprites.txt"), described + models.replace("size=2x2", "size=3x2"));
   check("a wrong model names its file", answer(TOOL, ["build"], voxelGame).error.includes("game/assets/gem.txt:"));
 
-  const help = spawnSync(TOOL, ["run", "--help"], { encoding: "utf8" });
+  const help = spawnSync(TOOL, ["run", "--help"], { env, encoding: "utf8" });
   check("--help lists the options", help.status === 0 && help.stdout.includes("--shots"), help.stderr);
-  const piped = spawnSync("sh", ["-c", `"${TOOL}" --help | head -1 >/dev/null; "${TOOL}" | true`], { encoding: "utf8" });
+  const piped = spawnSync("sh", ["-c", `"${TOOL}" --help | head -1 >/dev/null; "${TOOL}" | true`], { env, encoding: "utf8" });
   check("a closed pipe is not a panic", !piped.stderr.includes("panicked"), piped.stderr);
 
   // The page that the player opens.
@@ -238,7 +252,7 @@ try {
     });
     server.once("exit", () => reject(new Error(`play stopped: ${answer}`)));
   });
-  const server = spawn(TOOL, ["play", "--port", "8699"], { cwd: join(temp, "typescript") });
+  const server = spawn(TOOL, ["play", "--port", "8699"], { cwd: join(temp, "typescript"), env });
   const { url } = await serving(server);
   const status = async (path) => (await fetch(new URL(path, url))).status;
   const scripts = readdirSync(new URL("../web/", import.meta.url)).filter((name) => name.endsWith(".js"));
@@ -260,26 +274,26 @@ try {
   mkdirSync(downloads);
   copyFileSync(join(temp, "typescript/out/game.wasm"), join(downloads, "received.wasm"));
   writeFileSync(join(downloads, "photo.wasm"), "GIF89a");
-  const other = spawn(TOOL, ["play", "received.wasm", "--port", "8698"], { cwd: downloads });
+  const other = spawn(TOOL, ["play", "received.wasm", "--port", "8698"], { cwd: downloads, env });
   const received = await serving(other);
   const served = Buffer.from(await (await fetch(new URL("/game.wasm", received.url))).arrayBuffer());
   check("play FILE serves this cartridge", served.equals(readFileSync(join(downloads, "received.wasm"))));
   const kept = await fetch(new URL("/played?page=one", received.url), { method: "POST", headers: { origin: new URL(received.url).origin }, body: "9\n1 a\n" });
   check("play FILE records nothing", !received.url.includes("record") && !received.recordings && kept.status === 400 && readdirSync(downloads).length === 2, received.url);
   other.kill();
-  check("play FILE refuses another file", answer(TOOL, ["play", "photo.wasm"], downloads).error?.includes("not a cartridge"));
+  check("play FILE refuses another file", answer(TOOL, ["play", "photo.wasm", "--browser"], downloads).error?.includes("not a cartridge"));
   // Same length: the sizes in the file stay right.
   const changed = (version, module) => {
     const cart = readFileSync(join(downloads, "received.wasm"), "latin1");
     const own = /console(\d+\.\d+\.\d+)/.exec(cart)[1];
     writeFileSync(join(downloads, "other.wasm"), cart.replace(`*console${own}`, `*console${version}`).replaceAll("console_v0", module), "latin1");
-    return answer(TOOL, ["play", "other.wasm"], downloads).error ?? "";
+    return answer(TOOL, ["play", "other.wasm", "--browser"], downloads).error ?? "";
   };
   check("play FILE names the version of a cartridge it cannot play", /console_v9[^]*made with Fablecart 9\.9\.9[^]*a later console/.test(changed("9.9.9", "console_v9")));
   check("play FILE proposes an older version", changed("0.0.1", "console_v9").includes("an older console"));
-  const alone = spawnSync(TOOL, ["run", "other.wasm"], { cwd: downloads, encoding: "utf8" });
+  const alone = spawnSync(TOOL, ["run", "other.wasm"], { cwd: downloads, env, encoding: "utf8" });
   check("run FILE names the version too", alone.status === 1 && alone.stderr.includes("made with Fablecart 0.0.1"), alone.stderr);
-  check("play FILE names a missing file", answer(TOOL, ["play", "missing.wasm"], downloads).error?.startsWith("missing.wasm: "));
+  check("play FILE names a missing file", answer(TOOL, ["play", "missing.wasm", "--browser"], downloads).error?.startsWith("missing.wasm: "));
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

@@ -32,6 +32,23 @@ export function padPlayers(count, players) {
   return Array.from({ length: Math.min(count, players) }, (_, index) => index + first);
 }
 
+/** What a gamepad is, for the names of its buttons: a key of `DEVICES`. Browsers only give a text, each one its own. */
+export function padDevice({ id = "", mapping = "" }) {
+  const text = id.toLowerCase();
+  if (/0ce6|0df2|dualsense/.test(text)) return "playstation5";
+  if (/054c|playstation|dualshock/.test(text)) return "playstation";
+  if (/057e|nintendo|joy-con/.test(text)) return "nintendo";
+  // Without the usual layout, it has the places of the console, and most likely its names. The others follow the Xbox.
+  return mapping === "standard" ? "xbox" : "gamepad";
+}
+
+/** What each player holds: a gamepad comes before the keyboard. */
+export function heldDevices(pads, players) {
+  const devices = ["keyboard", "gamepad", "gamepad", "gamepad"];
+  padPlayers(pads.length, players).forEach((player, index) => (devices[player] = padDevice(pads[index])));
+  return devices;
+}
+
 /** Buttons of players 1 and 2, then of players 3 and 4. `keyboard` holds those of the mouse too. */
 export function allButtons(keyboard, pads, players) {
   const masks = [keyboard, 0, 0, 0];

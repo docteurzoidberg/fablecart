@@ -165,7 +165,7 @@ try {
   await wait(300);
 
   const recording = readFileSync(join(game, "out/played/1.inputs"), "utf8");
-  for (const [name, part] of [["the keyboard", "a\n"], ["both players together", "up+2:down+2:x"], ["the stick", "2:up"], ["the save", `save ${btoa('{"best":7}')}`]]) {
+  for (const [name, part] of [["the keyboard", "a\n"], ["both players together", "up+2:down+2:x"], ["the stick", "2:up"], ["what player 1 holds", "device keyboard\n"], ["the save", `save ${btoa('{"best":7}')}`]]) {
     check(`the recording holds ${name}`, recording.includes(part), recording);
   }
   const replay = await replayed(game, recording);

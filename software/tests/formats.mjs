@@ -14,7 +14,7 @@ try {
   const [open, closed] = ["pictures-ts", "pictures-ts-hidden"].map((name) => readFileSync(file(name), "latin1"));
   const source = ["Math.max(0, Math.min(width - 320", "The flower turns around its foot"];
   check("and its source is not in the file", source.every((text) => open.includes(text) && !closed.includes(text)));
-  for (const [name, inputs] of [["pictures-rust", "pictures.inputs"], ["pictures-ts", "pictures.inputs"], ["pictures-ts-hidden", "pictures.inputs"], ["duel", "duel.inputs"], ["look", "look.inputs"]]) {
+  for (const [name, inputs] of [["pictures-rust", "pictures.inputs"], ["pictures-ts", "pictures.inputs"], ["pictures-ts-hidden", "pictures.inputs"], ["duel", "duel.inputs"], ["look", "look.inputs"], ["names", "names.inputs"]]) {
     await checkSameFrames(name, file(name), name, inputs);
     await checkStates(name, file(name), name, inputs);
   }

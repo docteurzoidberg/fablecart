@@ -1,0 +1,8 @@
+# Saves of the players belong to this id: never change it, but remove it from a copy that becomes another game.
+id=wn3k8vyt5dqa7hxe
+title=Names
+author=Fablecart
+players=2
+debug=yes
+languages=en,fr
+source=open

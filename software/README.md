@@ -8,6 +8,7 @@
 | `web/` | runs a cartridge in the browser: `fablecart play`, the demos online |
 | `native/` | runs a cartridge on a computer |
 | `net/` | what the console asks on the network: its new versions, and the games of the site |
+| `window/` | plays in a window: screen, sound and menus in one program, the code of the game in another one without any right |
 | `cart/` | puts a cartridge together: checks and erases the types, reads the pictures, adds the libraries, hides the source |
 | `command/` | the `fablecart` command, and `templates/`: the guide for agents and the starting games |
 | `languages/rust/` | the functions of the console for a game in Rust |
@@ -17,7 +18,7 @@
 
 ## Compile
 
-Tried on Linux x86-64, WSL included, and on a Mac with an Apple processor. On Windows, use WSL. You need Rust and clang. The tools for TypeScript are downloaded separately, about 600 MB:
+Tried on Linux x86-64, WSL included, and on a Mac with an Apple processor. On Windows, use WSL. You need Rust, clang and CMake, and on Linux the packages of `tools/linux-packages.txt` (their names on Debian and Ubuntu). The tools for TypeScript are downloaded separately, about 600 MB:
 
 ```bash
 rustup target add wasm32-unknown-unknown

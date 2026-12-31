@@ -3,8 +3,8 @@
 mod cover;
 pub mod link;
 pub mod process;
-mod sandbox;
 mod shared;
+mod system;
 #[cfg(feature = "trials")]
-mod trials;
+pub mod trials;
 pub mod wire;

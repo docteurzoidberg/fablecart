@@ -10,9 +10,28 @@ permissions:
 env:
   RUST: 1.100.1
 jobs:
+  # SDL needs the files of Apple: the window of the Mac is compiled there, for both processors, and goes in the archives.
+  mac-window:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The window, for both processors
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+          rustup default "$RUST"
+          python3 tools/build_archive.py --mac-window
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-window
+          path: software/target/mac-window
+          if-no-files-found: error
   build:
+    needs: mac-window
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,8 +41,9 @@ jobs:
         run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" software/command/Cargo.toml
       - name: Compilers
         run: |
-          rustup toolchain install "$RUST" --profile minimal --target wasm32-unknown-unknown,x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,x86_64-pc-windows-gnu,aarch64-apple-darwin,x86_64-apple-darwin
+          rustup toolchain install "$RUST" --profile minimal --target wasm32-unknown-unknown,x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,aarch64-unknown-linux-gnu,x86_64-pc-windows-gnu,aarch64-apple-darwin,x86_64-apple-darwin
           rustup default "$RUST"
+          sudo apt-get update -q && xargs sudo apt-get install -q -y --no-install-recommends < tools/linux-packages.txt
           software/languages/typescript/fetch-vendor.sh
           printf '%s\n' \
             "cargo-zigbuild==0.25.1 --hash=sha256:629980ec64a07528b21e0493efe88780fe7faec40a473e25fcbfcff65261b76d" \
@@ -38,6 +58,10 @@ jobs:
           export TMPDIR="$RUNNER_TEMP/log" CHROME="$(command -v google-chrome)"
           mkdir -p "$TMPDIR"
           tools/check.sh || { cat "$TMPDIR"/console-check-*.log; exit 1; }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mac-window
+          path: software/target/mac-window
       - name: Archives
         run: |
           python3 tools/build_archive.py
@@ -112,11 +136,20 @@ jobs:
         run: |
           rustup toolchain install "$RUST" --profile minimal --target wasm32-unknown-unknown
           rustup default "$RUST"
+          if [ "$(uname)" = Linux ]; then sudo apt-get update -q && xargs sudo apt-get install -q -y --no-install-recommends < tools/linux-packages.txt; fi
           tools/build_here.sh < /dev/null
           if [ "$(uname)" = Darwin ]; then cd ~/"Library/Application Support/Fablecart"; else cd ~/.local/share/fablecart; fi
           ./current/fablecart new "$RUNNER_TEMP/game" --language typescript
           PROGRAM=$PWD/current/fablecart
           cd "$RUNNER_TEMP/game" && "$PROGRAM" run --frames 60 && "$PROGRAM" build
+      # The other checks run on Linux: this is the only place that tries to escape from a game on a Mac.
+      - name: Walls around a game
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p software/build/carts
+          software/tests/cart.sh software/tests/carts/planes software/build/carts/planes.wasm
+          software/tests/cart.sh software/tests/carts/duel/game software/build/carts/duel.wasm
+          cd software && cargo test --release -p window --features trials --target-dir target/trials
   publish:
     if: github.ref_type == 'tag'
     needs: [try, compile]

@@ -14,8 +14,8 @@ The console has twelve buttons. Each game says what it uses them for; under the 
 
 <img src="../images/buttons.svg" alt="Keyboard: arrows, X for A, C for B, S for X, D for Y, E for L, R for R, Enter for START, right Shift for SELECT. Gamepad: A on the right, B at the bottom, X at the top, Y on the left, L and R on the sides." width="100%">
 
-- **Gamepad**: plug it in, then press one of its buttons, or the browser does not see it. The left stick works like the cross. Trust the place of the buttons, not the
-  letters written on them: they change from one brand to another.
+- **Gamepad**: plug it in, then press one of its buttons, or the browser does not see it. The left stick works like the cross. The letters written on
+  the buttons change from one brand to another: a recent game gives you those of your gamepad; with an older one, trust the place of the buttons.
 - **Several players**: with fewer gamepads than players, the keyboard is player 1 and the gamepads are the next ones.
 - **Mouse**: some games use it. If the game holds it, click on the picture to begin, and press Escape to get it back: the game pauses.
 - **Pause**: Escape, the "Pause" button under the picture, or START and SELECT held for a second. The game also stops by itself when you go to another window. A key or a click starts it
@@ -41,6 +41,7 @@ If this command is unknown, type the full path given in [Install the console](in
   console, not in the browser: the two do not mix.
 - **On Linux, without the name of a file**, `fablecart play` opens the menu of the console: the list of the games of your folder, with their covers, the last one played first. Leaving a game brings you back to the list.
   **ONLINE**, in the same place, shows the games of the site: A downloads the one that you choose and starts it. It then stays on your computer, in OPEN, even without a connection.
+  **OPTIONS**, also in the menu during a game, sets the full screen, the volume, the pictures a second (30 saves the battery, the game keeps its speed), the buttons that open the menu, the language of the games that have several, and the start animation.
 - **On Windows and Mac**, or with `--browser` at the end of the command, it prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in
   the terminal stops the console.
 

@@ -1,11 +1,42 @@
-//! Takes every right away from the process: no file, no connection, no other program. What is already open stays open.
+//! Linux: memory without a name, and a process that takes every right away from itself: no file, no connection, no other program. What is
+//! already open stays open.
 //!
-//! Two walls of Linux, because each has holes. Landlock refuses files and connections, whatever the call. The list of calls
+//! Two walls, because each has holes. Landlock refuses files and connections, whatever the call. The list of calls
 //! refuses everything that a game does not need, also on a system without Landlock.
 
+use super::unix::{SHARED_FD, checked, map};
+pub use super::unix::Process;
+use crate::game::wire::SHARED_BYTES;
 use landlock::{ABI, Access, AccessFs, AccessNet, CompatLevel, Compatible, Ruleset, RulesetAttr, RulesetStatus, Scope};
 use seccompiler::{BpfProgram, SeccompAction, SeccompCmpArgLen, SeccompCmpOp, SeccompCondition, SeccompFilter, SeccompRule, apply_filter_all_threads};
-use std::{collections::BTreeMap, error::Error};
+use std::{collections::BTreeMap, error::Error, io, os::fd::{AsRawFd, FromRawFd, OwnedFd}};
+
+pub struct Memory {
+    pub start: *mut u8,
+    pub fd: OwnedFd,
+}
+
+impl Memory {
+    /// The size cannot change any more: a game process that shortens the file would make the window crash.
+    pub fn create() -> io::Result<Self> {
+        // SAFETY: plain system calls, on a file that this function owns.
+        unsafe {
+            let fd = OwnedFd::from_raw_fd(checked(libc::memfd_create(c"fablecart".as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING))?);
+            checked(libc::ftruncate(fd.as_raw_fd(), SHARED_BYTES as libc::off_t))?;
+            checked(libc::fcntl(fd.as_raw_fd(), libc::F_ADD_SEALS, libc::F_SEAL_SHRINK | libc::F_SEAL_GROW | libc::F_SEAL_SEAL))?;
+            map(fd)
+        }
+    }
+
+    /// In the game process: the one of the window. Everything else that would be open is closed.
+    pub fn given() -> io::Result<Self> {
+        // SAFETY: closes what the window did not mean to give, before anything is opened here. The window put the memory there.
+        unsafe {
+            libc::syscall(libc::SYS_close_range, SHARED_FD + 1, libc::c_uint::MAX, 0);
+            map(OwnedFd::from_raw_fd(SHARED_FD))
+        }
+    }
+}
 
 /// Calls without conditions: memory, threads, the clock, and what is already open.
 const ALLOWED: &[libc::c_long] = &[
@@ -42,7 +73,7 @@ fn filters() -> Result<[BpfProgram; 2], Box<dyn Error>> {
 }
 
 /// Closes the process in. Says what the system could do.
-pub fn enter() -> Result<String, Box<dyn Error>> {
+pub fn close_in() -> Result<String, Box<dyn Error>> {
     // SAFETY: plain system calls about this process.
     unsafe {
         // The window is gone: nothing to play for.

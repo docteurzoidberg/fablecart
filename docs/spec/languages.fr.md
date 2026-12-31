@@ -38,6 +38,19 @@ La console se télécharge prête à l'emploi pour Linux sur x86-64 et ARM 64 bi
 | Horloge et hasard de JavaScript | remplacés par ceux de la console, donc rejouables | ✓ |
 | Erreurs | fichier, ligne et colonne du `.ts`, à la vérification comme à l'exécution | ✓ |
 
+## Langue du joueur
+
+Un jeu peut avoir ses textes en plusieurs langues. La console choisit, le jeu demande la réponse : il ne pose jamais la question au joueur.
+
+| Élément | Valeur | État |
+|---|---|---|
+| Langues d'un jeu | la ligne `languages=` de [cart.txt](cartridge.fr.md) ; les textes eux-mêmes sont dans le code | ✓ |
+| Langues du joueur | celles de l'ordinateur ou du navigateur, dans leur ordre, ou celle choisie une fois pour tous les jeux dans OPTIONS de la fenêtre | ✓ |
+| Choix | la première langue du joueur que le jeu possède, `fr-CA` trouve aussi `fr` ; sinon la première du jeu | ✓ |
+| Quand | au démarrage du jeu, pour toute sa durée ; un état garde la sienne | ✓ |
+| Lettres | celles de l'Europe de l'Ouest | ✓ |
+| Essais des agents | la première langue du jeu, ou `--language`, voir [agent-tools.md](agent-tools.fr.md) | ✓ |
+
 ## Librairies partagées
 
 Une librairie est un module WebAssembly copié dans la cartouche. Le même fichier sert à tous les langages, et une nouvelle
@@ -64,6 +77,10 @@ version ne change aucun ancien jeu.
 Les fonctions de `voxel` sont décrites dans `software/libraries/voxel/typescript/voxel.d.ts`.
 
 ## Fonctions du contrat
+
+| Fonction | Rôle |
+|---|---|
+| `language(text, text_len)` | écrit la langue choisie par la console, une de `languages=`, et renvoie sa longueur ; 0 pour un jeu sans cette ligne |
 
 Un script ne peut pas importer une librairie lui-même, car son moteur est compilé d'avance. Il l'appelle par ces fonctions,
 que l'outil d'assemblage cache derrière les vrais noms.

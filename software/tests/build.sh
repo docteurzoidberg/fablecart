@@ -18,5 +18,5 @@ tests/cart.sh ../demos/voxel-flight/game $CARTS/textures.wasm
 # The formats, the gamepads and the mouse. "hidden" is the published form of the same game: no source, no comments, compressed pictures.
 target/release/cart pack $RELEASE/pictures_rust.wasm -o $CARTS/pictures-rust.wasm --files tests/carts/pictures/game
 tests/cart.sh tests/carts/pictures/game $CARTS/pictures-ts.wasm
-for game in duel look; do tests/cart.sh tests/carts/$game/game $CARTS/$game.wasm; done
+for game in duel look names; do tests/cart.sh tests/carts/$game/game $CARTS/$game.wasm; done
 target/release/cart publish $CARTS/pictures-ts.wasm -o $CARTS/pictures-ts-hidden.wasm --compiler build/engine/compiler.wasm

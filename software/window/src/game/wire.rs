@@ -1,7 +1,7 @@
 //! What the window and the game process say to each other. The window never trusts an answer: every size has a limit, and texts
 //! lose their control characters.
 
-use console_core::{BLOCK, HEIGHT, MAX_SAVE, MouseInput, WIDTH, shell::{COVER_COLORS, COVER_HEIGHT, COVER_WIDTH, Cover}};
+use console_core::{BLOCK, Devices, HEIGHT, MAX_SAVE, MouseInput, WIDTH, player, shell::{COVER_COLORS, COVER_HEIGHT, COVER_WIDTH, Cover}};
 use native::machine::Name;
 use std::io::{self, Read, Write};
 
@@ -28,8 +28,9 @@ pub enum Request {
     Known { codes: Vec<Option<Vec<u8>>>, keep: bool },
     /// The code of the game may run from here: nothing that the process gives is kept for another game any more.
     Open,
-    Start { save: Option<Vec<u8>> },
-    Turn { buttons: u64, mouse: MouseInput, draw: bool },
+    /// `languages` are those that the player reads.
+    Start { save: Option<Vec<u8>>, languages: String, devices: Devices },
+    Turn { buttons: u64, mouse: MouseInput, devices: Devices, draw: bool },
     /// What the list of the games shows of this cartridge. The game does not run.
     Card(Vec<u8>),
     /// A picture alone, from the site. It comes alone too, and its answer is a card with nothing else.
@@ -47,7 +48,8 @@ pub enum Answer {
     /// For each program, its translation when it is new.
     Translated(Vec<Option<Vec<u8>>>),
     Ready { title: String, id: String, players: u32 },
-    Started,
+    /// The language that the game was given.
+    Started(String),
     Turn(Turn),
     Card(Card),
     State(Vec<u8>),
@@ -166,10 +168,10 @@ impl Request {
         let mut out = Writer::default();
         match self {
             Self::Cart(bytes) => out.number(0).block(bytes),
-            Self::Start { save } => out.number(1).optional(save.as_deref()),
-            Self::Turn { buttons, mouse, draw } => {
+            Self::Start { save, languages, devices } => out.number(1).optional(save.as_deref()).block(short(languages)).number(player::pack(*devices).into()),
+            Self::Turn { buttons, mouse, devices, draw } => {
                 let (x, y) = mouse.position.unwrap_or_default();
-                out.number(2).number(*buttons).number(u64::from(*draw)).number(u64::from(mouse.position.is_some())).number(u64::from(mouse.available));
+                out.number(2).number(*buttons).number(player::pack(*devices).into()).number(u64::from(*draw)).number(u64::from(mouse.position.is_some())).number(u64::from(mouse.available));
                 [x, y, mouse.motion.0, mouse.motion.1].iter().fold(&mut out, |out, n| out.number(*n as u32 as u64))
             }
             Self::Known { codes, keep } => out.number(3).number(u64::from(*keep)).codes(codes),
@@ -186,12 +188,12 @@ impl Request {
         let mut from = Reader(bytes);
         let request = match from.number()? {
             0 => Self::Cart(from.block(MAX_CART)?.to_vec()),
-            1 => Self::Start { save: from.optional(MAX_SAVE)?.map(<[u8]>::to_vec) },
+            1 => Self::Start { save: from.optional(MAX_SAVE)?.map(<[u8]>::to_vec), languages: from.text()?, devices: player::unpack(from.number()? as u32) },
             2 => {
-                let (buttons, draw, placed, available) = (from.number()?, from.number()? != 0, from.number()? != 0, from.number()? != 0);
+                let (buttons, devices, draw, placed, available) = (from.number()?, player::unpack(from.number()? as u32), from.number()? != 0, from.number()? != 0, from.number()? != 0);
                 let mut next = || from.number().map(|n| n as u32 as i32);
                 let (place, motion) = ((next()?, next()?), (next()?, next()?));
-                Self::Turn { buttons, draw, mouse: MouseInput { position: placed.then_some(place), motion, available } }
+                Self::Turn { buttons, devices, draw, mouse: MouseInput { position: placed.then_some(place), motion, available } }
             }
             3 => {
                 let keep = from.number()? != 0;
@@ -213,7 +215,7 @@ impl Answer {
         let mut out = Writer::default();
         match self {
             Self::Ready { title, id, players } => out.number(0).block(short(title)).block(short(id)).number(u64::from(*players)),
-            Self::Started => out.number(1),
+            Self::Started(language) => out.number(1).block(short(language)),
             Self::Turn(turn) => out.number(2).number(u64::from(turn.frame)).number(u64::from(turn.computed)).number(u64::from(turn.waiting)).number(u64::from(turn.drawn))
                 .number(u64::from(turn.wants_mouse)).number(turn.computing_ns).number(turn.drawing_ns).optional(turn.save.as_deref()),
             Self::Failed(why) => out.number(3).block(short(why)),
@@ -236,7 +238,7 @@ impl Answer {
         let mut from = Reader(bytes);
         let answer = match from.number()? {
             0 => Self::Ready { title: from.text()?, id: from.text()?, players: from.number()?.clamp(1, 4) as u32 },
-            1 => Self::Started,
+            1 => Self::Started(from.text()?),
             2 => Self::Turn(Turn {
                 frame: u32::try_from(from.number()?).ok()?,
                 computed: from.number()? != 0,
@@ -295,7 +297,7 @@ mod tests {
     fn answers_come_back_the_same() {
         for answer in [
             Answer::Ready { title: "Été".into(), id: "ab".into(), players: 2 },
-            Answer::Started,
+            Answer::Started("pt-BR".into()),
             Answer::Turn(Turn { frame: 7, computed: true, waiting: true, drawn: true, wants_mouse: true, computing_ns: 5, drawing_ns: 6, save: Some(vec![1, 2]) }),
             Answer::Failed("stopped".into()),
             Answer::Programs(vec![[1; 32], [2; 32]]),
@@ -335,8 +337,9 @@ mod tests {
     #[test]
     fn requests_come_back_the_same() {
         let mouse = MouseInput { position: Some((-1, 5)), motion: (3, -4), available: true };
-        match Request::decode(&Request::Turn { buttons: 9, mouse, draw: true }.encode()) {
-            Some(Request::Turn { buttons: 9, mouse: again, draw: true }) => assert_eq!(again, mouse),
+        let devices = [console_core::Device::Xbox; 4];
+        match Request::decode(&Request::Turn { buttons: 9, mouse, devices, draw: true }.encode()) {
+            Some(Request::Turn { buttons: 9, mouse: again, devices: held, draw: true }) => assert_eq!((again, held), (mouse, devices)),
             _ => panic!("another request"),
         }
     }

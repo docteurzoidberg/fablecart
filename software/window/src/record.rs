@@ -2,7 +2,7 @@
 //! `core/src/input.rs`.
 
 use crate::inputs::BUTTONS;
-use console_core::{MouseInput, base64};
+use console_core::{Devices, MouseInput, base64};
 use std::{fs, path::{Path, PathBuf}};
 
 /// Frames between two writings of the file: a window that is killed loses less than this.
@@ -15,6 +15,8 @@ pub struct Recorder {
     rules: String,
     reason: String,
     save: String,
+    language: String,
+    devices: Devices,
     from: u32,
     held: u64,
     place: Option<(i32, i32)>,
@@ -39,12 +41,17 @@ impl Recorder {
         let numbers = fs::read_dir(folder).into_iter().flatten().flatten().filter_map(|f| f.path().file_stem()?.to_str()?.parse::<u32>().ok());
         let file = folder.join(format!("{}.inputs", numbers.max().unwrap_or(0) + 1));
         let name = file.to_string_lossy().into_owned();
-        Self { file, name, rules: String::new(), reason: String::new(), save: String::new(), from: 0, held: 0, place: None, refused_from: None, last: 0, played: false }
+        Self { file, name, rules: String::new(), reason: String::new(), save: String::new(), language: String::new(), devices: Devices::default(), from: 0, held: 0, place: None, refused_from: None, last: 0, played: false }
     }
 
     /// The game starts with this save.
     pub fn found(&mut self, save: &[u8]) {
         self.save = format!("save {}\n", base64(save));
+    }
+
+    /// The game was given this language, or none.
+    pub fn speaks(&mut self, language: &str) {
+        self.language = if language.is_empty() { String::new() } else { format!("language {language}\n") };
     }
 
     fn rule(&mut self, line: &str) {
@@ -54,7 +61,13 @@ impl Recorder {
     }
 
     /// The game is about to play this frame. `wanted`: it asks to hold the mouse.
-    pub fn hold(&mut self, frame: u32, buttons: u64, mouse: MouseInput, wanted: bool) {
+    pub fn hold(&mut self, frame: u32, buttons: u64, mouse: MouseInput, wanted: bool, devices: Devices) {
+        for (player, device) in (1..).zip(devices).filter(|(player, device)| self.devices[player - 1] != *device) {
+            // Not a rule: what the player holds is not a game yet.
+            let player = if player == 1 { String::new() } else { format!("{player}:") };
+            self.rules += &format!("{frame} device {player}{}\n", device.name());
+        }
+        self.devices = devices;
         let refused = wanted && !mouse.available;
         if !refused && let Some(line) = self.refusal() {
             self.rule(&line);
@@ -91,7 +104,7 @@ impl Recorder {
 
     fn text(&self) -> String {
         let open: String = [self.holding(), self.refusal()].into_iter().flatten().map(|line| line + "\n").collect();
-        format!("# Replay with: fablecart run --inputs {} --frames {}\n{}{}{}{open}", self.name, self.last + 1, self.reason, self.save, self.rules)
+        format!("# Replay with: fablecart run --inputs {} --frames {}\n{}{}{}{}{open}", self.name, self.last + 1, self.reason, self.save, self.language, self.rules)
     }
 
     pub fn stopped(&mut self, why: &str) {
@@ -114,7 +127,7 @@ impl Recorder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use console_core::InputScript;
+    use console_core::{Device, InputScript};
 
     #[test]
     fn a_recording_gives_the_same_game() {
@@ -132,16 +145,19 @@ mod tests {
         ];
         let mut recorder = Recorder::new(Path::new("no-such-folder"));
         recorder.found(b"kept");
+        recorder.speaks("pt-BR");
+        let devices = |frame: usize| [Device::Keyboard, if frame < 4 { Device::Gamepad } else { Device::Xbox }, Device::Gamepad, Device::Gamepad];
         for (frame, (buttons, mouse, wanted)) in game.iter().enumerate() {
-            recorder.hold(frame as u32, *buttons, *mouse, *wanted);
+            recorder.hold(frame as u32, *buttons, *mouse, *wanted, devices(frame));
         }
         let text = recorder.text();
         assert!(text.starts_with("# Replay with: fablecart run --inputs no-such-folder/1.inputs --frames 8\n"), "{text}");
         let script = InputScript::parse(&text).unwrap();
-        assert_eq!(script.save.as_deref(), Some(&b"kept"[..]));
+        assert_eq!((script.save.as_deref(), script.language.as_deref()), (Some(&b"kept"[..]), Some("pt-BR")));
         for (frame, (buttons, mouse, wanted)) in game.iter().enumerate() {
             let again = script.mouse(frame as u32);
             assert_eq!(script.buttons(frame as u32), *buttons, "{frame}: {text}");
+            assert_eq!(script.devices(frame as u32), devices(frame), "{frame}: {text}");
             assert_eq!(again.motion, if *wanted { mouse.motion } else { (0, 0) }, "{frame}: {text}");
             assert_eq!(again.available, !*wanted || mouse.available, "{frame}: {text}");
             assert!(again.position == mouse.position || mouse.available, "{frame}: {text}");
@@ -151,7 +167,7 @@ mod tests {
     #[test]
     fn a_game_where_nobody_plays_has_no_file() {
         let mut recorder = Recorder::new(Path::new("no-such-folder"));
-        (0..EVERY * 2).for_each(|frame| recorder.hold(frame, 0, MouseInput::default(), false));
+        (0..EVERY * 2).for_each(|frame| recorder.hold(frame, 0, MouseInput::default(), false, [Device::Keyboard; 4]));
         assert_eq!(recorder.write(), None);
     }
 }

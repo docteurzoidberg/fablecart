@@ -68,6 +68,7 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 | `data/` | what the games keep for their player: no update touches it. For the future program with a window | ◐ step D3 |
 | `translated/` | programs of the games, already translated for this processor so that they open at once: the engine of TypeScript when the console is installed, the others at their first opening. 200 MB at most; made again when it is missing. For the same program | ◐ step D3 |
 | `data/played.txt` | when each game was played last, for the order of the menu: one line for each, seconds then path | ◐ step D3 |
+| `data/options.txt` | what the player chose in OPTIONS, `name=value`: full screen, volume, 60 or 30 pictures a second, what opens the menu during a game, language of the games, start animation. What is not understood keeps its usual value | ◐ step D3 |
 | `data/online/SITE/` | the games downloaded from the menu, `ID.wasm`: only whole ones, with the fingerprint that the site gave | ◐ step D3 |
 | `data/states/` | the states of each game, in a folder with its id: `auto.state`, written when the player leaves, and `1.state` to `4.state`. A small picture, then the usual file of a state | ◐ step D3 |
 
@@ -111,6 +112,7 @@ For the tests of the console: the cartridge is played as it is, from any folder,
 | `--load FILE` | starts from a state |
 | `--rewind-to N` | at the end, goes back to frame N, replays and compares |
 | `--start-save FILE`, `--end-save FILE` | save of the player found by the game at the start, and written at the end |
+| `--language NAME` | language of the player, among those of the game; the first of them when missing |
 | `--history` | measures the cost of a history frame by frame |
 | `--points FILE` | writes the work of each frame, in [points](cpu.md) |
 | `--turns FILE` | writes how long each frame lasts, in turns of the console: more than one for a game that is [too heavy](cpu.md) |

@@ -223,6 +223,7 @@ impl Console {
         self.mouse.refused = refuses_mouse(&files);
         self.log_refused = refuses_log(&files);
         self.pace.fps = fps(&files);
+        (self.languages, self.language) = (languages(&files), 0);
         self.library.files = files;
     }
 
@@ -548,6 +549,11 @@ fn card(files: &Files) -> Option<card::Card> {
 /// Players that `cart.txt` announces, or 0 without this file.
 pub(crate) fn players(files: &Files) -> u32 {
     card(files).map_or(0, |card| card.players)
+}
+
+/// Languages of the texts of the game, those of `cart.txt`.
+pub(crate) fn languages(files: &Files) -> Vec<String> {
+    card(files).map_or(Vec::new(), |card| card.languages)
 }
 
 /// Frames per second that `cart.txt` asks for.

@@ -1,7 +1,7 @@
-//! Plays a cartridge in a window, without a browser. The game runs in another process, which has no right at all.
+//! Plays a cartridge in a window, without a browser. The game runs in another program, fablecart-game, which has no right at all.
 //!
 //! fablecart-window [CART.wasm] [--fullscreen] [--mute] [--saves DIR] [--states DIR] [--record DIR] [--translated DIR] [--played FILE]
-//!                  [--site ADDRESS --online DIR]
+//!                  [--site ADDRESS --online DIR] [--options FILE]
 //!                  [--inputs FILE] [--frames N] [--picture FILE] [--report FILE] [--pictures N]
 //! fablecart-window --prepare DIR ENGINE.wasm [LIBRARY.wasm]...
 //!
@@ -13,6 +13,7 @@
 //! --translated keeps there the programs translated for this processor: the next opening is much shorter.
 //! --played remembers there when each game was played.
 //! --site is where the menu finds the games of others, --online where they stay on this computer.
+//! --options keeps there what the player chooses for the console. Without it, a choice lasts as long as the window.
 //! --prepare does it before the first game, without a window, for the engine of the games in TypeScript: alone, then with each library.
 //! For the tests and the measures, without the start of the console: --inputs plays a recording at normal speed, --frames leaves after N frames, --picture keeps the last picture as raw RGBA,
 //! --report writes the times of every frame. --pictures shows N pictures a second at most: the game keeps its speed. --mute plays silence: the
@@ -20,7 +21,6 @@
 //!
 //! Ends with the code 3 when no window can be opened: whoever started it can then do something else.
 
-mod game;
 mod inputs;
 mod library;
 mod measures;
@@ -35,13 +35,11 @@ mod screen;
 mod sdl;
 mod speaker;
 mod states;
-mod translated;
 mod words;
 
-use console_core::{InputScript, LIBRARY_PREFIX, TURNS_PER_SECOND, pack};
-use game::link::Link;
+use console_core::{InputScript, LIBRARY_PREFIX, TURNS_PER_SECOND, pack, shell::Options};
 use std::{error::Error, fs, path::{Path, PathBuf}, process::ExitCode};
-use translated::Translated;
+use window::{game::{self, link::Link}, translated::{self, Translated}};
 
 const NO_WINDOW: u8 = 3;
 
@@ -59,6 +57,7 @@ pub struct Args {
     /// The site of the games, and where they stay on this computer. Without both, the menu says that the site does not answer.
     pub site: Option<String>,
     pub online: Option<PathBuf>,
+    pub options: Option<PathBuf>,
     pub script: Option<InputScript>,
     pub frames: Option<u32>,
     pub picture: Option<PathBuf>,
@@ -75,7 +74,7 @@ pub struct Args {
 impl Args {
     fn parse(list: &[String]) -> Result<Self, Box<dyn Error>> {
         let mut args = Self {
-            cart: None, fullscreen: false, mute: false, saves: None, states: None, record: None, translated: None, played: None, site: None, online: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
+            cart: None, fullscreen: false, mute: false, saves: None, states: None, record: None, translated: None, played: None, site: None, online: None, options: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
             #[cfg(feature = "trials")]
             typed: Vec::new(),
         };
@@ -92,6 +91,7 @@ impl Args {
                 "--played" => args.played = Some(value()?.into()),
                 "--site" => args.site = Some(value()?.clone()),
                 "--online" => args.online = Some(value()?.into()),
+                "--options" => args.options = Some(value()?.into()),
                 "--inputs" => {
                     let file = value()?;
                     args.script = Some(InputScript::parse(&fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?)?);
@@ -143,8 +143,10 @@ fn prepare(folder: &Path, engine: &str, libraries: &[String]) -> Result<(), Box<
 
 fn main() -> ExitCode {
     let list: Vec<String> = std::env::args().skip(1).collect();
-    if let [first, trial, rest @ ..] = &list[..] && first == game::process::PROCESS {
-        game::process::main(trial, rest);
+    #[cfg(feature = "trials")]
+    if let [first, folder, port] = &list[..] && first == "--probe" {
+        window::game::trials::probe(folder, port);
+        return ExitCode::SUCCESS;
     }
     let failed = |error: &dyn std::fmt::Display, code: u8| {
         eprintln!("error: {error}");
@@ -165,7 +167,9 @@ fn main() -> ExitCode {
         Ok(ready) => ready,
         Err(error) => return failed(&error, 1),
     };
-    let mut screen = match screen::Screen::open(args.fullscreen) {
+    let mut options = args.options.as_ref().and_then(|place| fs::read_to_string(place).ok()).map(|text| Options::parse(&text)).unwrap_or_default();
+    options.full_screen |= args.fullscreen;
+    let mut screen = match screen::Screen::open(options, args.options.clone()) {
         Ok(screen) => screen,
         Err(error) => return failed(&error, NO_WINDOW),
     };

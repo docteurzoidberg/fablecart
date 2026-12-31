@@ -10,6 +10,8 @@ let buttons = [0, 0];
 let tapped = [0, 0];
 // Movements add up until a frame takes them.
 let mouse = { x: -1, y: -1, dx: 0, dy: 0, held: false };
+// What each player holds.
+let devices = ["keyboard", "gamepad", "gamepad", "gamepad"];
 let giveSave;
 const playerSave = new Promise((resolve) => (giveSave = resolve));
 // The player stopped the game for a moment: no frame is played, and the game does not know it.
@@ -23,7 +25,7 @@ const guarded = async (place, call, held) => {
   return result;
 };
 
-async function start({ core, cart, script, frames, canvas, state, saveAt, speaker, counted, live, load }) {
+async function start({ core, cart, script, frames, canvas, state, saveAt, speaker, counted, live, load, languages }) {
   const onLog = (text) => postMessage({ type: "log", text });
   const onSave = (bytes) => postMessage({ type: "save", bytes });
   const console_ = await guarded("loading", () => loadConsole(core, cart, onLog, onSave, counted)).catch(async (error) => {
@@ -33,13 +35,16 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   // The page knows where the save of this game is.
   postMessage({ type: "card", card: console_.card });
   const save = await playerSave;
-  await guarded("init", () => console_.init(save));
+  // A replay is the same for everybody: only its script says who plays.
+  const replays = frames > 0 || live > 0;
+  if (replays) console_.loadScript(script);
+  await guarded("init", () => console_.init(save, replays ? {} : { languages, devices }));
+  postMessage({ type: "language", language: console_.language });
   const context = canvas.getContext("2d");
   const show = () => context.putImageData(new ImageData(console_.pixels(), WIDTH, HEIGHT), 0, 0);
 
   if (frames > 0) {
     // Test mode: scheduled inputs, no pacing, one hash per frame.
-    console_.loadScript(script);
     const hashes = [];
     const points = [];
     const times = [];
@@ -95,7 +100,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   const takeInputs = () => {
     const wanted = console_.wantsMouse();
     const [dx, dy] = wanted ? [Math.trunc(mouse.dx), Math.trunc(mouse.dy)] : [0, 0];
-    const inputs = { frame: console_.frameNumber, buttons: buttons.map((mask, i) => (mask | tapped[i]) >>> 0), mouse: { ...mouse, dx, dy }, wanted };
+    const inputs = { frame: console_.frameNumber, buttons: buttons.map((mask, i) => (mask | tapped[i]) >>> 0), mouse: { ...mouse, dx, dy }, wanted, devices };
     tapped = [0, 0];
     mouse = { ...mouse, dx: wanted ? mouse.dx - dx : 0, dy: wanted ? mouse.dy - dy : 0 };
     return inputs;
@@ -116,7 +121,6 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   };
   // Replays inputs at normal speed, picture and sound included, to measure what a player would see.
   const seen = live > 0 ? { times: [], shows: [], shown: [], upTo: [] } : undefined;
-  if (seen) console_.loadScript(script);
   /** `now` is the time of the picture of the screen, more regular than the time of this call. */
   const loop = async (now) => {
     if (paused) {
@@ -145,7 +149,7 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
         continue;
       }
       const held = takeInputs();
-      await guarded(`update, frame ${held.frame}`, () => console_.frame(held.buttons, held.mouse), held);
+      await guarded(`update, frame ${held.frame}`, () => console_.frame(held.buttons, held.mouse, held.devices), held);
       weigh();
       if (console_.wantsMouse() !== wanted) {
         wanted = !wanted;
@@ -181,6 +185,7 @@ onmessage = ({ data }) => {
     buttons = data.buttons;
     tapped = tapped.map((mask, i) => mask | buttons[i]);
   }
+  if (data.type === "devices") devices = data.devices;
   if (data.type === "pause") paused = true;
   if (data.type === "resume") {
     paused = false;

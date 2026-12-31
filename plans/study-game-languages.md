@@ -1,6 +1,6 @@
 ---
 kind: study
-status: waiting
+status: done
 created: 2026-12-31
 updated: 2026-12-31
 ---
@@ -75,6 +75,17 @@ Estimé, pas mesuré : l'effort, et le risque de textes qui débordent.
 6. Quelles polices fournir pour les autres alphabets : grec, cyrillique, japonais ? (recommandation : aucune pour la v0, le jeu apporte la sienne ; à étudier avec la taille en mémoire vidéo)
 7. L'agent propose-t-il plusieurs langues de lui-même, ou seulement si le joueur le demande ? (recommandation : il le propose une fois, quand le jeu est fini)
 8. Si elle est retenue, la faire dans la même étape que P8g ? (recommandation : oui, les deux posent la même question des parties rejouées)
+
+## Réponses de l'utilisateur, 2026-12-31
+
+1. **C** : `languages=` dans `cart.txt`, et `language()`.
+2. Fixée au démarrage du jeu.
+3. Une fois pour tous les jeux : celle de l'ordinateur, modifiable dans OPTIONS.
+4. Un joueur n'ouvre que ses propres états ; s'il a changé de langue depuis, l'état ouvert reprend dans la sienne.
+5. Un seul titre et une seule jaquette.
+6. Aucun autre alphabet pour la v0.
+7. L'agent propose des traductions une seule fois, quand le jeu est fini.
+8. Avec P8g, dans la 0.2.0.
 
 ## Hors périmètre
 

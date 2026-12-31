@@ -68,6 +68,7 @@ Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décomp
 | `data/` | ce que les jeux gardent pour leur joueur : aucune mise à jour n'y touche. Pour la future version avec fenêtre | ◐ étape D3 |
 | `translated/` | programmes des jeux, déjà traduits pour ce processeur pour qu'ils s'ouvrent aussitôt : le moteur de TypeScript à l'installation de la console, les autres à leur première ouverture. 200 Mo au plus ; refait s'il manque. Pour la même version | ◐ étape D3 |
 | `data/played.txt` | quand chaque jeu a été joué pour la dernière fois, pour l'ordre du menu : une ligne chacun, secondes puis chemin | ◐ étape D3 |
+| `data/options.txt` | ce que le joueur a choisi dans OPTIONS, `nom=valeur` : plein écran, volume, 60 ou 30 images par seconde, ce qui ouvre le menu en jeu, langue des jeux, animation du démarrage. Ce qui n'est pas compris garde sa valeur habituelle | ◐ étape D3 |
 | `data/online/SITE/` | les jeux téléchargés depuis le menu, `ID.wasm` : seulement des jeux entiers, avec l'empreinte donnée par le site | ◐ étape D3 |
 | `data/states/` | les états de chaque jeu, dans un dossier à son identifiant : `auto.state`, écrit quand le joueur quitte, et `1.state` à `4.state`. Une petite image, puis le fichier habituel d'un état | ◐ étape D3 |
 
@@ -111,6 +112,7 @@ Pour les essais de la console : la cartouche est jouée telle quelle, depuis n'i
 | `--load FICHIER` | part d'un état |
 | `--rewind-to N` | à la fin, revient à l'image N, rejoue et compare |
 | `--start-save FICHIER`, `--end-save FICHIER` | sauvegarde du joueur que le jeu trouve au départ, et celle qu'il laisse à la fin |
+| `--language NOM` | langue du joueur, parmi celles du jeu ; la première du jeu sans cette option |
 | `--history` | mesure le coût d'un historique image par image |
 | `--points FILE` | écrit le travail de chaque image, en [points](cpu.fr.md) |
 | `--turns FILE` | écrit la durée de chaque image, en tours de la console : plus d'un pour un jeu [trop lourd](cpu.fr.md) |

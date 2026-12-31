@@ -8,7 +8,8 @@
   `image("castle.stone")`. `for (const { column, row } of mapCells("hall", "L"))` finds what was drawn with an L.
 - `text("PAUSE", 100, 90, -1, { font: "title", zoom: 2 })` writes with a font of the game, `color("navy")` is the number of a named color,
   `mixPalettes("day", "night", 0.5)` stops halfway.
-- `button("a", 2)` is the button of player 2. `save({ best: 12 })` keeps any value that JSON can write, `load<{ best: number }>()` gives it back.
+- `button("a", 2)` is the button of player 2. `buttonName("a")` is what this player reads on it, `buttonName("a", 2)` for player 2, `buttonName("cross")` for
+  the whole cross, and `language()` one of the `languages=` of `cart.txt`. `save({ best: 12 })` keeps any value that JSON can write, `load<{ best: number }>()` gives it back.
 - Sounds: `loadSounds("sounds.txt")`. WAV files of `game/` are packed too.
 - Only the language itself: no DOM, no timers, no npm. `enum`, `namespace` and constructor parameters with `private` are refused; types
   are checked with `strict`.

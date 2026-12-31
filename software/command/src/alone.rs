@@ -3,7 +3,7 @@
 //! fablecart run CART.wasm [--frames N] [--inputs FILE] [--hashes FILE] [--picture-hashes FILE] [--png FILE]
 //! [--save-at N --save FILE] [--load FILE] [--rewind-to N] [--history]
 //! [--wav FILE] [--sound-report FILE] [--json FILE] [--log FILE] [--shots LIST --shots-dir DIR]
-//! [--start-save FILE] [--end-save FILE] [--points FILE] [--turns FILE] [--times FILE] [--uncounted]
+//! [--start-save FILE] [--end-save FILE] [--language NAME] [--points FILE] [--turns FILE] [--times FILE] [--uncounted]
 //!
 //! --frames is the number of the last frame, also after --load.
 //! --hashes covers the screen, the palette and the sound. --picture-hashes only covers what the player sees: two games
@@ -13,6 +13,7 @@
 //! --shots writes one PNG per frame of the list, such as 60,120,200-260/20, and a sheet with all of them.
 //! --json writes everything an agent wants to know about the run, even when the cartridge fails.
 //! --start-save gives the game what it kept for its player, --end-save writes what it keeps at the end.
+//! --language is the one of the player, among those of the game; it goes before the one of --inputs.
 //! --log writes every message of the game, one per line, with its frame.
 //! --points writes the work of each frame, in points: it is the same on every machine. --turns writes how long each frame lasts,
 //! in turns of the console, 60 a second: more than one when the work is above the limit.
@@ -44,6 +45,7 @@ pub struct Options {
     shots: Vec<u32>,
     shots_dir: String,
     start_save: Option<String>,
+    language: Option<String>,
     end_save: Option<String>,
     points: Option<String>,
     turns: Option<String>,
@@ -60,7 +62,7 @@ pub fn parse(list: &[String]) -> Result<Options, String> {
     let mut args = Options {
         cart: String::new(), frames: 600, inputs: None, hashes: None, picture_hashes: None, png: None,
         save: None, save_at: None, load: None, rewind_to: None, history: false, wav: None, sound_report: None,
-        json: None, log: None, shots: Vec::new(), shots_dir: ".".into(), start_save: None, end_save: None,
+        json: None, log: None, shots: Vec::new(), shots_dir: ".".into(), start_save: None, language: None, end_save: None,
         points: None, turns: None, times: None, counted: true,
     };
     let mut list = list.iter().cloned();
@@ -85,6 +87,7 @@ pub fn parse(list: &[String]) -> Result<Options, String> {
             "--shots" => args.shots = frame_list(&value()?)?,
             "--shots-dir" => args.shots_dir = value()?,
             "--start-save" => args.start_save = Some(value()?),
+            "--language" => args.language = Some(value()?),
             "--end-save" => args.end_save = Some(value()?),
             "--wav" => args.wav = Some(value()?),
             "--sound-report" => args.sound_report = Some(value()?),
@@ -134,6 +137,13 @@ pub fn run(args: &Options, notes: &mut Vec<String>) -> Result<(), Box<dyn Error>
     if let Some(save) = save.as_ref().or(script.save.as_ref()) {
         machine.live.store.data_mut().console.insert_save(save);
     }
+    let language = args.language.as_ref().or(script.language.as_ref());
+    let console = &mut machine.live.store.data_mut().console;
+    let found = console.insert_language(language.map_or("", String::as_str));
+    if let Some(wanted) = args.language.as_ref().filter(|_| !found) {
+        return Err(format!("--language {wanted}: the game does not have it, see the line languages= of its cart.txt").into());
+    }
+    machine.insert_devices(script.devices(0));
     let result = play(args, &script, &mut machine, &mut report, notes);
     notes.splice(0..0, machine.messages.iter().map(|(_, text)| text.clone()));
     if let Some(path) = &args.log {

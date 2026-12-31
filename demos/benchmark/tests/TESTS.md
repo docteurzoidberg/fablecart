@@ -3,7 +3,7 @@
 ## Every function
 - Checks: every function of the console answers as expected, then the five scenes and the results are shown
 - Run: fablecart run --inputs tests/everything.inputs --frames 4400 --shots 30,200,250,300,340,420,500,600,745,783,960,1100,1160,1240,1400,2000,2600,3100,3700,4380
-- Expect: answers last = 19
+- Expect: answers last = 21
 - Expect: wrong answers max = 0
 - Expect: part max = 12
 - Expect: runs = 1

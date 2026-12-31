@@ -53,7 +53,6 @@ impl Drop for Job {
 pub struct Online {
     site: Site,
     /// Language of the player, for the descriptions.
-    language: String,
     listed: Vec<Listed>,
     /// Those whose cover was asked for once.
     seen: HashSet<usize>,
@@ -162,18 +161,18 @@ fn fingerprint(bytes: &[u8]) -> String {
 }
 
 /// In the language of the player, or else in English, the one of the menus, or else as its author wrote it first.
-fn description(game: &Value, language: &str) -> String {
+fn description(game: &Value, languages: &str) -> String {
     let all: Vec<(&str, &str)> = game["descriptions"].as_array().into_iter().flatten().filter_map(|one| Some((one["language"].as_str()?, one["text"].as_str()?))).collect();
     let name = |language: &str| language.split(['-', '_']).next().unwrap_or_default().to_ascii_lowercase();
-    let found = [language, "en"].iter().find_map(|wanted| all.iter().find(|(own, _)| name(own) == name(wanted)));
+    let found = languages.split(',').chain(["en"]).find_map(|wanted| all.iter().find(|(own, _)| name(own) == name(wanted)));
     let text = found.map(|(_, text)| *text).or(game["description"].as_str()).unwrap_or_default();
     text.chars().filter(|c| !c.is_control()).take(160).collect()
 }
 
 impl Online {
-    pub fn new(site: Site, language: String) -> Self {
+    pub fn new(site: Site) -> Self {
         let (to, from) = channel();
-        Self { site, language, listed: Vec::new(), seen: HashSet::new(), work: None, cover: None, turn: 0, percent: Arc::default(), to, from }
+        Self { site, listed: Vec::new(), seen: HashSet::new(), work: None, cover: None, turn: 0, percent: Arc::default(), to, from }
     }
 
     /// The file of a game of the list that is on this computer.
@@ -190,8 +189,8 @@ impl Online {
         job
     }
 
-    /// Before each picture: gives the menu what came, and asks for what the player wants.
-    pub fn turn(&mut self, shell: &mut Shell) {
+    /// Before each picture: gives the menu what came, and asks for what the player wants. `languages` are those that they read.
+    pub fn turn(&mut self, shell: &mut Shell, languages: &str) {
         while let Ok((turn, answer)) = self.from.try_recv() {
             if let Answer::Cover(..) = answer {
                 self.cover = None;
@@ -208,8 +207,8 @@ impl Online {
                 self.begin();
                 self.listed.clear();
                 self.seen.clear();
-                let language = self.language.clone();
-                self.work = Some(self.start(self.turn, move |site, stop| Answer::List(site.list(&language, stop).map_err(|_| CONNECTION.into()))));
+                let languages = languages.to_owned();
+                self.work = Some(self.start(self.turn, move |site, stop| Answer::List(site.list(&languages, stop).map_err(|_| CONNECTION.into()))));
             }
             Some(Want::Get(index)) => {
                 self.begin();
@@ -371,7 +370,7 @@ mod tests {
         let begin = Instant::now();
         while !ready(shell) {
             let turn = Instant::now();
-            online.turn(shell);
+            online.turn(shell, "");
             shell.turn(0, MouseInput::default());
             assert!(turn.elapsed() < Duration::from_millis(500), "the menu waits");
             assert!(begin.elapsed() < Duration::from_secs(20), "nothing comes");
@@ -384,17 +383,17 @@ mod tests {
         let (address, files) = serve();
         let folder = folder("silent");
         let mut shell = Shell::new("0.2.0", "");
-        let mut online = Online::new(Site::new(&address, &folder).unwrap(), String::new());
+        let mut online = Online::new(Site::new(&address, &folder).unwrap());
         let press = |shell: &mut Shell, button: u32| {
             shell.turn(1 << button, MouseInput::default());
             shell.turn(0, MouseInput::default());
         };
         put(&files, "/api/v1/games?page=1", 0, "");
         [4, 3, 4].into_iter().for_each(|button| press(&mut shell, button));
-        online.turn(&mut shell);
+        online.turn(&mut shell, "");
         assert!(online.work.is_some());
         press(&mut shell, 5);
-        online.turn(&mut shell);
+        online.turn(&mut shell, "");
         assert!(online.work.is_none());
         page(&files, 1, 1, &[game("one", b"1")]);
         press(&mut shell, 4);

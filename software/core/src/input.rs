@@ -6,8 +6,11 @@
 //! The mouse: `20 mouse 120,80` places it, and it stays there. `40-80 mouse 120,80 to 200,90` moves it in a straight line.
 //! For a game that holds it, `40-80 move 3,-1` is its movement on each frame, and `90-120 uncaptured` the frames where the
 //! game asks for it without getting it, as when the player pressed Escape.
+//!
+//! `language en` is the language of the player. `0 device keyboard`, `300 device 2:xbox`: what a player holds from this frame on, for the names of the
+//! buttons. Without these lines, the first language of the game, and the names of the console.
 
-use crate::{HEIGHT, MouseInput, WIDTH, card::MAX_PLAYERS, mouse::CLICK};
+use crate::{Device, Devices, HEIGHT, MouseInput, WIDTH, card::MAX_PLAYERS, mouse::CLICK};
 
 const NAMES: [&str; 14] = ["left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r", "click", "rightclick"];
 /// Room of each player in the mask of all buttons.
@@ -34,8 +37,12 @@ pub struct InputScript {
     places: Vec<Span>,
     moves: Vec<Span>,
     uncaptured: Vec<Span>,
+    /// From which frame, and which player.
+    devices: Vec<(u32, usize, Device)>,
     /// Save of the player when the game started.
     pub save: Option<Vec<u8>>,
+    /// Those that the player reads, the preferred one first.
+    pub language: Option<String>,
 }
 
 impl InputScript {
@@ -50,7 +57,11 @@ impl InputScript {
                 script.save = Some(from_base64(save.trim()).ok_or(format!("input line {}: this save is damaged", index + 1))?);
                 continue;
             }
-            if let Some(done) = script.parse_mouse(line) {
+            if let Some(language) = line.strip_prefix("language ") {
+                script.language = Some(language.trim().into());
+                continue;
+            }
+            if let Some(done) = script.parse_device(line).or_else(|| script.parse_mouse(line)) {
                 done.map_err(|expected| format!("input line {}: expected {expected}, got `{line}`", index + 1))?;
                 continue;
             }
@@ -65,7 +76,30 @@ impl InputScript {
             // For the same frame, the last line wins.
             spans.sort_by_key(|span| span.0);
         }
+        script.devices.sort_by_key(|device| device.0);
         Ok(script)
+    }
+
+    /// Nothing when the line is not about a device, or what it should have been.
+    fn parse_device(&mut self, line: &str) -> Option<Result<(), String>> {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let [frame, "device", rest @ ..] = &words[..] else { return None };
+        let device = |text: &str| {
+            let (player, name) = text.split_once(':').unwrap_or(("1", text));
+            let player = player.parse().ok().filter(|player| (1..=MAX_PLAYERS as usize).contains(player))?;
+            Some((frame.parse().ok()?, player - 1, Device::find(name)?))
+        };
+        let found = if let [text] = rest { device(text) } else { None };
+        Some(found.map(|device| self.devices.push(device)).ok_or_else(|| format!("`frame device NAME` or `frame device 2:NAME`, with {}", Device::names())))
+    }
+
+    /// What each player holds on a frame.
+    pub fn devices(&self, frame: u32) -> Devices {
+        let mut devices = Devices::default();
+        for (_, player, device) in self.devices.iter().take_while(|(from, ..)| *from <= frame) {
+            devices[*player] = *device;
+        }
+        devices
     }
 
     /// Nothing when the line is not about the mouse, or what it should have been.
@@ -190,6 +224,19 @@ mod tests {
         for (line, expected) in [("5 mouse 320,0", "from 0,0 to 319,239"), ("5 mouse", "frame mouse"), ("9-5 mouse 1,1", "frame mouse"), ("5 move 1", "move x,y"), ("5 uncaptured 3", "uncaptured"), ("5 2:click", "buttons"), ("5 mouse 1,1 2,2", "to x,y")] {
             let error = InputScript::parse(line).err().unwrap();
             assert!(error.contains(expected) && error.contains(line), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_recording_says_what_the_players_hold_and_read() {
+        use Device::{Gamepad, Keyboard, Nintendo, Xbox};
+        let script = InputScript::parse("language en-GB,fr\n300 device xbox\n0 device keyboard\n20 device 2:nintendo\n5 a").unwrap();
+        assert_eq!(script.language.as_deref(), Some("en-GB,fr"));
+        assert_eq!([0, 20, 300].map(|frame| script.devices(frame)), [[Keyboard, Gamepad, Gamepad, Gamepad], [Keyboard, Nintendo, Gamepad, Gamepad], [Xbox, Nintendo, Gamepad, Gamepad]]);
+        assert_eq!(InputScript::default().devices(7), Devices::default());
+        for line in ["5 device", "5 device phone", "5 device 5:xbox", "5 device 0:xbox", "x device xbox", "5 device xbox xbox"] {
+            let error = InputScript::parse(line).err().unwrap();
+            assert!(error.contains("playstation") && error.contains(line), "{error}");
         }
     }
 

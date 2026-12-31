@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::{Console, sprites_text::Files};
 
-const MAGIC: &[u8; 4] = b"FCS4";
+const MAGIC: &[u8; 4] = b"FCS5";
 /// Memory is stored by pages of this size, and pages full of zeros are skipped.
 pub const PAGE: usize = 4096;
 /// Generous bound on the console part: 1024 images of 256x256, and the planes.
@@ -137,6 +137,7 @@ mod tests {
         console.transform(3, 1.0, 2.0, 3.0, 4.0);
         console.end_frame();
         console.random();
+        console.insert_devices([crate::Device::Xbox; 4]);
         let mut memory = vec![0; 65536];
         memory[5000] = 42;
         let library = ModuleState { globals: vec![], memory: vec![1; 65536] };
@@ -151,6 +152,7 @@ mod tests {
         assert_eq!(state.console.button(2), 1);
         assert_eq!(state.console.random(), console.random());
         assert_eq!(state.console.tile(2, 0, 0), -1);
+        assert_eq!(state.console.button_name(4), "B");
         state.console.sprite(9, 50, 50, 0);
         state.console.end_frame();
         assert_eq!(state.console.screen()[50 * 320 + 51], 5);

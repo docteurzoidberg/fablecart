@@ -1,32 +1,24 @@
 //! The process of the game: wasmtime, the console and the cartridge. It gives its rights up before it reads the first byte of
 //! the cartridge.
 
-use super::{cover, sandbox, shared::Shared, wire::{self, Answer, Card, MAX_CART, MAX_CODE, PICTURE_BYTES, Request, Turn}};
+use super::{cover, shared::Shared, system, wire::{self, Answer, Card, MAX_CART, MAX_CODE, PICTURE_BYTES, Request, Turn}};
 use console_core::{card, prepare, resources, sprites_text::Files};
 use native::machine::{Machine, Opening};
-use std::{error::Error, io::{self, Stdin, Stdout}, os::fd::{FromRawFd, OwnedFd}, time::Instant};
-
-/// Where the window puts the shared memory.
-pub const SHARED_FD: i32 = 3;
-/// First argument of this process.
-pub const PROCESS: &str = "--game-process";
+use std::{error::Error, io::{self, Stdin, Stdout}, time::Instant};
 
 /// The name of its cover in a cartridge.
 const COVER: &str = "*cover.png";
 
 /// Never comes back. `trial` and `rest` are for the tests.
 pub fn main(trial: &str, rest: &[String]) -> ! {
-    // SAFETY: closes what the window did not mean to give, before anything is opened here.
-    unsafe { libc::syscall(libc::SYS_close_range, SHARED_FD + 1, libc::c_uint::MAX, 0) };
     #[cfg(feature = "trials")]
     super::trials::report(trial, rest);
     #[cfg(not(feature = "trials"))]
     let _ = rest;
-    // SAFETY: the window put it there.
-    let shared = Shared::open(&unsafe { OwnedFd::from_raw_fd(SHARED_FD) });
+    let shared = Shared::given();
     let mut wires = Wires { from: io::stdin(), to: io::stdout() };
     let result = shared.map_err(Into::into).and_then(|shared| {
-        sandbox::enter()?;
+        system::close_in()?;
         play(&mut wires, &shared, trial)
     });
     if let Err(error) = result {
@@ -109,18 +101,20 @@ fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn E
     let mut machine = open(wires, &cart)?;
     forget_reports(&mut machine);
     wires.answer(&Answer::Ready { title: card.title, id: card.id, players: card.players })?;
-    let Request::Start { save } = wires.request()? else { return Err("the save comes last".into()) };
+    let Request::Start { save, languages, devices } = wires.request()? else { return Err("the save comes last".into()) };
     if let Some(save) = save {
         machine.live.store.data_mut().console.insert_save(&save);
     }
+    machine.live.store.data_mut().console.insert_language(&languages);
+    machine.insert_devices(devices);
     machine.init()?;
-    wires.answer(&Answer::Started)?;
+    wires.answer(&Answer::Started(machine.console().chosen_language().into()))?;
 
     let mut rgba = vec![0; PICTURE_BYTES];
     let mut undrawn = false;
     loop {
-        let (buttons, mouse, draw) = match wires.request()? {
-            Request::Turn { buttons, mouse, draw } => (buttons, mouse, draw),
+        let (buttons, mouse, devices, draw) = match wires.request()? {
+            Request::Turn { buttons, mouse, devices, draw } => (buttons, mouse, devices, draw),
             Request::Save => {
                 wires.answer(&Answer::State(machine.save()))?;
                 continue;
@@ -137,6 +131,7 @@ fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn E
         let mut turn = Turn { computed: machine.console().waiting() == 0, ..Default::default() };
         let begin = Instant::now();
         if turn.computed {
+            machine.insert_devices(devices);
             machine.compute(buttons, mouse)?;
             machine.messages.clear();
             undrawn = true;

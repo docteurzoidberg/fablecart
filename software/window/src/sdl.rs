@@ -1,5 +1,6 @@
 //! The window, the sound and the gamepads, with SDL3, which is built into the program.
 
+use console_core::Device;
 use sdl3_sys::everything::*;
 use std::{error::Error, ffi::{CStr, CString, c_char, c_int}, mem::MaybeUninit, ptr};
 
@@ -134,18 +135,22 @@ impl Sdl {
         ((date.year, date.month, date.day), (date.hour, date.minute))
     }
 
-    /// The first language that the player has chosen on this computer, such as `fr`. Empty when nobody knows.
-    pub fn language(&self) -> String {
+    /// The languages that the player has chosen on this computer, the preferred one first, such as `fr-FR,en`. Empty when nobody knows.
+    pub fn languages(&self) -> String {
         let mut count = 0;
-        // SAFETY: SDL gives a list of `count` places, which is ours to free, or nothing. The language is always there.
+        // SAFETY: SDL gives a list of `count` places, which is ours to free, or nothing. The language is always there, the country is not.
         unsafe {
             let list = SDL_GetPreferredLocales(&mut count);
             if list.is_null() {
                 return String::new();
             }
-            let language = if count > 0 { CStr::from_ptr((**list).language).to_string_lossy().into_owned() } else { String::new() };
+            // The texts are in the same block as the list: it is freed last.
+            let names: Vec<String> = std::slice::from_raw_parts(list, count as usize).iter().map(|one| {
+                let (language, country) = (text((**one).language), text((**one).country));
+                if country.is_empty() { language } else { format!("{language}-{country}") }
+            }).collect();
             SDL_free(list.cast());
-            language
+            names.join(",")
         }
     }
 
@@ -196,9 +201,28 @@ impl Sdl {
         nearest((real_x, real_y), place(w, h, self.width, self.height), (self.width, self.height))
     }
 
-    pub fn toggle_fullscreen(&self) {
+    pub fn fill_screen(&self, on: bool) {
         // SAFETY: the window is open.
-        unsafe { SDL_SetWindowFullscreen(self.window, SDL_GetWindowFlags(self.window) & SDL_WINDOW_FULLSCREEN == 0) };
+        unsafe { SDL_SetWindowFullscreen(self.window, on) };
+    }
+
+    /// Without this, the screen goes off as the player has chosen for their computer. SDL prevents it from the start.
+    pub fn keep_awake(&self, on: bool) {
+        // SAFETY: the video is open.
+        unsafe {
+            if on != SDL_ScreenSaverEnabled() {
+                return;
+            }
+            if on { SDL_DisableScreenSaver() } else { SDL_EnableScreenSaver() };
+        }
+    }
+
+    /// From 0 to 1.
+    pub fn volume(&self, volume: f32) {
+        if !self.audio.is_null() {
+            // SAFETY: the stream is open.
+            unsafe { SDL_SetAudioStreamGain(self.audio, volume) };
+        }
     }
 
     pub fn held(&self, key: usize) -> bool {
@@ -301,6 +325,21 @@ impl Sdl {
     pub fn pad_button(&self, pad: *mut SDL_Gamepad, button: c_int) -> bool {
         // SAFETY: the pad is open.
         unsafe { SDL_GetGamepadButton(pad, SDL_GamepadButton(button)) }
+    }
+
+    /// What it is, for the names of its buttons.
+    pub fn device(&self, pad: &Pad) -> Device {
+        // Those of `pads.txt` have the names of the console.
+        let Pad::Known(pad) = pad else { return Device::Gamepad };
+        // SAFETY: the pad is open.
+        let (kind, right) = unsafe { (SDL_GetGamepadType(*pad), SDL_GetGamepadButtonLabel(*pad, SDL_GamepadButton::EAST)) };
+        match right {
+            _ if kind == SDL_GamepadType::PS5 => Device::PlayStation5,
+            SDL_GamepadButtonLabel::CIRCLE => Device::PlayStation,
+            SDL_GamepadButtonLabel::A => Device::Nintendo,
+            // Most of the others have the names of the Xbox.
+            _ => Device::Xbox,
+        }
     }
 
     pub fn pad_axis(&self, pad: *mut SDL_Gamepad, axis: c_int) -> i16 {

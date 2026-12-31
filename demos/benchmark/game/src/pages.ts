@@ -1,7 +1,7 @@
 // Every function of the console, called at least once: a page for each part, with what the game can verify by itself.
 // What only an eye or an ear can tell is on the page, and compared from one host to another by the tests.
 import {
-  WINDOW, button, buttonPressed, captureMouse, clear, color, cursor, drawTo, floor, frame, getTile, image, imageSize, load, loadImage, loadPixels, loadSample, loadSounds,
+  WINDOW, button, buttonName, buttonPressed, captureMouse, clear, color, cursor, drawTo, floor, frame, getTile, image, imageSize, language, load, loadImage, loadPixels, loadSample, loadSounds,
   loadSprites, loadWav, log, mapCells, mixPalettes, mouse, planeBitmap, planeColors, planeOff, planeTiles, playMusic, playSound, random, readModel, rect, save, scroll,
   scrollLine, setColor, setMap, setTile, showMap, sprite, stopMusic, stopSound, text, transform, tuneSound, unloadSprites, usePalette, watch,
 } from "cart-sdk";
@@ -163,6 +163,8 @@ const inputs: Page = {
     planeBitmap(0);
     cursor("arrow", { origin: "topleft" });
     const { x, y } = mouse();
+    expect("buttonName", BUTTONS.every((name) => buttonName(name).length > 0 && buttonName(name).length <= 8) && buttonName("cross").length > 0);
+    expect("language", ["en", "fr"].includes(language()));
     expect("mouse", (x === -1 && y === -1) || (x >= 0 && x < 320 && y >= 0 && y < 240));
   },
   play(turn) {
@@ -172,7 +174,7 @@ const inputs: Page = {
       text(`PLAYER ${player}`, 12, y, color("white"));
       BUTTONS.forEach((name, i) => {
         rect(56 + i * 21, y - 4, 20, 13, color(button(name, player) ? "green" : "night"));
-        text(name === "select" ? "SEL" : name.toUpperCase().slice(0, 5), 58 + i * 21, y, color("dim"));
+        text(buttonName(name, player).slice(0, 5), 58 + i * 21, y, color("dim"));
         if (buttonPressed(name, player)) presses++;
       });
     }
@@ -185,6 +187,7 @@ const inputs: Page = {
     text(`MOUSE ${x},${y}  MOVES ${Math.round(dx)},${Math.round(dy)}  ${button("click") ? "CLICK" : ""}${captured ? "  HELD" : ""}`, 12, 150, color("white"));
     text(`${presses} PRESSES`, 12, 164, color("dim"));
     text("THE RIGHT BUTTON OF THE MOUSE HOLDS IT, OR FREES IT", 12, 178, color("dim"));
+    text(language() === "fr" ? "CETTE LIGNE EST DANS LA LANGUE DU JOUEUR" : "THIS LINE IS IN THE LANGUAGE OF THE PLAYER", 12, 192, color("white"));
   },
 };
 

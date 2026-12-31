@@ -4,6 +4,25 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-desktop-app D5, D5b
+
+- **Horloge de WSL** : elle recule d'environ 1,5 s toutes les 30 s sur cet ordinateur. `fablecart build` comparait des dates pour savoir si le dernier essai était celui de cette version, et pouvait taire « jeu trop lourd ». Il compare maintenant l'empreinte de la cartouche jouée (`out/reports/played.sha256`). Confirmé en écrivant le jeu juste avant un recul.
+- **Même cause, pas corrigée** : en Rust, `cargo` compare aussi des dates ; une source écrite juste après une compilation peut être crue inchangée, et l'ancien jeu est joué.
+- **Windows** : archive de 26,3 Mo, tout `tools/trial.py` passé, cinq pannes rattrapées. Personne n'a encore vu la fenêtre ni entendu le son.
+- **Mac** : SDL demande les fichiers d'Apple. Les deux programmes sont compilés sur un Mac de GitHub (travail `mac-window`), puis mis dans les archives.
+
+## 2026-12-31 — plan-desktop-app D3d, D3e, D3f, D5
+
+Écrit d'affilée, sur la branche `window`, pas encore commité.
+
+- **D3d et D3e** : vérification complète passée, sauf deux points corrigés ensuite. Le guide `play-a-game` suivait des fichiers modifiés : relu et corrigé dans les deux langues. `software/tests/command.mjs` échouait en Rust parce que l'horloge de WSL recule d'environ 0,7 s de temps en temps : cargo croyait la source inchangée. L'essai attend maintenant avant d'écrire une source en Rust.
+- **Accident** : en corrigeant cet essai, l'encodage d'un fichier a été perdu ; la cartouche abîmée n'était plus refusée, et une vraie fenêtre est restée ouverte dix minutes sur l'écran de l'utilisateur, avec une ligne dans son `played.txt` (retirée, il n'y avait rien d'autre). Cet essai a maintenant son propre dossier de joueur, ni écran ni son, et une limite de temps. Noté dans le skill `console-check`.
+- **Deux programmes** au lieu d'un : `fablecart-window` (écran, son, joueur) et `fablecart-game` (code du jeu, aucun droit). Sans rien de l'écran dans le second, Windows peut lui fermer aussi cette partie. Ce qui dépend du système est dans `software/window/src/game/system/`.
+- **Archives Linux** : en-têtes d'Ubuntu 22.04 (`tools/linux_headers.py`), glibc 2.31 ou plus récente. 26,8 Mo sur PC, 23,9 Mo sur ARM. SDL laissait `udev` de côté sans le dire ; le contrôle des bibliothèques l'a vu.
+- **Windows** : jeton AppContainer sans aucune capacité, créé avec `CreateAppContainerToken`. La voie habituelle écrit un profil dans le compte de l'utilisateur ; celle-ci ne laisse rien. S'ajoutent un « job » d'un seul processus, la liste exacte des handles, l'interdiction de lancer un programme et l'accès à win32k fermé. Sans administrateur.
+- **Essayé sur le Windows de l'utilisateur**, sans fenêtre ni son : 14 tentatives réussies sans les murs, les 14 refusées avec. Lantern Keep et Voxel Strike donnent la même image que sous Linux après 180 images (0,4 et 1,1 ms par image).
+- **Reste lisible** depuis un jeu échappé, vu dans l'essai séparé : les fichiers de Windows ouverts à tous les programmes (`win.ini`) et la liste des noms de « pipes ».
+
 ## 2026-12-31 — plan-desktop-app D3d
 
 ONLINE, écrit et essayé sur le site local (14 jeux) et, en lecture seule, sur `https://fablecart.tppt.eu` (liste vide).

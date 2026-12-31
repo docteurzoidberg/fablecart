@@ -6,10 +6,10 @@
     "software/web/pause.js": "d6d8f6b0d734",
     "software/web/texts.js": "f730644271cf",
     "software/web/index.html": "3b9e0e60cd71",
-    "software/web/gamepads.js": "c856eb26185c",
+    "software/web/gamepads.js": "6705be59fe7c",
     "software/web/mouse.js": "fb018044cf37",
     "software/web/speaker.js": "57f198d5841c",
     "software/web/whole-screen.js": "144ac807aff1",
-    "software/command/src/player.rs": "6016d8929227"
+    "software/command/src/player.rs": "6fc050cf7ca7"
   }
 }

@@ -1,6 +1,7 @@
 //! The keyboard and the gamepads, as the buttons of the console. Same places as in the page: see `web/gamepads.js`.
 
 use crate::sdl::{Pad, Sdl};
+use console_core::{Device, Devices};
 use std::ffi::c_int;
 
 /// The last two are those of the mouse.
@@ -42,12 +43,28 @@ fn pad_buttons(sdl: &Sdl, pad: &Pad) -> u64 {
     }
 }
 
+/// The player of a gamepad, from 0. Without enough of them for everybody, the keyboard is a player too.
+fn player(index: usize, pads: usize, players: usize) -> usize {
+    if players == 1 { 0 } else { index + usize::from(pads < players) }
+}
+
+/// What each player holds: a gamepad comes before the keyboard, and the first one before the others.
+pub fn devices(pads: &[Device], players: usize) -> Devices {
+    let mut devices = Devices::default();
+    devices[0] = Device::Keyboard;
+    for (index, pad) in pads.iter().enumerate().rev() {
+        if let Some(device) = devices[..players.min(4)].get_mut(player(index, pads.len(), players)) {
+            *device = *pad;
+        }
+    }
+    devices
+}
+
 /// Buttons of all the players, 16 bits each. Alone, the player has the keyboard and every gamepad.
 pub fn held(sdl: &Sdl, pads: &[Pad], players: usize) -> u64 {
     let keyboard = KEYS.iter().filter(|(key, _)| sdl.held(*key)).fold(0, |mask, (_, bit)| mask | 1 << bit);
-    let first = usize::from(pads.len() < players && players > 1);
     pads.iter().enumerate().fold(keyboard, |mask, (index, pad)| {
-        let player = if players == 1 { 0 } else { index + first };
+        let player = player(index, pads.len(), players);
         if player < players { mask | pad_buttons(sdl, pad) << (16 * player) } else { mask }
     })
 }
@@ -55,6 +72,15 @@ pub fn held(sdl: &Sdl, pads: &[Pad], players: usize) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_player_has_the_names_of_their_gamepad() {
+        use Device::{Gamepad, Keyboard, Nintendo, Xbox};
+        assert_eq!(devices(&[], 2), [Keyboard, Gamepad, Gamepad, Gamepad]);
+        assert_eq!(devices(&[Xbox, Nintendo], 1)[0], Xbox);
+        assert_eq!(devices(&[Xbox], 2)[..2], [Keyboard, Xbox]);
+        assert_eq!(devices(&[Xbox, Nintendo, Xbox], 2)[..2], [Xbox, Nintendo]);
+    }
 
     #[test]
     fn unknown_gamepads_come_from_the_file() {

@@ -13,7 +13,7 @@ const BEHIND_COLORS: usize = 256 - BEHIND;
 const LIGHT: u32 = 72;
 /// Frames of the movement of the panel.
 const SLIDE: i32 = 8;
-const ITEMS: [&str; 5] = ["CONTINUE", "SAVE", "LOAD", "RESTART", ""];
+const ITEMS: [&str; 6] = ["CONTINUE", "SAVE", "LOAD", "RESTART", "OPTIONS", ""];
 
 /// A place for a state.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -112,6 +112,10 @@ impl Shell {
                 let newest = (0..self.slots().len()).filter(|i| self.slots()[*i].picture.is_some() && !self.slots()[*i].old).max_by_key(|i| self.slots()[*i].time);
                 self.slot = newest.unwrap_or(0);
                 Screen::Load
+            }
+            "OPTIONS" => {
+                self.open_options();
+                Screen::Options
             }
             "RESTART" => {
                 self.answer = 0;
@@ -300,7 +304,7 @@ mod tests {
     #[test]
     fn without_a_folder_the_menu_has_no_states() {
         let mut shell = pause(Vec::new());
-        assert_eq!(shell.items(), ["CONTINUE", "RESTART", "MAIN MENU"]);
+        assert_eq!(shell.items(), ["CONTINUE", "RESTART", "OPTIONS", "MAIN MENU"]);
         press(&mut shell, UP);
         assert_eq!(press(&mut shell, A), Some(Act::Leave));
     }

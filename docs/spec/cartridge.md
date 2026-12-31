@@ -31,6 +31,7 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 | `id` | random, given by `fablecart new`, or by `fablecart build` when it is missing; the save of the player belongs to it | ✓ |
 | `title`, `author` | shown by the page | ✓ |
 | `description.fr`, `description.en`… | one short sentence for each language, 160 characters at most: what the player does; for sites, shared links and menus. A reader gets their language, or the first line written: the one of the author. No language is the usual one. `description` alone, without a language, is still read | ✓ |
+| `languages` | those of the texts of the game, such as `fr,en`; the first one for a player who reads none of them. Title and cover are the same in all of them. See [languages.md](languages.md) | ✓ |
 | `players` | 1 to 4, for the gamepads | ✓ |
 | `fps` | frames per second: `60`, the usual value, or `30`, with twice the work in each one, see [cpu.md](cpu.md) | ✓ |
 | `mouse` | `yes` when the game reads the mouse, `no` otherwise and when it is missing | ✓ |

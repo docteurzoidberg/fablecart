@@ -15,10 +15,14 @@ mod version;
 use native::machine::Machine;
 use places::Places;
 use serde_json::{Value, json};
-use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}, time::SystemTime};
+use sha2::{Digest, Sha256};
+use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, ExitCode}};
 
 /// Beginning of the warning of a run whose game slows down.
 const TOO_HEAVY: &str = "too heavy: ";
+
+/// Beside each report: the fingerprint of the cartridge that was played.
+const PLAYED_CART: &str = "played.sha256";
 
 /// Bytes of a cartridge, once published.
 const MAX_CARTRIDGE: u64 = 8 << 20;
@@ -35,6 +39,7 @@ fablecart run [options]                         checks, plays without a window, 
     --save-at N --save FILE, --load FILE     keeps and restores a moment of the same cartridge
     --start-save FILE  what save() kept for the player in a previous game: nothing when missing
     --end-save FILE    writes what save() keeps at the end
+    --language en      the language of the player, one of those of game/cart.txt; the first of them when missing
 fablecart run FILE.wasm [options]               plays a cartridge as it is, from any folder, without a report on the
                                                 screen: made for the tests of the console
 fablecart test [TITLE]                          runs the tests described in tests/TESTS.md, or those with these words in their
@@ -235,18 +240,17 @@ fn build() -> Result<(PathBuf, Vec<String>), Value> {
     }
 }
 
-/// When the last file of a folder changed.
-fn last_change(folder: &Path) -> Option<SystemTime> {
-    let entries = fs::read_dir(folder).ok()?.flatten();
-    entries.filter_map(|entry| if entry.path().is_dir() { last_change(&entry.path()) } else { entry.metadata().ok()?.modified().ok() }).max()
+/// Tells two versions of a game apart. The dates of the files would not: the clock of a virtual computer can go back.
+fn fingerprint(cart: &Path) -> Option<String> {
+    Some(Sha256::digest(fs::read(cart).ok()?).iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 /// What the last runs of this version of the game say about its speed: a game that slows down is published all the same.
-fn slow_runs() -> Vec<String> {
-    let changed = last_change(Path::new("game"));
+fn slow_runs(cart: &Path) -> Vec<String> {
+    let Some(version) = fingerprint(cart) else { return Vec::new() };
     let tests = fs::read_dir("out/tests").into_iter().flatten().flatten().map(|folder| folder.path().join("reports/run.json"));
     let mut runs: Vec<PathBuf> = tests.chain([PathBuf::from("out/reports/run.json")]).collect();
-    runs.retain(|run| run.metadata().and_then(|m| m.modified()).ok() > changed);
+    runs.retain(|run| fs::read_to_string(run.with_file_name(PLAYED_CART)).is_ok_and(|played| played == version));
     runs.sort();
     let slow = |run: &PathBuf| {
         let report: Value = serde_json::from_str(&fs::read_to_string(run).ok()?).ok()?;
@@ -264,7 +268,7 @@ fn publish() -> Result<Value, Value> {
     if card.debug {
         notes.push("debug=yes: the browser of the players will receive the messages of log(). Write debug=no in game/cart.txt before you publish".into());
     }
-    notes.extend(slow_runs());
+    notes.extend(slow_runs(&cart));
     let file = PathBuf::from(format!("dist/{}.wasm", card::file_name(&card.title)));
     fs::create_dir_all("dist").map_err(|e| error(e.to_string()))?;
     // The title may have changed.
@@ -307,7 +311,7 @@ fn run_arguments(options: &[String]) -> Result<Vec<String>, Value> {
                 fs::write("out/press.inputs", value.replace(';', "\n")).map_err(|e| error(e.to_string()))?;
                 arguments.extend(["--inputs".into(), "out/press.inputs".into()]);
             }
-            "--frames" | "--inputs" | "--shots" | "--wav" | "--save-at" | "--save" | "--load" | "--start-save" | "--end-save" => arguments.extend([option.clone(), value.clone()]),
+            "--frames" | "--inputs" | "--shots" | "--wav" | "--save-at" | "--save" | "--load" | "--start-save" | "--end-save" | "--language" => arguments.extend([option.clone(), value.clone()]),
             _ => return Err(error(format!("unknown option {option}\n{HELP}"))),
         }
     }
@@ -332,6 +336,9 @@ fn play_alone(cart: &Path, found: Vec<String>, arguments: &[String], out: &Path)
     let [run, sound, log] = ["run.json", "sound.txt", "log.txt"].map(|file| reports.join(file));
     let own = [text(cart), "--shots-dir", text(&shots), "--json", text(&run), "--sound-report", text(&sound), "--log", text(&log)].map(String::from);
     let options = alone::parse(&[&own, arguments].concat()).map_err(error)?;
+    if let Some(version) = fingerprint(cart) {
+        fs::write(reports.join(PLAYED_CART), version).map_err(|e| error(e.to_string()))?;
+    }
     // A mistake of the console itself must still give an answer.
     let played = std::panic::catch_unwind(|| alone::run(&options, &mut Vec::new()).map_err(|e| e.to_string()));
     let result = played.unwrap_or_else(|_| Err("the console itself failed: this is not a mistake of the game".into()));

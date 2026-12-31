@@ -28,6 +28,8 @@ Demandes de l'utilisateur pour l'étude D0 (2026-12-30), à compléter avec ses 
 - Démarrée sans cartouche en paramètre, la runtime affiche un menu.
 - Entrées du menu : « Ouvrir » une cartouche ; « Online », la liste des cartouches hébergées sur le site, quand le site permettra d'en envoyer et aura un catalogue
   (`history/study-website.md`) ; « Options » ; « Quitter ».
+- **Suite jusqu'à D5b sans attendre** (utilisateur, 2026-12-31) : D3d, D3e, D3f, D5, D5b à la suite. Les questions qui viennent en route sont gardées dans « En attente » de la Reprise et tranchées ensemble
+  avant de publier la 0.2.0. La branche `window` peut être envoyée sur GitHub pour ses essais, sans publier de version. Première ouverture dans une fenêtre, pas en plein écran. Écrans d'ONLINE acceptés.
 - **Online sans `curl`, et multiplateforme** (demande de l'utilisateur, 2026-12-31) : la runtime parle elle-même au site, avec une bibliothèque Rust (`ureq`) et les certificats du système ; rien de propre à Linux dans
   cette partie. La langue du joueur vient de SDL. Adresse du site au choix avec `--site`.
   Même bibliothèque pour `update`, `login` et `publish` (accord de l'utilisateur, 2026-12-31) : code commun dans `software/net`. Sur Mac, certificats de Mozilla fournis avec la console, car
@@ -172,7 +174,7 @@ Découpage (2026-12-31), chaque morceau essayé avant le suivant :
 - **D3b** — ouverture rapide : moteur TypeScript traduit à l'installation, autre code gardé après la première ouverture.
 - **D3c** — démarrage CHECK, menu principal, liste des jeux avec jaquettes, dessinés par le cœur ; version du jeu vérifiée avant de l'ouvrir.
 - **D3d** — d'abord le menu en jeu et les états, ensuite les options (boutons, images par seconde, plein écran) et la veille de l'écran.
-- **D3e** — nom des boutons (P8g) ; avant, reprendre avec l'utilisateur `study-game-languages.md` (langue du joueur donnée au jeu), qui pose la même question des parties rejouées.
+- **D3e** — nom des boutons (P8g) et langue du joueur donnée au jeu (`study-game-languages.md`), réponses de l'utilisateur du 2026-12-31.
 - **D3f** — archives Linux avec la fenêtre, compilation chez GitHub, essai sur l'uConsole, fiches et guide, fin de `prototypes/`.
 
 **Fait quand :** sur le PC et sur l'uConsole, l'utilisateur lance la runtime sans cartouche, choisit un jeu, joue, sauve un état et revient au menu, sans toucher au clavier.
@@ -183,7 +185,7 @@ Découpage (2026-12-31), chaque morceau essayé avant le suivant :
 
 **Fait quand :** un problème vu par le joueur se retrouve à l'image exacte par l'agent, y compris après un « Load ».
 
-### ○ D5 — Windows et paquets
+### ● D5 — Windows et paquets
 
 Juste après D3, avant D4 et avant la v0 (P9 de `plan-prototypes.md`) : décision de l'utilisateur, 2026-12-31.
 
@@ -256,12 +258,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — D3d : écrans acceptés par l'utilisateur ; défaut des imports corrigé dans la page et le cœur (la 0.1.1 est touchée)
 - 2026-12-31 — Commits sur window : correction des imports (aussi sur next), D3c, première partie de D3d ; rien n'est envoyé
 - 2026-12-31 — D3d : ONLINE écrit et essayé (site local, vrai site en lecture) ; plus de curl, réseau commun dans software/net
+- 2026-12-31 — D3d et D3e écrites et vérifiées ; D3f : archives Linux avec la fenêtre, essayées sur PC ; D5 : jeu enfermé sous Windows, 14 tentatives refusées
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** D3a, D3b, D3c, et dans D3d le menu en jeu, les états et ONLINE, sur la branche locale `window`. La correction des imports est dans la 0.1.2.
-- **En cours, non terminé :** rien. La branche `window` n'est pas envoyée.
-- **Prochaine action :** la fin de D3d : options (boutons, images par seconde, plein écran, volume, animation du démarrage) et veille de l'écran ; puis reprendre `main` dans `window`.
-- **En attente de l'utilisateur :** avis sur les écrans d'ONLINE ; essai avec une manette, quand il en aura une ; `study-game-languages.md` à reprendre avant D3e.
+- **Où on en est :** D3d (options, veille) et D3e (noms des boutons, langue du joueur) écrites et vérifiées. D3f : archives Linux avec la fenêtre, faites et essayées sur PC. D5 : le jeu tourne enfermé sous Windows, même image que sous Linux.
+- **En cours, non terminé :** rien n'est commité ni envoyé pour D3d (fin), D3e, D3f et D5, tout est dans la copie de travail de la branche `window`.
+- **Prochaine action :** D5 : pannes du jeu sous Windows, archive de Windows avec la fenêtre, `play` qui l'ouvre ; D3f : `release.yml`, `build_here.sh`, `software/README.md`, skill `console-release`, essai sur l'uConsole, fin de `prototypes/`. Puis D5b.
+- **En attente de l'utilisateur, à trancher ensemble avant la 0.2.0 :** les menus montrent-ils les touches du joueur (X, C) au lieu des pastilles A et B ? Les noms des boutons, en anglais (« ENTER »), suivent-ils la langue du jeu ? Aspect d'OPTIONS, avec GAME LANGUAGE. Choisir ses propres touches, maintenant ou plus tard ? Ce que le site montre de `languages=`. Essai avec une vraie manette.

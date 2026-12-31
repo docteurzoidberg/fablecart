@@ -1,6 +1,6 @@
 // The keyboard, the gamepads, the mouse and the size of the picture, without a browser.
 import { wholeWidth } from "../web/whole-screen.js";
-import { allButtons, describe, padButtons, padPlayers } from "../web/gamepads.js";
+import { allButtons, describe, heldDevices, padButtons, padDevice, padPlayers } from "../web/gamepads.js";
 import { asksForPause } from "../web/pause.js";
 import { textsOf } from "../web/texts.js";
 import { mouseButtons, toPixel } from "../web/mouse.js";
@@ -17,6 +17,11 @@ export const padChecks = [
   ["the stick is the cross", padButtons(pad([], [-0.9, 0.7])) === 1 + 8 && padButtons(pad([], [0.2, -0.2])) === 0],
   ["one gamepad for two players leaves the keyboard to player 1", padPlayers(1, 2).join() === "1" && padPlayers(2, 2).join() === "0,1" && padPlayers(1, 1).join() === "0"],
   ["each player has their own buttons", allButtons(1, [pad([14]), pad([15]), pad([12])], 4).join() === `${1 + 65536},${2 + 4 * 65536}`],
+  ["a gamepad is known by the text of the browser", [
+    ["Xbox 360 Controller (XInput STANDARD GAMEPAD)", "xbox"], ["045e-028e-Microsoft X-Box 360 pad", "xbox"], ["DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)", "playstation5"],
+    ["Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)", "playstation"], ["057e-2009-Pro Controller", "nintendo"],
+  ].every(([id, device]) => padDevice({ id, mapping: "standard" }) === device) && padDevice({ id: "1eaf-0024-ClockworkPI uConsole", mapping: "" }) === "gamepad"],
+  ["a gamepad comes before the keyboard, for the names", heldDevices([], 1)[0] === "keyboard" && heldDevices([pad([])], 1)[0] === "gamepad" && heldDevices([pad([])], 2).slice(0, 2).join() === "keyboard,gamepad"],
   ["bit 31 stays positive", allButtons(0, [pad([3, 4, 5]), pad([])], 4)[0] > 0],
   ["the page tells who plays with what", told(1, 2).includes("Player 2: gamepad") && !told(1, 2).includes("plug") && told(0, 2).includes("for player 2") && told(1, 3).includes("for player 3")],
   ["the page tells that a game has a mouse", told(0, 1, true).startsWith("Mouse: move and click") && !told(0, 1).includes("ouse")],

@@ -38,6 +38,19 @@ The console is downloaded ready to use for Linux on x86-64 and ARM 64 bits, for 
 | Clock and randomness of JavaScript | replaced by those of the console, so they can be replayed | ✓ |
 | Errors | file, line and column of the `.ts`, when checking and when running | ✓ |
 
+## Language of the player
+
+A game can have its texts in several languages. The console chooses, the game asks for the answer: it never asks the player.
+
+| Item | Value | State |
+|---|---|---|
+| Languages of a game | the line `languages=` of [cart.txt](cartridge.md); the texts themselves are in the code | ✓ |
+| Languages of the player | those of the computer or of the browser, in their order, or the one chosen once for every game in OPTIONS of the window | ✓ |
+| Choice | the first language of the player that the game has, `fr-CA` also finds `fr`; otherwise the first one of the game | ✓ |
+| When | at the start of the game, for as long as it lasts; a state keeps the one it had | ✓ |
+| Letters | those of western Europe | ✓ |
+| Trials of the agents | the first language of the game, or `--language`, see [agent-tools.md](agent-tools.md) | ✓ |
+
 ## Shared libraries
 
 A library is a WebAssembly module copied into the cartridge. The same file serves every language, and a new version changes no
@@ -64,6 +77,10 @@ old game.
 The functions of `voxel` are described in `software/libraries/voxel/typescript/voxel.d.ts`.
 
 ## Contract functions
+
+| Function | Role |
+|---|---|
+| `language(text, text_len)` | writes the language chosen by the console, one of `languages=`, and returns its length; 0 for a game without this line |
 
 A script cannot import a library itself, because its engine is compiled beforehand. It calls it through these functions, which
 the assembly tool hides behind the real names.

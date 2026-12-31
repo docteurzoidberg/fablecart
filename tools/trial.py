@@ -42,7 +42,7 @@ class Answer:
         # Long enough for the slowest computer of GitHub: an Intel Mac took from 225 to more than 300 seconds for the tests of one game.
         run = subprocess.run([str(part) for part in command], capture_output=True, stdin=subprocess.DEVNULL, timeout=900, **options)
         self.text = (run.stdout + run.stderr).decode(errors="replace").replace("\r\n", "\n")
-        self.ok = run.returncode == 0
+        self.ok, self.code = run.returncode == 0, run.returncode
         try:
             self.data = json.loads(run.stdout)
         except ValueError:
@@ -69,6 +69,8 @@ class Trial:
         self.program = archive / f"fablecart{EXE}"
         self.home.mkdir(parents=True)
         os.environ.update({"USERPROFILE" if WINDOWS else "HOME": str(self.home), "SHELL": "/bin/bash"})
+        # Never a window nor a sound on the computer of somebody.
+        os.environ.update({"SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"})
         self.shell_file = self.home / (".bash_profile" if MAC else ".bashrc")
         self.shell_file.write_text(MINE)
         self.root = self.home / ("AppData/Local/Fablecart" if WINDOWS else "Library/Application Support/Fablecart" if MAC else ".local/share/fablecart")
@@ -144,6 +146,26 @@ class Trial:
         server.wait()
         for cart in (cart for folder in folders for cart in cartridges(folder)):
             print(f"{hashlib.sha256(cart.read_bytes()).hexdigest()}  {cart.name}")
+
+    def open_the_window(self) -> None:
+        """Without a screen: the game, closed in its own process, then the menu."""
+        window, cart = self.archive / f"fablecart-window{EXE}", cartridges(self.work / "first")[0]
+        if not window.exists():
+            print("note: this archive has no window")
+            return
+        picture = self.work / "window.rgba"
+        expect("the window plays a game", Answer(window, cart, "--mute", "--inputs", self.inputs("30 a\n60-100 right\n"), "--frames", "120", "--picture", picture))
+        check("the window shows it", picture.exists() and len(set(picture.read_bytes())) > 8)
+        expect("the menu opens", Answer(window, "--mute", "--inputs", self.inputs("200 b\n"), "--frames", "240", cwd=self.work))
+        os.environ["SDL_VIDEO_DRIVER"] = "absent"
+        without = Answer(window, cart, "--frames", "10")
+        check("without a screen, the command can open the page instead", without.code == 3, without.text)
+        os.environ["SDL_VIDEO_DRIVER"] = "dummy"
+
+    def inputs(self, text: str) -> Path:
+        file = self.work / "window.inputs"
+        file.write_text(text)
+        return file
 
     def install(self, real_path: bool) -> None:
         player = self.work / "player"
@@ -261,6 +283,7 @@ def main() -> int:
     trial = Trial(options.archive.resolve(), work)
     print(f"Fablecart {trial.own}, {trial.system}")
     trial.write_a_game([game.resolve() for game in options.games])
+    trial.open_the_window()
     trial.serve()
     trial.install(options.real_path)
     if options.studio:

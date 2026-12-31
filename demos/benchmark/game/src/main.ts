@@ -1,6 +1,6 @@
 // Benchmark: every function of the console, then the speed, with five scenes that hold nearly all the work a frame may contain.
 // A game knows nothing about time: the computer that plays it counts the late pictures (prototypes/p10-speed).
-import { WINDOW, buttonPressed, clear, color, cursor, drawTo, frame, loadSounds, loadSprites, planeBitmap, planeOff, playMusic, rect, stopMusic, text, usePalette, watch } from "cart-sdk";
+import { WINDOW, buttonName, buttonPressed, clear, color, cursor, drawTo, frame, loadSounds, loadSprites, planeBitmap, planeOff, playMusic, rect, stopMusic, text, usePalette, watch } from "cart-sdk";
 import { landscape } from "voxel";
 import { AMOUNTS, LENGTH, WITH_PAGES } from "./amounts.ts";
 import { PAGES, answers } from "./pages.ts";
@@ -73,7 +73,8 @@ export function update(): void {
   drawTo(WINDOW);
   rect(0, 228, 320, 12, color("back"));
   text(`${place + 1}/${parts.length}  ${part.title}`, 4, 232, color("yellow"));
-  text(place === parts.length - 1 ? "START: AGAIN" : "START: NEXT", 270, 232, color("dim"));
+  const help = `${buttonName("start")}: ${place === parts.length - 1 ? "AGAIN" : "NEXT"}`;
+  text(help, 316 - help.length * 4, 232, color("dim"));
   watch("part", place);
   watch("wrong answers", answers.filter((answer) => !answer.good).length);
   watch("answers", answers.length);

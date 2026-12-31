@@ -1,6 +1,6 @@
 //! A cartridge and its libraries, running in wasmtime. It prints nothing: the messages of the game are in `messages`.
 
-use console_core::{ABI, Console, FROZEN, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, MORE_TO_START, MouseInput, POINTS, STATE_GLOBAL, Work, frozen_message, picture_files, prepare, resources, without_files, sprites_text::Files, state::{self, ModuleState}};
+use console_core::{ABI, Console, Devices, FROZEN, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, MORE_TO_START, MouseInput, POINTS, STATE_GLOBAL, Work, frozen_message, picture_files, prepare, resources, without_files, sprites_text::Files, state::{self, ModuleState}};
 use sha2::{Digest, Sha256};
 use std::{error::Error, fmt, hash::{Hash, Hasher}, sync::Arc, time::Duration};
 use wasmtime::{Caller, Config, Engine, Extern, Func, Global, Instance, Linker, Memory, Module, Store, Trap, TypedFunc, Val, ValType};
@@ -213,6 +213,16 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
         let Some(save) = c.data().console.saved().map(<[u8]>::to_vec) else { return wasmtime::Result::Ok(-1) };
         give(&mut c, &save, ptr, len)?;
         wasmtime::Result::Ok(save.len() as i32)
+    })?;
+    l.func_wrap(M, "language", |mut c: C, ptr: i32, len: i32| {
+        let language = c.data_mut().console.language().to_owned();
+        give(&mut c, language.as_bytes(), ptr, len)?;
+        wasmtime::Result::Ok(language.len() as i32)
+    })?;
+    l.func_wrap(M, "button_name", |mut c: C, button: i32, ptr: i32, len: i32| {
+        let name = c.data_mut().console.button_name(button);
+        give(&mut c, name.as_bytes(), ptr, len)?;
+        wasmtime::Result::Ok(name.len() as i32)
     })?;
     l.func_wrap(M, "log", |mut c: C, ptr: i32, len: i32| {
         let bytes = block(&mut c, ptr, len)?;
@@ -520,10 +530,16 @@ impl Machine {
     /// One frame of a recording. The turns that it still lasts are left to the host.
     pub fn frame(&mut self, script: &InputScript) -> Result<(), String> {
         let frame = self.console().frame() as u32;
+        self.insert_devices(script.devices(frame));
         self.play(script.buttons(frame), script.mouse(frame))
     }
 
-    /// One frame, with what the player holds, and its picture.
+    /// What the players hold, before `init` and before each frame that changes it.
+    pub fn insert_devices(&mut self, devices: Devices) {
+        self.live.store.data_mut().console.insert_devices(devices);
+    }
+
+    /// One frame, with what the player does, and its picture.
     pub fn play(&mut self, buttons: u64, mouse: MouseInput) -> Result<(), String> {
         self.compute(buttons, mouse)?;
         self.live.store.data_mut().console.draw_picture();

@@ -54,7 +54,7 @@ Say to the user what was wrong, not only that it was read. Ask before choosing f
 gh workflow run release.yml --ref BRANCH
 ```
 
-About 40 minutes: all the checks (15), five archives (15 to 20), then six computers (Linux, Windows and Mac, two processors each) that install the console and write a game, and two that compile it.
+About an hour: the window of the Mac, compiled on a Mac because SDL needs the files of Apple, all the checks, five archives, then six computers (Linux, Windows and Mac, two processors each) that install the console and write a game, and two that compile it.
 The Macs are the last to finish. One correction means one more passage: look at every failed job before correcting, and start only one passage at a time.
 
 A dry run is needed when the code, the scripts or the workflow changed. Documents alone may follow it without another one: the tag tries everything again.
@@ -95,5 +95,8 @@ As a stranger would, in an empty folder and an empty home folder, never in the c
 - **Mac**: without `MACOSX_DEPLOYMENT_TARGET`, the programs ask for the latest system.
 - **The Intel Mac of GitHub is slow, and not always as slow**: version 0.1.1 was stopped once by a limit of time. Compare the first steps with the passage before; if the whole computer is
   slower, `gh run rerun ID --failed` tries this one again with the same archives, then publishes. If the same step stops twice, it is a mistake to look for.
+- **SDL leaves out what it does not find, without failing**: `build_archive.py` looks for the names of the libraries in the window of Linux, and refuses an archive without gamepads or sound. The headers come from Ubuntu 22.04
+  (`tools/linux_headers.py`), so that the window starts on older systems too.
+- **The window is two programs**, `fablecart-window` and `fablecart-game`: an archive with one of them does not play. `tools/trial.py` plays a game with both, without a screen.
 - Only GitHub tries a Mac: nobody has seen its window or heard its sound.
 - The clock of a busy computer makes the tests of the speed and of the sound fail: run them again when it is quiet, before looking for a mistake.

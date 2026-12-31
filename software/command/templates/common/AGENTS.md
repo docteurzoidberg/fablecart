@@ -4,7 +4,7 @@ You write a game for a small virtual console, test it without a window, look at 
 describes the game and then plays it: they do not write code. Everything you need is in this folder.
 
     game/            everything that makes the game
-      cart.txt       title, author, descriptions, players, fps, mouse, debug, icon, cover
+      cart.txt       title, author, descriptions, players, languages, fps, mouse, debug, icon, cover
       sprites.txt    describes the pictures: palettes, sheets, animations, maps, models made of cubes, textures
       sounds.txt     sounds and songs
       assets/sheets/ the drawings: characters, objects, tiles, letters
@@ -28,7 +28,8 @@ Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of t
   on every update. `priority` is the plane just behind it. With the same priority, the last one asked for is in front.
 - 16 voices of sound, samples, one echo, and songs written as text.
 - 12 buttons, those of a Super Nintendo gamepad, for 1 to 4 players. Player 1 can use the keyboard: arrows, X for A, C for B, S for X, D for Y,
-  E for L, R for R, Enter for START, right Shift for SELECT. On the screen, name the button and its key.
+  E for L, R for R, Enter for START, right Shift for SELECT. **Never write the name of a button or of a key in a text**: ask the console for the one that this
+  player reads, see "The names of the buttons".
 - A mouse for player 1, in games that announce it: see "The mouse" below.
 - The player can pause every game, with Escape or by leaving the window. The game does not know it, and has nothing to do. A pause of its own is only useful for a menu.
 - A save of 64 KB, which stays with the player from one game to the next.
@@ -118,10 +119,10 @@ gamepad, difficulty. Tell the player which ones are left to them.
    won, lost and started again. A rule that no run has shown is a rule that may not work.
 3. Look at the sheet after every visual change. Check that sprites stand out from the background, that texts are not cut and
    that nothing overlaps.
-4. Think of the player: a title screen that shows the keys, a rising difficulty, a clear reaction to every action (sound,
+4. Think of the player: a title screen that shows the buttons, by the names that the console gives, a rising difficulty, a clear reaction to every action (sound,
    flash, movement), a quick restart. The first seconds must be easy.
 5. When it is finished, run the whole game once more without warnings, and tell the player how to play and that
-   `fablecart play` starts it.
+   `fablecart play` starts it. Then offer once to translate it: see "The languages".
 
 ## Pictures
 
@@ -270,6 +271,31 @@ Its angle on the screen is its angle on the map minus the one of the camera. Do 
   (best score, open levels), and save when it changes, not on every frame. Your next version will read the saves of this one.
 - `run` starts without a save. `--end-save out/a.save` writes the one left by the game, and `--start-save out/a.save` starts from it: prove
   that the game finds its save again. A recording of the player holds the save that they had.
+
+## The names of the buttons
+
+One player presses X on a keyboard, another one B on an Xbox gamepad, CIRCLE on a PlayStation one: for the game it is always A. buttonName / button_name gives the name that
+this player reads, and it changes when they plug a gamepad: ask for it in every frame that draws it, never once in a constant.
+
+- It has 8 characters at most, such as `X`, `ENTER`, `R SHIFT`, `TRIANGLE` or `OPTIONS`: leave room, and center the text from its real length.
+- There is also a name for the whole cross: `ARROWS` or `D-PAD`. With several players, each one has the names of what they hold: give the number of the player.
+- Your trials have the names of the console, A, B, START and SELECT, on every computer. To see the others, add a rule to `--press` or to a file of `--inputs`:
+  `0 device keyboard`, or `300 device 2:playstation` for player 2 from frame 300. The devices are `gamepad`, `keyboard`, `xbox`, `playstation`, `playstation5` and `nintendo`.
+  Look at each screen that names a button with `keyboard` and with `playstation`, the longest ones.
+
+## The languages
+
+Write the first version in the language of the player, texts of the screen included. The usual font has the letters of western Europe only.
+
+When the game is finished, offer **once** to translate it, and into which languages. If the player says yes:
+
+- `languages=fr,en` in `game/cart.txt`: those that the game has, the first one for everybody who reads none of them. The title and the cover stay the same in all of them.
+- `language()` answers one of this list, chosen by the console from the languages of the player. It is fixed when the game starts, and a state that is opened again
+  keeps its own. The game does not ask for it on a screen of its own.
+- Put all the texts in one file of the code, one table for each language with the same keys, so that a missing one is seen by the compiler. Do not build a
+  sentence from pieces: their order changes from one language to another.
+- `--language en` starts a run in this language, without it the first of the list. **Look at every screen in every language**: a translation is often a third longer than the first
+  text, and is cut or covers something. Show your translations to the player, who may know better.
 
 ## The mouse
 

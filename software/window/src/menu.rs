@@ -32,6 +32,9 @@ impl Stage {
             if screen.asked.leave {
                 return None;
             }
+            screen.rest();
+            // F11 changes them too.
+            self.shell.options.clone_from(screen.options());
             before(&mut self.shell);
             let now = Instant::now();
             let wanted = pace.frames((now - last).as_secs_f64());
@@ -49,6 +52,7 @@ impl Stage {
                     }
                 };
                 let act = self.shell.turn(buttons, mouse);
+                screen.choose(&self.shell.options);
                 self.frame += 1;
                 self.sound(args, screen);
                 if act.is_some() || over(&self.shell, self.frame) {
@@ -83,6 +87,9 @@ impl Stage {
 
 /// The start of the console alone, before a game that was already chosen. Its last picture stays while the game opens.
 pub fn start(args: &Args, screen: &mut Screen) {
+    if !screen.options().animation {
+        return;
+    }
     Stage::new(Shell::new(version(), "")).show(args, screen, |_| {}, |shell, _| shell.has_started());
 }
 
@@ -90,9 +97,12 @@ pub fn start(args: &Args, screen: &mut Screen) {
 pub fn run(args: &Args, screen: &mut Screen) -> Result<(), Box<dyn Error>> {
     let root = library::root(&std::env::current_dir()?.canonicalize()?);
     let mut stage = Stage::new(Shell::new(version(), &root.file_name().unwrap_or_default().to_string_lossy()));
+    if !screen.options().animation {
+        stage.shell.skip_start();
+    }
     let mut known = Known::default();
     let site = args.site.as_deref().zip(args.online.as_deref()).map(|(address, folder)| Site::new(address, folder)).transpose()?;
-    let mut online = site.map(|site| Online::new(site, screen.sdl.language()));
+    let mut online = site.map(|site| Online::new(site));
     loop {
         screen.sdl.set_title("Fablecart");
         let mut played = Played::read(args.played.as_deref());
@@ -105,6 +115,7 @@ pub fn run(args: &Args, screen: &mut Screen) -> Result<(), Box<dyn Error>> {
         stage.shell.set_games(lines);
         let unread = found.iter().filter(|one| known.get(&one.file).is_none()).map(|one| one.file.clone()).collect();
         let cards = library::describe(unread);
+        let computer = screen.sdl.languages();
         let read = |shell: &mut Shell| {
             for (file, about) in cards.try_iter() {
                 if let Some(index) = found.iter().position(|one| one.file == file) {
@@ -113,7 +124,10 @@ pub fn run(args: &Args, screen: &mut Screen) -> Result<(), Box<dyn Error>> {
                 known.keep(file, about);
             }
             match &mut online {
-                Some(online) => online.turn(shell),
+                Some(online) => {
+                    let chosen = shell.options.language;
+                    online.turn(shell, if chosen.is_empty() { &computer } else { chosen });
+                }
                 None if shell.wanted() == Some(Want::List) => shell.silent("This console was started without its address."),
                 None => {}
             }

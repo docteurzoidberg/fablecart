@@ -83,6 +83,8 @@ Run it in the background; it serves the files of the disk, so reloading the page
 `&frames=600&inputs=planes.inputs`: the page then shows the time per frame.
 
 Start every test browser with `--mute-audio`: even headless, it plays on the speakers of the user.
+A test that starts the `fablecart` command gives it its own `HOME` and `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy`, and a limit of time: on 2026-12-31, a mistake in `command.mjs` opened a real window on the
+screen of the user for ten minutes, and wrote in their list of games.
 A headless browser with `--virtual-time-budget` makes the page announce a timeout that does not exist: take pictures in real time.
 
 ## "the cartridge did not return" in the test of the points

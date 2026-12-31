@@ -17,7 +17,8 @@
 | Clic plus court qu'une image | vu quand même par le jeu, pendant une image | ✓ |
 | Pause | par le joueur, dans tous les jeux : Échap, START et SELECT tenus une seconde, ou le bouton de la page ; aussi quand la page perd le clavier, la souris qu'elle tenait ou le plein écran. Une touche, un clic ou un bouton de manette y met fin, et le jeu ne le voit pas. Le jeu ne sait rien de la pause, et une partie rejouée ne s'arrête jamais | ✓ |
 | Page dans un site | `view=site` montre l'image seule, `lang=fr` choisit la langue des textes pour les joueurs ; décrit plus bas | ✓ |
-| Nom des boutons | celui de l'appareil du joueur, donné au jeu qui veut l'écrire | ◐ étape P8g |
+| Nom des boutons | celui de ce que tient le joueur, pour un jeu qui l'écrit : clavier (`X`, `ENTER`, `R SHIFT`), Xbox (`B`, `MENU`), PlayStation (`CIRCLE`, `OPTIONS`), Nintendo (`A`, `+`), ou celui de la console. En anglais, 8 caractères au plus. Il suit ce qui est branché, même en cours de partie ; une manette passe avant le clavier | ✓ |
+| Manette inconnue | les noms de la Xbox quand elle a la disposition habituelle, ceux de la console sinon | ✓ |
 | Molette, bouton du milieu, clavier lu par le jeu | plus tard | ◐ |
 | Contrôles sur un écran tactile | à étudier : une manette dessinée à l'écran | ◐ |
 
@@ -41,6 +42,14 @@ Celles de la souris (✓). Elle reste où la dernière règle l'a mise :
 40-80 mouse 46,37 to 200,90   # en ligne droite
 100-130 move 3,-1             # mouvement de chaque image, pour un jeu qui tient la souris
 140-160 uncaptured            # le jeu demande la souris sans l'obtenir, comme après Échap
+```
+
+Ce que le joueur tient et lit (✓). Sans ces lignes, tout le monde a les noms de la console, et la première langue du jeu : un test donne les mêmes images sur tous les ordinateurs.
+
+```text
+language en-GB,fr             # dès le départ : les langues du joueur, la préférée d'abord
+0 device keyboard             # jusqu'au prochain : gamepad, keyboard, xbox, playstation, playstation5 ou nintendo
+300 device 2:xbox             # joueur 2
 ```
 
 Sans fenêtre, un jeu qui demande la souris l'obtient à l'image suivante, sauf pendant `uncaptured`.
@@ -67,6 +76,7 @@ de sécurité stricte : elle ne contient ni script ni style.
 |---|---|
 | `button(button)` | 1 tant que le bouton est tenu ; 16 de plus au numéro du bouton pour le joueur 2, 32 pour le joueur 3, 48 pour le joueur 4 |
 | `button_pressed(button)` | 1 sur la seule image où il est enfoncé |
+| `button_name(button, text, text_len)` | écrit le nom que le joueur lit sur ce bouton, numéros comme dans `button`, et renvoie sa longueur ; 14 est la croix entière, `ARROWS` ou `D-PAD` |
 | `mouse(part)` | 0 : x, 1 : y, tous deux à -1 tant que la souris n'a pas bougé ; 2 et 3 : mouvement depuis l'image précédente ; 4 : 1 quand le jeu tient la souris |
 | `capture_mouse(on)` | demande à tenir la souris, ou la rend avec 0 |
 | `cursor(name, name_len, origin, origin_x, origin_y)` | une image ou une animation comme curseur, jusqu'au prochain changement ; `origin` comme dans `sprite_full` ; -1 quand le nom est inconnu |

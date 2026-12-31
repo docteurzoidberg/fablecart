@@ -8,7 +8,7 @@ pub const MAX_PLAYERS: u32 = 4;
 pub const MAX_DESCRIPTION: usize = 160;
 /// Far more than the languages of any site: a hostile card does not fill a page.
 const MAX_LANGUAGES: usize = 40;
-const KEYS: &str = "id, title, author, description.LANGUAGE (such as description.fr), players, fps, mouse, debug, icon, cover, source and category";
+const KEYS: &str = "id, title, author, description.LANGUAGE (such as description.fr), languages, players, fps, mouse, debug, icon, cover, source and category";
 
 /// Where a site puts the game.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -28,6 +28,8 @@ pub struct Card {
     /// One short sentence for sites and menus, after its language: `fr`, `pt-BR`. In the order of the card: the author begins with their own. The
     /// language is empty in the cards written before there were several.
     pub descriptions: Vec<(String, String)>,
+    /// Those of the texts of the game, the one of the author first: `language` gives one of them. Empty when the game does not tell.
+    pub languages: Vec<String>,
     pub players: u32,
     /// Frames per second: 60, or 30 for twice the work in each one.
     pub fps: u32,
@@ -74,6 +76,7 @@ impl Card {
                 "demo" => self.category = Category::Demo,
                 _ => return Err(format!("category must be game or demo, got \"{value}\"")),
             },
+            "languages" => self.speak(value)?,
             "mouse" => self.mouse = yes(value)?,
             "debug" => self.debug = yes(value)?,
             "fps" => match value {
@@ -90,10 +93,23 @@ impl Card {
         Ok(())
     }
 
+    fn speak(&mut self, value: &str) -> Result<(), String> {
+        let languages: Vec<String> = value.split(',').map(str::trim).filter(|language| !language.is_empty()).map(str::to_owned).collect();
+        if let Some(wrong) = languages.iter().find(|language| !is_language(language)) {
+            return Err(format!("\"{wrong}\" is not the code of a language: write languages=fr,en"));
+        }
+        if let Some(twice) = languages.iter().enumerate().find(|(index, language)| languages[..*index].contains(language)) {
+            return Err(format!("the language {} is written twice", twice.1));
+        }
+        if languages.len() > MAX_LANGUAGES {
+            return Err(format!("a game has at most {MAX_LANGUAGES} languages"));
+        }
+        self.languages = languages;
+        Ok(())
+    }
+
     fn describe(&mut self, language: &str, value: &str, unnamed: bool) -> Result<(), String> {
-        let (name, region) = language.split_once('-').unwrap_or((language, "XX"));
-        let known = (2..=3).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_lowercase()) && (2..=8).contains(&region.len()) && region.bytes().all(|b| b.is_ascii_alphanumeric());
-        if unnamed || !language.is_empty() && !known {
+        if unnamed || !language.is_empty() && !is_language(language) {
             return Err(format!("\"{language}\" is not the code of a language: write description.fr, description.en or description.pt-BR"));
         }
         let length = value.chars().count();
@@ -119,6 +135,12 @@ impl Card {
         let found = self.descriptions.iter().find(|(l, _)| l == language).or_else(|| self.descriptions.iter().find(|(l, _)| name(l) == name(language)));
         found.or(self.descriptions.first()).map_or("", |(_, text)| text)
     }
+}
+
+/// `fr`, `pt-BR`.
+fn is_language(code: &str) -> bool {
+    let (name, region) = code.split_once('-').unwrap_or((code, "XX"));
+    (2..=3).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_lowercase()) && (2..=8).contains(&region.len()) && region.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
 /// The lines that say something, with their number. A line without `=` has no value.
@@ -167,7 +189,7 @@ mod tests {
     fn cards_are_read_and_mistakes_name_their_line() {
         let card = parse("# hello\nid=ab-12\ntitle = Zoé = 1\n\nplayers=2\n").unwrap();
         assert_eq!(card, Card { id: "ab-12".into(), title: "Zoé = 1".into(), players: 2, fps: 60, ..Default::default() });
-        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("category=puzzle", "category must be game or demo"), ("name=x", "unknown key \"name\""), ("description.french=x", "\"french\" is not the code"), ("description.=x", "not the code"), ("descriptions=x", "unknown key"), ("description.fr=a\ndescription.fr=b", "cart.txt:2: this description is already"), (&format!("description={}", "é".repeat(161)), "at most 160 characters, got 161")] {
+        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("category=puzzle", "category must be game or demo"), ("name=x", "unknown key \"name\""), ("description.french=x", "\"french\" is not the code"), ("description.=x", "not the code"), ("descriptions=x", "unknown key"), ("languages=fr,english", "\"english\" is not the code"), ("languages=fr,en,fr", "fr is written twice"), ("description.fr=a\ndescription.fr=b", "cart.txt:2: this description is already"), (&format!("description={}", "é".repeat(161)), "at most 160 characters, got 161")] {
             assert!(parse(text).unwrap_err().contains(expected), "{text}");
         }
     }
@@ -185,6 +207,7 @@ mod tests {
     #[test]
     fn a_card_of_a_later_version_keeps_what_is_known() {
         let card = played("title=Later\ngravity=low\nfps=120\nplayers=2\nwords\nmouse=yes");
+        assert_eq!(parse("languages= fr , pt-BR,").unwrap().languages, ["fr", "pt-BR"]);
         assert_eq!(card, Card { title: "Later".into(), players: 2, mouse: true, ..usual() });
     }
 }

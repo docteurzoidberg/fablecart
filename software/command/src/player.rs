@@ -31,7 +31,7 @@ pub fn window(cart: Option<&Path>, places: &Places, record: bool, address: Optio
     let mut command = Command::new(&places.window);
     command.args(cart).stdout(Stdio::piped()).stderr(Stdio::piped());
     if let Ok(home) = Home::find() {
-        command.arg("--saves").arg(home.data().join("saves")).arg("--states").arg(home.data().join("states")).arg("--translated").arg(home.translated()).arg("--played").arg(home.data().join("played.txt"));
+        command.arg("--saves").arg(home.data().join("saves")).arg("--states").arg(home.data().join("states")).arg("--translated").arg(home.translated()).arg("--played").arg(home.data().join("played.txt")).arg("--options").arg(home.data().join("options.txt"));
         // Only the menu shows the site.
         if cart.is_none() {
             command.arg("--site").arg(address.unwrap_or(site::SITE)).arg("--online").arg(home.data().join("online"));

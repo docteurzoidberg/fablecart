@@ -10,6 +10,7 @@ mod mouse;
 mod pace;
 mod pictures;
 mod planes;
+pub mod player;
 mod sections;
 pub mod shell;
 mod sound;
@@ -26,6 +27,7 @@ pub use loader::{ABI, MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare, without
 pub use meter::{FROZEN, POINTS};
 pub use pace::{MORE_TO_START, MOST_POINTS, TURNS_PER_SECOND, frozen_message};
 pub use work::{FULL_LOAD, KINDS, Kind, Work};
+pub use player::{Device, Devices};
 pub use pictures::{MAX_TEXT_ZOOM, MAX_VIDEO_BYTES, picture_files, png_colors};
 pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name, without_comments as sounds_without_comments};
 pub use sections::{LIBRARY_PREFIX, RESOURCE_PREFIX, compress, pack, resources};
@@ -115,6 +117,11 @@ pub struct Console {
     previous_buttons: u64,
     /// Players of the game, or 0 when it does not tell.
     players: u32,
+    /// What each of them holds.
+    devices: Devices,
+    /// Those of the game, and the one of this player among them.
+    languages: Vec<String>,
+    language: usize,
     mouse: mouse::Mouse,
     save: Option<Vec<u8>>,
     /// The host has not stored the last save yet.
@@ -171,6 +178,9 @@ impl Console {
             buttons: 0,
             previous_buttons: 0,
             players: 0,
+            devices: Devices::default(),
+            languages: Vec::new(),
+            language: 0,
             mouse: mouse::Mouse::default(),
             save: None,
             save_changed: false,
@@ -287,6 +297,8 @@ impl Console {
         self.mouse.write(&mut out);
         self.sound.write(&mut out);
         self.pace.write(&mut out);
+        out.extend((self.language as u32).to_le_bytes());
+        out.extend(player::pack(self.devices).to_le_bytes());
         out
     }
 
@@ -324,6 +336,12 @@ impl Console {
         console.log_refused = pictures::refuses_log(files);
         console.sound = sound::Sound::read(&mut reader)?;
         console.pace = pace::Pace::read(&mut reader, pictures::fps(files))?;
+        console.languages = pictures::languages(files);
+        console.language = reader.u32()? as usize;
+        if console.language >= console.languages.len().max(1) {
+            return None;
+        }
+        console.devices = player::unpack(reader.u32()?);
         reader.0.is_empty().then_some(console)
     }
 

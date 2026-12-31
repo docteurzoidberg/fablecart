@@ -6,10 +6,11 @@
 // &persist=1 keeps the save of the player in a replay too: it otherwise starts from nothing.
 // &load=1 shows the load of the last second under the picture: 100 % is what a small computer can do.
 // &uncounted=1 does not count the work of the game, to measure what counting costs.
-// &view=site shows the picture alone, for a page that opens this one in a frame. &lang=fr chooses the language of the texts for the players.
+// &view=site shows the picture alone, for a page that opens this one in a frame. &lang=fr chooses the language of the texts for the players,
+// and of the game when it has it. Without it, the game follows the browser.
 // &state=URL starts from a save state, &save=N saves at frame N, then goes back to it.
 import { openFullscreen } from "./whole-screen.js";
-import { KEYS, allButtons, describe } from "./gamepads.js";
+import { KEYS, allButtons, describe, heldDevices } from "./gamepads.js";
 import { openMouse } from "./mouse.js";
 import { openPause } from "./pause.js";
 import { openRecorder } from "./recorder.js";
@@ -65,6 +66,7 @@ try {
   ]);
   const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
   const recorder = query.has("record") ? openRecorder() : undefined;
+  const pads = () => (navigator.getGamepads?.() ?? []).filter((pad) => pad?.connected);
   let watchdog;
   let players = 1;
   let debug = false;
@@ -91,10 +93,11 @@ try {
     if (card.title) document.title = card.author ? `${card.title}, by ${card.author}` : card.title;
     if (card.icon) document.querySelector("link[rel=icon]").href = URL.createObjectURL(new Blob([card.icon], { type: "image/png" }));
     if (persistent && card.id) place = `fablecart:${card.id}`;
+    // Before the save, which starts the game.
+    showControls();
     playerSave = place ? store(() => localStorage.getItem(place)) : null;
     if (playerSave !== null) recorder?.found(playerSave);
     worker.postMessage({ type: "saved", bytes: playerSave === null ? undefined : Uint8Array.from(atob(playerSave), (c) => c.charCodeAt(0)) });
-    showControls();
   };
   const stop = (message) => {
     clearTimeout(watchdog);
@@ -104,12 +107,12 @@ try {
     report({ ok: false, message });
   };
   const showControls = () => {
-    const count = (navigator.getGamepads?.() ?? []).filter((pad) => pad?.connected).length;
-    document.querySelector("#controls").textContent = describe(count, players, mouse !== undefined, texts.controls);
+    worker.postMessage({ type: "devices", devices: heldDevices(pads(), players) });
+    document.querySelector("#controls").textContent = describe(pads().length, players, mouse !== undefined, texts.controls);
   };
   worker.onmessage = ({ data }) => {
     if (data.type === "busy") {
-      if (data.held) recorder?.hold(data.held.frame, data.held.buttons, data.held.mouse, data.held.wanted);
+      if (data.held) recorder?.hold(data.held.frame, data.held.buttons, data.held.mouse, data.held.wanted, data.held.devices);
       clearTimeout(watchdog);
       watchdog = setTimeout(() => stop(`timeout: the cartridge did not return from ${data.place}`), WATCHDOG_MS);
     } else if (data.type === "idle") {
@@ -120,6 +123,8 @@ try {
       pause?.start();
     } else if (data.type === "card") {
       welcome(data.card);
+    } else if (data.type === "language") {
+      recorder?.speaks(data.language);
     } else if (data.type === "capture") {
       mouse?.want(data.wanted);
     } else if (data.type === "save") {
@@ -150,7 +155,7 @@ try {
   if (listen > 0) setTimeout(() => report({ ok: true, message: `listened for ${listen} s`, sound: audio.latest() }), listen * 1000);
 
   const canvas = picture.transferControlToOffscreen();
-  worker.postMessage({ type: "start", core, cart, script, frames, live, canvas, state, counted: !query.has("uncounted"), load: query.has("load"), saveAt: query.has("save") ? Number(query.get("save")) : -1, speaker: audio?.port }, [canvas, ...(audio ? [audio.port] : [])]);
+  worker.postMessage({ type: "start", core, cart, script, frames, live, canvas, state, counted: !query.has("uncounted"), load: query.has("load"), saveAt: query.has("save") ? Number(query.get("save")) : -1, speaker: audio?.port, languages: query.get("lang") ?? (navigator.languages ?? []).join(",") }, [canvas, ...(audio ? [audio.port] : [])]);
   openFullscreen(document.querySelector("#fullscreen"), document.querySelector("#frame"), picture);
 
   let keyboard = 0;
@@ -160,7 +165,6 @@ try {
   let ignored = [0, 0];
   /** What the game sees. */
   let seen = [0, 0];
-  const pads = () => (navigator.getGamepads?.() ?? []).filter((pad) => pad?.connected);
   const onMove = (mouse) => worker.postMessage({ type: "mouse", mouse });
   let waiting = false;
   const showHint = () => (document.querySelector("#hint").hidden = !waiting || pause?.on === true);

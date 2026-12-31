@@ -19,6 +19,9 @@ const SOUND_VALUES = 800 * 2;
 export const WIDTH = 320;
 export const HEIGHT = 240;
 
+// Same numbers as `Device` in core/src/player.rs.
+export const DEVICES = { gamepad: 0, keyboard: 1, xbox: 2, playstation: 3, playstation5: 4, nintendo: 5 };
+
 /** `cart.txt` of a cartridge, as an object. The build tool checked it. */
 function readCard(module) {
   const file = WebAssembly.Module.customSections(module, "res:cart.txt")[0];
@@ -138,6 +141,16 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
         if (size >= 0) pull(size, ptr, len);
         return size;
       },
+      language: (ptr, len) => {
+        const size = core.language_block();
+        pull(size, ptr, len);
+        return size;
+      },
+      button_name: (button, ptr, len) => {
+        const size = core.button_name_block(button);
+        pull(size, ptr, len);
+        return size;
+      },
       log: (ptr, len) => core.log_block(push(ptr, len)),
       // For the command without a window: here, nobody reads the values.
       watch: () => {},
@@ -249,12 +262,25 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
     }
   };
 
+  const give = (text) => {
+    const bytes = new TextEncoder().encode(text);
+    new Uint8Array(core.memory.buffer, core.transfer_ptr(), bytes.length).set(bytes);
+    return bytes.length;
+  };
+  /** One name of `DEVICES` for each player: 8 bits each for the core. */
+  const hold = (devices) => core.insert_devices(devices.reduce((all, name, player) => (all | (DEVICES[name] << (8 * player))) >>> 0, 0));
+
   let spent = 0;
 
   return {
     card: readCard(cart.module),
-    /** `save` is what the game kept for this player the last time. */
-    init(save) {
+    /**
+     * `save` is what the game kept for this player the last time. `languages` are those that they read, such as "fr-FR,en", and `devices` what each
+     * player holds. A script gives both itself.
+     */
+    init(save, { languages, devices } = {}) {
+      if (languages !== undefined) core.insert_language(give(languages));
+      if (devices) hold(devices);
       if (save) {
         fill([save]);
         core.insert_save();
@@ -269,9 +295,11 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
     /**
      * `buttons` holds players 1 and 2, then 3 and 4: 16 bits each. `mouse` has x and y in pixels of the console, the
      * movement dx and dy, and `held` when the page holds the mouse. Without it, nothing moves.
+     * `devices` tells what each player holds, for the names of the buttons.
      * The frame then lasts for `waiting()` more turns.
      */
-    frame([first, second], mouse) {
+    frame([first, second], mouse, devices) {
+      if (devices) hold(devices);
       if (mouse) core.insert_mouse(mouse.x, mouse.y, mouse.dx, mouse.dy, mouse.held ? 1 : 0);
       core.begin_frame(first, second);
       const frame = core.frame();
@@ -331,16 +359,20 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
         at += size;
       }
     },
+    /** Before `init`, which finds the language and the devices of the script. */
     loadScript(text) {
-      const bytes = new TextEncoder().encode(text);
-      new Uint8Array(core.memory.buffer, core.transfer_ptr(), bytes.length).set(bytes);
-      if (!core.load_script(bytes.length)) throw new Error("invalid input script");
+      if (!core.load_script(give(text))) throw new Error("invalid input script");
+      core.insert_script(0);
+    },
+    /** The language that the game was given, empty when its card has none. */
+    get language() {
+      return new TextDecoder().decode(new Uint8Array(core.memory.buffer, core.transfer_ptr(), core.chosen_language()).slice());
     },
     /** The game asks to hold the mouse. */
     wantsMouse: () => core.wants_mouse() !== 0,
     /** Plays the current frame with the inputs of the script. */
     scriptFrame() {
-      core.insert_script_mouse(core.frame());
+      core.insert_script(core.frame());
       this.frame(this.scriptButtons(core.frame()));
     },
     scriptButtons: (frame) => [core.script_buttons(frame, 0) >>> 0, core.script_buttons(frame, 1) >>> 0],

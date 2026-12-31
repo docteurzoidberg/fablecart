@@ -49,7 +49,9 @@ impl Game for MyGame {
         draw_to(WINDOW);
         clear(0);
         text(&format!("Jumps: {}", self.jumps), 4, 4, 1);
-        text("Arrows: move   X: jump", 116, 120, 1);
+        // The names that this player reads: keys, or buttons of their gamepad.
+        let help = format!("{}: move   {}: jump", cross_name(1), button_name(Button::A));
+        text(&help, 160 - help.len() as i32 * 2, 120, 1);
 
         watch("x", self.x);
         watch("jumps", self.jumps);

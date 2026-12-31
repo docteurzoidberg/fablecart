@@ -14,8 +14,8 @@ La console a douze boutons. Chaque jeu dit à quoi il s'en sert ; sous l'image, 
 
 <img src="../images/buttons.fr.svg" alt="Clavier : flèches, X pour A, C pour B, S pour X, D pour Y, E pour L, R pour R, Entrée pour START, Maj droite pour SELECT. Manette : A à droite, B en bas, X en haut, Y à gauche, L et R sur les côtés." width="100%">
 
-- **Manette** : branche-la, puis appuie sur un de ses boutons, sinon le navigateur ne la voit pas. Le stick gauche marche comme la croix. Fie-toi à la place des boutons, pas
-  aux lettres écrites dessus : elles changent d'une marque à l'autre.
+- **Manette** : branche-la, puis appuie sur un de ses boutons, sinon le navigateur ne la voit pas. Le stick gauche marche comme la croix. Les lettres écrites
+  sur les boutons changent d'une marque à l'autre : un jeu récent te donne celles de ta manette, avec un plus ancien, fie-toi à la place des boutons.
 - **À plusieurs** : s'il y a moins de manettes que de joueurs, le clavier est le joueur 1 et les manettes sont les suivants.
 - **Souris** : certains jeux s'en servent. Si le jeu la capture, clique dans l'image pour commencer, et appuie sur Échap pour la récupérer : le jeu se met en pause.
 - **Pause** : Échap, le bouton « Pause » sous l'image, ou START et SELECT tenus une seconde. Le jeu s'arrête aussi tout seul quand tu passes à une autre fenêtre. Une touche ou un clic le
@@ -41,6 +41,7 @@ Si cette commande n'est pas connue, tape à sa place le chemin complet donné da
   console, pas dans le navigateur : les deux ne se mélangent pas.
 - **Sous Linux, sans nom de fichier**, `fablecart play` ouvre le menu de la console : la liste des jeux de ton dossier, avec leur jaquette, le dernier joué en premier. Quitter un jeu te ramène à la liste.
   **ONLINE**, au même endroit, montre les jeux du site : A télécharge celui que tu choisis et le lance. Il reste ensuite sur ton ordinateur, dans OPEN, même sans connexion.
+  **OPTIONS**, aussi dans le menu en jeu, règle le plein écran, le volume, les images par seconde (30 économisent la batterie, le jeu garde sa vitesse), les boutons qui ouvrent le menu, la langue des jeux qui en ont plusieurs et l'animation du démarrage.
 - **Sous Windows et sur Mac**, ou avec `--browser` à la fin de la commande, elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans
   le terminal arrête la console.
 

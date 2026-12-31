@@ -4,8 +4,7 @@ use crate::{Args, menu::Stage, states::States, game::{link::Link, wire::{Answer,
 use console_core::{BLOCK, TURNS_PER_SECOND, shell::{Act, Shell}};
 use std::{error::Error, fs, path::{Path, PathBuf}, time::{Duration, Instant}};
 
-const START_AND_SELECT: u64 = 0b1100_0000;
-/// Frames that START and SELECT must be held to stop the game.
+/// Frames that what opens the menu must be held to stop the game.
 const HELD: u32 = TURNS_PER_SECOND;
 /// Pictures shown after a game that stopped, when nobody is there.
 const AFTER_A_STOP: u32 = 60;
@@ -100,7 +99,7 @@ struct Player<'a> {
     /// The next turn does not compute it: the last one was too heavy.
     waiting: bool,
     wants_mouse: bool,
-    /// Frames since START and SELECT are held.
+    /// Frames since the player holds what opens the menu.
     asking: u32,
     /// Turns since the last picture.
     since: u32,
@@ -135,8 +134,16 @@ impl<'a> Player<'a> {
         if let (Some(recorder), Some(save)) = (&mut recorder, &save) {
             recorder.found(save);
         }
-        let Some(answer) = Self::ask(&mut link, &Request::Start { save }, screen)? else { return Ok(None) };
-        let Answer::Started = answer else { return Err(wrong()) };
+        // A recording says who plays: with it, the game is the same for everybody.
+        let (languages, devices) = match &args.script {
+            Some(script) => (script.language.clone().unwrap_or_default(), script.devices(0)),
+            None => (screen.languages(), screen.devices(players)),
+        };
+        let Some(answer) = Self::ask(&mut link, &Request::Start { save, languages, devices }, screen)? else { return Ok(None) };
+        let Answer::Started(language) = answer else { return Err(wrong()) };
+        if let Some(recorder) = &mut recorder {
+            recorder.speaks(&language);
+        }
         Ok(Some(Self {
             args, link, players, place, states, title, recorder,
             speaker: Speaker::new(), measures: Measures::new(opening.elapsed()), rgba: vec![0; PICTURE_BYTES], sound: vec![0; BLOCK * 2],
@@ -148,22 +155,27 @@ impl<'a> Player<'a> {
     fn turn(&mut self, screen: &mut Screen, may_draw: bool) -> Result<Option<Duration>, String> {
         self.since += 1;
         let (mut buttons, mut mouse) = (0, Default::default());
+        let devices = match &self.args.script {
+            Some(script) => script.devices(self.frame),
+            None => screen.devices(self.players),
+        };
         // During the other turns, what the player does waits for the next frame.
         if !self.waiting {
             (buttons, mouse) = match &self.args.script {
                 Some(script) => (script.buttons(self.frame), script.mouse(self.frame)),
                 None => (screen.take_buttons(self.players), screen.mouse.take(self.wants_mouse)),
             };
-            let held = (0..4).any(|player| buttons >> (16 * player) & START_AND_SELECT == START_AND_SELECT);
+            let held = screen.options().asks_menu(buttons);
             self.asking = if held { self.asking + 1 } else { 0 };
             if let Some(recorder) = &mut self.recorder {
-                recorder.hold(self.frame, buttons, mouse, self.wants_mouse);
+                recorder.hold(self.frame, buttons, mouse, self.wants_mouse, devices);
             }
         }
         // Only pictures that are shown are built. The others still wait for the screen: it gives the rhythm.
-        let draw = may_draw && self.since >= self.args.every;
+        let every = if screen.options().fewer_pictures { self.args.every.max(2) } else { self.args.every };
+        let draw = may_draw && self.since >= every;
         let begin = Instant::now();
-        let Some(answer) = Self::ask(&mut self.link, &Request::Turn { buttons, mouse, draw }, screen)? else { return Ok(None) };
+        let Some(answer) = Self::ask(&mut self.link, &Request::Turn { buttons, mouse, devices, draw }, screen)? else { return Ok(None) };
         let Answer::Turn(done) = answer else { return Err("the game process sent a wrong answer".into()) };
         self.measures.turn(&done, begin.elapsed());
         (self.frame, self.waiting, self.wants_mouse) = (done.frame, done.waiting, done.wants_mouse);
@@ -215,6 +227,7 @@ impl<'a> Player<'a> {
             }
         };
         self.speaker.rest();
+        screen.sdl.keep_awake(true);
         screen.forget();
         screen.hold_mouse(end.is_none() && self.wants_mouse);
         // The menu goes away at once, even if the next picture of the game takes time.
@@ -245,6 +258,7 @@ impl<'a> Player<'a> {
         let mut end = End::Left;
         let mut pace = Pace::default();
         let over = |frame: u32| self.args.frames.is_some_and(|limit| frame >= limit);
+        screen.sdl.keep_awake(true);
         screen.forget();
         screen.asked.away = !screen.sdl.has_focus();
         let mut last = Instant::now();

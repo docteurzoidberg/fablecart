@@ -17,7 +17,8 @@
 | Click shorter than a frame | seen by the game all the same, for one frame | ✓ |
 | Pause | by the player, in every game: Escape, START and SELECT held for a second, or the button of the page; also when the page loses the keyboard, the mouse that it held or the whole screen. A key, a click or a button of a gamepad ends it, and the game does not see it. The game knows nothing of the pause, and a replay never stops | ✓ |
 | Page inside a site | `view=site` shows the picture alone, `lang=fr` chooses the language of the texts for the players; described below | ✓ |
-| Names of the buttons | those of the device of the player, given to a game that wants to write them | ◐ step P8g |
+| Names of the buttons | those of what the player holds, for a game that writes them: keyboard (`X`, `ENTER`, `R SHIFT`), Xbox (`B`, `MENU`), PlayStation (`CIRCLE`, `OPTIONS`), Nintendo (`A`, `+`), or those of the console. In English, 8 characters at most. They follow what is plugged, even during a game; a gamepad comes before the keyboard | ✓ |
+| Unknown gamepad | the names of the Xbox when it has the usual layout, those of the console otherwise | ✓ |
 | Wheel, middle button, keyboard read by the game | later | ◐ |
 | Controls on a touch screen | to be studied: a gamepad drawn on the screen | ◐ |
 
@@ -41,6 +42,14 @@ Those of the mouse (✓). It stays where the last rule put it:
 40-80 mouse 46,37 to 200,90   # in a straight line
 100-130 move 3,-1             # movement of each frame, for a game that holds the mouse
 140-160 uncaptured            # the game asks for the mouse without getting it, as after Escape
+```
+
+What the player holds and reads (✓). Without these lines, everybody has the names of the console, and the first language of the game: a test gives the same pictures on every computer.
+
+```text
+language en-GB,fr             # from the start: the languages of the player, the preferred one first
+0 device keyboard             # until the next one: gamepad, keyboard, xbox, playstation, playstation5 or nintendo
+300 device 2:xbox             # player 2
 ```
 
 Without a window, a game that asks for the mouse gets it on the next frame, except during `uncaptured`.
@@ -67,6 +76,7 @@ security policy: it has no script and no style written inside it.
 |---|---|
 | `button(button)` | 1 as long as the button is held; 16 more for the number of a button of player 2, 32 for player 3, 48 for player 4 |
 | `button_pressed(button)` | 1 only on the frame when it goes down |
+| `button_name(button, text, text_len)` | writes the name that the player reads on this button, numbers as in `button`, and returns its length; 14 is the whole cross, `ARROWS` or `D-PAD` |
 | `mouse(part)` | 0: x, 1: y, both -1 as long as the mouse has not moved; 2 and 3: movement since the last frame; 4: 1 when the game holds the mouse |
 | `capture_mouse(on)` | asks to hold the mouse, or gives it back with 0 |
 | `cursor(name, name_len, origin, origin_x, origin_y)` | an image or an animation as the cursor, until the next change; `origin` as in `sprite_full`; -1 when the name is unknown |

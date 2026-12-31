@@ -54,6 +54,8 @@ ABI(set_map) int abi_set_map(int plane, const int16_t *cells, size_t len);
 ABI(load_image) int abi_load_image(int id, int w, int h, const uint8_t *pixels, size_t len);
 ABI(save) int abi_save(const char *bytes, size_t len);
 ABI(load) int abi_load(char *bytes, size_t len);
+ABI(language) int abi_language(char *bytes, size_t len);
+ABI(button_name) int abi_button_name(int button, char *bytes, size_t len);
 ABI(log) void abi_log(const char *bytes, size_t len);
 ABI(watch) void abi_watch(const char *name, size_t len, double value);
 ABI(fail) void abi_fail(const char *bytes, size_t len);
@@ -518,9 +520,9 @@ JS(random) {
 // Replaces Math.random, which QuickJS seeds from the clock.
 JS(mathRandom) { return JS_NewFloat64(c, (uint32_t)abi_random() / 4294967296.0); }
 
-// Number of a button for the console: 16 more for each player after the first.
-static int read_button(JSContext *c, int argc, JSValueConst *argv) {
-    static const char *const names[] = {"left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r", "click", "rightclick"};
+// Number of a button for the console: 16 more for each player after the first. The cross is not a button, it only has a name.
+static int read_button(JSContext *c, int argc, JSValueConst *argv, int with_cross) {
+    static const char *const names[] = {"left", "right", "up", "down", "a", "b", "start", "select", "x", "y", "l", "r", "click", "rightclick", "cross"};
     int player = 1;
     if (argc > 1 && !JS_IsUndefined(argv[1])) {
         if (read_ints(c, 1, argv + 1, 1, 1, &player)) return -1;
@@ -528,15 +530,30 @@ static int read_button(JSContext *c, int argc, JSValueConst *argv) {
     }
     const char *name = argc > 0 ? JS_ToCString(c, argv[0]) : NULL;
     int found = -1;
-    for (int i = 0; name && i < 14; i++) if (!strcmp(name, names[i])) found = i + (player - 1) * 16;
-    if (player > 1 && found % 16 >= 12) { JS_ThrowRangeError(c, "only player 1 has a mouse"); found = -1; }
+    for (int i = 0; name && i < 14 + with_cross; i++) if (!strcmp(name, names[i])) found = i + (player - 1) * 16;
+    if (player > 1 && (found % 16 == 12 || found % 16 == 13)) { JS_ThrowRangeError(c, "only player 1 has a mouse"); found = -1; }
     if (found < 0 && !JS_HasException(c)) JS_ThrowTypeError(c, "unknown button \"%s\"", name ? name : "");
     JS_FreeCString(c, name);
     return found;
 }
 
-JS(button) { int b = read_button(c, argc, argv); return b < 0 ? JS_EXCEPTION : JS_NewBool(c, abi_button(b)); }
-JS(buttonPressed) { int b = read_button(c, argc, argv); return b < 0 ? JS_EXCEPTION : JS_NewBool(c, abi_button_pressed(b)); }
+JS(button) { int b = read_button(c, argc, argv, 0); return b < 0 ? JS_EXCEPTION : JS_NewBool(c, abi_button(b)); }
+JS(buttonPressed) { int b = read_button(c, argc, argv, 0); return b < 0 ? JS_EXCEPTION : JS_NewBool(c, abi_button_pressed(b)); }
+
+// Both are short: 8 characters for a button, 12 for a language.
+JS(buttonName) {
+    char name[32];
+    int b = read_button(c, argc, argv, 1);
+    if (b < 0) return JS_EXCEPTION;
+    int len = abi_button_name(b, name, sizeof name);
+    return JS_NewStringLen(c, name, len);
+}
+
+JS(language) {
+    char name[32];
+    int len = abi_language(name, sizeof name);
+    return JS_NewStringLen(c, name, len);
+}
 
 // mouse(): { x, y, dx, dy, captured }
 JS(mouse) {
@@ -819,7 +836,7 @@ static const struct { const char *name; JSCFunction *function; int arity; } SDK[
     {"setMap", js_setMap, 2}, {"setTile", js_setTile, 5}, {"getTile", js_getTile, 3}, {"scroll", js_scroll, 3},
     {"scrollLine", js_scrollLine, 3}, {"transform", js_transform, 5}, {"floor", js_floorView, 6},
     {"libraryFunction", js_libraryFunction, 1}, {"text", js_text, 5}, {"button", js_button, 2},
-    {"buttonPressed", js_buttonPressed, 2}, {"mouse", js_mouse, 0}, {"captureMouse", js_captureMouse, 1},
+    {"buttonPressed", js_buttonPressed, 2}, {"buttonName", js_buttonName, 2}, {"language", js_language, 0}, {"mouse", js_mouse, 0}, {"captureMouse", js_captureMouse, 1},
     {"cursor", js_cursor, 2}, {"frame", js_frame, 0}, {"random", js_random, 1}, {"log", js_log, 1},
     {"watch", js_watch, 2}, {"save", js_save, 1}, {"load", js_load, 0},
     {"loadSprites", js_loadSprites, 1}, {"unloadSprites", js_unloadSprites, 1}, {"image", js_image, 2},

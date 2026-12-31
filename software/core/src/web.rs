@@ -2,7 +2,7 @@
 //! imported by the cartridge directly. Block transfers go through `transfer`:
 //! the page copies cartridge memory there, then calls the matching function.
 
-use crate::{Console, InputScript, MAX_TRANSFER, MORE_TO_START, MouseInput, PIXELS, Prepared, picture_files, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
+use crate::{Console, InputScript, MAX_TRANSFER, MORE_TO_START, MouseInput, PIXELS, Prepared, picture_files, player, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
 use std::{cell::RefCell, sync::Arc};
 
 struct Host {
@@ -256,6 +256,28 @@ pub extern "C" fn play_music_block(len: usize, looped: i32) -> i32 {
     with(|h| h.console.play_music(&h.transfer[..len], looped))
 }
 
+/// Copies a short text to `transfer` and returns its length.
+fn give(h: &mut Host, text: &str) -> usize {
+    h.transfer[..text.len()].copy_from_slice(text.as_bytes());
+    text.len()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn language_block() -> usize {
+    with(|h| {
+        let language = h.console.language().to_owned();
+        give(h, &language)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn button_name_block(button: i32) -> usize {
+    with(|h| {
+        let name = h.console.button_name(button);
+        give(h, name)
+    })
+}
+
 /// Copies the last error to `transfer` and returns its length.
 #[unsafe(no_mangle)]
 pub extern "C" fn last_error_block() -> usize {
@@ -285,16 +307,43 @@ pub extern "C" fn insert_mouse(x: i32, y: i32, dx: i32, dy: i32, available: i32)
     with(|h| h.console.insert_mouse(input))
 }
 
+/// What the players hold: 8 bits each. Before `init`, and before each frame.
+#[unsafe(no_mangle)]
+pub extern "C" fn insert_devices(devices: u32) {
+    with(|h| h.console.insert_devices(player::unpack(devices)))
+}
+
+/// The languages of the player are in `transfer`, before `init`.
+#[unsafe(no_mangle)]
+pub extern "C" fn insert_language(len: usize) {
+    with(|h| {
+        let wanted = String::from_utf8_lossy(&h.transfer[..len]).into_owned();
+        h.console.insert_language(&wanted);
+    })
+}
+
+/// The language that the game was given.
+#[unsafe(no_mangle)]
+pub extern "C" fn chosen_language() -> usize {
+    with(|h| {
+        let language = h.console.chosen_language().to_owned();
+        give(h, &language)
+    })
+}
+
 /// The game asks to hold the mouse.
 #[unsafe(no_mangle)]
 pub extern "C" fn wants_mouse() -> i32 {
     with(|h| i32::from(h.console.wants_mouse()))
 }
 
-/// Gives the console the mouse of the script for this frame.
+/// Gives the console the mouse of the script for this frame, and what the players hold.
 #[unsafe(no_mangle)]
-pub extern "C" fn insert_script_mouse(frame: u32) {
-    with(|h| h.console.insert_mouse(h.script.mouse(frame)))
+pub extern "C" fn insert_script(frame: u32) {
+    with(|h| {
+        h.console.insert_mouse(h.script.mouse(frame));
+        h.console.insert_devices(h.script.devices(frame));
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -378,13 +427,14 @@ pub extern "C" fn take_log() -> usize {
     })
 }
 
-/// Reads an input script from `transfer`. Returns 0 when it is invalid.
+/// Reads an input script from `transfer`, before `init`: it has the language of the player. Returns 0 when it is invalid.
 #[unsafe(no_mangle)]
 pub extern "C" fn load_script(len: usize) -> i32 {
     with(|h| {
         let text = String::from_utf8_lossy(&h.transfer[..len]);
         match InputScript::parse(&text) {
             Ok(script) => {
+                h.console.insert_language(script.language.as_deref().unwrap_or_default());
                 h.script = script;
                 1
             }
