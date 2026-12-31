@@ -40,6 +40,7 @@ If this command is unknown, type the full path given in [Install the console](in
   are (SAVE), go back to it (LOAD), begin again, or leave. When you leave, the state AUTO is written by itself. Your progress is kept with the
   console, not in the browser: the two do not mix.
 - **On Linux, without the name of a file**, `fablecart play` opens the menu of the console: the list of the games of your folder, with their covers, the last one played first. Leaving a game brings you back to the list.
+  **ONLINE**, in the same place, shows the games of the site: A downloads the one that you choose and starts it. It then stays on your computer, in OPEN, even without a connection.
 - **On Windows and Mac**, or with `--browser` at the end of the command, it prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in
   the terminal stops the console.
 
@@ -49,6 +50,7 @@ Your files are safe: a cartridge can only call the console. The README explains 
 
 | What you see | What to try |
 |---|---|
+| "THE SITE DOES NOT ANSWER" | check your connection, then A to try again. The games that you downloaded are in OPEN |
 | "PAUSED" | the game is waiting: click on the picture or press a key |
 | No sound | press a key or click: browsers wait for you to do something before they play a sound |
 | The keys do nothing | click once in the page: after you type an address, the keyboard can stay in the bar of the browser |

@@ -28,6 +28,10 @@ Demandes de l'utilisateur pour l'étude D0 (2026-12-30), à compléter avec ses 
 - Démarrée sans cartouche en paramètre, la runtime affiche un menu.
 - Entrées du menu : « Ouvrir » une cartouche ; « Online », la liste des cartouches hébergées sur le site, quand le site permettra d'en envoyer et aura un catalogue
   (`history/study-website.md`) ; « Options » ; « Quitter ».
+- **Online sans `curl`, et multiplateforme** (demande de l'utilisateur, 2026-12-31) : la runtime parle elle-même au site, avec une bibliothèque Rust (`ureq`) et les certificats du système ; rien de propre à Linux dans
+  cette partie. La langue du joueur vient de SDL. Adresse du site au choix avec `--site`.
+  Même bibliothèque pour `update`, `login` et `publish` (accord de l'utilisateur, 2026-12-31) : code commun dans `software/net`. Sur Mac, certificats de Mozilla fournis avec la console, car
+  les bibliothèques d'Apple manquent quand on compile sous Linux.
 - **Online dès la 0.2.0** (utilisateur, 2026-12-31) : le site ouvre dans un jour ou deux ; le code est prêt avant, pour ne pas refaire une version. Si le site ne répond pas, l'écran le dit.
 - Pendant un jeu, un **menu dédié**, différent de celui du démarrage : « Save » et « Load » d'un état de la console (pas la sauvegarde du joueur) ; « Outils », avec un
   visualisateur de planches et un outil pour la musique, tous deux à faire plus tard (étapes D6 et D7).
@@ -251,12 +255,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — D3d, première partie écrite : menu en jeu (continuer, sauver, reprendre, recommencer, quitter), quatre états et un automatique.
 - 2026-12-31 — D3d : écrans acceptés par l'utilisateur ; défaut des imports corrigé dans la page et le cœur (la 0.1.1 est touchée)
 - 2026-12-31 — Commits sur window : correction des imports (aussi sur next), D3c, première partie de D3d ; rien n'est envoyé
+- 2026-12-31 — D3d : ONLINE écrit et essayé (site local, vrai site en lecture) ; plus de curl, réseau commun dans software/net
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** D3a, D3b, D3c et la première partie de D3d (menu en jeu, états) commitées sur la branche locale `window`, écrans acceptés par l'utilisateur. Défaut des imports d'une cartouche corrigé sur `next` et repris dans `window` ; la 0.1.1 publiée est touchée.
-- **En cours, non terminé :** rien. Rien n'est envoyé.
-- **Prochaine action :** la fin de D3d : ONLINE (liste de `GET /api/v1/games`, téléchargement avec contrôle de l'empreinte, jeux gardés, mises à jour, écran quand le site ne répond pas), puis options et veille de l'écran.
-- **En attente de l'utilisateur :** publier ou non une 0.1.2 depuis `next` avec la correction des imports ; adresse du site à mettre dans le code avant la 0.2.0 ; essai avec une manette, quand il en aura une ; `study-game-languages.md` à reprendre avant D3e.
+- **Où on en est :** D3a, D3b, D3c, et dans D3d le menu en jeu, les états et ONLINE, sur la branche locale `window`. La correction des imports est dans la 0.1.2.
+- **En cours, non terminé :** rien. La branche `window` n'est pas envoyée.
+- **Prochaine action :** la fin de D3d : options (boutons, images par seconde, plein écran, volume, animation du démarrage) et veille de l'écran ; puis reprendre `main` dans `window`.
+- **En attente de l'utilisateur :** avis sur les écrans d'ONLINE ; essai avec une manette, quand il en aura une ; `study-game-languages.md` à reprendre avant D3e.

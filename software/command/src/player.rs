@@ -1,6 +1,6 @@
 //! Shows a game to the player: in its own window, or in the browser, where it is served on this computer only.
 
-use crate::{install::Home, places::Places};
+use crate::{install::Home, places::Places, site};
 use serde_json::{Value, json};
 use std::{collections::HashMap, fs, io::{BufRead, BufReader, ErrorKind, Read, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{Arc, Mutex}, time::Duration};
 
@@ -26,12 +26,16 @@ pub fn cartridge(file: &Path) -> Result<(), String> {
 const NO_WINDOW: i32 = 3;
 
 /// Plays in the window until the player closes it, or shows its menu without a cartridge. Nothing when this computer has none: the browser is then left.
-/// `record` keeps what the player does, for the author of the game.
-pub fn window(cart: Option<&Path>, places: &Places, record: bool) -> Option<Result<Value, Value>> {
+/// `record` keeps what the player does, for the author of the game. `address` is another site than the usual one, for the menu.
+pub fn window(cart: Option<&Path>, places: &Places, record: bool, address: Option<&str>) -> Option<Result<Value, Value>> {
     let mut command = Command::new(&places.window);
     command.args(cart).stdout(Stdio::piped()).stderr(Stdio::piped());
     if let Ok(home) = Home::find() {
         command.arg("--saves").arg(home.data().join("saves")).arg("--states").arg(home.data().join("states")).arg("--translated").arg(home.translated()).arg("--played").arg(home.data().join("played.txt"));
+        // Only the menu shows the site.
+        if cart.is_none() {
+            command.arg("--site").arg(address.unwrap_or(site::SITE)).arg("--online").arg(home.data().join("online"));
+        }
     }
     if record {
         command.args(["--record", PLAYED]);

@@ -6,6 +6,19 @@ d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
 ## 2026-12-31 — plan-desktop-app D3d
 
+ONLINE, écrit et essayé sur le site local (14 jeux) et, en lecture seule, sur `https://fablecart.tppt.eu` (liste vide).
+
+- **Écrans** dans le cœur (`shell/online.rs`) : demande en cours, site muet, liste, téléchargement, mise à jour. **Réseau** dans la fenêtre (`window/src/online.rs`) : un fil d'exécution par demande, le menu n'attend jamais ; quitter un écran arrête sa demande.
+- **Ce qui vient du site n'est pas cru** : identifiant, empreinte et chemins contrôlés, toujours le site choisi par le joueur quelle que soit l'adresse écrite dans la liste, 8 Mo au plus, empreinte comparée avant d'écrire, jaquette lue dans un processus sans droits.
+- **Plus de `curl`** (demande de l'utilisateur) : `software/net`, avec `ureq` et `rustls`, sert ONLINE, `login`, `publish` et `update`. Décompresser une archive demande encore le `tar` du système.
+- **Choix de `ring`** pour le chiffrement : la bibliothèque le dit ancien, faute de résister à un ordinateur quantique. Gardé, car l'autre choix demande plus d'outils pour compiler pour chaque système, et ce qui voyage est public, sauf une clé que le joueur peut changer.
+- **Certificats** : ceux du système sous Linux et Windows, ceux de Mozilla fournis avec la console sur Mac.
+- **Piège** : quand le site refuse un fichier avant de l'avoir reçu en entier, `ureq` perd la réponse que `curl` lisait. `net/src/refusal.rs` la garde, avec un essai.
+- **Mesuré** : téléchargement réel chez GitHub (avec redirection) ; certificats expiré, inconnu et d'un autre nom refusés ; envois avec `Content-Length` et `User-Agent: fablecart`.
+- Un port fermé ne répond pas du tout sur cet ordinateur (WSL) : un site absent se voit au bout de dix secondes.
+
+## 2026-12-31 — plan-desktop-app D3d
+
 Deux corrections pendant l'attente des avis sur les écrans.
 
 - **Imports d'une cartouche dans la page** (signalé par la session du site). `checkImports` cherchait les fonctions avec `provided[from]?.[name]`, qui suit les prototypes de JavaScript : `console_v0.constructor` ou `toString.constructor` étaient acceptés. Reproduit avec la vraie page et le vrai cœur dans Node ; la 0.1.1 a la même ligne. Corrigé par `Object.hasOwn` dans la page. Le cœur refuse en plus tout import qui ne vient ni de `console_v0`, ni d'une librairie de la cartouche. Un nom inconnu de `console_v0` reste refusé par les deux hôtes, pas par le cœur seul. Essais : `compare.mjs` (cinq imports, deux hôtes) et `loader.rs`. La fenêtre et `fablecart run` n'étaient pas touchés.

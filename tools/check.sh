@@ -19,7 +19,7 @@ run() {
 }
 run "reference sheets" python3 tools/check_spec.py
 run "console" software/build.sh
-run "unit tests" cargo test -q --manifest-path software/Cargo.toml -p console-core -p native -p cart -p fablecart
+run "unit tests" cargo test -q --manifest-path software/Cargo.toml -p console-core -p native -p net -p cart -p fablecart
 run "small games of the tests" software/tests/build.sh
 run "pace" node software/tests/pace.mjs
 run "both hosts, Rust cartridges" node software/tests/compare.mjs

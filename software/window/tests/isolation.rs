@@ -1,7 +1,8 @@
 //! The walls around the game, and the window when its process breaks. Without a screen and without a sound: SDL has drivers for that.
 //! Needs the small games of `software/tests/build.sh`.
 
-use std::{env, fs, net::TcpListener, path::{Path, PathBuf}, process::{Command, Output}, time::Instant};
+use sha2::{Digest, Sha256};
+use std::{env, fs, io::{BufRead, BufReader, Write}, net::TcpListener, path::{Path, PathBuf}, process::{Command, Output}, time::Instant};
 
 const WINDOW: &str = env!("CARGO_BIN_EXE_fablecart-window");
 
@@ -89,4 +90,48 @@ fn the_player_goes_from_the_menu_to_a_game_and_back() {
     assert_eq!(games, 2);
     assert_eq!(states, [true, true, false]);
     assert!(dates.trim_end().ends_with("duel.wasm") && dates.lines().count() == 1, "{dates}");
+}
+
+/// The whole way of a game of the site: its list, its download, the game, then the same game without the site.
+#[test]
+fn the_player_plays_a_game_of_the_site() {
+    const A: i32 = 27;
+    const B: i32 = 6;
+    const ESCAPE: i32 = 41;
+    const UP: i32 = 82;
+    const DOWN: i32 = 81;
+    const RIGHT: i32 = 79;
+    const NONE: i32 = 0;
+    let folder = folder("online");
+    let game = fs::read(cart("duel.wasm")).unwrap();
+    let sha256: String = Sha256::digest(&game).iter().map(|byte| format!("{byte:02x}")).collect();
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let site = format!("http://localhost:{}", listener.local_addr().unwrap().port());
+    let list = format!(r#"{{"pages":1,"games":[{{"id":"duel","title":"Duel","player":"nora","players":2,"sha256":"{sha256}","size":{},"game":"{site}/duel.wasm","cover":"{site}/cover.png"}}]}}"#, game.len());
+    std::thread::spawn(move || {
+        // The list, the cover and the game: then the site is gone.
+        for mut stream in listener.incoming().flatten().take(3) {
+            let first = BufReader::new(stream.try_clone().unwrap()).lines().map_while(Result::ok).take_while(|line| !line.is_empty()).collect::<Vec<_>>().swap_remove(0);
+            let body = if first.contains("/duel.wasm") { game.clone() } else if first.contains("/api/v1/games") { list.clone().into_bytes() } else { b"not a picture".to_vec() };
+            let _ = stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes());
+            let _ = stream.write_all(&body);
+        }
+    });
+    // Skips the start, opens ONLINE, takes the game and plays. Leaves it, goes back to the first screen, plays it again from OPEN, and quits.
+    let keys = [A, DOWN, A, NONE, NONE, A, NONE, RIGHT, ESCAPE, UP, A, B, UP, A, A, NONE, RIGHT, ESCAPE, UP, A, B, UP, A].map(|key: i32| key.to_string()).join(",");
+    let mut window = Command::new(WINDOW).current_dir(&folder).args(["--type", &keys, "--site", &site, "--online"]).arg(folder.join("online")).arg("--record").arg(folder.join("record"))
+        .env("SDL_VIDEO_DRIVER", "dummy").env("SDL_AUDIO_DRIVER", "dummy").spawn().unwrap();
+    let begin = Instant::now();
+    let mut status = None;
+    while status.is_none() && begin.elapsed().as_secs() < 90 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        status = window.try_wait().unwrap();
+    }
+    let _ = window.kill();
+    let kept = fs::read_dir(folder.join("online")).ok().and_then(|mut sites| sites.next()?.ok()).is_some_and(|site| site.path().join("duel.wasm").is_file());
+    let games = fs::read_dir(folder.join("record")).map_or(0, |files| files.count());
+    fs::remove_dir_all(&folder).unwrap();
+    assert!(status.is_some_and(|status| status.success()), "{status:?}");
+    assert!(kept);
+    assert_eq!(games, 2);
 }

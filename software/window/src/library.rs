@@ -1,6 +1,6 @@
 //! Finds the games for the menu, and remembers when each one was played.
 
-use crate::saves;
+use crate::{online, saves};
 use console_core::version::{is_later_series, is_version};
 use console_core::shell::Game;
 use crate::game::{link::Link, wire::{Card, MAX_CART}};
@@ -34,7 +34,8 @@ pub fn root(from: &Path) -> PathBuf {
 }
 
 /// The cartridges of a folder, those that a game folder builds in `dist`, or its last trial before that, and the same in `games`, `examples` and `demos`.
-pub fn find(root: &Path) -> Vec<Found> {
+/// `online` has the games of the site that stay on this computer.
+pub fn find(root: &Path, online: Option<&Path>) -> Vec<Found> {
     let mut found = Vec::new();
     let cartridges = |folder: &Path| sorted(folder).into_iter().filter(|path| path.extension().is_some_and(|e| e == "wasm") && path.is_file()).collect::<Vec<_>>();
     let mut built = |folder: &Path, may_be_yours: bool| {
@@ -54,11 +55,14 @@ pub fn find(root: &Path) -> Vec<Found> {
     for folder in [root.to_owned(), root.join("games")] {
         found.extend(cartridges(&folder).into_iter().map(|file| Found { file, yours: false }));
     }
-    found.truncate(MOST);
+    // Those that were downloaded are never the ones that are left out.
+    let kept: Vec<_> = online.map(online::kept).unwrap_or_default().into_iter().map(|file| Found { file, yours: false }).collect();
+    found.truncate(MOST.saturating_sub(kept.len()));
+    found.extend(kept);
     found
 }
 
-fn sorted(folder: &Path) -> Vec<PathBuf> {
+pub fn sorted(folder: &Path) -> Vec<PathBuf> {
     let mut paths: Vec<PathBuf> = fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()).collect();
     paths.sort();
     paths
@@ -181,7 +185,7 @@ mod tests {
             fs::write(root.join(file), "").unwrap();
         }
         assert_eq!(super::root(&root.join("games/cat/game")), root);
-        let mut found = find(&root);
+        let mut found = find(&root, None);
         let names = |found: &[Found]| found.iter().map(|f| f.file.file_stem().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>();
         let place = root.join("data/played.txt");
         let mut played = Played::read(Some(&place));

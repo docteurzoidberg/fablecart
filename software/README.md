@@ -7,6 +7,7 @@
 | `core/` | the core: pictures, sound, buttons, limits, save states. The same code in the browser and on a computer |
 | `web/` | runs a cartridge in the browser: `fablecart play`, the demos online |
 | `native/` | runs a cartridge on a computer |
+| `net/` | what the console asks on the network: its new versions, and the games of the site |
 | `cart/` | puts a cartridge together: checks and erases the types, reads the pictures, adds the libraries, hides the source |
 | `command/` | the `fablecart` command, and `templates/`: the guide for agents and the starting games |
 | `languages/rust/` | the functions of the console for a game in Rust |

@@ -16,7 +16,9 @@ trials = []
 [dependencies]
 console-core = { path = "../core" }
 native = { path = "../native" }
+net = { path = "../net" }
 png = "0.18"
+serde_json = "1"
 sha2 = "0.10"
 sdl3-sys = { version = "=0.6.8", default-features = false, features = ["build-from-source-static"] }
 

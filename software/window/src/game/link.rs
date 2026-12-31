@@ -1,6 +1,7 @@
 //! The window's side: starts the process of the game, and waits for its answers without ever being stuck.
 
 use crate::translated::Translated;
+use console_core::shell::Cover;
 use super::{process::{PROCESS, SHARED_FD}, shared::{self, Shared}, wire::{self, Answer, Card, MAX_ANSWER, MAX_CODE, MAX_STATE, Request}};
 use std::{error::Error, io::Read, os::{fd::AsRawFd, unix::process::CommandExt}, process::{Child, ChildStdin, ChildStdout, Command, Stdio}, time::{Duration, Instant}};
 
@@ -114,6 +115,14 @@ impl Link {
     pub fn card(&mut self, cart: Vec<u8>) -> Result<Card, String> {
         match self.ask(&Request::Card(cart), || true)? {
             Answer::Card(card) => Ok(card),
+            _ => Err("the game process sent a wrong answer".into()),
+        }
+    }
+
+    /// The cover in this file, or nothing when it is not one. The process ends with it.
+    pub fn cover(&mut self, file: Vec<u8>) -> Result<Option<Cover>, String> {
+        match self.ask(&Request::Cover(file), || true)? {
+            Answer::Card(card) => Ok(card.cover),
             _ => Err("the game process sent a wrong answer".into()),
         }
     }

@@ -134,6 +134,21 @@ impl Sdl {
         ((date.year, date.month, date.day), (date.hour, date.minute))
     }
 
+    /// The first language that the player has chosen on this computer, such as `fr`. Empty when nobody knows.
+    pub fn language(&self) -> String {
+        let mut count = 0;
+        // SAFETY: SDL gives a list of `count` places, which is ours to free, or nothing. The language is always there.
+        unsafe {
+            let list = SDL_GetPreferredLocales(&mut count);
+            if list.is_null() {
+                return String::new();
+            }
+            let language = if count > 0 { CStr::from_ptr((**list).language).to_string_lossy().into_owned() } else { String::new() };
+            SDL_free(list.cast());
+            language
+        }
+    }
+
     pub fn set_title(&self, title: &str) {
         // SAFETY: the window is open.
         unsafe { SDL_SetWindowTitle(self.window, c_text(title).as_ptr()) };

@@ -101,6 +101,7 @@ fn forget_reports(machine: &mut Machine) {
 fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn Error>> {
     let cart = match wires.request()? {
         Request::Cart(cart) => cart,
+        Request::Cover(file) => return Ok(wires.answer(&Answer::Card(Card { players: 1, cover: cover::read(&file), ..Default::default() }))?),
         Request::Card(cart) => return Ok(wires.answer(&Answer::Card(describe(&cart)?))?),
         _ => return Err("the cartridge comes first".into()),
     };

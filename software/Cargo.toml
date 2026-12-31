@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "core",
     "native",
+    "net",
     "cart",
     "command",
     "window",

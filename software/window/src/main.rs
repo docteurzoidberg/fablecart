@@ -1,6 +1,7 @@
 //! Plays a cartridge in a window, without a browser. The game runs in another process, which has no right at all.
 //!
 //! fablecart-window [CART.wasm] [--fullscreen] [--mute] [--saves DIR] [--states DIR] [--record DIR] [--translated DIR] [--played FILE]
+//!                  [--site ADDRESS --online DIR]
 //!                  [--inputs FILE] [--frames N] [--picture FILE] [--report FILE] [--pictures N]
 //! fablecart-window --prepare DIR ENGINE.wasm [LIBRARY.wasm]...
 //!
@@ -11,6 +12,7 @@
 //! --saves keeps what each game saves in this folder, --record writes there what the player does, as N.inputs.
 //! --translated keeps there the programs translated for this processor: the next opening is much shorter.
 //! --played remembers there when each game was played.
+//! --site is where the menu finds the games of others, --online where they stay on this computer.
 //! --prepare does it before the first game, without a window, for the engine of the games in TypeScript: alone, then with each library.
 //! For the tests and the measures, without the start of the console: --inputs plays a recording at normal speed, --frames leaves after N frames, --picture keeps the last picture as raw RGBA,
 //! --report writes the times of every frame. --pictures shows N pictures a second at most: the game keeps its speed. --mute plays silence: the
@@ -24,6 +26,7 @@ mod library;
 mod measures;
 mod menu;
 mod mouse;
+mod online;
 mod pace;
 mod play;
 mod record;
@@ -53,6 +56,9 @@ pub struct Args {
     pub record: Option<PathBuf>,
     pub translated: Option<PathBuf>,
     pub played: Option<PathBuf>,
+    /// The site of the games, and where they stay on this computer. Without both, the menu says that the site does not answer.
+    pub site: Option<String>,
+    pub online: Option<PathBuf>,
     pub script: Option<InputScript>,
     pub frames: Option<u32>,
     pub picture: Option<PathBuf>,
@@ -69,7 +75,7 @@ pub struct Args {
 impl Args {
     fn parse(list: &[String]) -> Result<Self, Box<dyn Error>> {
         let mut args = Self {
-            cart: None, fullscreen: false, mute: false, saves: None, states: None, record: None, translated: None, played: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
+            cart: None, fullscreen: false, mute: false, saves: None, states: None, record: None, translated: None, played: None, site: None, online: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
             #[cfg(feature = "trials")]
             typed: Vec::new(),
         };
@@ -84,6 +90,8 @@ impl Args {
                 "--record" => args.record = Some(value()?.into()),
                 "--translated" => args.translated = Some(value()?.into()),
                 "--played" => args.played = Some(value()?.into()),
+                "--site" => args.site = Some(value()?.clone()),
+                "--online" => args.online = Some(value()?.into()),
                 "--inputs" => {
                     let file = value()?;
                     args.script = Some(InputScript::parse(&fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?)?);

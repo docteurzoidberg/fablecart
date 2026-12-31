@@ -40,6 +40,7 @@ Si cette commande n'est pas connue, tape à sa place le chemin complet donné da
   es (SAVE), la reprendre (LOAD), recommencer, ou quitter. Quand tu quittes, l'état AUTO est écrit tout seul. Ta progression est gardée avec la
   console, pas dans le navigateur : les deux ne se mélangent pas.
 - **Sous Linux, sans nom de fichier**, `fablecart play` ouvre le menu de la console : la liste des jeux de ton dossier, avec leur jaquette, le dernier joué en premier. Quitter un jeu te ramène à la liste.
+  **ONLINE**, au même endroit, montre les jeux du site : A télécharge celui que tu choisis et le lance. Il reste ensuite sur ton ordinateur, dans OPEN, même sans connexion.
 - **Sous Windows et sur Mac**, ou avec `--browser` à la fin de la commande, elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans
   le terminal arrête la console.
 
@@ -49,6 +50,7 @@ C'est sans risque pour tes fichiers : une cartouche ne peut appeler que la conso
 
 | Ce que tu vois | À essayer |
 |---|---|
+| « THE SITE DOES NOT ANSWER » | vérifie ta connexion, puis A pour recommencer. Les jeux déjà téléchargés sont dans OPEN |
 | « PAUSED » | le jeu attend : clique dans l'image ou appuie sur une touche |
 | Pas de son | appuie sur une touche ou clique : les navigateurs attendent un geste avant de jouer un son |
 | Les touches ne font rien | clique une fois dans la page : après avoir tapé une adresse, le clavier peut rester dans la barre du navigateur |

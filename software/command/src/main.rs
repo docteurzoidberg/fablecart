@@ -45,6 +45,7 @@ fablecart play FILE.wasm [--browser]            plays a cartridge made by someon
                                                 in a folder without a game: the menu of the console, with the games of the
                                                 repository of the player, or of this folder
     --browser          in a page of the browser, served until stopped. Always so where the console has no window yet
+    --site ADDRESS     the menu shows the games of this site, and not those of the usual one
     --port N           the page at this address
     --load             the page, with how heavy the game is under the picture
 fablecart --version                             tells the version of the console
@@ -466,11 +467,12 @@ fn main() -> ExitCode {
             let page = rest.iter().any(|a| ["--browser", "--port", "--load"].contains(&a.as_str()));
             let show = |cart: PathBuf| {
                 let places = Places::find().map_err(|e| failure("play", e))?;
-                let window = if page { None } else { player::window(Some(&cart), &places, record) };
+                let window = if page { None } else { player::window(Some(&cart), &places, record, None) };
                 window.unwrap_or_else(|| player::serve(&cart, places, option("--port"), rest.iter().any(|a| a == "--load"), record).map_err(|e| failure("play", e)))
             };
             // Elsewhere than in a game, the menu of the console.
-            let menu = if rest.is_empty() && !has_game() { Places::find().ok().and_then(|places| player::window(None, &places, false)) } else { None };
+            let address = option("--site");
+            let menu = if rest.len() == address.map_or(0, |_| 2) && !has_game() { Places::find().ok().and_then(|places| player::window(None, &places, false, address)) } else { None };
             menu.unwrap_or_else(|| cart.and_then(show))
         }
         _ => {

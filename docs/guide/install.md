@@ -75,6 +75,6 @@ It shows the installed versions and asks you which ones to remove. Answer `all` 
 |---|---|
 | "command not found", or "is not recognized" | open a new terminal, or type the full path given above |
 | "already exists and is not ours" | another program is already named `fablecart` on your computer: keep it, and type the full path |
-| "curl or wget is needed" | install `curl` with the tool of your system, then try again |
+| "cannot download" | check your connection, then try again: nothing was changed |
 | "is damaged" | the download arrived damaged: try again, nothing was changed |
 | Windows or Mac says that the program is unknown, or that its developer is not verified | it is true: the console has no paid signature. Decompress it with the lines above, in a terminal, and not with a double click |

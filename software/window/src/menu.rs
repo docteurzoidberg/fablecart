@@ -1,7 +1,7 @@
 //! Shows the menus, which the core draws, and tells what the player chose. The console without a game: its start, then the list of the games.
 
-use crate::{Args, game::wire::PICTURE_BYTES, library::{self, Found, Known, Played}, pace::Pace, play, screen::Screen, speaker::Speaker, version, words};
-use console_core::{BLOCK, shell::{Act, Shell}};
+use crate::{Args, game::wire::PICTURE_BYTES, library::{self, Found, Known, Played}, online::{Online, Site}, pace::Pace, play, screen::Screen, speaker::Speaker, version, words};
+use console_core::{BLOCK, shell::{Act, Shell, Want}};
 use std::{error::Error, fs, path::Path, time::{Duration, Instant}};
 
 const NORMAL: u8 = 255;
@@ -91,10 +91,12 @@ pub fn run(args: &Args, screen: &mut Screen) -> Result<(), Box<dyn Error>> {
     let root = library::root(&std::env::current_dir()?.canonicalize()?);
     let mut stage = Stage::new(Shell::new(version(), &root.file_name().unwrap_or_default().to_string_lossy()));
     let mut known = Known::default();
+    let site = args.site.as_deref().zip(args.online.as_deref()).map(|(address, folder)| Site::new(address, folder)).transpose()?;
+    let mut online = site.map(|site| Online::new(site, screen.sdl.language()));
     loop {
         screen.sdl.set_title("Fablecart");
         let mut played = Played::read(args.played.as_deref());
-        let mut found = library::find(&root);
+        let mut found = library::find(&root, args.online.as_deref());
         library::sort(&mut found, &played);
         let line = |one: &Found, known: &Known, played: &Played| library::game(one, known.get(&one.file), played.time(one).map(|time| words::day(screen, time)).unwrap_or_default(), version());
         // A card that is new only changes its own line, and when it was played stays the same.
@@ -110,6 +112,11 @@ pub fn run(args: &Args, screen: &mut Screen) -> Result<(), Box<dyn Error>> {
                 }
                 known.keep(file, about);
             }
+            match &mut online {
+                Some(online) => online.turn(shell),
+                None if shell.wanted() == Some(Want::List) => shell.silent("This console was started without its address."),
+                None => {}
+            }
         };
         let act = stage.show(args, screen, read, |_, frame| args.frames.is_some_and(|limit| frame >= limit));
         if let Some(path) = &args.picture {
@@ -117,8 +124,12 @@ pub fn run(args: &Args, screen: &mut Screen) -> Result<(), Box<dyn Error>> {
         }
         // The cards that were not read yet wait for the end of the game.
         drop(cards);
-        let Some(Act::Play(index)) = act else { return Ok(()) };
-        let file = &found[index].file;
+        let file = match act {
+            Some(Act::Play(index)) => Some(found[index].file.clone()),
+            Some(Act::Online(index)) => online.as_ref().and_then(|online| online.file(index)),
+            _ => None,
+        };
+        let Some(file) = &file else { return Ok(()) };
         if args.alone() {
             println!("chosen: {}", file.display());
             return Ok(());

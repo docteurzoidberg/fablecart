@@ -207,6 +207,7 @@ impl Shell {
                 let text = format!("THIS GAME WAS MADE WITH FABLECART {version}, AND YOUR CONSOLE IS {}. IT MAY STOP, OR NOT START.", self.version);
                 ("MADE FOR A LATER CONSOLE".into(), text, style::BLUE, ["BACK", "TRY"])
             }
+            Question::LaterOnline | Question::Update => self.offer_question(question),
             Question::Replace => {
                 let date = self.slots().get(self.slot).map(|slot| slot.date.to_uppercase()).unwrap_or_default();
                 (format!("REPLACE {}?", name(self.slot)), format!("IT WAS SAVED: {date}."), RED, ["KEEP IT", "REPLACE"])
@@ -219,7 +220,8 @@ impl Shell {
         if self.paused.is_some() {
             self.draw_behind();
         } else {
-            style::header(&mut self.console, "OPEN", "");
+            let online = matches!(question, Question::LaterOnline | Question::Update);
+            style::header(&mut self.console, if online { "ONLINE" } else { "OPEN" }, "");
         }
         let (title, text, color, answers) = self.question(question);
         style::panel(&mut self.console, (20, 70, 280, 96), NIGHT, SLATE);

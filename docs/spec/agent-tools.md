@@ -15,7 +15,7 @@ A single command, in the folder of the game, with answers in JSON. Code: `softwa
 | `fablecart run` | assembles, plays without a window, returns a report | ✓ |
 | `fablecart test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
 | `fablecart play` | assembles, opens the game in a window (Linux) until the player closes it, and records what they play. With `--browser`, `--port N` or `--load`, and where there is no window: serves it to their browser; `--load` shows how heavy the game is under the picture | ✓ |
-| `fablecart play`, without a game in the folder | shows the menu of the console: its start, then the games of the repository of the player, or else of the folder, the last one played first. Each cover is read in a process without rights. A game made for a later series (middle number) asks before it opens | ◐ step D3 |
+| `fablecart play`, without a game in the folder | shows the menu of the console: its start, then the games of the repository of the player, or else of the folder, the last one played first. Each cover is read in a process without rights. A game made for a later series (middle number) asks before it opens. ONLINE shows the games of the site with their covers, the newest first: A downloads one, compares its fingerprint, keeps it and plays it; it then stays in OPEN, without a connection. `--site ADDRESS` shows those of another site | ◐ step D3 |
 | `fablecart play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
 | `fablecart login` | the player types the key of their account on the site, which is not shown; it is kept with the installed console, readable by them alone, and goes through no agent. `logout` forgets it | ◐ tried against a pretended site; the real one is not open |
 | `fablecart publish` | runs the tests, plays the last cartridge for ten seconds, asks the site for a trial, then sends the game. A new game waits for the player to agree to its address, which never changes: `--agreed ADDRESS` | ◐ the same |
@@ -68,6 +68,7 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 | `data/` | what the games keep for their player: no update touches it. For the future program with a window | ◐ step D3 |
 | `translated/` | programs of the games, already translated for this processor so that they open at once: the engine of TypeScript when the console is installed, the others at their first opening. 200 MB at most; made again when it is missing. For the same program | ◐ step D3 |
 | `data/played.txt` | when each game was played last, for the order of the menu: one line for each, seconds then path | ◐ step D3 |
+| `data/online/SITE/` | the games downloaded from the menu, `ID.wasm`: only whole ones, with the fingerprint that the site gave | ◐ step D3 |
 | `data/states/` | the states of each game, in a folder with its id: `auto.state`, written when the player leaves, and `1.state` to `4.state`. A small picture, then the usual file of a state | ◐ step D3 |
 
 | Command | Effect | State |

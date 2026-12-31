@@ -15,7 +15,7 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `fablecart run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
 | `fablecart test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
 | `fablecart play` | assemble, ouvre le jeu dans une fenêtre (Linux) jusqu'à ce que le joueur la ferme, et enregistre ses parties. Avec `--browser`, `--port N` ou `--load`, et là où il n'y a pas de fenêtre : le sert à son navigateur ; `--load` montre sous l'image la charge du jeu | ✓ |
-| `fablecart play`, sans jeu dans le dossier | affiche le menu de la console : son démarrage, puis les jeux du dépôt du joueur, ou sinon du dossier, le dernier joué en premier. Chaque jaquette est lue dans un processus sans droits. Un jeu fait pour une série plus récente (nombre du milieu) demande avant de s'ouvrir | ◐ étape D3 |
+| `fablecart play`, sans jeu dans le dossier | affiche le menu de la console : son démarrage, puis les jeux du dépôt du joueur, ou sinon du dossier, le dernier joué en premier. Chaque jaquette est lue dans un processus sans droits. Un jeu fait pour une série plus récente (nombre du milieu) demande avant de s'ouvrir. ONLINE montre les jeux du site avec leur jaquette, le plus récent en premier : A en télécharge un, compare son empreinte, le garde et le joue ; il reste ensuite dans OPEN, sans connexion. `--site ADRESSE` montre ceux d'un autre site | ◐ étape D3 |
 | `fablecart play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
 | `fablecart login` | le joueur tape la clé de son compte sur le site, qui ne s'affiche pas ; elle est gardée avec la console installée, lisible par lui seul, et ne passe par aucun agent. `logout` l'oublie | ◐ essayé avec un site simulé ; le vrai n'est pas ouvert |
 | `fablecart publish` | lance les tests, joue la dernière cartouche pendant dix secondes, demande au site un essai, puis envoie le jeu. Un nouveau jeu attend que le joueur accepte son adresse, qui ne change jamais : `--agreed ADRESSE` | ◐ de même |
@@ -68,6 +68,7 @@ Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décomp
 | `data/` | ce que les jeux gardent pour leur joueur : aucune mise à jour n'y touche. Pour la future version avec fenêtre | ◐ étape D3 |
 | `translated/` | programmes des jeux, déjà traduits pour ce processeur pour qu'ils s'ouvrent aussitôt : le moteur de TypeScript à l'installation de la console, les autres à leur première ouverture. 200 Mo au plus ; refait s'il manque. Pour la même version | ◐ étape D3 |
 | `data/played.txt` | quand chaque jeu a été joué pour la dernière fois, pour l'ordre du menu : une ligne chacun, secondes puis chemin | ◐ étape D3 |
+| `data/online/SITE/` | les jeux téléchargés depuis le menu, `ID.wasm` : seulement des jeux entiers, avec l'empreinte donnée par le site | ◐ étape D3 |
 | `data/states/` | les états de chaque jeu, dans un dossier à son identifiant : `auto.state`, écrit quand le joueur quitte, et `1.state` à `4.state`. Une petite image, puis le fichier habituel d'un état | ◐ étape D3 |
 
 | Commande | Effet | État |

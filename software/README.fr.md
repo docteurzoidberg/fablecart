@@ -7,6 +7,7 @@
 | `core/` | le cœur : images, son, boutons, limites, sauvegardes d'état. Le même code dans le navigateur et sur un ordinateur |
 | `web/` | fait tourner une cartouche dans le navigateur : `fablecart play`, les démos en ligne |
 | `native/` | fait tourner une cartouche sur un ordinateur |
+| `net/` | ce que la console demande au réseau : ses nouvelles versions, et les jeux du site |
 | `cart/` | assemble une cartouche : vérifie et efface les types, lit les images, ajoute les librairies, cache les sources |
 | `command/` | la commande `fablecart`, et `templates/` : le guide pour agents et les jeux de départ |
 | `languages/rust/` | les fonctions de la console pour un jeu en Rust |

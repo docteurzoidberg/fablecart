@@ -75,6 +75,6 @@ Elle montre les versions installées et te demande lesquelles retirer. Réponds 
 |---|---|
 | « command not found », ou « is not recognized » | ouvre un nouveau terminal, ou tape le chemin complet donné plus haut |
 | « already exists and is not ours » | un autre programme s'appelle déjà `fablecart` sur ton ordinateur : garde-le, et tape le chemin complet |
-| « curl or wget is needed » | installe `curl` avec l'outil de ton système, puis recommence |
+| « cannot download » | vérifie ta connexion, puis recommence : rien n'a été changé |
 | « is damaged » | le téléchargement est arrivé abîmé : recommence, rien n'a été changé |
 | Windows ou Mac dit que le programme est inconnu ou que son auteur n'est pas vérifié | c'est vrai : la console n'a pas de signature payante. Décompresse-la avec les lignes ci-dessus, dans un terminal, et non d'un double-clic |

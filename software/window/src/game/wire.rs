@@ -21,7 +21,7 @@ const MAX_TEXT: usize = 2000;
 const COVER_PIXELS: usize = COVER_WIDTH * COVER_HEIGHT;
 pub const MAX_ANSWER: usize = MAX_SAVE + COVER_PIXELS + 4 * MAX_TEXT + 4096;
 
-/// What the window asks. The first four come once, in this order; `Card` comes alone.
+/// What the window asks. The first four come once, in this order; `Card` and `Cover` come alone.
 pub enum Request {
     Cart(Vec<u8>),
     /// For each program of `Answer::Programs`, its translation when the window has one. `keep`: the window wants the others.
@@ -32,6 +32,8 @@ pub enum Request {
     Turn { buttons: u64, mouse: MouseInput, draw: bool },
     /// What the list of the games shows of this cartridge. The game does not run.
     Card(Vec<u8>),
+    /// A picture alone, from the site. It comes alone too, and its answer is a card with nothing else.
+    Cover(Vec<u8>),
     /// Between two turns: everything needed to go on from here.
     Save,
     /// Goes on from this state.
@@ -175,6 +177,7 @@ impl Request {
             Self::Card(bytes) => out.number(5).block(bytes),
             Self::Save => out.number(6),
             Self::Load(state) => out.number(7).block(state),
+            Self::Cover(file) => out.number(8).block(file),
         };
         out.0
     }
@@ -198,6 +201,7 @@ impl Request {
             5 => Self::Card(from.block(MAX_CART)?.to_vec()),
             6 => Self::Save,
             7 => Self::Load(from.block(MAX_STATE)?.to_vec()),
+            8 => Self::Cover(from.block(MAX_CART)?.to_vec()),
             _ => return None,
         };
         from.end(request)

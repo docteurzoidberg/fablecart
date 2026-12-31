@@ -5,13 +5,16 @@
 
 mod check;
 mod colors;
+mod online;
 mod pause;
 mod style;
 
 use crate::{Console, HEIGHT, MouseInput, WIDTH, mouse::{CLICK, RIGHT_CLICK}};
+use online::Online;
 use pause::Paused;
 use style::{Area, BLUE, COVER, FOOTER, GREEN, INK, LINE, MIST, NIGHT, RED, SLATE, WHITE};
 
+pub use online::{Kept, Offer, Want};
 pub use pause::{SLOT_COLORS, SLOTS, Slot};
 pub use style::COVER_COLORS;
 
@@ -74,6 +77,8 @@ pub struct Game {
 pub enum Act {
     /// Opens the game of this place in the list.
     Play(usize),
+    /// Opens this game of the site, which is on this computer.
+    Online(usize),
     Quit,
     /// Back to the game that was stopped.
     Continue,
@@ -92,6 +97,8 @@ enum Screen {
     Main,
     Games,
     Online,
+    /// A game of the site is coming.
+    Getting,
     Ask(Question),
     /// The menu during a game.
     Paused,
@@ -104,6 +111,10 @@ enum Screen {
 enum Question {
     /// Opens a game made for a later console.
     Later,
+    /// The same for a game of the site, which is not here yet.
+    LaterOnline,
+    /// The game is here, and the site has a new version.
+    Update,
     /// Writes over a state.
     Replace,
     Restart,
@@ -130,6 +141,8 @@ pub struct Shell {
     held: [u32; 4],
     /// The game whose cover gave its colors.
     colored: Option<usize>,
+    /// The games of the site.
+    online: Online,
     /// The game that is stopped under the menu.
     paused: Option<Paused>,
     item: usize,
@@ -149,7 +162,7 @@ impl Shell {
         style::load(&mut console);
         Self {
             console, version: version.into(), place: place.into(), screen: Screen::Check(0), games: Vec::new(), main: 0, game: 0, answer: 0, top: 0, held: [0; 4], colored: None,
-            paused: None, item: 0, slot: 0, since: 0, told: Default::default(),
+            online: Online::default(), paused: None, item: 0, slot: 0, since: 0, told: Default::default(),
         }
     }
 
@@ -194,8 +207,12 @@ impl Shell {
             _ => {
                 self.since = self.since.saturating_add(1);
                 let act = self.read();
+                let arrived = std::mem::take(&mut self.online.ready) && self.screen == Screen::Getting;
+                if arrived {
+                    self.screen = Screen::Online;
+                }
                 self.draw();
-                act
+                if arrived { Some(Act::Online(self.online.chosen)) } else { act }
             }
         };
         self.console.show_cursor(i32::from(self.has_started()));
@@ -228,16 +245,18 @@ impl Shell {
         match self.screen {
             Screen::Main => (0..MAIN.len()).map(|i| (i, (8, 76 + i as i32 * 22, COLUMN, LINE))).collect(),
             Screen::Games => (self.top..self.games.len()).take(ROWS).map(|i| (i, (8, 28 + (i - self.top) as i32 * 20, COLUMN, LINE))).collect(),
+            Screen::Online => (self.online.top..self.online.offers.len()).take(ROWS).map(|i| (i, (8, 28 + (i - self.online.top) as i32 * 20, COLUMN, LINE))).collect(),
             Screen::Paused => self.pause_places(),
             Screen::Save | Screen::Load => self.slot_places(),
             Screen::Ask(_) => (0..2).map(|i| (i, (120 + i as i32 * 86, 140, 86, LINE))).collect(),
-            Screen::Check(_) | Screen::Online => Vec::new(),
+            Screen::Check(_) | Screen::Getting => Vec::new(),
         }
     }
 
     fn count(&self) -> usize {
         match self.screen {
             Screen::Games => self.games.len(),
+            Screen::Online => self.online.offers.len(),
             _ => self.places().len(),
         }
     }
@@ -245,6 +264,7 @@ impl Shell {
     fn focus(&mut self) -> &mut usize {
         match self.screen {
             Screen::Games => &mut self.game,
+            Screen::Online => &mut self.online.chosen,
             Screen::Ask(_) => &mut self.answer,
             Screen::Paused => &mut self.item,
             Screen::Save | Screen::Load => &mut self.slot,
@@ -257,7 +277,9 @@ impl Shell {
             return;
         }
         *self.focus() = index;
-        self.top = self.top.clamp((self.game + 1).saturating_sub(ROWS), self.game);
+        for (top, chosen) in [(&mut self.top, self.game), (&mut self.online.top, self.online.chosen)] {
+            *top = (*top).clamp((chosen + 1).saturating_sub(ROWS), chosen);
+        }
         self.sound("move");
     }
 
@@ -269,7 +291,9 @@ impl Shell {
         let by = if matches!(self.screen, Screen::Ask(_)) { steps[1] - steps[0] } else { steps[3] - steps[2] };
         let count = self.count();
         if count == 0 {
-            return None;
+            // A site that does not answer has no list, and can be asked again.
+            let again = self.screen == Screen::Online && (self.pressed(A) || self.pressed(START) || self.pressed(CLICK as i32));
+            return if again { self.accept_online() } else { None };
         }
         if by != 0 {
             let next = (*self.focus() as i32 + by).rem_euclid(count as i32);
@@ -297,12 +321,19 @@ impl Shell {
                 self.sound("back");
                 return Some(Act::Continue);
             }
-            Screen::Games | Screen::Online => Screen::Main,
+            Screen::Games => Screen::Main,
+            Screen::Online | Screen::Getting => {
+                self.forget_wait();
+                if self.screen == Screen::Online { Screen::Main } else { Screen::Online }
+            }
+            Screen::Ask(Question::LaterOnline | Question::Update) => Screen::Online,
             Screen::Ask(Question::Later) => Screen::Games,
             Screen::Ask(Question::Replace) => Screen::Save,
             Screen::Ask(Question::Restart) | Screen::Save | Screen::Load => Screen::Paused,
         };
         self.screen = before;
+        // Two lists have their own first cover.
+        self.colored = None;
         self.sound("back");
         None
     }
@@ -311,7 +342,10 @@ impl Shell {
         let (next, act) = match self.screen {
             Screen::Main => match MAIN[self.main] {
                 "OPEN" => (Screen::Games, None),
-                "ONLINE" => (Screen::Online, None),
+                "ONLINE" => {
+                    self.ask_site();
+                    (Screen::Online, None)
+                }
                 _ => (Screen::Main, Some(Act::Quit)),
             },
             Screen::Games => {
@@ -323,16 +357,20 @@ impl Shell {
                 self.answer = 0;
                 if game.later.is_some() { (Screen::Ask(Question::Later), None) } else { (Screen::Games, Some(Act::Play(self.game))) }
             }
+            Screen::Online => return self.accept_online(),
+            Screen::Ask(Question::Update) => return self.answer_online(),
             Screen::Ask(_) if self.answer == 0 => return self.back(),
+            Screen::Ask(Question::LaterOnline) => return self.answer_online(),
             Screen::Ask(Question::Later) => (Screen::Games, Some(Act::Play(self.game))),
             Screen::Ask(Question::Replace) => (Screen::Paused, Some(Act::Save(self.slot))),
             Screen::Ask(Question::Restart) => (Screen::Paused, Some(Act::Restart)),
             Screen::Paused => return self.accept_paused(),
             Screen::Save => return self.accept_save(),
             Screen::Load => return self.accept_load(),
-            Screen::Online | Screen::Check(_) => return None,
+            Screen::Getting | Screen::Check(_) => return None,
         };
         self.screen = next;
+        self.colored = None;
         self.sound("accept");
         act
     }
@@ -344,7 +382,8 @@ impl Shell {
             Screen::Main => self.draw_main(),
             Screen::Games if self.games.is_empty() => self.draw_nothing(),
             Screen::Games => self.draw_games(),
-            Screen::Online => self.message("ONLINE", "NOT OPEN YET", "THE GAMES OF THE SITE WILL BE LISTED HERE."),
+            Screen::Online => self.draw_online(),
+            Screen::Getting => self.draw_getting(),
             Screen::Ask(question) => self.draw_question(question),
             Screen::Paused => self.draw_paused(),
             Screen::Save => self.draw_slots("SAVE"),
@@ -376,7 +415,7 @@ impl Shell {
             let (title, played) = (game.title.clone(), played(game));
             let head = if game.played.is_empty() { "A GAME TO TRY" } else { "LAST GAME" };
             style::write(&mut self.console, head, SIDE, 32, MIST, 1);
-            self.cover(0, 41);
+            self.game_cover(0, 41);
             let (title, zoom) = style::fit(&title, COVER_WIDTH as i32);
             style::write(&mut self.console, &title, SIDE, 168, WHITE, zoom);
             style::write(&mut self.console, &played, SIDE, 183, MIST, 1);
@@ -386,29 +425,22 @@ impl Shell {
 
     fn draw_nothing(&mut self) {
         let place = style::cut(&self.place.to_uppercase(), 160);
-        self.message("OPEN", "NO GAME HERE", &format!("PUT A .WASM FILE IN THE FOLDER {place}, OR ASK YOUR AGENT TO MAKE A GAME."));
+        self.message("OPEN", "NO GAME HERE", &format!("PUT A .WASM FILE IN THE FOLDER {place}, OR ASK YOUR AGENT TO MAKE A GAME."), &[("B", "BACK")]);
     }
 
-    fn message(&mut self, header: &str, title: &str, text: &str) {
+    fn message(&mut self, header: &str, title: &str, text: &str, hints: &[(&str, &str)]) {
         style::header(&mut self.console, header, "");
         style::panel(&mut self.console, (36, 76, 248, 76), NIGHT, SLATE);
         style::write(&mut self.console, title, 44, 88, WHITE, 2);
         style::paragraph(&mut self.console, text, (44, 108, 232, 36), MIST);
-        style::footer(&mut self.console, &[("B", "BACK")]);
+        style::footer(&mut self.console, hints);
     }
 
     fn draw_games(&mut self) {
         style::header(&mut self.console, "OPEN", &format!("{} OF {}", self.game + 1, self.games.len()));
         self.lines(|shell, index| shell.games[index].title.clone());
-        if self.games.len() > ROWS {
-            // How far down the list these games are.
-            let (all, high) = (self.games.len() as i32, ROWS as i32 * 20 - 2);
-            let size = (high * ROWS as i32 / all).max(8);
-            let y = 28 + (high - size) * self.top as i32 / (all - ROWS as i32);
-            self.console.rect(144, 28, 2, high, NIGHT);
-            self.console.rect(144, y, 2, size, MIST);
-        }
-        self.cover(self.game, 29);
+        self.draw_place(self.top, self.games.len());
+        self.game_cover(self.game, 29);
         let game = &self.games[self.game];
         let mut about = Vec::new();
         // A long title is cut in the list, never here.
@@ -441,11 +473,27 @@ impl Shell {
         style::footer(&mut self.console, &[("A", "PLAY"), ("B", "BACK")]);
     }
 
-    fn cover(&mut self, index: usize, y: i32) {
+    /// How far down a long list the games shown are.
+    fn draw_place(&mut self, top: usize, all: usize) {
+        if all > ROWS {
+            let (all, high) = (all as i32, ROWS as i32 * 20 - 2);
+            let size = (high * ROWS as i32 / all).max(8);
+            let y = 28 + (high - size) * top as i32 / (all - ROWS as i32);
+            self.console.rect(144, 28, 2, high, NIGHT);
+            self.console.rect(144, y, 2, size, MIST);
+        }
+    }
+
+    fn game_cover(&mut self, index: usize, y: i32) {
+        let game = self.games[index].clone();
+        self.cover(&game, index, y);
+    }
+
+    fn cover(&mut self, game: &Game, index: usize, y: i32) {
         let area = (SIDE, y, COVER_WIDTH as i32, COVER_HEIGHT as i32);
-        match self.games[index].cover.clone().filter(Cover::is_whole) {
-            Some(cover) => self.picture(&cover, area, index),
-            None => style::label(&mut self.console, &self.games[index].title, area),
+        match game.cover.as_ref().filter(|cover| cover.is_whole()) {
+            Some(cover) => self.picture(cover, area, index),
+            None => style::label(&mut self.console, &game.title, area),
         }
         style::frame(&mut self.console, area, SLATE);
     }
@@ -473,7 +521,7 @@ const _: () = assert!(SIDE as usize + COVER_WIDTH < WIDTH && (FOOTER as usize) <
 mod tests {
     use super::*;
 
-    fn shell(games: usize) -> Shell {
+    pub(super) fn shell(games: usize) -> Shell {
         let mut shell = Shell::new("0.2.0", "~/games");
         shell.set_games((0..games).map(|i| Game { title: format!("Game {i}"), players: 1, ..Default::default() }).collect());
         press(&mut shell, A);
@@ -482,7 +530,7 @@ mod tests {
     }
 
     /// Down, then up again.
-    fn press(shell: &mut Shell, button: i32) -> Option<Act> {
+    pub(super) fn press(shell: &mut Shell, button: i32) -> Option<Act> {
         let act = shell.turn(1 << button, MouseInput::default());
         assert_eq!(shell.turn(0, MouseInput::default()), None);
         assert_eq!(shell.console.take_log(), "");

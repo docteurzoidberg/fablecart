@@ -13,9 +13,11 @@ use windows as system;
 use crate::{copy_tree, places::{real, shown, slashes}, version::{OWN, compare, is_version}};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{cmp::Ordering, env, fs, io::{IsTerminal, Write}, path::{Path, PathBuf}, process::Command, time::{SystemTime, UNIX_EPOCH}};
+use std::{cmp::Ordering, env, fs, io::{IsTerminal, Write}, path::{Path, PathBuf}, process::Command, sync::atomic::AtomicBool, time::{SystemTime, UNIX_EPOCH}};
 
 const RELEASES: &str = "https://github.com/docteurzoidberg/fablecart/releases";
+/// Five times an archive of today.
+const MAX_ARCHIVE: u64 = 100 << 20;
 #[cfg(unix)]
 const MARK: &str = "# Added by fablecart setup";
 
@@ -25,9 +27,6 @@ pub struct Home {
 }
 
 type Answer<T> = Result<T, String>;
-
-/// The real program of the system: on Windows, another one could have this name in the PATH.
-pub use system::tool;
 
 fn at(path: &Path) -> impl Fn(std::io::Error) -> String {
     let path = path.display().to_string();
@@ -100,21 +99,12 @@ fn told(program: &Path) -> Answer<String> {
     version.map(str::to_owned).ok_or_else(|| format!("{} does not run on this computer", program.display()))
 }
 
-/// With a program of the system: every one has curl or wget, which know its certificates.
+/// GitHub sends the archives from another address, always encrypted.
 fn fetch(url: &str, file: &Path) -> Answer<()> {
-    let safe: &[&str] = if url.starts_with("https:") { &["--proto-redir", "=https"] } else { &[] };
-    let mut curl = Command::new(system::tool("curl"));
-    curl.args(["-fsSL", "--retry", "2"]).args(safe).arg("-o").arg(file).arg(url);
-    let mut wget = Command::new(system::tool("wget"));
-    wget.args(["-q", "-O"]).arg(file).arg(url);
-    for command in [&mut curl, &mut wget] {
-        match command.output() {
-            Ok(output) if output.status.success() => return Ok(()),
-            Ok(output) => return Err(format!("cannot download {url}: {}", String::from_utf8_lossy(&output.stderr).trim())),
-            Err(_) => {}
-        }
-    }
-    Err("curl or wget is needed to download the console".into())
+    let get = || net::Web::new(url, 5).get(url, MAX_ARCHIVE, &AtomicBool::new(false), |_| {});
+    // Once more when the connection was cut.
+    let bytes = get().or_else(|why| if matches!(why, net::Failure::Silent(_)) { get() } else { Err(why) }).map_err(|why| format!("cannot download {url}: {why}"))?;
+    fs::write(file, bytes).map_err(at(file))
 }
 
 /// Fingerprint, name and version of the archive for this kind of computer, in the list of a release.

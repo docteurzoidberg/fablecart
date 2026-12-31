@@ -71,7 +71,8 @@ try {
   spawnSync(TOOL, ["new", game, "--language", "typescript"], { env: environment });
 
   check("publish needs a key first", (await run(game, "publish")).error?.includes("login"));
-  check("the site is not open yet", (await run(temp, "login")).error?.includes("not open yet"));
+  const usual = await run(temp, "login");
+  check("the command knows the address of the site", usual.code === 1 && usual.error.includes(" login` in their own terminal"), usual.text);
   const agent = await run(temp, "login", "--site", site);
   check("an agent cannot type the key", agent.code === 1 && agent.error.includes("only the player") && agent.error.includes(`login --site ${site}`), agent.text);
   check("the key does not travel in clear", (await run(temp, "login", "--site", "http://games.example.org")).error?.includes("not the address of a site"));
