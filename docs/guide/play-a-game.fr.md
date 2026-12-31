@@ -36,13 +36,13 @@ fablecart play ~/Downloads/lantern-keep.wasm
 
 Si cette commande n'est pas connue, tape à sa place le chemin complet donné dans [Installer la console](install.fr.md#linstaller).
 
-- **Sous Linux**, le jeu s'ouvre dans sa fenêtre. Les boutons sont les mêmes. Échap, ou START et SELECT tenus une seconde, arrête le jeu et ouvre son **menu** : continuer, sauver la partie où tu en
+- Le jeu s'ouvre dans sa **fenêtre**. Les boutons sont les mêmes. Échap, ou START et SELECT tenus une seconde, arrête le jeu et ouvre son **menu** : continuer, sauver la partie où tu en
   es (SAVE), la reprendre (LOAD), recommencer, ou quitter. Quand tu quittes, l'état AUTO est écrit tout seul. Ta progression est gardée avec la
   console, pas dans le navigateur : les deux ne se mélangent pas.
-- **Sous Linux, sans nom de fichier**, `fablecart play` ouvre le menu de la console : la liste des jeux de ton dossier, avec leur jaquette, le dernier joué en premier. Quitter un jeu te ramène à la liste.
+- **Sans nom de fichier**, `fablecart play` ouvre le menu de la console : la liste des jeux de ton dossier, avec leur jaquette, le dernier joué en premier. Quitter un jeu te ramène à la liste.
   **ONLINE**, au même endroit, montre les jeux du site : A télécharge celui que tu choisis et le lance. Il reste ensuite sur ton ordinateur, dans OPEN, même sans connexion.
   **OPTIONS**, aussi dans le menu en jeu, règle le plein écran, le volume, les images par seconde (30 économisent la batterie, le jeu garde sa vitesse), les boutons qui ouvrent le menu, la langue des jeux qui en ont plusieurs et l'animation du démarrage.
-- **Sous Windows et sur Mac**, ou avec `--browser` à la fin de la commande, elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans
+- **Avec `--browser`** à la fin de la commande, ou sur un ordinateur qui ne peut pas ouvrir de fenêtre, elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans
   le terminal arrête la console.
 
 C'est sans risque pour tes fichiers : une cartouche ne peut appeler que la console. Le README explique [comment tu es protégé](../../README.fr.md#jouer-au-jeu-de-quelquun-quon-ne-connaît-pas).

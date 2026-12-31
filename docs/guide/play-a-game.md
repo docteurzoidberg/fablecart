@@ -36,13 +36,13 @@ fablecart play ~/Downloads/lantern-keep.wasm
 
 If this command is unknown, type the full path given in [Install the console](install.md#install-it) instead.
 
-- **On Linux**, the game opens in its window. The buttons are the same. Escape, or START and SELECT held for a second, stops the game and opens its **menu**: continue, save the game where you
+- The game opens in its **window**. The buttons are the same. Escape, or START and SELECT held for a second, stops the game and opens its **menu**: continue, save the game where you
   are (SAVE), go back to it (LOAD), begin again, or leave. When you leave, the state AUTO is written by itself. Your progress is kept with the
   console, not in the browser: the two do not mix.
-- **On Linux, without the name of a file**, `fablecart play` opens the menu of the console: the list of the games of your folder, with their covers, the last one played first. Leaving a game brings you back to the list.
+- **Without the name of a file**, `fablecart play` opens the menu of the console: the list of the games of your folder, with their covers, the last one played first. Leaving a game brings you back to the list.
   **ONLINE**, in the same place, shows the games of the site: A downloads the one that you choose and starts it. It then stays on your computer, in OPEN, even without a connection.
   **OPTIONS**, also in the menu during a game, sets the full screen, the volume, the pictures a second (30 saves the battery, the game keeps its speed), the buttons that open the menu, the language of the games that have several, and the start animation.
-- **On Windows and Mac**, or with `--browser` at the end of the command, it prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in
+- **With `--browser`** at the end of the command, or on a computer that cannot open a window, it prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in
   the terminal stops the console.
 
 Your files are safe: a cartridge can only call the console. The README explains [what protects you](../../README.md#play-a-game-from-someone-you-do-not-know).

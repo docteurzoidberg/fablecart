@@ -259,12 +259,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — Commits sur window : correction des imports (aussi sur next), D3c, première partie de D3d ; rien n'est envoyé
 - 2026-12-31 — D3d : ONLINE écrit et essayé (site local, vrai site en lecture) ; plus de curl, réseau commun dans software/net
 - 2026-12-31 — D3d et D3e écrites et vérifiées ; D3f : archives Linux avec la fenêtre, essayées sur PC ; D5 : jeu enfermé sous Windows, 14 tentatives refusées
+- 2026-12-31 — D3f : archive ARM essayée sur l'uConsole, trois jeux fluides, installation en 5 s ; prototypes/ supprimé, mesures dans tools/speed
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** D3d (options, veille) et D3e (noms des boutons, langue du joueur) écrites et vérifiées. D3f : archives Linux avec la fenêtre, faites et essayées sur PC. D5 : le jeu tourne enfermé sous Windows, même image que sous Linux.
-- **En cours, non terminé :** rien n'est commité ni envoyé pour D3d (fin), D3e, D3f et D5, tout est dans la copie de travail de la branche `window`.
-- **Prochaine action :** D5 : pannes du jeu sous Windows, archive de Windows avec la fenêtre, `play` qui l'ouvre ; D3f : `release.yml`, `build_here.sh`, `software/README.md`, skill `console-release`, essai sur l'uConsole, fin de `prototypes/`. Puis D5b.
-- **En attente de l'utilisateur, à trancher ensemble avant la 0.2.0 :** les menus montrent-ils les touches du joueur (X, C) au lieu des pastilles A et B ? Les noms des boutons, en anglais (« ENTER »), suivent-ils la langue du jeu ? Aspect d'OPTIONS, avec GAME LANGUAGE. Choisir ses propres touches, maintenant ou plus tard ? Ce que le site montre de `languages=`. Essai avec une vraie manette.
+- **Où on en est :** D3d, D3e et D3f faites (Linux, PC et ARM), D5 écrite et essayée sous Windows sans écran. D5b : essai en cours chez GitHub.
+- **En cours, non terminé :** action `release.yml` sur la branche `window`, qui essaie sans publier. La branche est commitée et envoyée.
+- **Prochaine action :** corriger ce que le Mac refuse, puis relire fiches, guide et README pour la 0.2.0 (la fenêtre existe aussi sous Windows et sur Mac).
+- **En attente de l'utilisateur, à trancher ensemble avant la 0.2.0 :** les menus montrent-ils les touches du joueur (X, C) au lieu des pastilles A et B ? Les noms des boutons, en anglais (« ENTER »), suivent-ils la langue du jeu ? Aspect d'OPTIONS, avec GAME LANGUAGE. Choisir ses propres touches, maintenant ou plus tard ? Ce que le site montre de `languages=`. Voir la fenêtre sur son Windows, avec le son. Essai avec une vraie manette.

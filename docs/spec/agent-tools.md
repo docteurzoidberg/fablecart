@@ -14,16 +14,16 @@ A single command, in the folder of the game, with answers in JSON. Code: `softwa
 | `fablecart build` | checks, then makes `dist/TITLE.wasm`, the only file to publish; errors with file, line and column | ✓ |
 | `fablecart run` | assembles, plays without a window, returns a report | ✓ |
 | `fablecart test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
-| `fablecart play` | assembles, opens the game in a window (Linux) until the player closes it, and records what they play. With `--browser`, `--port N` or `--load`, and where there is no window: serves it to their browser; `--load` shows how heavy the game is under the picture | ✓ |
-| `fablecart play`, without a game in the folder | shows the menu of the console: its start, then the games of the repository of the player, or else of the folder, the last one played first. Each cover is read in a process without rights. A game made for a later series (middle number) asks before it opens. ONLINE shows the games of the site with their covers, the newest first: A downloads one, compares its fingerprint, keeps it and plays it; it then stays in OPEN, without a connection. `--site ADDRESS` shows those of another site | ◐ step D3 |
+| `fablecart play` | assembles, opens the game in a window until the player closes it, and records what they play. With `--browser`, `--port N` or `--load`, and where there is no window: serves it to their browser; `--load` shows how heavy the game is under the picture | ✓ |
+| `fablecart play`, without a game in the folder | shows the menu of the console: its start, then the games of the repository of the player, or else of the folder, the last one played first. Each cover is read in a process without rights. A game made for a later series (middle number) asks before it opens. ONLINE shows the games of the site with their covers, the newest first: A downloads one, compares its fingerprint, keeps it and plays it; it then stays in OPEN, without a connection. `--site ADDRESS` shows those of another site | ✓ |
 | `fablecart play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
 | `fablecart login` | the player types the key of their account on the site, which is not shown; it is kept with the installed console, readable by them alone, and goes through no agent. `logout` forgets it. The site is `https://fablecart.tppt.eu`; `--site ADDRESS` chooses another one, in `https`, or in `http` on `localhost` for a trial, and `publish` then uses it | ◐ tried against a pretended site; the real one is not open |
 | `fablecart publish` | runs the tests, plays the last cartridge for ten seconds, asks the site for a trial, then sends the game. A new game waits for the player to agree to its address, which never changes: `--agreed ADDRESS` | ◐ the same |
 | `fablecart --version` | tells the version of the console | ✓ |
 
-**The archive.** `tools/build_archive.py` makes one file per kind of computer, for Linux on x86-64 and ARM 64 bits, Windows on x86-64, and Mac with an Apple or an Intel processor. All are compiled on Linux. Decompressed anywhere, without administrator rights, it holds the
-command, its tools, the compiler of TypeScript, the engine of the scripts, the libraries, the page that plays a game and the models of projects. On Linux the programs are linked statically: they need no
-library of the system, so any Linux runs them, NixOS included. On Windows and Mac they only use what every computer has. They have no paid signature. `fablecart` finds the rest beside itself, and its folder can move. The guide of a new game (`AGENTS.md`) gives its full path to the agent, without
+**The archive.** `tools/build_archive.py` makes one file per kind of computer, for Linux on x86-64 and ARM 64 bits, Windows on x86-64, and Mac with an Apple or an Intel processor. All are compiled on Linux, except the window of the Mac. Decompressed anywhere, without administrator rights, it holds the
+command, its tools, the compiler of TypeScript, the engine of the scripts, the libraries, the page that plays a game and the models of projects. On Linux the command and its tools are linked statically: they need no
+library of the system, so any Linux runs them, NixOS included. The window is two more programs, `fablecart-window` and `fablecart-game`: on Linux they need glibc 2.31 (2020) or later and the libraries of the screen; where they do not start, `play` serves the page. On Windows and Mac everything only uses what every computer has. They have no paid signature. `fablecart` finds the rest beside itself, and its folder can move. The guide of a new game (`AGENTS.md`) gives its full path to the agent, without
 the name of the user: the folder of a game can be shared as it is. `tools/trial.py` tries an archive on a computer that has nothing else, on the three systems. Published with each version (✓).
 
 Report of `fablecart run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
@@ -65,12 +65,12 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 |---|---|---|
 | `versions/N/` | one whole console per version: all of them are kept, so that an old cartridge finds one that plays it | ✓ |
 | `current` | leads to the version in use; the guides of the games name it | ✓ |
-| `data/` | what the games keep for their player: no update touches it. For the future program with a window | ◐ step D3 |
-| `translated/` | programs of the games, already translated for this processor so that they open at once: the engine of TypeScript when the console is installed, the others at their first opening. 200 MB at most; made again when it is missing. For the same program | ◐ step D3 |
-| `data/played.txt` | when each game was played last, for the order of the menu: one line for each, seconds then path | ◐ step D3 |
-| `data/options.txt` | what the player chose in OPTIONS, `name=value`: full screen, volume, 60 or 30 pictures a second, what opens the menu during a game, language of the games, start animation. What is not understood keeps its usual value | ◐ step D3 |
-| `data/online/SITE/` | the games downloaded from the menu, `ID.wasm`: only whole ones, with the fingerprint that the site gave | ◐ step D3 |
-| `data/states/` | the states of each game, in a folder with its id: `auto.state`, written when the player leaves, and `1.state` to `4.state`. A small picture, then the usual file of a state | ◐ step D3 |
+| `data/` | what the games keep for their player: no update touches it. Written by the window: saves, states, last games played, options | ✓ |
+| `translated/` | programs of the games, already translated for this processor so that they open at once: the engine of TypeScript when the console is installed, the others at their first opening. 200 MB at most; made again when it is missing. For the same program | ✓ |
+| `data/played.txt` | when each game was played last, for the order of the menu: one line for each, seconds then path | ✓ |
+| `data/options.txt` | what the player chose in OPTIONS, `name=value`: full screen, volume, 60 or 30 pictures a second, what opens the menu during a game, language of the games, start animation. What is not understood keeps its usual value | ✓ |
+| `data/online/SITE/` | the games downloaded from the menu, `ID.wasm`: only whole ones, with the fingerprint that the site gave | ✓ |
+| `data/states/` | the states of each game, in a folder with its id: `auto.state`, written when the player leaves, and `1.state` to `4.state`. A small picture, then the usual file of a state | ✓ |
 
 | Command | Effect | State |
 |---|---|---|
@@ -80,7 +80,7 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 | `fablecart use VERSION` | goes back to an installed version, or forward again | ✓ |
 | `fablecart uninstall` | lists the installed versions, with their date and their size; `VERSION…` removes some, `--all` removes them all with the command, and `--data` the progress of the player too | ✓ |
 | `fablecart renew` | in the folder of a game: its `sdk/` and its tests again, called by `update` and `use` | ✓ |
-| `fablecart prepare` | translates the engine of TypeScript, called by `setup`, `update` and `use`. Without the program with a window, it does nothing | ◐ step D3 |
+| `fablecart prepare` | translates the engine of TypeScript, called by `setup`, `update` and `use`. Without the window, it does nothing | ✓ |
 
 - Nothing outside of this folder changes without `--command` or `--path`: an agent asks the user first. In a terminal, `setup` and `uninstall` ask by themselves.
 - A command `fablecart` that is not ours is never replaced.

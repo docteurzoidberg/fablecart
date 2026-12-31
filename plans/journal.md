@@ -4,6 +4,18 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-desktop-app D5b
+
+- **Mac, chez GitHub** : la fenêtre se compile pour les deux processeurs ; sur un Mac à processeur Apple, 33 essais joués, dont les évasions (toutes refusées par le bac à sable du système), les cinq pannes et le menu. Personne n'a vu l'image ni entendu le son.
+- Deuxième passage arrêté par l'essai de la commande : son dossier de joueur factice empêchait la console de raccourcir son chemin en `~/…`. Défaut de l'essai, pas de la console ; reproduit ici puis corrigé.
+
+## 2026-12-31 — plan-desktop-app D3f, D5b
+
+- **uConsole** : l'archive ARM passe tout `tools/trial.py`. Installation en 5,2 s, moteur TypeScript traduit compris ; premier jeu TypeScript ouvert en 2,7 s sans cette traduction, 0,27 s avec. Fenêtre en OpenGL, plein écran, son ALSA sans coupure.
+- **Trois jeux complets**, 3000 images chacun, écran de 59,9 Hz : Voxel Strike 7,6 ms de calcul et 2,8 ms d'affichage par image, Small Time 8,2 et 3,9, Lantern Keep 4,5 et 4,4. Durée exacte, au plus 4 images manquées, attente la plus longue 51 ms. 38 °C au plus. Dossier effacé ensuite.
+- **`prototypes/` supprimé.** `p10-speed` devient `tools/speed` : il mesure la fenêtre de la console, avec les programmes des archives. Relancé, il propose 1 à 4 objets de plus par scène du benchmark ; les nombres actuels sont gardés.
+- **Mac** : premier essai chez GitHub refusé par l'éditeur de liens, faute de `__isPlatformVersionAtLeast`, une fonction du compilateur d'Apple que SDL emploie et que Rust n'ajoute pas. `software/window/build.rs` l'ajoute.
+
 ## 2026-12-31 — plan-desktop-app D5, D5b
 
 - **Horloge de WSL** : elle recule d'environ 1,5 s toutes les 30 s sur cet ordinateur. `fablecart build` comparait des dates pour savoir si le dernier essai était celui de cette version, et pouvait taire « jeu trop lourd ». Il compare maintenant l'empreinte de la cartouche jouée (`out/reports/played.sha256`). Confirmé en écrivant le jeu juste avant un recul.

@@ -271,7 +271,7 @@ cartridge error in update, frame 30: TypeError: no sound is named "jmp", known s
 |---|---|
 | `fablecart build` | checks the game, and gives the line of every mistake |
 | `fablecart run` | plays it without a window, and returns the report |
-| `fablecart play` | opens it to you, in a window on Linux, in your browser elsewhere |
+| `fablecart play` | opens it to you, in a window, or in your browser with `--browser` |
 
 ## The machine
 
@@ -307,7 +307,7 @@ A cartridge is a program, written by someone else or by their agent. The console
 |---|---|---|
 | **Closed list of functions** | a cartridge can only call the console: draw, play a sound, read the buttons. No function opens a file, the network or another program, and a cartridge that asks for anything else is refused before it starts | ✓ |
 | **Limits** | its memory, its pictures, its sounds and its save are bounded, and a game that never gives the picture back is stopped | ✓ |
-| **Closed process** | in the coming programs for Linux and Windows, the game runs apart, in a process that has no right on the computer. If a flaw let it through the first wall, it would still reach nothing | trial on Linux |
+| **Closed process** | in the window, the game runs apart, in a program that has no right on the computer. If a flaw let it through the first wall, it would still reach nothing of yours | ✓ |
 
 The trial plays the attacker: code put in the place of the game tries 13 ways out, such as reading a file, connecting or starting a program. Linux refuses all of
 them, on a PC and on a small ARM computer. A game that crashes, hangs or answers nonsense does not close the window. In a browser, the
@@ -344,7 +344,7 @@ the computer that compiled it.
 - [x] Install, update and remove the console on Linux, Windows and Mac
 - [ ] Fix what slowed the agents down
 - [ ] The repository of the players, where an agent installs the console by itself
-- [ ] A program with a window, without a browser: start animation, menus, and each game closed in its own process. Linux first, then Windows
+- [x] A window, without a browser: start animation, menus, saved states, games of the site, and each game closed in its own program
 - [ ] Specification v0, then a first real version
 - [ ] Phones
 - [ ] The website opens: publish your games there, and play those of others

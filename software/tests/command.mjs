@@ -25,8 +25,8 @@ const check = (name, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `: ${detail}`}`);
   if (!ok) failures++;
 };
-const answer = (program, args, cwd = temp) => {
-  const run = spawnSync(program, args, { cwd, env, encoding: "utf8", timeout: 300000 });
+const answer = (program, args, cwd = temp, environment = env) => {
+  const run = spawnSync(program, args, { cwd, env: environment, encoding: "utf8", timeout: 300000 });
   try {
     return { code: run.status, ...JSON.parse(run.stdout) };
   } catch {
@@ -39,7 +39,8 @@ try {
   for (const [language, source] of [["typescript", "game/src/main.ts"], ["rust", "game/src/lib.rs"]]) {
     const folder = join(temp, language);
     const game = (...args) => answer(TOOL, args, folder);
-    check(`${language}: new game`, answer(TOOL, ["new", folder, "--language", language]).ok);
+    // With the real folder of the user: the guide of the game must write the path of the console without it. This command reads nothing there.
+    check(`${language}: new game`, answer(TOOL, ["new", folder, "--language", language], temp, { ...env, HOME: homedir(), USERPROFILE: homedir() }).ok);
     const guide = readFileSync(join(folder, "AGENTS.md"), "utf8");
     check(`${language}: the guide is complete`, !guide.includes("{{") && guide.includes(source) && existsSync(join(folder, "CLAUDE.md")));
     const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((file) => file.isFile()).map((file) => readFileSync(join(file.parentPath, file.name), "latin1"));

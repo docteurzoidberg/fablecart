@@ -272,7 +272,7 @@ cartridge error in update, frame 30: TypeError: no sound is named "jmp", known s
 |---|---|
 | `fablecart build` | vérifie le jeu, et donne la ligne de chaque erreur |
 | `fablecart run` | y joue sans fenêtre, et rend le rapport |
-| `fablecart play` | l'ouvre pour toi, dans une fenêtre sous Linux, dans ton navigateur ailleurs |
+| `fablecart play` | l'ouvre pour toi, dans une fenêtre, ou dans ton navigateur avec `--browser` |
 
 ## La machine
 
@@ -308,7 +308,7 @@ Une cartouche est un programme, écrit par quelqu'un d'autre ou par son agent. L
 |---|---|---|
 | **Liste fermée de fonctions** | une cartouche ne peut appeler que la console : dessiner, jouer un son, lire les boutons. Aucune fonction n'ouvre un fichier, le réseau ou un autre programme, et une cartouche qui demande autre chose est refusée avant de démarrer | ✓ |
 | **Limites** | sa mémoire, ses images, ses sons et sa sauvegarde sont bornés, et un jeu qui ne rend jamais l'image est arrêté | ✓ |
-| **Processus fermé** | dans les futurs programmes pour Linux et Windows, le jeu tourne à part, dans un processus qui n'a aucun droit sur l'ordinateur. Si une faille lui faisait passer le premier mur, il n'atteindrait toujours rien | essai sous Linux |
+| **Processus fermé** | dans la fenêtre, le jeu tourne à part, dans un programme qui n'a aucun droit sur l'ordinateur. Si une faille lui faisait passer le premier mur, il n'atteindrait toujours rien de toi | ✓ |
 
 L'essai joue l'attaquant : du code mis à la place du jeu tente 13 sorties, comme lire un fichier, se connecter ou lancer un programme. Linux les refuse
 toutes, sur un PC et sur un petit ordinateur ARM. Un jeu qui plante, se bloque ou répond n'importe quoi ne ferme pas la fenêtre. Dans un navigateur, la
@@ -345,7 +345,7 @@ chemin de l'ordinateur qui l'a compilé.
 - [x] Installer, mettre à jour et retirer la console sous Linux, Windows et Mac
 - [ ] Corriger ce qui a ralenti les agents
 - [ ] Le dépôt des joueurs, où un agent installe la console tout seul
-- [ ] Un programme avec sa fenêtre, sans navigateur : animation de démarrage, menus, et chaque jeu fermé dans son propre processus. Linux d'abord, puis Windows
+- [x] Une fenêtre, sans navigateur : animation de démarrage, menus, états sauvés, jeux du site, et chaque jeu enfermé dans son propre programme
 - [ ] Spécification v0, puis une première vraie version
 - [ ] Téléphones
 - [ ] Ouverture du site web : y publier ses jeux, et jouer à ceux des autres
