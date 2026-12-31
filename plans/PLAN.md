@@ -37,6 +37,7 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
   le sien : `login --site ADRESSE`. La liste ONLINE aura le même choix.
 - 2026-12-31 — **Deux comptes sur le site** (décision de l'utilisateur) : les démos, et les jeux faits pour le socle, sont publiés sous un compte au nom du site, jamais sous le sien, pour les distinguer de
   ses propres jeux. Le premier compte qui publie un `id` le garde pour toujours : contrôler le compte avant chaque premier envoi. Les deux clés sont dans deux dossiers personnels séparés (`HOME`), chacune tapée par l'utilisateur.
+- 2026-12-31 — **La page des démos sur GitHub Pages ferme à l'ouverture du site** (décision de l'utilisateur) : les liens du README, du guide et de `fablecart-studio` mènent alors au site.
 - 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
   une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
 
