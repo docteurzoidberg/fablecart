@@ -2,7 +2,7 @@
 kind: study
 status: done
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 # Étude : Vitesse virtuelle, la même charge permise sur toutes les machines
 
@@ -23,7 +23,7 @@ Ce qui existe, lu dans le code :
   mémoire. C'est l'endroit où ajouter un compteur, une seule fois pour tous les hôtes.
 - Un jeu TypeScript contient son moteur (QuickJS) : ses instructions se comptent comme celles d'un jeu Rust.
 
-Cette étude remplace un choix de `plans/study-console-architecture.md` (D11) : « pas de limite de processeur imposée ». Les autres limites (512 sprites,
+Cette étude remplace un choix de `../study-console-architecture.md` (D11) : « pas de limite de processeur imposée ». Les autres limites (512 sprites,
 16 Mo, 4 Mo d'images) existent déjà, mais ne disent rien du temps de calcul.
 
 ## Contraintes
@@ -106,7 +106,7 @@ Déduit, pas mesuré : le coût du compteur, la précision des points, et le fai
 
 ## Questions
 
-Réponses de l'utilisateur, le 2026-12-29 : voir Décisions de `plans/plan-virtual-speed.md`.
+Réponses de l'utilisateur, le 2026-12-29 : voir Décisions de `plan-virtual-speed.md`.
 
 1. **Image trop lourde** : la faire durer deux tours, donc ralentir le jeu partout ? (recommandation : oui)
 2. **30 images par seconde au choix de l'auteur**, avec deux fois plus de points par image ? (recommandation : oui)

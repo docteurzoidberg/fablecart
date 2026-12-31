@@ -37,7 +37,7 @@ Aucune.
 
 ## Hors périmètre
 
-Le vrai site : `plans/study-website.md`.
+Le vrai site : `study-website.md`.
 
 ## Sources
 

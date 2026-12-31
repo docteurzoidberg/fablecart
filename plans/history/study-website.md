@@ -1,6 +1,6 @@
 ---
 kind: study
-status: waiting
+status: done
 created: 2026-12-29
 updated: 2026-12-30
 ---
@@ -16,7 +16,7 @@ Le vrai site de Fablecart, celui de la version publique (étape G3 de `PLAN.md`)
 la v0** (précision de l'utilisateur, 2026-12-30) ; seul ce qui dépend du format des cartouches et de la runtime se fixe d'après la spécification v0 (P9 de `plan-prototypes.md`). Fonctionnement, comptes et
 framework décidés ; hébergement et contrôles à étudier.
 
-La page de démos en ligne aujourd'hui est terminée et décrite à part : `history/study-demo-page.md`.
+La page de démos en ligne aujourd'hui est terminée et décrite à part : `study-demo-page.md`.
 
 ## Contraintes
 

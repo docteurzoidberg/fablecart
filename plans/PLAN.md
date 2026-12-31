@@ -57,7 +57,7 @@ Plan `plans/plan-prototypes.md`.
 
 Plan à écrire après G2.
 
-Site web complet : étude `study-website.md`, menée à son rythme, sans attendre la v0 (précision de l'utilisateur, 2026-12-30) ; elle suit la spécification v0 pour le format des cartouches.
+Site web complet : dans son propre projet, privé, depuis le 2026-12-30 (début de l'étude : `history/study-website.md`). Il avance à son rythme, sans attendre la v0 (précision de l'utilisateur, 2026-12-30) ; il suit la spécification v0 pour le format des cartouches.
 
 Documentation : `plan-documentation.md`. Ses pages s'écrivent au fur et à mesure (décision de l'utilisateur, 2026-12-30).
 
@@ -83,8 +83,8 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — `plans/plan-toolchains.md` créé : outils nécessaires selon le langage, image Docker pour Rust (demande de l'utilisateur).
 - 2026-12-29 — `plans/plan-desktop-app.md` créé : application Linux, Windows et Mac, plein écran et visualisateur (demande de l'utilisateur).
 - 2026-12-29 — G3 : à étudier, un auteur ne doit pas pouvoir prendre le nom d'un autre sur le futur site.
-- 2026-12-29 — `plans/study-virtual-speed.md` créée : même charge permise sur toutes les machines, uConsole comme minimum (demande de l'utilisateur).
-- 2026-12-29 — `plans/plan-virtual-speed.md` créé : V1 et V2 avant la validation de P9, réglage sur l'uConsole avec P10a.
+- 2026-12-29 — `plans/history/study-virtual-speed.md` créée : même charge permise sur toutes les machines, uConsole comme minimum (demande de l'utilisateur).
+- 2026-12-29 — `plans/history/plan-virtual-speed.md` créé : V1 et V2 avant la validation de P9, réglage sur l'uConsole avec P10a.
 - 2026-12-30 — G3 : documentation à prévoir dans un plan dédié (demande de l'utilisateur), questions de cadrage posées
 - 2026-12-30 — `plans/plan-documentation.md` créé : pages pour les créateurs, avec ou sans agent, et leur contrôle
 

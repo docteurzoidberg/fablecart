@@ -18,7 +18,7 @@ d'un jeu qu'il n'a pas créé jusqu'à la publication du sien, avec ou sans agen
 Réponses de l'utilisateur du 2026-12-30.
 
 - Q1 — **Lecteurs : les créateurs**, avec un agent et aussi sans. Les joueurs sont considérés comme des créateurs : la documentation couvre donc aussi « lancer un jeu qu'on n'a pas créé ».
-- Q2 — Des pages Markdown **dans le dépôt** d'abord. Le site aura son propre plan (`study-website.md`) et les reprendra.
+- Q2 — Des pages Markdown **dans le dépôt** d'abord. Le site aura son propre plan (`history/study-website.md`) et les reprendra.
 - Q3 — En français et en anglais, **écrites en français puis traduites**. Un skill vérifie que les deux pages existent et que la documentation suit le socle.
 - Q4 — Plan maintenant. Les pages s'écrivent **au fur et à mesure**, quand on repasse sur une partie qui mérite d'être documentée.
 - Plan, dossier `docs/guide/` et liste des pages acceptés ; DC1 vient après D1 de `plan-desktop-app.md`.

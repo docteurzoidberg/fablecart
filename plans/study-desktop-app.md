@@ -163,7 +163,7 @@ Ordre proposé, qui remplace D1 à D5 :
 
 ## Hors périmètre
 
-Jeu en réseau, filtres d'écran, téléphone (P10b), éditeur de code, site et catalogue (`study-website.md`).
+Jeu en réseau, filtres d'écran, téléphone (P10b), éditeur de code, site et catalogue (`history/study-website.md`).
 
 ## Sources
 

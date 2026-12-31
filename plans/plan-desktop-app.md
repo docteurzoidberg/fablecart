@@ -27,7 +27,7 @@ Demandes de l'utilisateur pour l'étude D0 (2026-12-30), à compléter avec ses 
 
 - Démarrée sans cartouche en paramètre, la runtime affiche un menu.
 - Entrées du menu : « Ouvrir » une cartouche ; « Online », la liste des cartouches hébergées sur le site, quand le site permettra d'en envoyer et aura un catalogue
-  (`study-website.md`) ; « Options » ; « Quitter ».
+  (`history/study-website.md`) ; « Options » ; « Quitter ».
 - Pendant un jeu, un **menu dédié**, différent de celui du démarrage : « Save » et « Load » d'un état de la console (pas la sauvegarde du joueur) ; « Outils », avec un
   visualisateur de planches et un outil pour la musique, tous deux à faire plus tard (étape D3).
   À trancher dans l'étude : la touche et la combinaison de manette, le nombre d'états gardés, les autres entrées (reprendre, recommencer, quitter le jeu), ce que
@@ -72,14 +72,14 @@ Orientations :
 
 - **Moment** : après P9 (spécification v0), pour ne pas suivre un contrat qui change encore. L'essai D1 peut se faire dans P10a, sur l'uConsole.
 - **Moment, précisé le 2026-12-29 par l'utilisateur** : un essai réduit de D1 sur l'uConsole, jetable, sans isolement et avec nos trois jeux seulement, passe avant
-  l'étude. Un nouveau plan pour les runtimes complètes suit les mesures et la limite de vitesse (`plan-virtual-speed.md`), avant le nouveau jeu par un agent neuf.
+  l'étude. Un nouveau plan pour les runtimes complètes suit les mesures et la limite de vitesse (`history/plan-virtual-speed.md`), avant le nouveau jeu par un agent neuf.
 - **NixOS** (accord de l'utilisateur, 2026-12-30 ; remplace la décision du 2026-12-29) : pas de paquet, l'uConsole prend la même archive que les autres Linux ; rien de propre à NixOS dans ce
   dépôt. La fenêtre a besoin des bibliothèques du système : en donner la liste au projet NixOS de l'uConsole, qui les rend visibles (essai SDL3 du 2026-12-30). À prévoir dans la runtime : la veille de l'écran
   pendant le jeu, car la manette ne compte pas comme une activité ; pas d'OpenGL récent (3.1 au plus, à vérifier).
 - **Boutons** (accord de l'utilisateur, 2026-12-30) : le jeu affiche le nom des boutons de la manette branchée, ou des touches choisies par le joueur si l'on propose de
   les changer. Contrat : étape P8g de `plan-prototypes.md`.
 - **30 images montrées par seconde, au choix du joueur** (accord de l'utilisateur, 2026-12-30) : option de la runtime pour économiser la batterie. Le jeu calcule toujours
-  ses 60 images et garde sa vitesse ; une image sur deux n'est pas montrée. À ne pas confondre avec le `fps=30` de l'auteur (V5 de `plan-virtual-speed.md`). Gain
+  ses 60 images et garde sa vitesse ; une image sur deux n'est pas montrée. À ne pas confondre avec le `fps=30` de l'auteur (V5 de `history/plan-virtual-speed.md`). Gain
   inconnu, sans doute petit (montrer prend 1 à 2 ms, calculer 8 à 14) : mesurer la consommation sur batterie, à 60 et à 30, avant de garder l'option.
 - **Technique** : fenêtre native en Rust autour du cœur existant, plutôt qu'une page web emballée (Tauri, Electron). Le cœur, les cartouches et le son
   calculé tournent déjà en natif, sans fenêtre, sous Linux ; il manque la fenêtre, la sortie son et les manettes.

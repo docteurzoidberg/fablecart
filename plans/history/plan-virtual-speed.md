@@ -1,8 +1,8 @@
 ---
 kind: plan
-status: in-progress
+status: done
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 study: study-virtual-speed.md
 ---
 # Plan : Vitesse virtuelle, la même charge permise sur toutes les machines
@@ -139,9 +139,9 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 ## Reprise
 
-*Mise à jour : 2026-12-30*
+*Mise à jour : 2026-12-31*
 
-- **Où on en est :** V0 à V5 faites, commit envoyé et site publié. Les 10 secondes de `init` sont gardées. Le plan est terminé.
+- **Où on en est :** V0 à V5 faites, plan terminé et archivé. Les 10 secondes de `init` sont gardées. La règle en vigueur est dans `docs/spec/cpu.fr.md`.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** archiver ce plan, après accord.
-- **En attente de l'utilisateur :** accord pour archiver.
+- **Prochaine action :** aucune.
+- **En attente de l'utilisateur :** rien.
