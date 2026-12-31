@@ -15,6 +15,8 @@
 | Curseur | dessiné par la console au-dessus de tout : une flèche, ou une image ou animation choisie par le jeu ; il est dans les images des agents | ✓ |
 | Souris tenue par le jeu | mouvement sans aucun bord et pas de curseur, pour regarder autour de soi à la première personne ; une page a besoin d'un clic du joueur, et Échap y met fin | ✓ |
 | Clic plus court qu'une image | vu quand même par le jeu, pendant une image | ✓ |
+| Pause | par le joueur, dans tous les jeux, et quand le jeu perd le focus ; le jeu n'en sait rien | ◐ étape P8i |
+| Nom des boutons | celui de l'appareil du joueur, donné au jeu qui veut l'écrire | ◐ étape P8g |
 | Molette, bouton du milieu, clavier lu par le jeu | plus tard | ◐ |
 | Contrôles sur un écran tactile | à étudier : une manette dessinée à l'écran | ◐ |
 

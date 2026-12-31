@@ -38,10 +38,11 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 | `icon` | une image du jeu, `PLANCHE`, `PLANCHE:NUMÉRO` ou `PLANCHE.NOM`, ou un fichier PNG de 256×256 au plus | ✓ |
 | `cover` | un fichier PNG de 320×240, pour la page du jeu ; fait à la demande, jamais tout seul | ✓ |
 | `source` | `hidden`, valeur habituelle, ou `open` : voir plus bas | ✓ |
+| `category` | `game`, valeur habituelle, ou `demo` pour ce qui montre une capacité de la console ; pour ranger les jeux d'un site | ◐ étape P8j |
 
 `fablecart build` refuse une clé inconnue. Une console qui joue une cartouche l'ignore : une version plus récente a pu l'écrire.
 
-Le numéro de version dit si une cartouche plus récente peut marcher : de 0.1.0 à 0.1.1, rien de nouveau pour les jeux, ni fonction de `console_v0` ni format. Une nouveauté fait 0.2.0.
+Le numéro de version dit si une cartouche plus récente peut marcher : de 0.1.0 à 0.1.1, rien de nouveau pour les jeux, ni fonction de `console_v0` ni format. Une nouveauté fait 0.2.0. Une clé de plus dans `cart.txt` n'en est pas une : les consoles plus anciennes l'ignorent.
 
 Les deux images sont réécrites en entrant dans la cartouche : ce qu'un logiciel de dessin dit de son auteur ne sort pas.
 
@@ -62,7 +63,7 @@ Dans tout jeu publié, dans les deux langages (✓) :
 
 Tout cela rend la copie difficile, pas impossible. Un jeu Rust est toujours compilé.
 
-Rien ne prouve encore qu'un auteur est bien celui qu'il dit : à étudier pour le futur site.
+Rien dans une cartouche ne prouve que son auteur est bien celui qu'il dit : ce sera le rôle du futur site, où chacun publie avec son compte.
 
 ## Contrôles au chargement
 

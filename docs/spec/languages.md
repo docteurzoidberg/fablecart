@@ -20,7 +20,7 @@ TypeScript is the recommended language: nothing to install besides the console.
 |---|---|---|
 | TypeScript, JavaScript | nothing: the engine is compiled beforehand, the type checker comes with the console; no Node | ✓ |
 | Rust | `rustup` and the target `wasm32-unknown-unknown`; no `emsdk`, no C compiler | ✓ |
-| Rust, without installing it | a Docker image, as small as possible | ◐ `plans/plan-toolchains.md` |
+| Rust, without installing it | a Docker image, as small as possible | ◐ after v0, `plans/plan-toolchains.md` |
 | C, C++ | `wasi-sdk` or `emsdk` | ◐ step P11 |
 | Lua, Python | nothing: embedded interpreter | ◐ step P11 |
 

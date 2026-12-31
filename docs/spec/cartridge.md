@@ -38,10 +38,11 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 | `icon` | an image of the game, `SHEET`, `SHEET:NUMBER` or `SHEET.NAME`, or a PNG file of 256×256 at most | ✓ |
 | `cover` | a PNG file of 320×240, for the page of the game; made on request, never by itself | ✓ |
 | `source` | `hidden`, the usual value, or `open`: see below | ✓ |
+| `category` | `game`, the usual value, or `demo` for what shows an ability of the console; to sort the games of a site | ◐ step P8j |
 
 `fablecart build` refuses an unknown key. A console that plays a cartridge ignores it: a later version may have written it.
 
-The number of the version tells whether a later cartridge may work: from 0.1.0 to 0.1.1, nothing new for the games, neither a function of `console_v0` nor a format. Something new makes 0.2.0.
+The number of the version tells whether a later cartridge may work: from 0.1.0 to 0.1.1, nothing new for the games, neither a function of `console_v0` nor a format. Something new makes 0.2.0. One more key in `cart.txt` is not that: older consoles ignore it.
 
 Both pictures are written again when they are packed: what a drawing program says about its author does not get out.
 
@@ -62,7 +63,7 @@ In every published game, in both languages (✓):
 
 All this makes a copy difficult, not impossible. A Rust game is always compiled.
 
-Nothing proves yet that an author is who they say: to be studied for the future site.
+Nothing in a cartridge proves that its author is who they say: that will be the role of the future site, where everyone publishes with their account.
 
 ## Checks when loading
 

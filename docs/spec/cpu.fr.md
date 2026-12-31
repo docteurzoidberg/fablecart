@@ -30,11 +30,11 @@ vitesse à tous les joueurs (✓).
 |---|---|---|
 | Méthode | au chargement d'une cartouche, la console ajoute le compte à son code, une fois par suite d'instructions sans saut | ✓ |
 | Unité | 1 point vaut environ une demi-nanoseconde sur un Raspberry Pi CM4, sans fenêtre | ✓ |
-| Coût d'une instruction | 1 point ; 0 pour les constantes, les variables locales et les blocs | ◐ |
-| Plus lourdes | lecture de la mémoire et sauts 2, flottants 4, appel 10, division et variable globale 12, appel par une table 14, saut par une table 16, racine carrée 26, appel de la console 80, agrandir la mémoire 2000 | ◐ |
-| Copier ou remplir la mémoire | 8 points, puis 1 pour 2 octets | ◐ |
-| Dessin | selon les pixels vraiment dessinés : sprite droit 1000 + 10 par pixel, tourné ou agrandi 1000 + 42 par pixel du cadre qui l'entoure, plan de tuiles 1,3 million, bitmap 0,3 million, plan avec `transform` ou `floor` 48 par pixel, `drawPixels` 2,5 par pixel, chargement d'une image 9 par pixel | ◐ |
-| Son | 62 000 par voix qui joue, 45 000 pour l'écho | ◐ |
+| Coût d'une instruction | 1 point ; 0 pour les constantes, les variables locales et les blocs | ✓ |
+| Plus lourdes | lecture de la mémoire et sauts 2, flottants 4, appel 10, division et variable globale 12, appel par une table 14, saut par une table 16, racine carrée 26, appel de la console 80, agrandir la mémoire 2000 | ✓ |
+| Copier ou remplir la mémoire | 8 points, puis 1 pour 2 octets | ✓ |
+| Dessin | selon les pixels vraiment dessinés : sprite droit 1000 + 10 par pixel, tourné ou agrandi 1000 + 42 par pixel du cadre qui l'entoure, plan de tuiles 1,3 million, bitmap 0,3 million, plan avec `transform` ou `floor` 48 par pixel, `drawPixels` 2,5 par pixel, chargement d'une image 9 par pixel | ✓ |
+| Son | 62 000 par voix qui joue, 45 000 pour l'écho | ✓ |
 | Charge de 100 % | 20 millions de points dans une image, 10 ms sur le Raspberry Pi CM4 à pleine vitesse. Le reste des 16,7 ms est pour l'image, et pour un processeur qui ralentit afin d'économiser l'énergie | ✓ |
 | Exceptions | les fonctions qu'une exception quitte perdent leurs points, de la même façon partout | ✓ |
 
@@ -45,7 +45,7 @@ que compté, et le compte ne peut pas le voir ; une petite boucle en TypeScript,
 Dans une fenêtre native sur le même ordinateur, sans aucun réglage, presque toutes les scènes montrent toutes leurs images jusqu'à une charge de 100 %, et les retards deviennent courants dès 115.
 La cause est le plus souvent un processeur qui reste quelques secondes à sa vitesse la plus basse, un défaut de Linux avant 6.12.54 sur cette machine. Chromium est en retard plus tôt, dès 9 ms de travail environ.
 Le PC qui sert à écrire la console peut faire 9 fois ce que la console autorise : un auteur n'y sent pas que son jeu est trop lourd, seule la charge le dit.
-La table est dans `core/src/meter.rs` pour le code, et dans `core/src/work.rs` pour la console.
+La table est dans `software/core/src/meter.rs` pour le code, et dans `software/core/src/work.rs` pour la console.
 
 ## Au-dessus de 100 %
 
@@ -64,7 +64,7 @@ Décisions du 2026-12-30. La console compte en tours, 60 par seconde. Une image 
 | Machine plus lente que la référence | garde la vitesse, jusqu'à 4 tours d'un coup, et ne dessine pas les images que personne ne voit ; au-delà, le jeu y ralentit | ✓ |
 | Moins d'images, pour la batterie | au choix du joueur, dans le programme natif : le jeu garde sa vitesse | ◐ |
 
-La règle est dans `core/src/pace.rs`. Dans les parties enregistrées, Small Time et Lantern Keep n'attendent jamais ; Voxel Strike attend 14 tours sur 15 800 images, dont 12 pendant un chargement.
+La règle est dans `software/core/src/pace.rs`. Dans les parties enregistrées, Small Time et Lantern Keep n'attendent jamais ; Voxel Strike attend 14 tours sur 15 800 images, dont 12 pendant un chargement.
 
 ## Déterminisme
 

@@ -30,11 +30,11 @@ gives every player the same speed (✓).
 |---|---|---|
 | Method | when a cartridge is loaded, the console adds the count to its code, once per run of instructions without a jump | ✓ |
 | Unit | 1 point is about half a nanosecond on a Raspberry Pi CM4, without a window | ✓ |
-| Cost of an instruction | 1 point; 0 for constants, local variables and blocks | ◐ |
-| Heavier ones | reading memory and jumps 2, floats 4, call 10, division and global variable 12, call through a table 14, jump through a table 16, square root 26, call of the console 80, growing the memory 2000 | ◐ |
-| Copying or filling memory | 8 points, then 1 for 2 bytes | ◐ |
-| Drawing | by the pixels really drawn: straight sprite 1000 + 10 per pixel, turned or zoomed 1000 + 42 per pixel of the box around it, plane of tiles 1.3 million, bitmap 0.3 million, plane with `transform` or `floor` 48 per pixel, `drawPixels` 2.5 per pixel, loading an image 9 per pixel | ◐ |
-| Sound | 62,000 for each voice that plays, 45,000 for the echo | ◐ |
+| Cost of an instruction | 1 point; 0 for constants, local variables and blocks | ✓ |
+| Heavier ones | reading memory and jumps 2, floats 4, call 10, division and global variable 12, call through a table 14, jump through a table 16, square root 26, call of the console 80, growing the memory 2000 | ✓ |
+| Copying or filling memory | 8 points, then 1 for 2 bytes | ✓ |
+| Drawing | by the pixels really drawn: straight sprite 1000 + 10 per pixel, turned or zoomed 1000 + 42 per pixel of the box around it, plane of tiles 1.3 million, bitmap 0.3 million, plane with `transform` or `floor` 48 per pixel, `drawPixels` 2.5 per pixel, loading an image 9 per pixel | ✓ |
+| Sound | 62,000 for each voice that plays, 45,000 for the echo | ✓ |
 | Load of 100 percent | 20 million points in a frame, 10 ms on the Raspberry Pi CM4 at its full speed. The rest of the 16.7 ms is for the picture, and for a processor that runs slower to save power | ✓ |
 | Exceptions | the functions that an exception leaves lose their points, in the same way everywhere | ✓ |
 
@@ -45,7 +45,7 @@ counted, and the count cannot see it; a small loop in TypeScript, small rectangl
 In a native window on the same computer, without any setting, nearly every scene shows all its pictures up to a load of 100 percent, and late pictures become usual from 115.
 The cause is most often a processor that stays at its lowest speed for some seconds, a fault of Linux before 6.12.54 on this machine. Chromium is late earlier, from about 9 ms of work.
 The PC used to write the console can do 9 times what the console allows: an author does not feel there that a game is too heavy, only the load tells it.
-The table is in `core/src/meter.rs` for the code, and in `core/src/work.rs` for the console.
+The table is in `software/core/src/meter.rs` for the code, and in `software/core/src/work.rs` for the console.
 
 ## Above 100 percent
 
@@ -64,7 +64,7 @@ Decisions of 2026-12-30. The console counts in turns, 60 per second. A frame las
 | Slower machine than the reference | keeps the speed, up to 4 turns at once, and does not draw the pictures that nobody sees; beyond, the game slows down there | ✓ |
 | Fewer pictures, to save the battery | chosen by the player, in the native program: the game keeps its speed | ◐ |
 
-The rule is in `core/src/pace.rs`. In the recorded games, Small Time and Lantern Keep never wait; Voxel Strike waits 14 turns out of 15,800 frames, 12 of them while it loads.
+The rule is in `software/core/src/pace.rs`. In the recorded games, Small Time and Lantern Keep never wait; Voxel Strike waits 14 turns out of 15,800 frames, 12 of them while it loads.
 
 ## Determinism
 

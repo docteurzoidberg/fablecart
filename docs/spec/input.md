@@ -15,6 +15,8 @@
 | Cursor | drawn by the console above everything: an arrow, or an image or animation chosen by the game; it is in the pictures of the agents | ✓ |
 | Mouse held by the game | movement without any border and no cursor, to look around in first person; a page needs a click of the player, and Escape ends it | ✓ |
 | Click shorter than a frame | seen by the game all the same, for one frame | ✓ |
+| Pause | by the player, in every game, and when the game loses the focus; the game knows nothing of it | ◐ step P8i |
+| Names of the buttons | those of the device of the player, given to a game that wants to write them | ◐ step P8g |
 | Wheel, middle button, keyboard read by the game | later | ◐ |
 | Controls on a touch screen | to be studied: a gamepad drawn on the screen | ◐ |
 
