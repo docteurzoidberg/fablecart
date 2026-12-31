@@ -35,6 +35,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
   les anciennes consoles savent ainsi, au seul numéro, si un jeu plus récent peut marcher.
 - 2026-12-31 — **Adresse du site** (décision de l'utilisateur) : `https://fablecart.tppt.eu`, écrite dans la console dès la 0.1.2. Un paramètre facultatif garde le choix d'une autre adresse, pour le site d'essai ou pour qui héberge
   le sien : `login --site ADRESSE`. La liste ONLINE aura le même choix.
+- 2026-12-31 — **Deux comptes sur le site** (décision de l'utilisateur) : les démos, et les jeux faits pour le socle, sont publiés sous un compte au nom du site, jamais sous le sien, pour les distinguer de
+  ses propres jeux. Le premier compte qui publie un `id` le garde pour toujours : contrôler le compte avant chaque premier envoi. Les deux clés sont dans deux dossiers personnels séparés (`HOME`), chacune tapée par l'utilisateur.
 - 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
   une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
 
@@ -90,7 +92,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** G2 en cours. Version 0.1.1 publiée. P8i, P8j et T2 faites.
-- **En cours, non terminé :** la 0.1.2 est à l'essai, sur la branche `next` : voir la Reprise de `plan-prototypes.md`.
-- **Prochaine action, dans l'ordre :** publier la 0.1.2 ; D3, avec P8g, puis D5 (`plan-desktop-app.md`), sur la branche `window` ; version 0.2.0 ; P9, la v0.
+- **Où on en est :** G2 en cours. Version 0.1.2 publiée. P8i, P8j et T2 faites.
+- **En cours, non terminé :** D3d sur la branche locale `window` (`plan-desktop-app.md`).
+- **Prochaine action, dans l'ordre :** D3, avec P8g, puis D5 (`plan-desktop-app.md`), sur la branche `window` ; version 0.2.0 ; P9, la v0.
 - **En attente de l'utilisateur :** voir `plan-prototypes.md`.
