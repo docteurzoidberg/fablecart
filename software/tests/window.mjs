@@ -1,6 +1,6 @@
 // The window must show what the console computes without one. Nothing appears on the screen and nothing is heard: SDL has drivers for that.
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,6 +86,37 @@ try {
   run(WINDOW, cart("planes"), "--inputs", inputs("planes"), "--frames", 120, "--report", report);
   const { times, sound } = JSON.parse(readFileSync(report, "utf8"));
   check("the window measures its frames", times.length === 120 && sound.gaps >= 0);
+
+  // The programs of a game are translated once, and the engine of the scripts once for every game.
+  const translated = join(temp, "translated");
+  const kept = () => (existsSync(translated) ? readdirSync(translated).sort() : []);
+  const picture = (name, script) => {
+    const file = join(temp, "translated.raw");
+    const { status, stderr } = run(WINDOW, cart(name), "--inputs", inputs(script), "--frames", 120, "--translated", translated, "--picture", file);
+    return status === 0 ? readFileSync(file) : Buffer.from(stderr);
+  };
+  const first = picture("shooter-ts", "shooter");
+  const engine = kept();
+  check("a game keeps its translated programs", engine.length === 1 && engine[0].endsWith(".code"), engine.join());
+  check("the next opening plays the same", picture("shooter-ts", "shooter").equals(first) && kept().join() === engine.join());
+  picture("pictures-ts", "pictures");
+  check("another game in TypeScript finds the engine", kept().join() === engine.join(), kept().join());
+  const program = join(translated, engine[0]);
+  const whole = readFileSync(program);
+  writeFileSync(program, Buffer.concat([whole.subarray(0, 5000), Buffer.alloc(100, 0xcc), whole.subarray(5100)]));
+  check("a damaged program is never played, and made again", picture("shooter-ts", "shooter").equals(first) && readFileSync(program).equals(whole));
+
+  // What the installation does, in the home folder of nobody.
+  const fresh = join(temp, "fresh");
+  mkdirSync(fresh);
+  const prepared = spawnSync(TOOL, ["prepare"], { encoding: "utf8", env: { ...process.env, HOME: fresh } });
+  const place = join(fresh, ".local/share/fablecart/translated");
+  const ready = existsSync(place) ? readdirSync(place).sort().join() : "";
+  check("the engine is prepared at the installation", prepared.stdout.includes('"prepared": true') && ready !== "", prepared.stdout.trim());
+  for (const name of ["shooter-ts", "voxel-ts"]) {
+    run(WINDOW, cart(name), "--frames", 1, "--translated", place);
+    check(`${name}, nothing is left to translate at the first game`, readdirSync(place).sort().join() === ready);
+  }
 
   const stuck = run(WINDOW, cart("hang"), "--frames", 60);
   check("a stuck game is stopped and explained", stuck.status === 1 && stuck.stdout.startsWith("stopped: "), stuck.stdout.trim());

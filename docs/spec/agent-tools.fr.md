@@ -65,6 +65,7 @@ Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décomp
 | `versions/N/` | une console entière par version : toutes sont gardées, pour qu'une vieille cartouche en trouve une qui la joue | ✓ |
 | `current` | mène à la version en service ; les guides des jeux la nomment | ✓ |
 | `data/` | ce que les jeux gardent pour leur joueur : aucune mise à jour n'y touche. Pour la future version avec fenêtre | ◐ étape D3 |
+| `translated/` | programmes des jeux, déjà traduits pour ce processeur pour qu'ils s'ouvrent aussitôt : le moteur de TypeScript à l'installation de la console, les autres à leur première ouverture. 200 Mo au plus ; refait s'il manque. Pour la même version | ◐ étape D3 |
 
 | Commande | Effet | État |
 |---|---|---|
@@ -74,6 +75,7 @@ Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décomp
 | `fablecart use VERSION` | revient à une version installée, ou repart en avant | ✓ |
 | `fablecart uninstall` | liste les versions installées, avec leur date et leur taille ; `VERSION…` en retire, `--all` les retire toutes avec la commande, et `--data` aussi la progression du joueur | ✓ |
 | `fablecart renew` | dans le dossier d'un jeu : son `sdk/` et ses tests à nouveau, appelée par `update` et `use` | ✓ |
+| `fablecart prepare` | traduit le moteur de TypeScript, appelée par `setup`, `update` et `use`. Sans la version avec fenêtre, elle ne fait rien | ◐ étape D3 |
 
 - Rien ne change hors de ce dossier sans `--command` ou `--path` : un agent demande d'abord à l'utilisateur. Dans un terminal, `setup` et `uninstall` posent la question eux-mêmes.
 - Une commande `fablecart` qui n'est pas la nôtre n'est jamais remplacée.

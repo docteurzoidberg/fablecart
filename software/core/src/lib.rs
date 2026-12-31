@@ -20,13 +20,13 @@ mod work;
 
 pub use input::{InputScript, PLAYER_BITS, base64};
 pub use mouse::MouseInput;
-pub use loader::{ABI, MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare};
+pub use loader::{ABI, MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare, without_files};
 pub use meter::{FROZEN, POINTS};
 pub use pace::{MORE_TO_START, MOST_POINTS, TURNS_PER_SECOND, frozen_message};
 pub use work::{FULL_LOAD, KINDS, Kind, Work};
 pub use pictures::{MAX_TEXT_ZOOM, MAX_VIDEO_BYTES, picture_files, png_colors};
 pub use sound::{BLOCK, MAX_SAMPLES, MAX_SOUND_BYTES, Sound, SoundEvent, VOICES, note_name, without_comments as sounds_without_comments};
-pub use sections::{RESOURCE_PREFIX, compress, resources};
+pub use sections::{LIBRARY_PREFIX, RESOURCE_PREFIX, compress, pack, resources};
 
 pub const WIDTH: usize = 320;
 pub const HEIGHT: usize = 240;

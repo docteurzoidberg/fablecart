@@ -1,9 +1,9 @@
 //! The process of the game: wasmtime, the console and the cartridge. It gives its rights up before it reads the first byte of
 //! the cartridge.
 
-use super::{sandbox, shared::Shared, wire::{self, Answer, MAX_CART, PICTURE_BYTES, Request, Turn}};
+use super::{sandbox, shared::Shared, wire::{self, Answer, MAX_CART, MAX_CODE, PICTURE_BYTES, Request, Turn}};
 use console_core::{card, resources};
-use native::machine::Machine;
+use native::machine::{Machine, Opening};
 use std::{error::Error, io::{self, Stdin, Stdout}, os::fd::{FromRawFd, OwnedFd}, time::Instant};
 
 /// Where the window puts the shared memory.
@@ -40,7 +40,7 @@ pub struct Wires {
 
 impl Wires {
     fn request(&mut self) -> Result<Request, Box<dyn Error>> {
-        let bytes = wire::receive(&mut self.from, MAX_CART + 64)?;
+        let bytes = wire::receive(&mut self.from, MAX_CART + MAX_CODE)?;
         Request::decode(&bytes).ok_or_else(|| "unknown request".into())
     }
 
@@ -49,18 +49,43 @@ impl Wires {
     }
 }
 
+/// Takes the translations that the window has, and gives it the others. The window stops listening to them when the code of the game may run.
+fn open(wires: &mut Wires, cart: &[u8]) -> Result<Machine, Box<dyn Error>> {
+    let opening = Opening::new(cart, true)?;
+    let names = opening.names();
+    let count = names.len();
+    wires.answer(&Answer::Programs(names))?;
+    let Request::Known { mut codes, keep } = wires.request()? else { return Err("the translations come second".into()) };
+    codes.resize(count, None);
+    let (mut modules, mut new) = (Vec::new(), Vec::new());
+    for (index, code) in codes.into_iter().enumerate() {
+        // SAFETY: the window keeps them under their names, whole, as a process like this one gave them before its game ran.
+        let known = code.and_then(|code| unsafe { opening.known(&code) });
+        let fresh = known.is_none();
+        let module = known.map_or_else(|| opening.translate(index), Ok)?;
+        new.push(if fresh && keep { Some(module.serialize()?) } else { None });
+        modules.push(module);
+    }
+    if new.iter().flatten().map(Vec::len).sum::<usize>() > MAX_CODE {
+        new.clear();
+    }
+    wires.answer(&Answer::Translated(new))?;
+    let Request::Open = wires.request()? else { return Err("the opening comes third".into()) };
+    opening.finish(modules)
+}
+
 fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn Error>> {
     let Request::Cart(cart) = wires.request()? else { return Err("the cartridge comes first".into()) };
     let files = resources(&cart);
     let text = files.get(card::CARD).and_then(|bytes| std::str::from_utf8(bytes).ok()).unwrap_or_default();
     let card = card::parse(text).unwrap_or_else(|_| card::Card { players: 1, ..Default::default() });
-    let mut machine = Machine::new(&cart, true)?;
+    let mut machine = open(wires, &cart)?;
     let console = &mut machine.live.store.data_mut().console;
     // Only the reports of the other host read these lists: they would grow for ever.
     console.sound.events = None;
     console.watched = None;
     wires.answer(&Answer::Ready { title: card.title, id: card.id, players: card.players })?;
-    let Request::Start { save } = wires.request()? else { return Err("the save comes second".into()) };
+    let Request::Start { save } = wires.request()? else { return Err("the save comes last".into()) };
     if let Some(save) = save {
         machine.live.store.data_mut().console.insert_save(&save);
     }

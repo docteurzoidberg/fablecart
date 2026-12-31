@@ -1109,6 +1109,7 @@ name = "native"
 version = "0.0.0"
 dependencies = [
  "console-core",
+ "sha2",
  "wasmtime",
  "wat",
 ]
@@ -2563,6 +2564,7 @@ dependencies = [
  "native",
  "sdl3-sys",
  "seccompiler",
+ "sha2",
 ]
 
 [[package]]

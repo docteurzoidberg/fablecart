@@ -1,6 +1,6 @@
 {
   "install": {
-    "software/command/src/install.rs": "db530bcd1caf"
+    "software/command/src/install.rs": "3bdf2ac1c559"
   },
   "play-a-game": {
     "software/web/pause.js": "d6d8f6b0d734",
@@ -10,6 +10,6 @@
     "software/web/mouse.js": "fb018044cf37",
     "software/web/speaker.js": "57f198d5841c",
     "software/web/whole-screen.js": "144ac807aff1",
-    "software/command/src/player.rs": "f7b1fec9474f"
+    "software/command/src/player.rs": "a1e81b580565"
   }
 }

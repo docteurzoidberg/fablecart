@@ -65,6 +65,7 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 | `versions/N/` | one whole console per version: all of them are kept, so that an old cartridge finds one that plays it | ✓ |
 | `current` | leads to the version in use; the guides of the games name it | ✓ |
 | `data/` | what the games keep for their player: no update touches it. For the future program with a window | ◐ step D3 |
+| `translated/` | programs of the games, already translated for this processor so that they open at once: the engine of TypeScript when the console is installed, the others at their first opening. 200 MB at most; made again when it is missing. For the same program | ◐ step D3 |
 
 | Command | Effect | State |
 |---|---|---|
@@ -74,6 +75,7 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 | `fablecart use VERSION` | goes back to an installed version, or forward again | ✓ |
 | `fablecart uninstall` | lists the installed versions, with their date and their size; `VERSION…` removes some, `--all` removes them all with the command, and `--data` the progress of the player too | ✓ |
 | `fablecart renew` | in the folder of a game: its `sdk/` and its tests again, called by `update` and `use` | ✓ |
+| `fablecart prepare` | translates the engine of TypeScript, called by `setup`, `update` and `use`. Without the program with a window, it does nothing | ◐ step D3 |
 
 - Nothing outside of this folder changes without `--command` or `--path`: an agent asks the user first. In a terminal, `setup` and `uninstall` ask by themselves.
 - A command `fablecart` that is not ours is never replaced.

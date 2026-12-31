@@ -16,7 +16,7 @@
 mod pictures;
 mod publish;
 
-use console_core::card::{CARD, Card, MADE_WITH};
+use console_core::{card::{CARD, Card, MADE_WITH}, pack};
 use std::{fs, path::{Path, PathBuf}, process::{Command, ExitCode}};
 use swc_common::{FileName, GLOBALS, Globals, SourceMap, errors::{DiagnosticBuilder, Emitter, Handler}, sync::Lrc};
 use swc_ts_fast_strip::{Mode, Options, operate};
@@ -154,28 +154,6 @@ fn strip_types(name: &str, source: String) -> Result<String, String> {
         .set(&Globals::new(), || operate(&map, &handler, source, options))
         .map(|output| output.code)
         .map_err(|e| format!("{name}: {}", e.message))
-}
-
-fn leb(mut value: usize, out: &mut Vec<u8>) {
-    loop {
-        let byte = (value & 0x7f) as u8;
-        value >>= 7;
-        if value == 0 {
-            return out.push(byte);
-        }
-        out.push(byte | 0x80);
-    }
-}
-
-/// Appends one custom section: `res:PATH` for a file, `lib:NAME` for a library.
-fn pack(cart: &mut Vec<u8>, name: &str, content: &[u8]) {
-    let mut body = Vec::new();
-    leb(name.len(), &mut body);
-    body.extend(name.as_bytes());
-    body.extend(content);
-    cart.push(0);
-    leb(body.len(), cart);
-    cart.extend(body);
 }
 
 struct Library {

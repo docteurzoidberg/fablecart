@@ -436,6 +436,8 @@ fn main() -> ExitCode {
         Some("run") => run(rest).map_err(|answer| if answer["frames"].is_null() { empty_report(answer) } else { answer }),
         Some("test") => test(rest),
         Some("renew") => renew(),
+        // Called by setup, update and use.
+        Some("prepare") => Places::find().and_then(|places| Ok(json!({ "ok": true, "prepared": player::prepare(&places, &install::Home::find()?) }))).map_err(|e| failure("prepare", e)),
         Some("login") => site::login(option("--site")),
         Some("logout") => site::logout(),
         Some("publish") => site::publish(option("--agreed")),

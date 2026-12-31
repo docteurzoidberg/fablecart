@@ -4,6 +4,25 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-desktop-app D3b
+
+Les programmes traduits pour le processeur sont gardés après la première ouverture, dans `translated/` à côté de `versions/`. Le moteur TypeScript est le même dans tous les jeux : le premier ouvert suffit pour les autres.
+
+| Jeu | PC, avant | PC, après | uConsole à 600 MHz, avant | uConsole à 600 MHz, après |
+|---|---|---|---|---|
+| Lantern Keep | 0,32 s | 0,07 s | 4,73 s | 0,56 s |
+| Cat Burglar | pas mesuré | 0,07 s | 4,81 s | 0,56 s |
+| Small Time | 0,36 à 0,42 s | 0,15 s | 5,92 s | 1,73 s |
+| Voxel Strike (Rust) | 0,07 s | 0,02 s | 0,94 s | 0,19 s |
+| Voxel Flight | pas mesuré | pas mesuré | 4,95 s | 0,64 s |
+
+- **uConsole :** écran éteint, donc 600 MHz au plus au lieu de 1500 : un pire cas. À pleine vitesse, le 2026-12-30, l'ouverture sans rien garder prenait 2,4 à 2,9 s. Un passage par ligne avant, deux après.
+- **Place :** 3,2 à 3,7 Mo pour le moteur, 0,2 à 0,4 Mo pour un jeu en Rust ou la bibliothèque voxel. 200 Mo au plus, les plus anciens oubliés.
+- **Deux moteurs :** un jeu avec la bibliothèque voxel réserve moins de mémoire au moteur, qui est alors traduit une seconde fois.
+- **Sécurité :** le nom est l'empreinte SHA-256 du programme, du processeur et de la version de wasmtime. Seul le processus sans droits charge ce code. La fenêtre n'accepte une traduction qu'avant la première instruction du jeu, sinon un jeu pourrait en glisser une fausse pour un autre. Un fichier abîmé est refusé et refait.
+- **Écart au plan :** le moteur n'est pas livré déjà traduit. L'archive ARM est compilée depuis un PC, qui devrait traduire pour un autre processeur, et l'archive grossirait. J'avais proposé d'y renoncer ; l'utilisateur ne veut pas d'une première ouverture longue. `setup`, `update` et `use` appellent donc `fablecart prepare`, qui traduit les deux moteurs : 0,76 s sur le PC. Estimé à 10 s sur l'uConsole à 600 MHz (deux ouvertures de 4,8 s), à mesurer en D3f.
+- **Essayé :** installation dans un dossier personnel temporaire, avec et sans la fenêtre, puis tout retiré ; premier jeu TypeScript et premier jeu voxel ouverts sans rien traduire.
+
 ## 2026-12-31 — plan-desktop-app D3a
 
 La fenêtre `software/window` joue un jeu dans un processus sans droits, et `fablecart play` l'ouvre. `--browser` garde la page, qui sert aussi de secours quand la fenêtre ne peut pas s'ouvrir (code de sortie 3).

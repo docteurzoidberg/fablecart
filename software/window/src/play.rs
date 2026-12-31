@@ -1,6 +1,6 @@
 //! Plays one game: a turn of the console for each sixtieth of a second, whatever the screen.
 
-use crate::{Args, game::{link::Link, wire::{Answer, PICTURE_BYTES, Request}}, measures::Measures, pace::Pace, record::Recorder, saves, screen::Screen, speaker::Speaker};
+use crate::{Args, game::{link::Link, wire::{Answer, PICTURE_BYTES, Request}}, measures::Measures, pace::Pace, record::Recorder, saves, screen::Screen, speaker::Speaker, translated::Translated};
 use console_core::{BLOCK, TURNS_PER_SECOND};
 use std::{error::Error, fs, path::PathBuf, time::{Duration, Instant}};
 
@@ -112,7 +112,12 @@ impl<'a> Player<'a> {
         let wrong = || "the game process sent a wrong answer".to_owned();
         let opening = Instant::now();
         let mut link = Link::start(&args.trial).map_err(|e| e.to_string())?;
-        let Some(answer) = Self::ask(&mut link, &Request::Cart(cart.to_vec()), screen)? else { return Ok(None) };
+        let kept = args.translated.as_deref().map(Translated::new);
+        match link.load(cart, kept.as_ref(), || meanwhile(screen)) {
+            Err(_) if screen.asked.leave => return Ok(None),
+            loaded => loaded?,
+        }
+        let Some(answer) = Self::ask(&mut link, &Request::Open, screen)? else { return Ok(None) };
         let Answer::Ready { title, id, players } = answer else { return Err(wrong()) };
         screen.sdl.set_title(if title.is_empty() { "Fablecart" } else { &title });
         let place = args.saves.as_ref().map(|folder| saves::place(folder, &id, &args.cart));

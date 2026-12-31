@@ -1,6 +1,7 @@
 //! The window's side: starts the process of the game, and waits for its answers without ever being stuck.
 
-use super::{process::{PROCESS, SHARED_FD}, shared::{self, Shared}, wire::{self, Answer, MAX_ANSWER, Request}};
+use crate::translated::Translated;
+use super::{process::{PROCESS, SHARED_FD}, shared::{self, Shared}, wire::{self, Answer, MAX_ANSWER, MAX_CODE, Request}};
 use std::{error::Error, io::Read, os::{fd::AsRawFd, unix::process::CommandExt}, process::{Child, ChildStdin, ChildStdout, Command, Stdio}, time::{Duration, Instant}};
 
 /// The game process stops a stuck game by itself after ten seconds: longer than that, it is the process that is stuck.
@@ -49,7 +50,8 @@ impl Link {
         // A process that is gone is explained by the reading below.
         let _ = wire::send(&mut self.to, &request.encode());
         let begin = Instant::now();
-        let patience = if matches!(request, Request::Cart(_)) { OPENING } else { PATIENCE };
+        let patience = if matches!(request, Request::Cart(_) | Request::Known { .. } | Request::Open) { OPENING } else { PATIENCE };
+        let most = if matches!(request, Request::Known { .. }) { MAX_CODE + MAX_ANSWER } else { MAX_ANSWER };
         let mut bytes: Vec<u8> = Vec::new();
         let mut wanted = 4;
         loop {
@@ -65,7 +67,7 @@ impl Link {
                 continue;
             }
             // Never more than this message: what a hostile process sends in excess stays in the pipe.
-            let mut part = [0; 4096];
+            let mut part = [0; 65536];
             let size = part.len().min(wanted - bytes.len());
             match self.from.read(&mut part[..size]) {
                 Ok(0) | Err(_) => return Err(self.end()),
@@ -73,7 +75,7 @@ impl Link {
             }
             if wanted == 4 && bytes.len() == 4 {
                 let size = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as usize;
-                if size == 0 || size > MAX_ANSWER {
+                if size == 0 || size > most {
                     return Err("the game process sent a wrong answer".into());
                 }
                 wanted += size;
@@ -86,6 +88,22 @@ impl Link {
                 };
             }
         }
+    }
+
+    /// Gives the cartridge, with its translations that are kept, and keeps the others. The code of the game has not run yet: what the process
+    /// gives here can serve another game.
+    pub fn load(&mut self, cart: &[u8], kept: Option<&Translated>, mut meanwhile: impl FnMut() -> bool) -> Result<(), String> {
+        let wrong = || "the game process sent a wrong answer".to_owned();
+        let Answer::Programs(names) = self.ask(&Request::Cart(cart.to_vec()), &mut meanwhile)? else { return Err(wrong()) };
+        let codes = names.iter().map(|name| kept?.get(name)).collect();
+        let Answer::Translated(new) = self.ask(&Request::Known { codes, keep: kept.is_some() }, &mut meanwhile)? else { return Err(wrong()) };
+        for (name, code) in names.iter().zip(&new) {
+            if let (Some(kept), Some(code)) = (kept, code) {
+                // The game opens all the same, as slowly the next time.
+                kept.keep(name, code).unwrap_or_else(|e| eprintln!("the translated game cannot be kept: {e}"));
+            }
+        }
+        Ok(())
     }
 
     fn end(&mut self) -> String {

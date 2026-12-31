@@ -47,6 +47,22 @@ pub fn prepare(cart: &[u8], counted: bool) -> Result<Vec<Prepared>, String> {
     Ok(modules)
 }
 
+/// The same program without the files that it carries: two games made with the same engine then have the same bytes.
+pub fn without_files(wasm: &[u8]) -> Result<Vec<u8>, String> {
+    let mut module = Module::new();
+    for payload in Parser::new(0).parse_all(wasm) {
+        let payload = payload.map_err(|e| e.to_string())?;
+        // The names of the functions are in the messages about a mistake.
+        if matches!(&payload, Payload::CustomSection(section) if section.name() != "name") {
+            continue;
+        }
+        if let Some((id, range)) = payload.as_section() {
+            module.section(&RawSection { id, data: &wasm[range.start as usize..range.end as usize] });
+        }
+    }
+    Ok(module.finish())
+}
+
 /// A library memory only grows up to the maximum that it declares. The cartridge gets the rest.
 fn prepare_module(cart: &[u8], name: &str, limit: u64, counted: bool) -> Result<Prepared, String> {
     let mut pages = 0;
@@ -250,6 +266,23 @@ mod tests {
 
     fn refusal(cart: Cart) -> String {
         check(cart).err().expect("this cartridge must be refused")
+    }
+
+    #[test]
+    fn files_do_not_change_the_program() {
+        let plain = encode(Cart { pages: 1, ..Default::default() });
+        let with = |name: &str| {
+            let mut wasm = plain.clone();
+            let mut section = vec![name.len() as u8];
+            section.extend(name.bytes().chain(*b"content"));
+            wasm.extend([0, section.len() as u8]);
+            wasm.extend(section);
+            wasm
+        };
+        assert_eq!(without_files(&plain).unwrap(), plain);
+        assert_eq!(without_files(&with("res:cart.txt")).unwrap(), plain);
+        assert_eq!(without_files(&with("name")).unwrap(), with("name"));
+        assert!(without_files(b"nothing").is_err());
     }
 
     #[test]

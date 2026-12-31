@@ -31,7 +31,7 @@ pub fn window(cart: &Path, places: &Places, record: bool) -> Option<Result<Value
     let mut command = Command::new(&places.window);
     command.arg(cart).stdout(Stdio::piped()).stderr(Stdio::piped());
     if let Ok(home) = Home::find() {
-        command.arg("--saves").arg(home.data().join("saves"));
+        command.arg("--saves").arg(home.data().join("saves")).arg("--translated").arg(home.translated());
     }
     if record {
         command.args(["--record", PLAYED]);
@@ -52,6 +52,16 @@ pub fn window(cart: &Path, places: &Places, record: bool) -> Option<Result<Value
         answer["error"] = json!(String::from_utf8_lossy(&output.stderr).trim());
     }
     Some(if answer["ok"] == true { Ok(answer) } else { Err(answer) })
+}
+
+/// Translates the engine of the games in TypeScript for this processor, so that nobody waits for it at the first game.
+/// Says whether it was done: without a window, or when it fails, the first game does it.
+pub fn prepare(places: &Places, home: &Home) -> bool {
+    let entries = fs::read_dir(&places.libraries).into_iter().flatten().flatten().map(|e| e.path());
+    let mut libraries: Vec<PathBuf> = entries.filter(|p| p.extension().is_some_and(|e| e == "wasm")).collect();
+    libraries.sort();
+    let output = Command::new(&places.window).arg("--prepare").arg(home.translated()).arg(&places.runtime).args(libraries).output();
+    output.is_ok_and(|output| output.status.success())
 }
 
 /// The same in a page of the browser.

@@ -148,6 +148,11 @@ impl Home {
         self.root.join("data")
     }
 
+    /// Programs of the games, ready for this processor: made again when they are missing.
+    pub fn translated(&self) -> PathBuf {
+        self.root.join("translated")
+    }
+
     fn shown(&self, path: &Path) -> String {
         shown(path, Some(&self.user))
     }
@@ -219,6 +224,7 @@ impl Home {
             let version = self.receive(&ready)?;
             remove_folder(&self.root.join(".new"))?;
             system::lead(&self.root, &version)?;
+            self.prepare();
         }
         if asked("--no-command") {
             self.remove_command()?;
@@ -294,9 +300,15 @@ impl Home {
         self.change(version, &self.current().unwrap_or_default())
     }
 
+    /// The version in use knows what it needs, and an old one does not know this word: the first game is then longer to open.
+    fn prepare(&self) {
+        let _ = Command::new(self.program()).arg("prepare").output();
+    }
+
     /// The games of this folder follow: each one receives the functions of the version and is tried again.
     fn change(&self, version: &str, before: &str) -> Answer<Value> {
         system::lead(&self.root, version)?;
+        self.prepare();
         let folders = fs::read_dir("games").into_iter().flatten().flatten().map(|e| e.path()).chain([PathBuf::from(".")]);
         let mut folders: Vec<PathBuf> = folders.filter(|f| f.join("sdk").is_dir() && f.join("game").is_dir()).collect();
         folders.sort();
@@ -373,6 +385,7 @@ impl Home {
             remove_folder(&kept)?;
         }
         if left.is_empty() {
+            remove_folder(&self.translated())?;
             // Left by an update that was stopped.
             remove_folder(&self.root.join(".new"))?;
             for folder in [self.root.join("versions"), self.root.clone()] {
@@ -416,6 +429,7 @@ mod tests {
     fn versions_are_removed_and_the_one_in_use_goes_last() {
         let home = home("remove", &["0.10.0", "0.9.0", "0.2.0", "not-a-version"]);
         fs::create_dir_all(home.root.join("data")).unwrap();
+        fs::create_dir_all(home.translated()).unwrap();
         system::lead(&home.root, "0.9.0").unwrap();
         system::lead(&home.root, "0.10.0").unwrap();
         assert_eq!((home.versions(), home.current().unwrap()), (words("0.2.0 0.9.0 0.10.0"), "0.10.0".into()));
@@ -425,7 +439,7 @@ mod tests {
         assert!(home.uninstall(&words("0.2.0 --data")).unwrap_err().contains("--all"));
         assert_eq!(home.uninstall(&words("0.2.0")).unwrap()["installed"], json!(["0.9.0", "0.10.0"]));
         assert!(home.uninstall(&words("--all")).unwrap()["note"].as_str().unwrap().contains("data"));
-        assert!(home.root.join("data").is_dir() && home.current().is_none() && home.versions().is_empty());
+        assert!(home.root.join("data").is_dir() && !home.translated().exists() && home.current().is_none() && home.versions().is_empty());
         fs::remove_dir_all(&home.user).unwrap();
     }
 

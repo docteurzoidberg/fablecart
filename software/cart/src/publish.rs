@@ -1,7 +1,7 @@
 //! Makes the file to publish: comments are removed, pictures and maps are compressed, and the scripts are replaced
 //! with their compiled form unless the source is open. It plays exactly the same.
 
-use console_core::{card::{self, CARD}, compress, resources, sounds_without_comments, sprites_text::{self, Files, PNG_COLORS}};
+use console_core::{card::{self, CARD}, compress, resources, pack, sounds_without_comments, sprites_text::{self, Files, PNG_COLORS}};
 use wasmi::{Caller, Engine, Instance, Linker, Memory, Module, Store, TypedFunc};
 use wasmparser::{Parser, Payload};
 
@@ -98,7 +98,7 @@ pub fn publish(cart: &[u8], compiler: Option<&[u8]>) -> Result<Vec<u8>, String> 
         };
         if let Some(changed) = changed {
             out.extend(&cart[copied..*start]);
-            crate::pack(&mut out, name, &changed);
+            pack(&mut out, name, &changed);
             copied = *end;
         }
     }

@@ -2,6 +2,7 @@
 //! lose their control characters.
 
 use console_core::{BLOCK, HEIGHT, MAX_SAVE, MouseInput, WIDTH};
+use native::machine::Name;
 use std::io::{self, Read, Write};
 
 pub const PICTURE_BYTES: usize = WIDTH * HEIGHT * 4;
@@ -10,18 +11,30 @@ pub const SOUND_BYTES: usize = BLOCK * 4;
 pub const SHARED_BYTES: usize = PICTURE_BYTES + SOUND_BYTES;
 /// A game file is never larger than this.
 pub const MAX_CART: usize = 64 << 20;
+/// The programs of a game, translated. Longer ones are translated again each time.
+pub const MAX_CODE: usize = 128 << 20;
+/// Far more libraries than there are.
+const MAX_MODULES: u64 = 64;
 const MAX_TEXT: usize = 2000;
 pub const MAX_ANSWER: usize = MAX_SAVE + 4 * MAX_TEXT + 64;
 
-/// What the window asks. The first two come once, in this order.
+/// What the window asks. The first four come once, in this order.
 pub enum Request {
     Cart(Vec<u8>),
+    /// For each program of `Answer::Programs`, its translation when the window has one. `keep`: the window wants the others.
+    Known { codes: Vec<Option<Vec<u8>>>, keep: bool },
+    /// The code of the game may run from here: nothing that the process gives is kept for another game any more.
+    Open,
     Start { save: Option<Vec<u8>> },
     Turn { buttons: u64, mouse: MouseInput, draw: bool },
 }
 
 #[derive(Debug, PartialEq)]
 pub enum Answer {
+    /// The names of the programs in the cartridge.
+    Programs(Vec<Name>),
+    /// For each program, its translation when it is new.
+    Translated(Vec<Option<Vec<u8>>>),
     Ready { title: String, id: String, players: u32 },
     Started,
     Turn(Turn),
@@ -61,6 +74,10 @@ impl Writer {
         self
     }
 
+    fn codes(&mut self, codes: &[Option<Vec<u8>>]) -> &mut Self {
+        codes.iter().fold(self.number(codes.len() as u64), |out, code| out.optional(code.as_deref()))
+    }
+
     fn optional(&mut self, bytes: Option<&[u8]>) -> &mut Self {
         match bytes {
             Some(bytes) => self.number(1).block(bytes),
@@ -94,6 +111,15 @@ impl<'a> Reader<'a> {
         Some(String::from_utf8_lossy(self.block(MAX_TEXT)?).chars().map(|c| if c.is_control() { ' ' } else { c }).collect())
     }
 
+    fn many<T>(&mut self, mut one: impl FnMut(&mut Self) -> Option<T>) -> Option<Vec<T>> {
+        let count = self.number().filter(|count| *count <= MAX_MODULES)?;
+        (0..count).map(|_| one(self)).collect()
+    }
+
+    fn codes(&mut self) -> Option<Vec<Option<Vec<u8>>>> {
+        self.many(|from| Some(from.optional(MAX_CODE)?.map(<[u8]>::to_vec)))
+    }
+
     fn end<T>(self, value: T) -> Option<T> {
         self.0.is_empty().then_some(value)
     }
@@ -115,6 +141,8 @@ impl Request {
                 out.number(2).number(*buttons).number(u64::from(*draw)).number(u64::from(mouse.position.is_some())).number(u64::from(mouse.available));
                 [x, y, mouse.motion.0, mouse.motion.1].iter().fold(&mut out, |out, n| out.number(*n as u32 as u64))
             }
+            Self::Known { codes, keep } => out.number(3).number(u64::from(*keep)).codes(codes),
+            Self::Open => out.number(4),
         };
         out.0
     }
@@ -130,6 +158,11 @@ impl Request {
                 let (place, motion) = ((next()?, next()?), (next()?, next()?));
                 Self::Turn { buttons, draw, mouse: MouseInput { position: placed.then_some(place), motion, available } }
             }
+            3 => {
+                let keep = from.number()? != 0;
+                Self::Known { codes: from.codes()?, keep }
+            }
+            4 => Self::Open,
             _ => return None,
         };
         from.end(request)
@@ -145,6 +178,8 @@ impl Answer {
             Self::Turn(turn) => out.number(2).number(u64::from(turn.frame)).number(u64::from(turn.computed)).number(u64::from(turn.waiting)).number(u64::from(turn.drawn))
                 .number(u64::from(turn.wants_mouse)).number(turn.computing_ns).number(turn.drawing_ns).optional(turn.save.as_deref()),
             Self::Failed(why) => out.number(3).block(short(why)),
+            Self::Programs(names) => names.iter().fold(out.number(4).number(names.len() as u64), |out, name| out.block(name)),
+            Self::Translated(codes) => out.number(5).codes(codes),
         };
         out.0
     }
@@ -166,6 +201,8 @@ impl Answer {
                 save: from.optional(MAX_SAVE)?.map(<[u8]>::to_vec),
             }),
             3 => Self::Failed(from.text()?),
+            4 => Self::Programs(from.many(|from| from.block(size_of::<Name>())?.try_into().ok())?),
+            5 => Self::Translated(from.codes()?),
             _ => return None,
         };
         from.end(answer)
@@ -205,6 +242,8 @@ mod tests {
             Answer::Started,
             Answer::Turn(Turn { frame: 7, computed: true, waiting: true, drawn: true, wants_mouse: true, computing_ns: 5, drawing_ns: 6, save: Some(vec![1, 2]) }),
             Answer::Failed("stopped".into()),
+            Answer::Programs(vec![[1; 32], [2; 32]]),
+            Answer::Translated(vec![None, Some(vec![1, 2, 3])]),
         ] {
             let bytes = answer.encode();
             assert_eq!(Answer::decode(&bytes), Some(answer));
@@ -219,6 +258,7 @@ mod tests {
         assert_eq!(Answer::decode(&Answer::Failed("a\u{1b}[2Jb".into()).encode()), Some(Answer::Failed("a [2Jb".into())));
         let huge = Writer::default().number(3).number(u64::MAX).0.clone();
         assert_eq!(Answer::decode(&huge), None);
+        assert_eq!(Answer::decode(&Writer::default().number(4).number(u64::MAX).0.clone()), None);
         let save = Turn { save: Some(vec![0; MAX_SAVE + 1]), ..Default::default() };
         assert_eq!(Answer::decode(&Answer::Turn(save).encode()), None);
         assert!(receive(&mut &u32::MAX.to_le_bytes()[..], MAX_ANSWER).is_err());

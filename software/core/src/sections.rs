@@ -41,6 +41,28 @@ pub fn expand(files: &mut HashMap<String, Vec<u8>>) {
     });
 }
 
+fn write_size(mut value: usize, out: &mut Vec<u8>) {
+    loop {
+        let byte = (value & 0x7f) as u8;
+        value >>= 7;
+        if value == 0 {
+            return out.push(byte);
+        }
+        out.push(byte | 0x80);
+    }
+}
+
+/// Appends one custom section: `res:PATH` for a file, `lib:NAME` for a library.
+pub fn pack(cart: &mut Vec<u8>, name: &str, content: &[u8]) {
+    let mut body = Vec::new();
+    write_size(name.len(), &mut body);
+    body.extend(name.as_bytes());
+    body.extend(content);
+    cart.push(0);
+    write_size(body.len(), cart);
+    cart.extend(body);
+}
+
 /// Lists the custom sections with this prefix. Malformed sections end the list: the
 /// WebAssembly engine has already validated the module at this point.
 pub fn packed<'a>(wasm: &'a [u8], prefix: &str) -> impl Iterator<Item = (&'a str, &'a [u8])> {

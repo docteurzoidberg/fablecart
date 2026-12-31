@@ -1,11 +1,14 @@
 //! Plays a cartridge in a window, without a browser. The game runs in another process, which has no right at all.
 //!
-//! fablecart-window CART.wasm [--fullscreen] [--mute] [--saves DIR] [--record DIR]
+//! fablecart-window CART.wasm [--fullscreen] [--mute] [--saves DIR] [--record DIR] [--translated DIR]
 //!                  [--inputs FILE] [--frames N] [--picture FILE] [--report FILE] [--pictures N]
+//! fablecart-window --prepare DIR ENGINE.wasm [LIBRARY.wasm]...
 //!
 //! F11 changes between the window and the whole screen. Escape, START and SELECT held for a second, or another window in front stop the
 //! game for a moment; Escape then leaves.
 //! --saves keeps what each game saves in this folder, --record writes there what the player does, as N.inputs.
+//! --translated keeps there the programs translated for this processor: the next opening is much shorter.
+//! --prepare does it before the first game, without a window, for the engine of the games in TypeScript: alone, then with each library.
 //! For the tests and the measures: --inputs plays a recording at normal speed, --frames leaves after N frames, --picture keeps the last picture as raw RGBA,
 //! --report writes the times of every frame. --pictures shows N pictures a second at most: the game keeps its speed. --mute plays silence: the
 //! sound card still gives its rhythm.
@@ -23,9 +26,12 @@ mod saves;
 mod screen;
 mod sdl;
 mod speaker;
+mod translated;
 
-use console_core::{InputScript, TURNS_PER_SECOND};
-use std::{error::Error, fs, path::PathBuf, process::ExitCode};
+use console_core::{InputScript, LIBRARY_PREFIX, TURNS_PER_SECOND, pack};
+use game::link::Link;
+use std::{error::Error, fs, path::{Path, PathBuf}, process::ExitCode};
+use translated::Translated;
 
 const NO_WINDOW: u8 = 3;
 
@@ -35,6 +41,7 @@ pub struct Args {
     pub mute: bool,
     pub saves: Option<PathBuf>,
     pub record: Option<PathBuf>,
+    pub translated: Option<PathBuf>,
     pub script: Option<InputScript>,
     pub frames: Option<u32>,
     pub picture: Option<PathBuf>,
@@ -48,7 +55,7 @@ pub struct Args {
 impl Args {
     fn parse(list: &[String]) -> Result<Self, Box<dyn Error>> {
         let mut args = Self {
-            cart: PathBuf::new(), fullscreen: false, mute: false, saves: None, record: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
+            cart: PathBuf::new(), fullscreen: false, mute: false, saves: None, record: None, translated: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
         };
         let mut list = list.iter();
         while let Some(arg) = list.next() {
@@ -58,6 +65,7 @@ impl Args {
                 "--mute" => args.mute = true,
                 "--saves" => args.saves = Some(value()?.into()),
                 "--record" => args.record = Some(value()?.into()),
+                "--translated" => args.translated = Some(value()?.into()),
                 "--inputs" => {
                     let file = value()?;
                     args.script = Some(InputScript::parse(&fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?)?);
@@ -84,6 +92,22 @@ impl Args {
     }
 }
 
+/// A library takes a part of the memory of the engine, which is then another program.
+fn prepare(folder: &Path, engine: &str, libraries: &[String]) -> Result<(), Box<dyn Error>> {
+    let read = |file: &str| fs::read(file).map_err(|e| format!("{file}: {e}"));
+    let engine = read(engine)?;
+    let mut carts = vec![engine.clone()];
+    for library in libraries {
+        let mut cart = engine.clone();
+        pack(&mut cart, &format!("{LIBRARY_PREFIX}library"), &read(library)?);
+        carts.push(cart);
+    }
+    for cart in carts {
+        Link::start("none")?.load(&cart, Some(&Translated::new(folder)), || true)?;
+    }
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let list: Vec<String> = std::env::args().skip(1).collect();
     if let [first, trial, rest @ ..] = &list[..] && first == game::process::PROCESS {
@@ -93,6 +117,12 @@ fn main() -> ExitCode {
         eprintln!("error: {error}");
         ExitCode::from(code)
     };
+    if let [first, folder, engine, libraries @ ..] = &list[..] && first == "--prepare" {
+        return match prepare(folder.as_ref(), engine, libraries) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => failed(&error, 1),
+        };
+    }
     // Everything that can be wrong with the files comes before a window appears.
     let ready = Args::parse(&list).and_then(|args| {
         let cart = fs::read(&args.cart).map_err(|e| format!("{}: {e}", args.cart.display()))?;

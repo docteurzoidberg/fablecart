@@ -153,7 +153,9 @@ Pause : mêmes règles que dans la page de jeu (P8i de `plan-prototypes.md`) ; p
 Ouverture des jeux (accord de l'utilisateur, 2026-12-30) : traduire un jeu TypeScript en code machine prend 7 s sur l'uConsole, contre 1 s pour Voxel Strike. Or tous ces jeux
 contiennent le même moteur, à l'octet près.
 
-- Le moteur est traduit à la compilation de la runtime et livré dedans ; un jeu qui le contient est reconnu à l'empreinte de ses octets.
+- Le moteur est traduit **à l'installation et à la mise à jour**, sur l'ordinateur du joueur, seul et avec la bibliothèque voxel ; un jeu qui le contient est reconnu à l'empreinte de ses
+  octets. L'archive ne grossit pas, et rien n'est traduit pour un autre processeur (accord de l'utilisateur, 2026-12-31 ; avant : livré déjà traduit dans la runtime). Si cela échoue,
+  l'installation réussit quand même et le premier jeu le fait.
 - Tout autre code est traduit à la première ouverture, puis gardé. Ce qui est gardé ne se charge que dans le processus fermé.
 - Jamais de code machine dans une cartouche : elle ne tournerait plus partout, et il échapperait à la liste fermée de fonctions.
 - Mesurer l'ouverture et la taille ajoutée, sur le PC et sur l'uConsole.
@@ -162,10 +164,10 @@ Découpage (2026-12-31), chaque morceau essayé avant le suivant :
 
 - **D3a** — la fenêtre joue un jeu dans son processus sans droits : `software/window`, clavier, manettes, souris, sauvegarde du joueur, pause, enregistrement de la partie, message quand le
   jeu plante ; `fablecart play` l'ouvre, `--browser` garde la page, qui sert aussi de secours. Essais d'évasion et de pannes dans `tools/check.sh`.
-- **D3b** — ouverture rapide : moteur TypeScript traduit d'avance, autre code gardé après la première ouverture.
+- **D3b** — ouverture rapide : moteur TypeScript traduit à l'installation, autre code gardé après la première ouverture.
 - **D3c** — démarrage CHECK, menu principal, liste des jeux avec jaquettes, dessinés par le cœur ; version du jeu vérifiée avant de l'ouvrir.
 - **D3d** — menu en jeu, états, options (boutons, images par seconde, plein écran), veille de l'écran.
-- **D3e** — nom des boutons (P8g).
+- **D3e** — nom des boutons (P8g) ; avant, reprendre avec l'utilisateur `study-game-languages.md` (langue du joueur donnée au jeu), qui pose la même question des parties rejouées.
 - **D3f** — archives Linux avec la fenêtre, compilation chez GitHub, essai sur l'uConsole, fiches et guide, fin de `prototypes/`.
 
 **Fait quand :** sur le PC et sur l'uConsole, l'utilisateur lance la runtime sans cartouche, choisit un jeu, joue, sauve un état et revient au menu, sans toucher au clavier.
@@ -242,12 +244,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — Ordre : D3 et D5 avant la version suivante, sur la branche window ; une 0.1.2 reste possible depuis next.
 - 2026-12-31 — D5b ajoutée : fenêtre sur Mac juste après D5, essayée sur les Mac de GitHub ; --browser partout, pas de --window.
 - 2026-12-31 — D3a faite : fenêtre validée par l'utilisateur avec Cat Burglar (image, son, pause, progression) ; reste une vraie manette à essayer.
+- 2026-12-31 — Descriptions par langue et D3a commitées sur window ; D3b commencée.
+- 2026-12-31 — D3b faite : jeux TypeScript ouverts en 0,07 s sur PC, moteur traduit à l'installation ; durée de celle-ci sur l'uConsole à mesurer en D3f.
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** D3a faite et validée par l'utilisateur dans la vraie fenêtre (branche `window`). Suite : D3b.
-- **En cours, non terminé :** D3a et les descriptions par langue de `cart.txt` ne sont pas commitées. Deux commits : les descriptions d'abord, pour pouvoir les reprendre sur `next`, puis la fenêtre.
-- **Prochaine action :** D3b, ouverture rapide : mesurer l'ouverture des jeux, puis traduire d'avance le moteur TypeScript.
-- **En attente de l'utilisateur :** accord pour les deux commits ; essai avec une manette, quand il en aura une.
+- **Où on en est :** D3a et D3b faites, sur la branche locale `window`. Suite : D3c.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** D3c, démarrage CHECK, menu principal et liste des jeux avec jaquettes (skill `console-style` d'abord). La fenêtre est noire pendant l'ouverture d'un jeu : CHECK la remplira.
+- **En attente de l'utilisateur :** essai avec une manette, quand il en aura une ; `study-game-languages.md` à reprendre avant D3e.

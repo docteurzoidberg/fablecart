@@ -1,7 +1,8 @@
 //! A cartridge and its libraries, running in wasmtime. It prints nothing: the messages of the game are in `messages`.
 
-use console_core::{ABI, Console, FROZEN, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, MORE_TO_START, MouseInput, POINTS, STATE_GLOBAL, Work, frozen_message, picture_files, prepare, resources, sprites_text::Files, state::{self, ModuleState}};
-use std::{error::Error, fmt, sync::Arc, time::Duration};
+use console_core::{ABI, Console, FROZEN, InputScript, MAX_SOUND_FILE, MAX_TRANSFER, MORE_TO_START, MouseInput, POINTS, STATE_GLOBAL, Work, frozen_message, picture_files, prepare, resources, without_files, sprites_text::Files, state::{self, ModuleState}};
+use sha2::{Digest, Sha256};
+use std::{error::Error, fmt, hash::{Hash, Hasher}, sync::Arc, time::Duration};
 use wasmtime::{Caller, Config, Engine, Extern, Func, Global, Instance, Linker, Memory, Module, Store, Trap, TypedFunc, Val, ValType};
 
 const TICK: Duration = Duration::from_millis(50);
@@ -407,31 +408,92 @@ impl Live {
     }
 }
 
-impl Machine {
-    /// Loads the cartridge. `init` comes next.
+/// Fingerprint of a program and of everything that changes its translation: the processor, wasmtime, its settings.
+pub type Name = [u8; 32];
+
+struct Fingerprint(Sha256);
+
+impl Hasher for Fingerprint {
+    fn write(&mut self, bytes: &[u8]) {
+        self.0.update(bytes);
+    }
+
+    fn finish(&self) -> u64 {
+        unreachable!("only the whole fingerprint is read")
+    }
+}
+
+/// A cartridge that was checked, and whose programs are not translated for the processor yet: the long part of an opening.
+/// Nothing of the game has run.
+pub struct Opening {
+    engine: Engine,
+    /// Name, program and number of kept globals of each module: the libraries, then the cartridge.
+    modules: Vec<(String, Vec<u8>, usize)>,
+    cart_id: u64,
+    resources: Files,
+    files: Arc<Files>,
+}
+
+impl Opening {
     pub fn new(cart: &[u8], counted: bool) -> Result<Self, Box<dyn Error>> {
         let mut config = Config::new();
         config.epoch_interruption(true);
         // Memories begin as plain copies: the other way needs a file in memory, which an isolated process may not create.
         config.memory_init_cow(false);
         let engine = Engine::new(&config)?;
+        let modules = prepare(cart, counted)?.into_iter().map(|m| Ok((m.name, without_files(&m.wasm)?, m.globals.len()))).collect::<Result<_, String>>()?;
+        Ok(Self { engine, modules, cart_id: state::cart_id(cart), resources: resources(cart), files: picture_files(cart) })
+    }
+
+    pub fn names(&self) -> Vec<Name> {
+        let name = |wasm: &[u8]| {
+            let mut all = Fingerprint(Sha256::new());
+            self.engine.precompile_compatibility_hash().hash(&mut all);
+            all.0.update(wasm);
+            all.0.finalize().into()
+        };
+        self.modules.iter().map(|(_, wasm, _)| name(wasm)).collect()
+    }
+
+    pub fn translate(&self, index: usize) -> wasmtime::Result<Module> {
+        Module::new(&self.engine, &self.modules[index].1)
+    }
+
+    /// Takes a translation made before. Nothing when it was made by another version.
+    ///
+    /// # Safety
+    ///
+    /// This is code for the processor, which runs as it is: it must come from `Module::serialize`, whole, under the same name.
+    pub unsafe fn known(&self, code: &[u8]) -> Option<Module> {
+        // SAFETY: promised by the caller.
+        unsafe { Module::deserialize(&self.engine, code) }.ok()
+    }
+
+    /// Starts the modules, given in the order of `names`. The first code of the game runs here.
+    pub fn finish(self, translated: Vec<Module>) -> Result<Machine, Box<dyn Error>> {
+        let Self { engine, modules, cart_id, resources, files } = self;
+        let modules: Vec<_> = modules.into_iter().zip(translated).map(|((name, _, global_count), module)| LoadedModule { name, module, global_count }).collect();
         let ticker = engine.clone();
-        let modules = prepare(cart, counted)?
-            .into_iter()
-            .map(|m| Ok(LoadedModule { name: m.name, module: Module::new(&engine, m.wasm)?, global_count: m.globals.len() }))
-            .collect::<wasmtime::Result<Vec<_>>>()?;
         std::thread::spawn(move || loop {
             std::thread::sleep(TICK);
             ticker.increment_epoch();
         });
         let libraries = &modules[..modules.len() - 1];
         let functions = libraries.iter().flat_map(|l| l.functions().map(|f| format!("{}.{f}", l.name))).collect();
-        let linker = abi(&engine, resources(cart), functions)?;
+        let linker = abi(&engine, resources, functions)?;
         let mut live = Live::new(&linker, &modules).map_err(|e| describe(e, "loading"))?;
-        let files = picture_files(cart);
         live.store.data_mut().console.insert_cartridge(files.clone());
         observe(&mut live);
-        Ok(Self { linker, modules, cart_id: state::cart_id(cart), files, live, spent: Spent::default(), messages: Vec::new() })
+        Ok(Machine { linker, modules, cart_id, files, live, spent: Spent::default(), messages: Vec::new() })
+    }
+}
+
+impl Machine {
+    /// Loads the cartridge. `init` comes next.
+    pub fn new(cart: &[u8], counted: bool) -> Result<Self, Box<dyn Error>> {
+        let opening = Opening::new(cart, counted)?;
+        let translated = (0..opening.modules.len()).map(|index| opening.translate(index)).collect::<wasmtime::Result<_>>()?;
+        opening.finish(translated)
     }
 
     pub fn init(&mut self) -> Result<(), String> {
