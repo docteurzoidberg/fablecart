@@ -4,9 +4,11 @@ use crate::TURNS_PER_SECOND;
 
 pub const CARD: &str = "cart.txt";
 pub const MAX_PLAYERS: u32 = 4;
-/// Characters of a description.
+/// Characters of a description, in each language.
 pub const MAX_DESCRIPTION: usize = 160;
-const KEYS: &str = "id, title, author, description, players, fps, mouse, debug, icon, cover, source and category";
+/// Far more than the languages of any site: a hostile card does not fill a page.
+const MAX_LANGUAGES: usize = 40;
+const KEYS: &str = "id, title, author, description.LANGUAGE (such as description.fr), players, fps, mouse, debug, icon, cover, source and category";
 
 /// Where a site puts the game.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -23,8 +25,9 @@ pub struct Card {
     pub id: String,
     pub title: String,
     pub author: String,
-    /// One short sentence, for sites and menus.
-    pub description: String,
+    /// One short sentence for sites and menus, after its language: `fr`, `pt-BR`. In the order of the card: the author begins with their own. The
+    /// language is empty in the cards written before there were several.
+    pub descriptions: Vec<(String, String)>,
     pub players: u32,
     /// Frames per second: 60, or 30 for twice the work in each one.
     pub fps: u32,
@@ -51,13 +54,14 @@ impl Card {
             "no" => Ok(false),
             _ => Err(format!("{key} must be yes or no, got \"{value}\"")),
         };
+        if let Some(language) = key.strip_prefix("description").and_then(|rest| if rest.is_empty() { Some(rest) } else { rest.strip_prefix('.') }) {
+            return self.describe(language, value, key.ends_with('.'));
+        }
         match key {
             "id" if value.len() <= 64 && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') => self.id = value.into(),
             "id" => return Err("an id has at most 64 letters, digits and -. Remove the line to get a new one".into()),
             "title" => self.title = value.into(),
             "author" => self.author = value.into(),
-            "description" if value.chars().count() <= MAX_DESCRIPTION => self.description = value.into(),
-            "description" => return Err(format!("a description has at most {MAX_DESCRIPTION} characters, got {}: one short sentence is enough", value.chars().count())),
             "icon" => self.icon = value.into(),
             "cover" => self.cover = value.into(),
             "source" => match value {
@@ -84,6 +88,36 @@ impl Card {
             _ => return Err(format!("unknown key \"{key}\": use {KEYS}")),
         }
         Ok(())
+    }
+
+    fn describe(&mut self, language: &str, value: &str, unnamed: bool) -> Result<(), String> {
+        let (name, region) = language.split_once('-').unwrap_or((language, "XX"));
+        let known = (2..=3).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_lowercase()) && (2..=8).contains(&region.len()) && region.bytes().all(|b| b.is_ascii_alphanumeric());
+        if unnamed || !language.is_empty() && !known {
+            return Err(format!("\"{language}\" is not the code of a language: write description.fr, description.en or description.pt-BR"));
+        }
+        let length = value.chars().count();
+        if length > MAX_DESCRIPTION {
+            return Err(format!("a description has at most {MAX_DESCRIPTION} characters, got {length}: one short sentence is enough"));
+        }
+        if self.descriptions.iter().any(|(other, _)| other == language) {
+            return Err("this description is already written above: one line for each language".into());
+        }
+        if self.descriptions.len() == MAX_LANGUAGES {
+            return Err(format!("a card has at most {MAX_LANGUAGES} descriptions"));
+        }
+        // An empty line of a new card says nothing.
+        if !value.is_empty() {
+            self.descriptions.push((language.into(), value.into()));
+        }
+        Ok(())
+    }
+
+    /// For a reader of `language`: theirs, or the same one from another country, or the first one written. Empty when the author wrote none.
+    pub fn description(&self, language: &str) -> &str {
+        let name = |language: &str| language.split('-').next().unwrap_or_default().to_owned();
+        let found = self.descriptions.iter().find(|(l, _)| l == language).or_else(|| self.descriptions.iter().find(|(l, _)| name(l) == name(language)));
+        found.or(self.descriptions.first()).map_or("", |(_, text)| text)
     }
 }
 
@@ -133,9 +167,19 @@ mod tests {
     fn cards_are_read_and_mistakes_name_their_line() {
         let card = parse("# hello\nid=ab-12\ntitle = Zoé = 1\n\nplayers=2\n").unwrap();
         assert_eq!(card, Card { id: "ab-12".into(), title: "Zoé = 1".into(), players: 2, fps: 60, ..Default::default() });
-        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("category=puzzle", "category must be game or demo"), ("name=x", "unknown key \"name\""), (&format!("description={}", "é".repeat(161)), "at most 160 characters, got 161")] {
+        for (text, expected) in [("title", "cart.txt:1: expected"), ("\nplayers=5", "cart.txt:2: players"), ("id=a b", "an id has"), ("source=no", "source must be hidden or open"), ("fps=50", "fps must be 60 or 30"), ("mouse=1", "mouse must be yes or no"), ("debug=true", "debug must be yes or no"), ("category=puzzle", "category must be game or demo"), ("name=x", "unknown key \"name\""), ("description.french=x", "\"french\" is not the code"), ("description.=x", "not the code"), ("descriptions=x", "unknown key"), ("description.fr=a\ndescription.fr=b", "cart.txt:2: this description is already"), (&format!("description={}", "é".repeat(161)), "at most 160 characters, got 161")] {
             assert!(parse(text).unwrap_err().contains(expected), "{text}");
         }
+    }
+
+    #[test]
+    fn no_language_comes_before_the_one_of_the_author() {
+        let card = parse("description.fr=Bonjour\ndescription.en=Hello\ndescription.pt-BR=Oi\ndescription.de=").unwrap();
+        for (reader, expected) in [("fr", "Bonjour"), ("en", "Hello"), ("en-GB", "Hello"), ("pt", "Oi"), ("de", "Bonjour"), ("", "Bonjour")] {
+            assert_eq!(card.description(reader), expected, "{reader}");
+        }
+        let old = parse("description=Hello").unwrap();
+        assert_eq!((old.description("fr"), Card::default().description("fr")), ("Hello", ""));
     }
 
     #[test]

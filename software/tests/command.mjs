@@ -170,7 +170,7 @@ try {
     // The file to publish is alone, named after the title, with a cover and without the source.
     game("run", "--frames", "10", "--shots", "5");
     const published = (text) => {
-      writeFileSync(join(folder, "game/cart.txt"), card.replace(/title=.*/, "title=My Game").replace("cover=", "cover=cover.png").replace("description=", "description=Catch the stars.").replace("source=hidden", text));
+      writeFileSync(join(folder, "game/cart.txt"), card.replace(/title=.*/, "title=My Game").replace("cover=", "cover=cover.png").replace("players=1", "description.fr=Attrape les étoiles.\ndescription.en=Catch the stars.\nplayers=1").replace("source=hidden", text));
       return game("build");
     };
     const noCover = game("build");

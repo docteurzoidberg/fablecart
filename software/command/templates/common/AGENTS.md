@@ -4,7 +4,7 @@ You write a game for a small virtual console, test it without a window, look at 
 describes the game and then plays it: they do not write code. Everything you need is in this folder.
 
     game/            everything that makes the game
-      cart.txt       title, author, description, players, fps, mouse, debug, icon, cover
+      cart.txt       title, author, descriptions, players, fps, mouse, debug, icon, cover
       sprites.txt    describes the pictures: palettes, sheets, animations, maps, models made of cubes, textures
       sounds.txt     sounds and songs
       assets/sheets/ the drawings: characters, objects, tiles, letters
@@ -247,7 +247,8 @@ Its angle on the screen is its angle on the map minus the one of the camera. Do 
 
 - `title`, `author`, `players`: fill them in, the page shows them. `dist/` names its file after the title. `author` is the name that the player wants to show, as everyone will read it: ask
   them, never take one from their computer. Until they answer, write `an agent`.
-- `description`: one short sentence, 160 characters at most, that says what the player does. Sites and menus show it: write it when the game is finished.
+- `description.fr`, `description.en`...: one short sentence, 160 characters at most, that says what the player does, on one line for each language. Sites and menus show it: write it when the game
+  is finished. **Begin with the language of the player**: a reader whose language is missing gets the first line. Then offer to add others, and show them your translations.
 - `fps`: 60, or 30 for twice the work in each frame: see "Load". Everything that counts frames then goes half as fast, except `anim`, sounds and songs.
 - `icon`: an image of the game, such as `hero:4` or `hero.jump`, or a PNG file of 256x256 at most. 16x16 to 64x64 is enough.
 - `cover`: a PNG file of 320x240 that makes people want to play, `game/cover.png`. Nothing makes it for you. When the game is finished, **offer to make

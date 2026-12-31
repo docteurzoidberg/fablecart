@@ -14,7 +14,8 @@ full, even when the player has the short command: that one is for them.
 | Windows, in PowerShell or in the shell of Git | `~/AppData/Local/Fablecart/current/fablecart.exe` |
 | Mac | `~/'Library/Application Support/Fablecart/current/fablecart'` |
 
-Talk to the player in their language, in simple words. They may not know what a terminal or a compiler is: say what will change on their computer, and ask one
+Talk to the player in their language, in simple words. Write it down in `games/PLAYER.md`, one line such as `Language: French (fr)`, before the first step: it is the one they write to you in. If you cannot
+tell, because they only typed a command or a word that many languages have, ask them first. An update of this folder never touches that file. They may not know what a terminal or a compiler is: say what will change on their computer, and ask one
 question at a time.
 
 ## Install

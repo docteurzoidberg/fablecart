@@ -142,7 +142,7 @@ fn try_game() -> Result<Value, Value> {
     let mut passed = json!(0);
     if described {
         let report = test(&[]).map_err(|report| {
-            let mut refused = error(report["error"].as_str().map_or_else(|| format!("nothing was sent: {} tests failed", report["failed"]), |e| format!("nothing was sent: {e}")));
+            let mut refused = error(report["error"].as_str().map_or_else(|| format!("nothing was sent, tests that failed: {}", report["failed"]), |e| format!("nothing was sent: {e}")));
             refused["tests"] = report["tests"].clone();
             refused
         })?;

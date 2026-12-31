@@ -276,7 +276,8 @@ fn publish() -> Result<Value, Value> {
         return Err(error(format!("the cartridge has {bytes} bytes, {MAX_CARTRIDGE} at most: use smaller or fewer pictures and samples, or draw and compute them in the game")));
     }
     let missing = [
-        (card.description.is_empty(), "no description: write one short sentence in game/cart.txt, that says what the player does"),
+        (card.descriptions.is_empty(), "no description: write one short sentence in game/cart.txt, that says what the player does, such as description.fr=... for French, in the language of the player first"),
+        (card.descriptions.iter().any(|(language, _)| language.is_empty()), "the description does not say its language: write description.fr= for French, description.en= for English"),
         (card.cover.is_empty(), "no cover: when the game is finished, offer to make game/cover.png for its page"),
     ];
     let note = missing.iter().filter(|(missing, _)| *missing).map(|(_, text)| *text).collect::<Vec<_>>().join("; ");

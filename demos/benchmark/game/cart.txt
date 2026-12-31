@@ -4,7 +4,8 @@ id=gjwk5akykd7xmeuc
 title=Benchmark
 author=Fablecart
 # One short sentence for sites and menus: what the player does.
-description=Checks every function of the console, then plays five heavy scenes. If they are smooth, every game within the limits will be.
+description.en=Checks every function of the console, then plays five heavy scenes. If they are smooth, every game within the limits will be.
+description.fr=Vérifie chaque fonction de la console, puis joue cinq scènes lourdes. Si elles sont fluides, tout jeu dans les limites le sera.
 players=4
 mouse=yes
 # An image of sprites.txt.

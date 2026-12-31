@@ -35,6 +35,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
   les anciennes consoles savent ainsi, au seul numéro, si un jeu plus récent peut marcher.
 - 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
   une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
+- 2026-12-31 — Description d'un jeu dans plusieurs langues : `description.fr=`, `description.en=`…, aucune par défaut ; à défaut de la sienne, le lecteur voit la première écrite, celle de l'auteur. L'agent
+  du joueur déduit sa langue de la conversation, ou la demande s'il hésite, et la garde dans `games/PLAYER.md`.
 
 ## Règles
 

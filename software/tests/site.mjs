@@ -115,7 +115,7 @@ try {
   const before = existsSync(described) ? readFileSync(described, "utf8") : undefined;
   writeFileSync(described, "## Jumps\n- Run: `fablecart run --frames 60 --press \"30 a\"`\n- Expect: jumps = 9\n");
   const failed = await run(game, "publish");
-  check("a game whose tests fail is not sent", failed.code === 1 && failed.error.includes("1 tests failed") && failed.tests?.[0].failures.length === 1 && asked.length === 2, failed.text);
+  check("a game whose tests fail is not sent", failed.code === 1 && failed.error.includes("tests that failed: 1") && failed.tests?.[0].failures.length === 1 && asked.length === 2, failed.text);
   writeFileSync(described, "## Jumps\n- Run: `fablecart run --frames 60 --press \"30 a\"`\n- Expect: jumps = 1\n");
   const card = join(game, "game/cart.txt");
   const words = readFileSync(card, "utf8");
