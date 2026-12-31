@@ -4,6 +4,7 @@
     python3 tools/build_archive.py                  for every system
     python3 tools/build_archive.py linux-x86_64     for one of them, or several
     python3 tools/build_archive.py --mac-window     on a Mac, before the others: the window for both processors, in software/target/mac-window
+    python3 tools/build_archive.py --walls          the window of Windows with what tries to escape from it, in dist/walls: for tools/trial.py
     python3 tools/build_archive.py --here           only the folder, for this computer, with the programs of software/build.sh: see build_here.sh
 
 Needs what tools/check.sh builds (engine of the scripts, core of the page, libraries), and cargo-zigbuild with zig, or Nix, which then
@@ -111,13 +112,17 @@ def anonymous_build() -> dict[str, str]:
     return {"CARGO_ENCODED_RUSTFLAGS": flags, "MACOSX_DEPLOYMENT_TARGET": "13.0"}
 
 
-def compile_programs(system: str) -> dict[str, Path]:
-    target, window = SYSTEMS[system][0], WINDOWS.get(system)
+def zigbuild() -> list[str]:
     # The compiler for both kinds of computers: the one of the computer, or Nix brings it.
     nix = [] if shutil.which("cargo-zigbuild") and shutil.which("zig") else ["nix", "--extra-experimental-features", "nix-command flakes", "shell", "nixpkgs#cargo-zigbuild", "nixpkgs#zig", "-c"]
+    return [*nix, "cargo", "zigbuild", "--release", "--locked"]
+
+
+def compile_programs(system: str) -> dict[str, Path]:
+    target, window = SYSTEMS[system][0], WINDOWS.get(system)
     environment = os.environ | anonymous_build()
     packages = [word for name in PROGRAMS for word in ("-p", name)]
-    build = [*nix, "cargo", "zigbuild", "--release", "--locked"]
+    build = zigbuild()
     subprocess.run([*build, *packages, "--target", target], cwd=SOFTWARE, env=environment, check=True)
     programs = {name: SOFTWARE / "target" / target / "release" / (name + suffix(target)) for name in PROGRAMS}
     if window:
@@ -145,6 +150,17 @@ def mac_window() -> None:
         (MAC_WINDOW / system).mkdir(parents=True, exist_ok=True)
         for name in WINDOW_PROGRAMS:
             shutil.copy(SOFTWARE / "target" / target / "release" / name, MAC_WINDOW / system)
+
+
+def walls() -> None:
+    """Never in an archive: these programs try to escape, or break on purpose."""
+    target = WINDOWS["windows-x86_64"]
+    subprocess.run([*zigbuild(), "-p", "window", "--features", "trials", "--target", target], cwd=SOFTWARE, env=os.environ | anonymous_build(), check=True)
+    folder = ROOT / "dist/walls"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in WINDOW_PROGRAMS:
+        # Not left where the archive of Windows takes its own.
+        shutil.move(SOFTWARE / "target" / target / "release" / f"{name}.exe", folder / f"{name}.exe")
 
 
 def sdl() -> str:
@@ -229,7 +245,11 @@ def main() -> int:
     parser.add_argument("system", nargs="*", choices=[[], *SYSTEMS], help="such as linux-x86_64")
     parser.add_argument("--here", action="store_true", help="a folder for this computer, that nobody else receives")
     parser.add_argument("--mac-window", action="store_true", help="on a Mac, the window for both processors")
+    parser.add_argument("--walls", action="store_true", help="the window of Windows with its trials")
     options = parser.parse_args()
+    if options.walls:
+        walls()
+        return 0
     if options.mac_window:
         mac_window()
         return 0

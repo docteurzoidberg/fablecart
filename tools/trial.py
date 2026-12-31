@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Tries a decompressed archive of the console on this computer, as a player and their agent would: Linux, Windows or Mac.
 
-    python3 tools/trial.py FOLDER_OF_THE_ARCHIVE EMPTY_FOLDER [--studio dist/studio] [--games GAME...]
+    python3 tools/trial.py FOLDER_OF_THE_ARCHIVE EMPTY_FOLDER [--studio dist/studio] [--games GAME...] [--walls dist/walls]
 
 Needs nothing but Python: no Rust, no Node, no network. Everything happens in EMPTY_FOLDER, with a home folder made for the trial. Writes a game, plays it and
 publishes it; installs the console, updates it, goes back and removes it; with --studio (made by build_studio.py), follows the guide of the players. Each GAME is the
 folder of a game in TypeScript with its tests: they are run too, and the fingerprints of all the cartridges are printed.
+--walls (made by build_archive.py --walls) tries to escape from the process of a game, on Windows: the tests of the window do it on the others.
 On Windows, the command goes in the PATH of the account, which has no copy for a trial: this part is only tried with --real-path, on a computer that is thrown away.
 """
 import argparse
@@ -15,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tarfile
@@ -162,6 +164,16 @@ class Trial:
         check("without a screen, the command can open the page instead", without.code == 3, without.text)
         os.environ["SDL_VIDEO_DRIVER"] = "dummy"
 
+    def escape(self, programs: Path) -> None:
+        """The same attempts without the walls, where all must work, then with them."""
+        folder = self.work / "walls"
+        folder.mkdir()
+        with socket.create_server(("127.0.0.1", 0)) as listening:
+            text = Answer(programs / f"fablecart-window{EXE}", "--probe", folder, listening.getsockname()[1]).text
+        for name, word, part in zip(("without walls, everything works", "with them, nothing"), ("DONE", "refused"), text.split("closed in: ")[1:] + ["", ""]):
+            lines = part.splitlines()[1:]
+            check(name, len(lines) >= 12 and all(line.startswith(word) for line in lines), text)
+
     def inputs(self, text: str) -> Path:
         file = self.work / "window.inputs"
         file.write_text(text)
@@ -272,6 +284,7 @@ def main() -> int:
     parser.add_argument("work", type=Path)
     parser.add_argument("--studio", type=Path)
     parser.add_argument("--games", type=Path, nargs="*", default=[])
+    parser.add_argument("--walls", type=Path)
     parser.add_argument("--real-path", action="store_true", help="on Windows, also changes the PATH of this account")
     options = parser.parse_args()
     work = options.work.resolve()
@@ -284,6 +297,8 @@ def main() -> int:
     print(f"Fablecart {trial.own}, {trial.system}")
     trial.write_a_game([game.resolve() for game in options.games])
     trial.open_the_window()
+    if options.walls:
+        trial.escape(options.walls.resolve())
     trial.serve()
     trial.install(options.real_path)
     if options.studio:
