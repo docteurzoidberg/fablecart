@@ -164,6 +164,8 @@ contiennent le même moteur, à l'octet près.
 
 ### ○ D5 — Windows et paquets
 
+Juste après D3, avant D4 et avant la v0 (P9 de `plan-prototypes.md`) : décision de l'utilisateur, 2026-12-31.
+
 Même runtime sous Windows, isolée par AppContainer. Archives Linux (x86-64, ARM 64 bits) et Windows : la runtime seule pour jouer, et la même dans la console
 complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec la commande `fablecart` : étapes T5a et T5b de `plan-toolchains.md`. Mac : quand il y a de
 quoi l'essayer.
@@ -211,12 +213,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — D2 : charte graphique (skill console-style) et trois dispositions de menus à essayer (p14-menus)
 - 2026-12-30 — D2 faite : menus LIST, charte graphique, CHECK aux couleurs de la charte
 - 2026-12-31 — D3 complétée : pause à la perte du focus, comme dans la page de jeu.
+- 2026-12-31 — D5 (Windows) passe juste après D3, avant la v0 (décision de l'utilisateur).
 
 ## Reprise
 
-*Mise à jour : 2026-12-30*
+*Mise à jour : 2026-12-31*
 
 - **Où on en est :** D1 et D2 faites. Choisis : CHECK, l'icône, la charte (skill `console-style`) et la disposition LIST.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** T5a puis T6 de `plan-toolchains.md`, puis D3.
+- **Prochaine action :** D3, après P8d, P8i et P8j de `plan-prototypes.md` ; puis D5 (Windows), avant la v0. D4 et les outils après la v0.
 - **En attente de l'utilisateur :** rien.

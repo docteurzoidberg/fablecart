@@ -37,13 +37,7 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 - 2026-12-29 — Palettes : le jeu déclare les siennes et peut en changer en cours de route, comme sur les machines d'époque.
 - 2026-12-29 — Couleurs à deux niveaux : une palette générale de 256 couleurs, et des listes de numéros de cette palette, choisies par
   sprite et par plan (pas par case de carte : les 16 bits d'une case sont pris). Sans liste, le pixel donne la couleur, comme avant.
-- 2026-12-29 — Plusieurs fichiers de planches permis : tout fichier dont le nom finit par `sprites.txt` est vérifié et mis dans la
-  cartouche d'office ; le jeu choisit ensuite lesquels charger et libérer.
-- 2026-12-29 — Polices à largeur fixe. Un jeu qui veut une largeur variable place ses lettres lui-même, un appel à `text()` par lettre.
-- 2026-12-29 — Point d'ancrage d'un sprite : choisi dans le code, à chaque appel, et non dans la planche (choix de l'utilisateur). Par
-  défaut, coin haut gauche en 0,0.
-- 2026-12-29 — Cartes de tuiles en fichiers texte, un caractère par tuile. Les murs ne sont pas marqués dans le fichier : c'est l'affaire
-  du jeu.
+- 2026-12-29 — Plusieurs fichiers de planches, polices à largeur fixe, point d'ancrage dans le code, cartes en texte : construits, `docs/spec/pictures.md` ; texte d'origine dans le journal (P8b).
 - 2026-12-29 — Limite de 1024 images chargées en même temps gardée, à relever si l'usage la montre trop contraignante : la relever ne
   casse aucun jeu, la baisser oui. Plafond prévu de 4095, pour réserver 2 bits par case de carte.
 - 2026-12-29 — Manette : disposition de la Super Nintendo (croix, A, B, X, Y, L, R, START, SELECT), 1 à 4 joueurs.
@@ -250,6 +244,8 @@ Après P8i, dans la même version (accord de l'utilisateur, 2026-12-31). L'API e
 
 - `login` : la personne tape sa clé elle-même, dans un terminal, sans qu'elle s'affiche ; gardée dans son compte, jamais montrée à l'agent. `logout` l'efface.
 - `publish` : construit, vérifie le titre et les 8 Mo, joue la cartouche finale et ses tests, demande au site un envoi d'essai, montre l'adresse, et n'envoie un nouveau jeu qu'après l'accord de la personne.
+- **Catégorie** (accord de l'utilisateur, 2026-12-31) : ligne facultative `category=game` ou `demo` dans `cart.txt`, `game` quand elle manque ; liste fermée, vérifiée par `fablecart build`. Pas de genres. Nos démos
+  reçoivent la ligne ; fiches, guides des agents et `tools/site/games.json` suivent. L'agent n'écrit `demo` que si on lui demande une démo.
 - 8 Mo au plus dans `fablecart build` aussi, comme le dit déjà la fiche des cartouches.
 - **Essai commun avec la session du site** (demande de l'utilisateur) : prévenir cette session avant, et attendre qu'elle dise que le site local est prêt, avec sa page de jeu. `login` et `publish` acceptent une autre adresse, en http
   vers `localhost` seulement. L'utilisateur crée son compte d'essai juste avant. À lui demander alors : essayer avec une archive locale, avant de publier la version.
@@ -257,6 +253,8 @@ Après P8i, dans la même version (accord de l'utilisateur, 2026-12-31). L'API e
 **Fait quand :** le chat voleur part de ce PC avec la vraie commande et se joue sur le site local ; un jeu qui plante n'est pas envoyé ; un refus dit quoi corriger.
 
 ### ○ P9 — Bilan et spécification v0
+
+Après D3 et D5 de `plan-desktop-app.md` : la console avec fenêtre marche sous Linux et sous Windows avant la v0 (décision de l'utilisateur, 2026-12-31).
 
 Correction de l'étude d'après les mesures faites sur PC, puis documents d'architecture et de spécification : contrat, cartouche,
 plans, son, limites, états, librairies, outils pour agents.
@@ -354,13 +352,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — P8i ajoutée : la page de jeu dans un site (affichage, signal, langue, sans script dans la page), pour la version après la 0.1.1.
 - 2026-12-31 — P8j ajoutée : fablecart login et publish, après P8i, avec un essai commun avec la session du site.
 - 2026-12-31 — P8i complétée : pause du joueur, la même dans tous les lecteurs, sans que le jeu le sache.
+- 2026-12-31 — P8j complétée : category=game ou demo dans cart.txt, pour la version après la 0.1.1.
+- 2026-12-31 — Ordre : P8d, P8i, P8j, D3, D5 (Windows), P8g avant la fin de D3, P9.
 
 ## Reprise
 
-*Mise à jour : 2026-12-30*
+*Mise à jour : 2026-12-31*
 
-- **Où on en est :** P1 à P8c construites, P8d (sauf le nouveau jeu), P8e, P8f et P8h faites. Le code de la console est dans `software/` (`software/README.fr.md`).
-- **En cours, non terminé :** rien.
-- **Prochaine action :** T6 de `plan-toolchains.md` (`fablecart-studio`, dont la version notée dans la cartouche), puis chat voleur par un agent neuf depuis `fablecart-studio` (P8d), D3, P8g et P9.
-- **En attente de l'utilisateur :** essai avec une vraie manette dans le navigateur ; avis sur Small Time et sur le retard du son ; choix de P8b à P8e à
-  confirmer (journal), à lister au moment de P9.
+- **Où on en est :** P8h faite ; le code de la console est dans `software/`. Version 0.1.1 en cours de publication (T5b de `plan-toolchains.md`).
+- **En cours, non terminé :** voir la Reprise de `plan-toolchains.md`.
+- **Prochaine action :** T6 (`fablecart-studio`), puis dans l'ordre : chat voleur (P8d), P8i, P8j, version suivante et essai commun avec le site, D3 et D5 de `plan-desktop-app.md`, P8g avant la fin de D3, puis P9.
+- **En attente de l'utilisateur :** lire `docs/guide/play-a-game.fr.md` et `docs/guide/install.fr.md` ; essayer une vraie manette dans le navigateur ; avis sur Small Time et sur le retard du son ; choix de P8b à P8e à confirmer à P9.

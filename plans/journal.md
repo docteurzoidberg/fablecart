@@ -4,6 +4,18 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-prototypes P8b
+
+**Décisions sur les planches, polices et cartes, déplacées du plan** pour l'alléger ; toujours en vigueur :
+
+- 2026-12-29 — Plusieurs fichiers de planches permis : tout fichier dont le nom finit par `sprites.txt` est vérifié et mis dans la
+  cartouche d'office ; le jeu choisit ensuite lesquels charger et libérer.
+- 2026-12-29 — Polices à largeur fixe. Un jeu qui veut une largeur variable place ses lettres lui-même, un appel à `text()` par lettre.
+- 2026-12-29 — Point d'ancrage d'un sprite : choisi dans le code, à chaque appel, et non dans la planche (choix de l'utilisateur). Par
+  défaut, coin haut gauche en 0,0.
+- 2026-12-29 — Cartes de tuiles en fichiers texte, un caractère par tuile. Les murs ne sont pas marqués dans le fichier : c'est l'affaire
+  du jeu.
+
 ## 2026-12-31 — plan-prototypes P8
 
 **Décisions construites, déplacées du plan** pour l'alléger ; toujours en vigueur, décrites dans les fiches :
