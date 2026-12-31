@@ -1,0 +1,42 @@
+# Temporary: finds which wall stops a game on Windows with an ARM processor. Goes away with trial-arm/.
+name: trial-arm
+on:
+  push:
+    branches: [window]
+    paths: ["trial-arm/**"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compile:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo build --release --locked --manifest-path trial-arm/Cargo.toml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wall
+          path: trial-arm/target/release/wall.exe
+  run:
+    needs: compile
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wall
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: archives
+          run-id: 53044103042
+          github-token: ${{ github.token }}
+      - run: |
+          tar -xzf archives/fablecart-*-windows-x86_64.tar.gz
+          ./wall.exe "$(cygpath -w "$PWD/fablecart/fablecart-game.exe")"
