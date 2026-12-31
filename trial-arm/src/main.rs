@@ -32,7 +32,17 @@ fn closed_in(program: &std::path::Path, line: &str, walls: &[&str], wait: u32) -
         let mut sid: PSID = null_mut();
         let hr = DeriveAppContainerSidFromAppContainerName(wide("Fablecart.Game").as_ptr(), &mut sid);
         if hr != 0 { return Err(io::Error::from_raw_os_error(hr)); }
-        let caps = SECURITY_CAPABILITIES { AppContainerSid: sid, Capabilities: null_mut(), CapabilityCount: 0, Reserved: 0 };
+        // Rights given one by one: "+name" in the list.
+        let mut given: Vec<SID_AND_ATTRIBUTES> = Vec::new();
+        for name in walls.iter().filter_map(|name| name.strip_prefix('+')) {
+            type Derive = unsafe extern "system" fn(*const u16, *mut *mut PSID, *mut u32, *mut *mut PSID, *mut u32) -> i32;
+            let derive = GetProcAddress(GetModuleHandleW(wide("kernelbase.dll").as_ptr()), c"DeriveCapabilitySidsFromName".as_ptr().cast());
+            let derive: Derive = std::mem::transmute(derive.ok_or(io::Error::other("no DeriveCapabilitySidsFromName"))?);
+            let (mut groups, mut group_count, mut sids, mut count) = (null_mut(), 0, null_mut(), 0);
+            ok(derive(wide(name).as_ptr(), &mut groups, &mut group_count, &mut sids, &mut count))?;
+            for index in 0..count as usize { given.push(SID_AND_ATTRIBUTES { Sid: *sids.add(index), Attributes: 4 }); }
+        }
+        let caps = SECURITY_CAPABILITIES { AppContainerSid: sid, Capabilities: given.as_mut_ptr(), CapabilityCount: given.len() as u32, Reserved: 0 };
         let inherit = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: null_mut(), bInheritHandle: 1 };
         let (mut from, mut to) = (null_mut(), null_mut());
         ok(CreatePipe(&mut from, &mut to, &inherit, 0))?;
@@ -111,8 +121,13 @@ fn main() {
             println!("  the program of the game, idle: {}", closed_in(game, "game none", walls, 2500).unwrap_or_else(|e| format!("cannot start: {e}")).trim());
         }
     };
-    show("nothing".into(), &[]);
     show("everything".into(), &all);
-    for one in &all { show(format!("only {one}"), &[one]); }
-    for one in &all { show(format!("everything but {one}"), &all.iter().copied().filter(|name| name != one).collect::<Vec<_>>()); }
+    let rights = ["+registryRead", "+lpacCom", "+lpacAppExperience", "+lpacCryptoServices", "+lpacInstrumentation", "+lpacIdentityServices", "+lpacSessionManagement", "+lpacServicesManagement", "+lpacPackageManagerOperations", "+lpacDeviceAccess", "+lpacPayments", "+lpacClipboard", "+lpacIME", "+lpacMedia", "+lpacPnPNotifications", "+lpacPrinting", "+lpacWebPlatform", "+lpacEnterprisePolicyChangeNotifications", "+lpacAppServices"];
+    for one in rights { show(format!("everything, {one}"), &[&all[..], &[one]].concat()); }
+    show("everything, and all these rights".into(), &[&all[..], &rights[..]].concat());
+    // What the system says of its own files.
+    for file in [r"C:\Windows\System32\xtajit64.dll", r"C:\Windows\System32\xtajit64se.dll", r"C:\Windows\XtaCache", r"C:\Windows\System32\ntdll.dll", r"C:\Windows\System32\kernel32.dll"] {
+        let answer = std::process::Command::new(r"C:\Windows\System32\icacls.exe").arg(file).output().unwrap();
+        println!("== {file}\n{}", String::from_utf8_lossy(&answer.stdout));
+    }
 }
