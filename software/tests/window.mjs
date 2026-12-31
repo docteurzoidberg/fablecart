@@ -125,6 +125,51 @@ try {
   const missing = run(WINDOW, join(temp, "missing.wasm"));
   check("a missing file is named before any window", missing.status === 1 && missing.stderr.includes("missing.wasm"), missing.stderr.trim());
 
+  // The menu, without a cartridge: the games of a player, one of them made for a later console, and a file that is not a game.
+  const shelf = join(temp, "shelf");
+  const size = (n) => (n < 128 ? [n] : [(n & 127) | 128, ...size(n >> 7)]);
+  const withFile = (cartridge, name, content) => {
+    const body = Buffer.concat([Buffer.from([...size(name.length + 4)]), Buffer.from(`res:${name}`), content]);
+    return Buffer.concat([cartridge, Buffer.from([0, ...size(body.length)]), body]);
+  };
+  const image = readFileSync(join(ROOT, "../games/cat-burglar/game/cover.png"));
+  const duel = readFileSync(cart("duel"));
+  mkdirSync(join(shelf, "games/first/dist"), { recursive: true });
+  mkdirSync(join(shelf, "games/first/game"));
+  writeFileSync(join(shelf, "games/first/dist/first.wasm"), withFile(duel, "*cover.png", image));
+  writeFileSync(join(shelf, "second.wasm"), withFile(duel, "*console", Buffer.from("99.0.0")));
+  writeFileSync(join(shelf, "third.wasm"), "not a game");
+  const menu = (script, frames, cwd = shelf, ...more) => {
+    const [file, raw] = [join(temp, "menu.inputs"), join(temp, "menu.raw")];
+    writeFileSync(file, script);
+    const { status, stdout, stderr } = spawnSync(WINDOW, ["--inputs", file, "--frames", String(frames), "--picture", raw, ...more], { encoding: "utf8", env: quiet, cwd });
+    return { status, said: stdout.trim() + stderr.trim(), picture: status === 0 ? readFileSync(raw) : Buffer.alloc(0) };
+  };
+  const [skip, open] = ["5 a", "10 a"];
+  const list = menu(`${skip}\n${open}\n`, 200);
+  const cover = pixels(join(ROOT, "../games/cat-burglar/game/cover.png"));
+  // A pixel of the list against the four of the cover that it replaces.
+  const far = Math.max(...Array.from({ length: 160 * 120 * 3 }, (_, i) => {
+    const [x, y, c] = [Math.floor(i / 3) % 160, Math.floor(i / 480), i % 3];
+    const four = [0, 1, 320, 321].reduce((sum, by) => sum + cover[(y * 640 + x * 2 + by) * 3 + c], 0) / 4;
+    return Math.abs(four - (list.picture[((y + 29) * 320 + x + 152) * 4 + c] ?? 999));
+  }));
+  check("the list of the games shows a cover", list.status === 0 && far < 48, `${far} ${list.said}`);
+  check("the menu tells which game was chosen", menu(`${skip}\n${open}\n100 a`, 300).said === `chosen: ${join(shelf, "games/first/dist/first.wasm")}`);
+  const later = menu(`${skip}\n${open}\n100 down\n110 a\n120 a`, 300);
+  check("a game for a later console asks first", later.said === "" && later.status === 0, later.said);
+  const tried = menu(`${skip}\n${open}\n100 down\n110 a\n120 right\n130 a`, 300);
+  check("the player may try it", tried.said === `chosen: ${join(shelf, "second.wasm")}`, tried.said);
+  const wrong = menu(`${skip}\n${open}\n100 up\n110 a`, 300);
+  check("a file that is not a game is not opened", wrong.said === "" && wrong.status === 0, wrong.said);
+  const dates = join(temp, "played.txt");
+  writeFileSync(dates, `${Math.floor(Date.now() / 1000)} ${join(shelf, "second.wasm")}\n`);
+  const last = menu(`${skip}\n${open}\n100 a\n110 right\n120 a`, 300, shelf, "--played", dates);
+  check("the last game played comes first", last.said === `chosen: ${join(shelf, "second.wasm")}`, last.said);
+  const bare = join(temp, "bare");
+  mkdirSync(bare);
+  check("without a game, the menu still opens and quits", menu(`${skip}\n${open}\n20 a\n30 b\n40 up\n50 a`, 300, bare).status === 0);
+
   // The command opens it, and tells how the game ended. SDL takes SIGTERM for a player who closes the window.
   const home = join(temp, "home");
   mkdirSync(home);

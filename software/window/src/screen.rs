@@ -28,16 +28,25 @@ pub struct Screen {
     pads: Vec<Pad>,
     /// Buttons that went down since the last frame: a key can go down and up between two of them.
     tapped: u64,
+    /// Buttons held since before `forget`: they count again once they are released. Nothing until the next frame looks at them.
+    old: Option<u64>,
     pub asked: Asked,
+    /// Keys that nobody presses, and when.
+    #[cfg(feature = "trials")]
+    pub typed: std::collections::VecDeque<(std::time::Instant, i32)>,
 }
 
 impl Screen {
     pub fn open(fullscreen: bool) -> Result<Self, Box<dyn Error>> {
         let sdl = Sdl::open("Fablecart", WIDTH, HEIGHT, fullscreen)?;
-        Ok(Self { pads: sdl.pads(Vec::new(), inputs::described), sdl, mouse: Mouse::default(), tapped: 0, asked: Asked::default() })
+        Ok(Self { pads: sdl.pads(Vec::new(), inputs::described), sdl, mouse: Mouse::default(), tapped: 0, old: Some(0), asked: Asked::default(), #[cfg(feature = "trials")] typed: Default::default() })
     }
 
     pub fn look(&mut self) {
+        #[cfg(feature = "trials")]
+        while let Some((_, key)) = self.typed.pop_front_if(|(when, _)| *when <= std::time::Instant::now()) {
+            self.key(key);
+        }
         while let Some(event) = self.sdl.event() {
             match event {
                 Event::Quit => self.asked.leave = true,
@@ -71,13 +80,17 @@ impl Screen {
 
     /// What the next frame sees, the buttons of the mouse too.
     pub fn take_buttons(&mut self, players: u32) -> u64 {
-        self.held(players) | self.mouse.buttons | std::mem::take(&mut self.tapped)
+        let held = self.held(players);
+        let old = self.old.map_or(held, |old| old & held);
+        self.old = Some(old);
+        held & !old | self.mouse.buttons | std::mem::take(&mut self.tapped)
     }
 
     /// Nothing that came before counts any more.
     pub fn forget(&mut self) {
         self.asked = Asked::default();
         self.tapped = 0;
+        self.old = None;
         self.mouse.forget();
     }
 

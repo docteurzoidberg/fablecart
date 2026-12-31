@@ -2,7 +2,7 @@
 
 use crate::{Args, game::{link::Link, wire::{Answer, PICTURE_BYTES, Request}}, measures::Measures, pace::Pace, record::Recorder, saves, screen::Screen, speaker::Speaker, translated::Translated};
 use console_core::{BLOCK, TURNS_PER_SECOND};
-use std::{error::Error, fs, path::PathBuf, time::{Duration, Instant}};
+use std::{error::Error, fs, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 const START_AND_SELECT: u64 = 0b1100_0000;
 /// Frames that START and SELECT must be held to stop the game.
@@ -19,10 +19,10 @@ enum End {
     Stopped(String),
 }
 
-pub fn run(args: &Args, cart: &[u8], screen: &mut Screen) -> Result<(), Box<dyn Error>> {
-    screen.sdl.picture(&vec![0; PICTURE_BYTES]);
+/// Plays the game of this file, until the player leaves it.
+pub fn run(args: &Args, file: &Path, cart: &[u8], screen: &mut Screen) -> Result<(), Box<dyn Error>> {
     loop {
-        let why = match play(args, cart, screen)? {
+        let why = match play(args, file, cart, screen)? {
             End::Left => return Ok(()),
             End::Stopped(why) => why,
         };
@@ -108,7 +108,7 @@ impl<'a> Player<'a> {
         }
     }
 
-    fn open(args: &'a Args, cart: &[u8], screen: &mut Screen) -> Result<Option<Self>, String> {
+    fn open(args: &'a Args, file: &Path, cart: &[u8], screen: &mut Screen) -> Result<Option<Self>, String> {
         let wrong = || "the game process sent a wrong answer".to_owned();
         let opening = Instant::now();
         let mut link = Link::start(&args.trial).map_err(|e| e.to_string())?;
@@ -120,7 +120,7 @@ impl<'a> Player<'a> {
         let Some(answer) = Self::ask(&mut link, &Request::Open, screen)? else { return Ok(None) };
         let Answer::Ready { title, id, players } = answer else { return Err(wrong()) };
         screen.sdl.set_title(if title.is_empty() { "Fablecart" } else { &title });
-        let place = args.saves.as_ref().map(|folder| saves::place(folder, &id, &args.cart));
+        let place = args.saves.as_ref().map(|folder| saves::place(folder, &id, file));
         let save = place.as_ref().and_then(|path| fs::read(path).ok()).or_else(|| args.script.as_ref()?.save.clone());
         let mut recorder = args.record.as_ref().map(|folder| Recorder::new(folder));
         if let (Some(recorder), Some(save)) = (&mut recorder, &save) {
@@ -239,8 +239,8 @@ impl<'a> Player<'a> {
     }
 }
 
-fn play(args: &Args, cart: &[u8], screen: &mut Screen) -> Result<End, Box<dyn Error>> {
-    let mut player = match Player::open(args, cart, screen) {
+fn play(args: &Args, file: &Path, cart: &[u8], screen: &mut Screen) -> Result<End, Box<dyn Error>> {
+    let mut player = match Player::open(args, file, cart, screen) {
         Ok(Some(player)) => player,
         Ok(None) => return Ok(End::Left),
         Err(why) => return Ok(End::Stopped(why)),

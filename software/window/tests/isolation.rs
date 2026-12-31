@@ -50,3 +50,37 @@ fn the_window_survives_its_game_process() {
         assert!(begin.elapsed().as_secs() < 20, "{trial}: {:?}", begin.elapsed());
     }
 }
+
+/// Nobody is there: the window receives keys at given times.
+#[test]
+fn the_player_goes_from_the_menu_to_a_game_and_back() {
+    const A: i32 = 27;
+    const ESCAPE: i32 = 41;
+    const UP: i32 = 82;
+    const RIGHT: i32 = 79;
+    let folder = folder("menu");
+    fs::copy(cart("duel.wasm"), folder.join("duel.wasm")).unwrap();
+    // Skips the start, opens the list, plays, stops the game and leaves it, plays again, leaves, goes back to the first screen and quits.
+    // A game where nothing was pressed is not recorded.
+    let keys = [A, A, A, RIGHT, ESCAPE, ESCAPE, A, RIGHT, ESCAPE, ESCAPE, ESCAPE, UP, A].map(|key: i32| key.to_string()).join(",");
+    let played = folder.join("data/played.txt");
+    let mut window = Command::new(WINDOW).current_dir(&folder).arg("--type").arg(keys).arg("--record").arg(folder.join("record")).arg("--played").arg(&played)
+        .env("SDL_VIDEO_DRIVER", "dummy").env("SDL_AUDIO_DRIVER", "dummy").spawn().unwrap();
+    let begin = Instant::now();
+    let status = loop {
+        if let Some(status) = window.try_wait().unwrap() {
+            break Some(status);
+        }
+        if begin.elapsed().as_secs() > 30 {
+            window.kill().unwrap();
+            break None;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    let games = fs::read_dir(folder.join("record")).map_or(0, |files| files.count());
+    let dates = fs::read_to_string(&played).unwrap_or_default();
+    fs::remove_dir_all(&folder).unwrap();
+    assert!(status.is_some_and(|status| status.success()), "{status:?}");
+    assert_eq!(games, 2);
+    assert!(dates.trim_end().ends_with("duel.wasm") && dates.lines().count() == 1, "{dates}");
+}

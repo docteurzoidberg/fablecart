@@ -4,6 +4,15 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2026-12-31 — plan-desktop-app D3c
+
+- Le menu est dessiné par `software/core/src/shell`, sur une console à lui : tous les hôtes montreront la même chose. L'hôte trouve les jeux, les ouvre et donne les boutons.
+- La carte et la jaquette de chaque cartouche sont lues dans un processus sans droits par cartouche. Jaquette réduite à 160×120 et 216 couleurs (coupe médiane) : écart de 21 niveaux au plus sur celle de Cat Burglar.
+- Jeux cherchés dans le dépôt du joueur (reconnu à `.claude/skills/fablecart-setup`), sinon dans le dossier courant : `dist/`, `games`, `examples`, `demos`, 200 au plus. Un jeu sans `dist/` se lance par `out/game.wasm`. Dernier joué en premier : `data/played.txt`.
+- Question avant un jeu fait pour une série plus récente (nombre du milieu), réponse sûre choisie d'avance.
+- Piège : les boutons encore tenus en entrant dans un jeu comptaient comme un appui ; `Screen::forget` les ignore jusqu'à ce qu'ils soient relâchés.
+- Aller-retour menu, partie, menu essayé sans écran : option `--type`, seulement dans la version d'essai (`--features trials`).
+
 ## 2026-12-31 — plan-desktop-app D3b
 
 Les programmes traduits pour le processeur sont gardés après la première ouverture, dans `translated/` à côté de `versions/`. Le moteur TypeScript est le même dans tous les jeux : le premier ouvert suffit pour les autres.

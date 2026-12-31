@@ -1,0 +1,9 @@
+# The voice of the console: short square waves with a little echo, on the notes of its start.
+echo delay=190 feedback=30 volume=50
+sound check    wave=square duty=50 volume=66 attack=1 decay=120 sustain=45 release=60 length=110 echo=20
+sound ready    wave=square duty=25 volume=34 attack=2 decay=700 sustain=20 release=500 length=700 echo=45
+sound floor    wave=triangle volume=70 attack=3 decay=600 sustain=50 release=500 length=700
+sound move     wave=square duty=50 volume=26 attack=1 decay=40 sustain=0 length=45 release=10 note=D5
+sound accept   wave=square duty=50 volume=46 attack=1 decay=90 sustain=30 length=130 release=60 notes=A5,D6 step=60 echo=20
+sound back     wave=square duty=50 volume=40 attack=1 decay=90 sustain=30 length=130 release=60 notes=A5,D5 step=60 echo=20
+sound error    wave=square duty=50 volume=50 attack=1 decay=160 sustain=30 length=180 release=60 note=D3

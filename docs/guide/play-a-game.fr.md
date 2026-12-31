@@ -38,6 +38,7 @@ Si cette commande n'est pas connue, tape à sa place le chemin complet donné da
 
 - **Sous Linux**, le jeu s'ouvre dans sa fenêtre. Les boutons et la pause sont les mêmes ; pour quitter, ferme la fenêtre, ou appuie deux fois sur Échap. Ta progression est gardée avec la
   console, pas dans le navigateur : les deux ne se mélangent pas.
+- **Sous Linux, sans nom de fichier**, `fablecart play` ouvre le menu de la console : la liste des jeux de ton dossier, avec leur jaquette, le dernier joué en premier. Quitter un jeu te ramène à la liste.
 - **Sous Windows et sur Mac**, ou avec `--browser` à la fin de la commande, elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans
   le terminal arrête la console.
 
@@ -53,5 +54,5 @@ C'est sans risque pour tes fichiers : une cartouche ne peut appeler que la conso
 | La manette ne fait rien | appuie sur un de ses boutons, puis regarde sous l'image si elle est annoncée |
 | « A file of this page could not be loaded » | recharge la page, ou coupe ton bloqueur de publicité pour ce site |
 | « cartridge error » ou « timeout » | le jeu s'est arrêté : recharge la page, et envoie le message à son auteur |
-| « THE GAME STOPPED », dans la fenêtre | la même chose : une touche relance le jeu, Échap ferme la fenêtre |
+| « THE GAME STOPPED », dans la fenêtre | la même chose : une touche relance le jeu, Échap le quitte |
 | « not a cartridge » | ce fichier n'est pas un jeu, ou il est arrivé abîmé |

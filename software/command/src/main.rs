@@ -42,6 +42,8 @@ fablecart test [TITLE]                          runs the tests described in test
 fablecart play [--browser]                      checks, then opens the game in a window until the player closes it,
                                                 and records what they play in out/played/N.inputs
 fablecart play FILE.wasm [--browser]            plays a cartridge made by someone else, from any folder; records nothing
+                                                in a folder without a game: the menu of the console, with the games of the
+                                                repository of the player, or of this folder
     --browser          in a page of the browser, served until stopped. Always so where the console has no window yet
     --port N           the page at this address
     --load             the page, with how heavy the game is under the picture
@@ -196,11 +198,15 @@ fn from_project(errors: &str) -> String {
     errors.lines().map(|l| if named(l) { format!("game/{l}") } else { l.to_owned() }).collect::<Vec<_>>().join("\n")
 }
 
+fn has_game() -> bool {
+    ["game/src/main.ts", "game/src/lib.rs"].iter().any(|f| Path::new(f).exists())
+}
+
 /// Makes the cartridge of the trials: its errors name their line. Returns it with the warnings.
 fn build() -> Result<(PathBuf, Vec<String>), Value> {
     let places = Places::find().map_err(|e| failure("build", e))?;
     let out = PathBuf::from("out/game.wasm");
-    if !["game/src/main.ts", "game/src/lib.rs"].iter().any(|f| Path::new(f).exists()) {
+    if !has_game() {
         return Err(failure("build", "no game here: go to the folder of the game first, the one that has game/src/main.ts or game/src/lib.rs"));
     }
     let mut notes: Vec<String> = card::complete().map_err(|e| failure("build", e))?.into_iter().collect();
@@ -460,10 +466,12 @@ fn main() -> ExitCode {
             let page = rest.iter().any(|a| ["--browser", "--port", "--load"].contains(&a.as_str()));
             let show = |cart: PathBuf| {
                 let places = Places::find().map_err(|e| failure("play", e))?;
-                let window = if page { None } else { player::window(&cart, &places, record) };
+                let window = if page { None } else { player::window(Some(&cart), &places, record) };
                 window.unwrap_or_else(|| player::serve(&cart, places, option("--port"), rest.iter().any(|a| a == "--load"), record).map_err(|e| failure("play", e)))
             };
-            cart.and_then(show)
+            // Elsewhere than in a game, the menu of the console.
+            let menu = if rest.is_empty() && !has_game() { Places::find().ok().and_then(|places| player::window(None, &places, false)) } else { None };
+            menu.unwrap_or_else(|| cart.and_then(show))
         }
         _ => {
             eprintln!("{HELP}");

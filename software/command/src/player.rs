@@ -25,13 +25,13 @@ pub fn cartridge(file: &Path) -> Result<(), String> {
 /// The code of the window when it cannot open: no screen, or a system library that is missing.
 const NO_WINDOW: i32 = 3;
 
-/// Plays in the window until the player closes it. Nothing when this computer has none: the browser is then left.
+/// Plays in the window until the player closes it, or shows its menu without a cartridge. Nothing when this computer has none: the browser is then left.
 /// `record` keeps what the player does, for the author of the game.
-pub fn window(cart: &Path, places: &Places, record: bool) -> Option<Result<Value, Value>> {
+pub fn window(cart: Option<&Path>, places: &Places, record: bool) -> Option<Result<Value, Value>> {
     let mut command = Command::new(&places.window);
-    command.arg(cart).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command.args(cart).stdout(Stdio::piped()).stderr(Stdio::piped());
     if let Ok(home) = Home::find() {
-        command.arg("--saves").arg(home.data().join("saves")).arg("--translated").arg(home.translated());
+        command.arg("--saves").arg(home.data().join("saves")).arg("--translated").arg(home.translated()).arg("--played").arg(home.data().join("played.txt"));
     }
     if record {
         command.args(["--record", PLAYED]);

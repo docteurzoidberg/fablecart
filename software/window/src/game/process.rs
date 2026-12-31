@@ -1,8 +1,8 @@
 //! The process of the game: wasmtime, the console and the cartridge. It gives its rights up before it reads the first byte of
 //! the cartridge.
 
-use super::{sandbox, shared::Shared, wire::{self, Answer, MAX_CART, MAX_CODE, PICTURE_BYTES, Request, Turn}};
-use console_core::{card, resources};
+use super::{cover, sandbox, shared::Shared, wire::{self, Answer, Card, MAX_CART, MAX_CODE, PICTURE_BYTES, Request, Turn}};
+use console_core::{card, prepare, resources, sprites_text::Files};
 use native::machine::{Machine, Opening};
 use std::{error::Error, io::{self, Stdin, Stdout}, os::fd::{FromRawFd, OwnedFd}, time::Instant};
 
@@ -10,6 +10,9 @@ use std::{error::Error, io::{self, Stdin, Stdout}, os::fd::{FromRawFd, OwnedFd},
 pub const SHARED_FD: i32 = 3;
 /// First argument of this process.
 pub const PROCESS: &str = "--game-process";
+
+/// The name of its cover in a cartridge.
+const COVER: &str = "*cover.png";
 
 /// Never comes back. `trial` and `rest` are for the tests.
 pub fn main(trial: &str, rest: &[String]) -> ! {
@@ -74,11 +77,27 @@ fn open(wires: &mut Wires, cart: &[u8]) -> Result<Machine, Box<dyn Error>> {
     opening.finish(modules)
 }
 
-fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn Error>> {
-    let Request::Cart(cart) = wires.request()? else { return Err("the cartridge comes first".into()) };
-    let files = resources(&cart);
+fn read_card(files: &Files) -> card::Card {
     let text = files.get(card::CARD).and_then(|bytes| std::str::from_utf8(bytes).ok()).unwrap_or_default();
-    let card = card::parse(text).unwrap_or_else(|_| card::Card { players: 1, ..Default::default() });
+    card::parse(text).unwrap_or_else(|_| card::Card { players: 1, ..Default::default() })
+}
+
+/// Checks the cartridge too, without running it.
+fn describe(cart: &[u8]) -> Result<Card, String> {
+    prepare(cart, false)?;
+    let mut files = resources(cart);
+    let card::Card { title, author, players, .. } = read_card(&files);
+    let made_with = files.remove(card::MADE_WITH).and_then(|bytes| String::from_utf8(bytes).ok()).unwrap_or_default();
+    Ok(Card { title, author, players, made_with, cover: files.get(COVER).and_then(|file| cover::read(file)) })
+}
+
+fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn Error>> {
+    let cart = match wires.request()? {
+        Request::Cart(cart) => cart,
+        Request::Card(cart) => return Ok(wires.answer(&Answer::Card(describe(&cart)?))?),
+        _ => return Err("the cartridge comes first".into()),
+    };
+    let card = read_card(&resources(&cart));
     let mut machine = open(wires, &cart)?;
     let console = &mut machine.live.store.data_mut().console;
     // Only the reports of the other host read these lists: they would grow for ever.

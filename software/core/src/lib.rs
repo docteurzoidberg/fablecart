@@ -11,9 +11,11 @@ mod pace;
 mod pictures;
 mod planes;
 mod sections;
+pub mod shell;
 mod sound;
 pub mod sprites_text;
 pub mod state;
+pub mod version;
 #[cfg(target_arch = "wasm32")]
 mod web;
 mod work;

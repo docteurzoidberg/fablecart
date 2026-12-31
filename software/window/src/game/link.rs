@@ -1,7 +1,7 @@
 //! The window's side: starts the process of the game, and waits for its answers without ever being stuck.
 
 use crate::translated::Translated;
-use super::{process::{PROCESS, SHARED_FD}, shared::{self, Shared}, wire::{self, Answer, MAX_ANSWER, MAX_CODE, Request}};
+use super::{process::{PROCESS, SHARED_FD}, shared::{self, Shared}, wire::{self, Answer, Card, MAX_ANSWER, MAX_CODE, Request}};
 use std::{error::Error, io::Read, os::{fd::AsRawFd, unix::process::CommandExt}, process::{Child, ChildStdin, ChildStdout, Command, Stdio}, time::{Duration, Instant}};
 
 /// The game process stops a stuck game by itself after ten seconds: longer than that, it is the process that is stuck.
@@ -104,6 +104,14 @@ impl Link {
             }
         }
         Ok(())
+    }
+
+    /// What a cartridge says of itself. The process ends with it.
+    pub fn card(&mut self, cart: Vec<u8>) -> Result<Card, String> {
+        match self.ask(&Request::Card(cart), || true)? {
+            Answer::Card(card) => Ok(card),
+            _ => Err("the game process sent a wrong answer".into()),
+        }
     }
 
     fn end(&mut self) -> String {

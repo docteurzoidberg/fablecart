@@ -246,12 +246,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — D3a faite : fenêtre validée par l'utilisateur avec Cat Burglar (image, son, pause, progression) ; reste une vraie manette à essayer.
 - 2026-12-31 — Descriptions par langue et D3a commitées sur window ; D3b commencée.
 - 2026-12-31 — D3b faite : jeux TypeScript ouverts en 0,07 s sur PC, moteur traduit à l'installation ; durée de celle-ci sur l'uConsole à mesurer en D3f.
+- 2026-12-31 — D3c écrite et vérifiée (598 essais) : CHECK, menu, liste avec jaquettes, retour au menu après un jeu. Attend l'avis de l'utilisateur avant le commit.
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** D3a et D3b faites, sur la branche locale `window`. Suite : D3c.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** D3c, démarrage CHECK, menu principal et liste des jeux avec jaquettes (skill `console-style` d'abord). La fenêtre est noire pendant l'ouverture d'un jeu : CHECK la remplira.
-- **En attente de l'utilisateur :** essai avec une manette, quand il en aura une ; `study-game-languages.md` à reprendre avant D3e.
+- **Où on en est :** D3a et D3b faites, sur la branche locale `window`. D3c écrite et compilée : `core/src/shell` (démarrage CHECK, menu, liste, question avant un jeu plus récent), `window/src/menu.rs`, `library.rs`, `game/cover.rs` ; `fablecart play` hors d'un jeu ouvre le menu. `software/tests/window.mjs` : tout passe, dont sept essais du menu. L'aller-retour menu, partie, menu est essayé avec des touches scriptées (`--type`, version d'essai seulement).
+- **En cours, non terminé :** rien n'est commité pour D3c. Restent `cargo test … --features trials` avec l'essai corrigé, puis `tools/check.sh` : la machine est prêtée à la session du site.
+- **Prochaine action :** ces deux vérifications, puis montrer les images à l'utilisateur et commiter avec son accord. Ensuite D3d.
+- **En attente de l'utilisateur :** avis sur les écrans, et sur ONLINE qui dit « NOT OPEN YET » ; essai avec une manette, quand il en aura une ; `study-game-languages.md` à reprendre avant D3e.

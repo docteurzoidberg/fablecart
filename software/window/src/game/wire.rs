@@ -1,7 +1,7 @@
 //! What the window and the game process say to each other. The window never trusts an answer: every size has a limit, and texts
 //! lose their control characters.
 
-use console_core::{BLOCK, HEIGHT, MAX_SAVE, MouseInput, WIDTH};
+use console_core::{BLOCK, HEIGHT, MAX_SAVE, MouseInput, WIDTH, shell::{COVER_COLORS, COVER_HEIGHT, COVER_WIDTH, Cover}};
 use native::machine::Name;
 use std::io::{self, Read, Write};
 
@@ -16,9 +16,10 @@ pub const MAX_CODE: usize = 128 << 20;
 /// Far more libraries than there are.
 const MAX_MODULES: u64 = 64;
 const MAX_TEXT: usize = 2000;
-pub const MAX_ANSWER: usize = MAX_SAVE + 4 * MAX_TEXT + 64;
+const COVER_PIXELS: usize = COVER_WIDTH * COVER_HEIGHT;
+pub const MAX_ANSWER: usize = MAX_SAVE + COVER_PIXELS + 4 * MAX_TEXT + 4096;
 
-/// What the window asks. The first four come once, in this order.
+/// What the window asks. The first four come once, in this order; `Card` comes alone.
 pub enum Request {
     Cart(Vec<u8>),
     /// For each program of `Answer::Programs`, its translation when the window has one. `keep`: the window wants the others.
@@ -27,6 +28,8 @@ pub enum Request {
     Open,
     Start { save: Option<Vec<u8>> },
     Turn { buttons: u64, mouse: MouseInput, draw: bool },
+    /// What the list of the games shows of this cartridge. The game does not run.
+    Card(Vec<u8>),
 }
 
 #[derive(Debug, PartialEq)]
@@ -38,8 +41,19 @@ pub enum Answer {
     Ready { title: String, id: String, players: u32 },
     Started,
     Turn(Turn),
+    Card(Card),
     /// The game stopped, and why.
     Failed(String),
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Card {
+    pub title: String,
+    pub author: String,
+    pub players: u32,
+    /// What the cartridge says of the console that made it.
+    pub made_with: String,
+    pub cover: Option<Cover>,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -120,6 +134,12 @@ impl<'a> Reader<'a> {
         self.many(|from| Some(from.optional(MAX_CODE)?.map(<[u8]>::to_vec)))
     }
 
+    fn cover(&mut self) -> Option<Cover> {
+        let count = self.number().filter(|count| *count <= COVER_COLORS as u64)?;
+        let colors = (0..count).map(|_| self.number().map(|rgb| rgb as u32 & 0xff_ffff)).collect::<Option<_>>()?;
+        Some(Cover { colors, pixels: self.block(COVER_PIXELS)?.to_vec() }).filter(Cover::is_whole)
+    }
+
     fn end<T>(self, value: T) -> Option<T> {
         self.0.is_empty().then_some(value)
     }
@@ -143,6 +163,7 @@ impl Request {
             }
             Self::Known { codes, keep } => out.number(3).number(u64::from(*keep)).codes(codes),
             Self::Open => out.number(4),
+            Self::Card(bytes) => out.number(5).block(bytes),
         };
         out.0
     }
@@ -163,6 +184,7 @@ impl Request {
                 Self::Known { codes: from.codes()?, keep }
             }
             4 => Self::Open,
+            5 => Self::Card(from.block(MAX_CART)?.to_vec()),
             _ => return None,
         };
         from.end(request)
@@ -180,6 +202,11 @@ impl Answer {
             Self::Failed(why) => out.number(3).block(short(why)),
             Self::Programs(names) => names.iter().fold(out.number(4).number(names.len() as u64), |out, name| out.block(name)),
             Self::Translated(codes) => out.number(5).codes(codes),
+            Self::Card(card) => {
+                out.number(6).block(short(&card.title)).block(short(&card.author)).number(u64::from(card.players)).block(short(&card.made_with));
+                let Some(cover) = &card.cover else { return out.number(0).0.clone() };
+                cover.colors.iter().fold(out.number(1).number(cover.colors.len() as u64), |out, color| out.number(u64::from(*color))).block(&cover.pixels)
+            }
         };
         out.0
     }
@@ -203,6 +230,13 @@ impl Answer {
             3 => Self::Failed(from.text()?),
             4 => Self::Programs(from.many(|from| from.block(size_of::<Name>())?.try_into().ok())?),
             5 => Self::Translated(from.codes()?),
+            6 => Self::Card(Card {
+                title: from.text()?,
+                author: from.text()?,
+                players: from.number()?.clamp(1, 4) as u32,
+                made_with: from.text()?,
+                cover: if from.number()? == 0 { None } else { Some(from.cover()?) },
+            }),
             _ => return None,
         };
         from.end(answer)
@@ -244,6 +278,7 @@ mod tests {
             Answer::Failed("stopped".into()),
             Answer::Programs(vec![[1; 32], [2; 32]]),
             Answer::Translated(vec![None, Some(vec![1, 2, 3])]),
+            Answer::Card(Card { title: "Été".into(), author: "Me".into(), players: 1, made_with: "0.1.0".into(), cover: None }),
         ] {
             let bytes = answer.encode();
             assert_eq!(Answer::decode(&bytes), Some(answer));
@@ -262,6 +297,12 @@ mod tests {
         let save = Turn { save: Some(vec![0; MAX_SAVE + 1]), ..Default::default() };
         assert_eq!(Answer::decode(&Answer::Turn(save).encode()), None);
         assert!(receive(&mut &u32::MAX.to_le_bytes()[..], MAX_ANSWER).is_err());
+        let card = |colors: usize, pixels: usize, pixel: u8| Answer::Card(Card { players: 1, cover: Some(Cover { colors: vec![0; colors], pixels: vec![pixel; pixels] }), ..Default::default() });
+        let whole = card(COVER_COLORS, COVER_PIXELS, COVER_COLORS as u8 - 1);
+        assert_eq!(Answer::decode(&whole.encode()), Some(whole));
+        for wrong in [card(COVER_COLORS + 1, COVER_PIXELS, 0), card(2, COVER_PIXELS - 1, 0), card(2, COVER_PIXELS, 2)] {
+            assert_eq!(Answer::decode(&wrong.encode()), None);
+        }
         let long = "é".repeat(MAX_TEXT);
         assert!(matches!(Answer::decode(&Answer::Failed(long).encode()), Some(Answer::Failed(text)) if text.len() == MAX_TEXT));
     }

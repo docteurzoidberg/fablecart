@@ -126,6 +126,14 @@ impl Sdl {
         }
     }
 
+    /// Year, month and day where the player lives, for a number of seconds since 1970.
+    pub fn date(&self, seconds: u64) -> (i32, i32, i32) {
+        let mut date = SDL_DateTime::default();
+        // SAFETY: SDL fills the date, or leaves its zeros.
+        unsafe { SDL_TimeToDateTime(i64::try_from(seconds).unwrap_or(0).saturating_mul(1_000_000_000), &mut date, true) };
+        (date.year, date.month, date.day)
+    }
+
     pub fn set_title(&self, title: &str) {
         // SAFETY: the window is open.
         unsafe { SDL_SetWindowTitle(self.window, c_text(title).as_ptr()) };

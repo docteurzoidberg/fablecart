@@ -1,15 +1,18 @@
 //! Plays a cartridge in a window, without a browser. The game runs in another process, which has no right at all.
 //!
-//! fablecart-window CART.wasm [--fullscreen] [--mute] [--saves DIR] [--record DIR] [--translated DIR]
+//! fablecart-window [CART.wasm] [--fullscreen] [--mute] [--saves DIR] [--record DIR] [--translated DIR] [--played FILE]
 //!                  [--inputs FILE] [--frames N] [--picture FILE] [--report FILE] [--pictures N]
 //! fablecart-window --prepare DIR ENGINE.wasm [LIBRARY.wasm]...
+//!
+//! Without a cartridge, the menu shows the games of the repository of the player, or of this folder.
 //!
 //! F11 changes between the window and the whole screen. Escape, START and SELECT held for a second, or another window in front stop the
 //! game for a moment; Escape then leaves.
 //! --saves keeps what each game saves in this folder, --record writes there what the player does, as N.inputs.
 //! --translated keeps there the programs translated for this processor: the next opening is much shorter.
+//! --played remembers there when each game was played.
 //! --prepare does it before the first game, without a window, for the engine of the games in TypeScript: alone, then with each library.
-//! For the tests and the measures: --inputs plays a recording at normal speed, --frames leaves after N frames, --picture keeps the last picture as raw RGBA,
+//! For the tests and the measures, without the start of the console: --inputs plays a recording at normal speed, --frames leaves after N frames, --picture keeps the last picture as raw RGBA,
 //! --report writes the times of every frame. --pictures shows N pictures a second at most: the game keeps its speed. --mute plays silence: the
 //! sound card still gives its rhythm.
 //!
@@ -17,7 +20,9 @@
 
 mod game;
 mod inputs;
+mod library;
 mod measures;
+mod menu;
 mod mouse;
 mod pace;
 mod play;
@@ -36,12 +41,14 @@ use translated::Translated;
 const NO_WINDOW: u8 = 3;
 
 pub struct Args {
-    pub cart: PathBuf,
+    /// Nothing for the menu.
+    pub cart: Option<PathBuf>,
     pub fullscreen: bool,
     pub mute: bool,
     pub saves: Option<PathBuf>,
     pub record: Option<PathBuf>,
     pub translated: Option<PathBuf>,
+    pub played: Option<PathBuf>,
     pub script: Option<InputScript>,
     pub frames: Option<u32>,
     pub picture: Option<PathBuf>,
@@ -50,12 +57,17 @@ pub struct Args {
     pub every: u32,
     /// How the game process goes wrong, for the tests.
     pub trial: String,
+    /// Numbers of keys, one every 800 ms.
+    #[cfg(feature = "trials")]
+    pub typed: Vec<i32>,
 }
 
 impl Args {
     fn parse(list: &[String]) -> Result<Self, Box<dyn Error>> {
         let mut args = Self {
-            cart: PathBuf::new(), fullscreen: false, mute: false, saves: None, record: None, translated: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
+            cart: None, fullscreen: false, mute: false, saves: None, record: None, translated: None, played: None, script: None, frames: None, picture: None, report: None, every: 1, trial: "none".into(),
+            #[cfg(feature = "trials")]
+            typed: Vec::new(),
         };
         let mut list = list.iter();
         while let Some(arg) = list.next() {
@@ -66,6 +78,7 @@ impl Args {
                 "--saves" => args.saves = Some(value()?.into()),
                 "--record" => args.record = Some(value()?.into()),
                 "--translated" => args.translated = Some(value()?.into()),
+                "--played" => args.played = Some(value()?.into()),
                 "--inputs" => {
                     let file = value()?;
                     args.script = Some(InputScript::parse(&fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?)?);
@@ -79,17 +92,24 @@ impl Args {
                 }
                 #[cfg(feature = "trials")]
                 "--trial" => args.trial = value()?.clone(),
+                #[cfg(feature = "trials")]
+                "--type" => args.typed = value()?.split(',').map(str::parse).collect::<Result<_, _>>()?,
                 _ if arg.starts_with("--") => return Err(format!("unknown option {arg}").into()),
-                _ => args.cart = arg.into(),
+                _ => args.cart = Some(arg.into()),
             }
         }
-        if args.cart.as_os_str().is_empty() { Err("usage: fablecart-window CART.wasm [--fullscreen] [--saves DIR]".into()) } else { Ok(args) }
+        Ok(args)
     }
 
     /// Nobody is there to press a button.
     pub fn alone(&self) -> bool {
         self.script.is_some() || self.frames.is_some()
     }
+}
+
+/// The version of the console. Only the manifest of the command decides it.
+fn version() -> &'static str {
+    include_str!("../../command/Cargo.toml").lines().find_map(|line| line.strip_prefix("version = ")).map_or("", |version| version.trim_matches('"'))
 }
 
 /// A library takes a part of the memory of the engine, which is then another program.
@@ -125,7 +145,7 @@ fn main() -> ExitCode {
     }
     // Everything that can be wrong with the files comes before a window appears.
     let ready = Args::parse(&list).and_then(|args| {
-        let cart = fs::read(&args.cart).map_err(|e| format!("{}: {e}", args.cart.display()))?;
+        let cart = args.cart.clone().map(|file| fs::read(&file).map(|cart| (file.clone(), cart)).map_err(|e| format!("{}: {e}", file.display()))).transpose()?;
         Ok((args, cart))
     });
     let (args, cart) = match ready {
@@ -136,7 +156,19 @@ fn main() -> ExitCode {
         Ok(screen) => screen,
         Err(error) => return failed(&error, NO_WINDOW),
     };
-    match play::run(&args, &cart, &mut screen) {
+    #[cfg(feature = "trials")]
+    screen.typed.extend((1..).zip(&args.typed).map(|(count, key)| (std::time::Instant::now() + std::time::Duration::from_millis(count * 800), *key)));
+    let result = match &cart {
+        None => menu::run(&args, &mut screen),
+        Some((file, cart)) => {
+            if !args.alone() {
+                menu::start(&args, &mut screen);
+            }
+            menu::note(&args, file);
+            if screen.asked.leave { Ok(()) } else { play::run(&args, file, cart, &mut screen) }
+        }
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => failed(&error, 1),
     }
