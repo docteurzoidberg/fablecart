@@ -2,13 +2,21 @@
 
 use super::{Answer, Home, at, retry};
 use std::{env, fs, os::windows::fs::OpenOptionsExt, path::{Path, PathBuf}, time::SystemTime};
-use windows_sys::Win32::UI::WindowsAndMessaging::{HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE};
+use windows_sys::Win32::{System::{SystemInformation::IMAGE_FILE_MACHINE_ARM64, Threading::{GetCurrentProcess, IsWow64Process2}}, UI::WindowsAndMessaging::{HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE}};
 use winreg::{RegKey, RegValue, enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_EXPAND_SZ, RegType}};
 
 pub const PROGRAM: &str = "fablecart.exe";
 
 pub fn root(user: &Path) -> PathBuf {
     user.join("AppData").join("Local").join("Fablecart")
+}
+
+/// The one of this computer, also when Windows translates our program for it.
+pub fn processor() -> &'static str {
+    let (mut program, mut computer) = (0, 0);
+    // SAFETY: a question about this process.
+    let known = unsafe { IsWow64Process2(GetCurrentProcess(), &mut program, &mut computer) } != 0;
+    if known && computer == IMAGE_FILE_MACHINE_ARM64 { "aarch64" } else { env::consts::ARCH }
 }
 
 /// A program of the system, and not another one with the same name: the tar of Git takes the C of a path for a computer.

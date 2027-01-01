@@ -41,7 +41,7 @@ jobs:
         run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" software/command/Cargo.toml
       - name: Compilers
         run: |
-          rustup toolchain install "$RUST" --profile minimal --target wasm32-unknown-unknown,x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,aarch64-unknown-linux-gnu,x86_64-pc-windows-gnu,aarch64-apple-darwin,x86_64-apple-darwin
+          rustup toolchain install "$RUST" --profile minimal --target wasm32-unknown-unknown,x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,aarch64-unknown-linux-gnu,x86_64-pc-windows-gnu,aarch64-pc-windows-gnullvm,aarch64-apple-darwin,x86_64-apple-darwin
           rustup default "$RUST"
           sudo apt-get update -q && xargs sudo apt-get install -q -y --no-install-recommends < tools/linux-packages.txt
           software/languages/typescript/fetch-vendor.sh
@@ -75,6 +75,14 @@ jobs:
             dist/archive/studio
           include-hidden-files: true
           if-no-files-found: error
+      # After the archives, which must never take these programs.
+      - name: The window of Windows that tries to escape
+        run: python3 tools/build_archive.py --walls
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walls
+          path: dist/walls
+          if-no-files-found: error
   try:
     needs: build
     strategy:
@@ -84,7 +92,7 @@ jobs:
           - { runner: ubuntu-24.04, system: linux-x86_64 }
           - { runner: ubuntu-24.04-arm, system: linux-aarch64 }
           - { runner: windows-2025, system: windows-x86_64 }
-          - { runner: windows-11-arm, system: windows-x86_64 }
+          - { runner: windows-11-arm, system: windows-aarch64 }
           - { runner: macos-15, system: macos-aarch64 }
           - { runner: macos-15-intel, system: macos-x86_64 }
     runs-on: ${{ matrix.runner }}
@@ -108,19 +116,35 @@ jobs:
       - name: The same on Windows
         if: runner.os == 'Windows'
         shell: powershell
+        env:
+          SYSTEM: ${{ matrix.system }}
         run: |
           cd archives
-          $archive = (Get-Item fablecart-*-windows-x86_64.tar.gz).Name
+          $archive = (Get-Item fablecart-*-$env:SYSTEM.tar.gz).Name
           if (-not ((Get-FileHash $archive).Hash -eq (Select-String $archive SHA256SUMS).Line.Split(' ')[0])) { exit 1 }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: runner.os == 'Windows'
+        with:
+          name: walls
+          path: walls
+      # Windows translates this one, except in the process of a game: the console must say which archive to take.
+      - name: The archive for another processor says so
+        if: matrix.runner == 'windows-11-arm'
+        run: |
+          mkdir other
+          tar -xzf archives/fablecart-*-windows-x86_64.tar.gz -C other
+          if other/fablecart/fablecart.exe play other/fablecart/engine/runtime.wasm > other/said.txt; then exit 1; fi
+          grep windows-aarch64.tar.gz other/said.txt
       # On Windows, --real-path changes the PATH of the account: this computer is thrown away.
       - name: Write a game and install the console, with the archive and nothing else
         env:
           SYSTEM: ${{ matrix.system }}
+          WALLS: ${{ runner.os == 'Windows' && format('--walls walls/{0}', matrix.system) || '' }}
         run: |
           mkdir trial
           tar -xzf archives/fablecart-*-"$SYSTEM".tar.gz -C trial
           PYTHON=$(command -v python3 || command -v python)
-          "$PYTHON" -X utf8 tools/trial.py trial/fablecart trial/work --studio archives/studio --games games/small-time games/lantern-keep --real-path
+          "$PYTHON" -X utf8 tools/trial.py trial/fablecart trial/work --studio archives/studio --games games/small-time games/lantern-keep --real-path $WALLS
   compile:
     strategy:
       fail-fast: false
@@ -142,7 +166,7 @@ jobs:
           ./current/fablecart new "$RUNNER_TEMP/game" --language typescript
           PROGRAM=$PWD/current/fablecart
           cd "$RUNNER_TEMP/game" && "$PROGRAM" run --frames 60 && "$PROGRAM" build
-      # The other checks run on Linux: this is the only place that tries to escape from a game on a Mac.
+      # Linux does it in the checks, Windows in the trial of the archive: this is the only place that tries to escape from a game on a Mac.
       - name: Walls around a game
         if: runner.os == 'macOS'
         run: |

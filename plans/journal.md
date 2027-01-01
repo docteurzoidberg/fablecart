@@ -4,6 +4,13 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-01 — plan-desktop-app D5
+
+- **Windows ARM** : le système traduit nos programmes de PC, et son traducteur lit le registre. Le processus d'un jeu, sans aucun droit, s'arrêtait avant sa première ligne (0xc0000017). Trouvé en retirant les murs un par un chez
+  GitHub. Avec le droit `registryRead`, le jeu démarre, mais il lit aussi le registre du joueur : écarté par l'utilisateur, au profit d'une archive `windows-aarch64` (cible `aarch64-pc-windows-gnullvm`).
+- Les 14 évasions de Windows sont jouées par `trial.py --walls` à chaque passage, sur les deux processeurs.
+- Menus refaits après la validation : FPS, CONTROLS, BOOTSPLASH, vraies touches dans les pastilles. Dans `options.txt` : `fps=` et `bootsplash=`.
+
 ## 2026-12-31 — plan-desktop-app D5b
 
 - **Mac, chez GitHub** : la fenêtre se compile pour les deux processeurs ; sur un Mac à processeur Apple, 33 essais joués, dont les évasions (toutes refusées par le bac à sable du système), les cinq pannes et le menu. Personne n'a vu l'image ni entendu le son.

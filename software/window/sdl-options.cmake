@@ -3,7 +3,7 @@ foreach(part SDL_X11_XTEST SDL_X11_XSCRNSAVER SDL_JACK SDL_SNDIO SDL_CAMERA SDL_
   set(${part} OFF CACHE BOOL "" FORCE)
 endforeach()
 # From another computer, cargo-zigbuild gives the compiler in its own file.
-foreach(target aarch64_unknown_linux_gnu x86_64_unknown_linux_gnu x86_64_pc_windows_gnu)
+foreach(target aarch64_unknown_linux_gnu x86_64_unknown_linux_gnu x86_64_pc_windows_gnu aarch64_pc_windows_gnullvm)
   if(DEFINED ENV{CMAKE_TOOLCHAIN_FILE_${target}})
     include($ENV{CMAKE_TOOLCHAIN_FILE_${target}})
   endif()

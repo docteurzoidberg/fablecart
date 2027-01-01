@@ -3,7 +3,7 @@ kind: plan
 status: in-progress
 created: 2026-12-29
 study: study-desktop-app.md
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Plan : Runtime native : jouer et créer sans navigateur
 
@@ -35,6 +35,10 @@ Demandes de l'utilisateur pour l'étude D0 (2026-12-30), à compléter avec ses 
   Même bibliothèque pour `update`, `login` et `publish` (accord de l'utilisateur, 2026-12-31) : code commun dans `software/net`. Sur Mac, certificats de Mozilla fournis avec la console, car
   les bibliothèques d'Apple manquent quand on compile sous Linux.
 - **Online dès la 0.2.0** (utilisateur, 2026-12-31) : le site ouvre dans un jour ou deux ; le code est prêt avant, pour ne pas refaire une version. Si le site ne répond pas, l'écran le dit.
+- **Validation de la 0.2.0** (utilisateur, 2027-01-01) : les pastilles des menus montrent les vraies touches de ce que tient le joueur ; leurs noms restent en anglais ; choisir ses touches viendra plus tard ;
+  le site n'affiche rien de `languages=` pour l'instant. OPTIONS : « FPS » au lieu de « PICTURES SHOWN », « BOOTSPLASH » au lieu de « START ANIMATION », et un écran « CONTROLS » qui règle ce qui ouvre le menu en
+  jeu et liste les touches, où on les assignera. Fenêtre vue et entendue sur son Windows : « nickel ».
+- **Une archive pour Windows ARM dès la 0.2.0** (utilisateur, 2027-01-01), au lieu de laisser un jeu lire le registre sur ces ordinateurs. L'archive PC y dit laquelle prendre, au lieu d'ouvrir le navigateur.
 - Pendant un jeu, un **menu dédié**, différent de celui du démarrage : « Save » et « Load » d'un état de la console (pas la sauvegarde du joueur) ; « Outils », avec un
   visualisateur de planches et un outil pour la musique, tous deux à faire plus tard (étapes D6 et D7).
   À trancher dans l'étude : la touche et la combinaison de manette, le nombre d'états gardés, les autres entrées (reprendre, recommencer, quitter le jeu), ce que
@@ -144,7 +148,7 @@ Les pages de jeu gardent l'icône du jeu, et prennent celle de Fablecart quand i
 
 **Fait quand :** l'utilisateur a choisi une animation, un style de menus et une icône.
 
-### ● D3 — Runtime complète sous Linux
+### ✓ D3 — Runtime complète sous Linux
 
 Après P8h de `plan-prototypes.md`, T6 de `plan-toolchains.md` le chat voleur (décisions du 2026-12-30), P8i et P8j : elle s'essaie sur le vrai dépôt des joueurs, `fablecart-studio`.
 
@@ -194,7 +198,7 @@ complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec
 
 **Fait quand :** la runtime joue les trois jeux sur un vrai Windows, avec les mêmes essais d'isolement que D1.
 
-### ○ D5b — Mac
+### ● D5b — Mac
 
 Juste après D5, sans retenir la 0.2.0 si elle coince (accord de l'utilisateur, 2026-12-31). Compilée et essayée sur les Mac de GitHub, Apple et Intel ; personne n'a de Mac pour la regarder.
 
@@ -260,12 +264,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — D3d : ONLINE écrit et essayé (site local, vrai site en lecture) ; plus de curl, réseau commun dans software/net
 - 2026-12-31 — D3d et D3e écrites et vérifiées ; D3f : archives Linux avec la fenêtre, essayées sur PC ; D5 : jeu enfermé sous Windows, 14 tentatives refusées
 - 2026-12-31 — D3f : archive ARM essayée sur l'uConsole, trois jeux fluides, installation en 5 s ; prototypes/ supprimé, mesures dans tools/speed
+- 2027-01-01 — Troisième passage chez GitHub : cinq ordinateurs sur six réussis ; Windows ARM refuse les jeux, archive propre à ce processeur en cours
 
 ## Reprise
 
-*Mise à jour : 2026-12-31*
+*Mise à jour : 2027-01-01*
 
-- **Où on en est :** D3d, D3e et D3f faites (Linux, PC et ARM), D5 écrite et essayée sous Windows sans écran. D5b : essai en cours chez GitHub.
-- **En cours, non terminé :** action `release.yml` sur la branche `window`, qui essaie sans publier. La branche est commitée et envoyée.
-- **Prochaine action :** corriger ce que le Mac refuse, puis relire fiches, guide et README pour la 0.2.0 (la fenêtre existe aussi sous Windows et sur Mac).
-- **En attente de l'utilisateur, à trancher ensemble avant la 0.2.0 :** les menus montrent-ils les touches du joueur (X, C) au lieu des pastilles A et B ? Les noms des boutons, en anglais (« ENTER »), suivent-ils la langue du jeu ? Aspect d'OPTIONS, avec GAME LANGUAGE. Choisir ses propres touches, maintenant ou plus tard ? Ce que le site montre de `languages=`. Voir la fenêtre sur son Windows, avec le son. Essai avec une vraie manette.
+- **Où on en est :** D3 faite. Fenêtre validée par l'utilisateur sur son Windows. Mac : tout passe chez GitHub. Menus refaits selon ses réponses.
+- **En cours, non terminé :** archive pour Windows ARM, écrite et pas encore compilée en entier : essai court `trial-arm` chez GitHub, à retirer ensuite (`.github/workflows/trial-arm.yml`, `trial-arm/`).
+- **Prochaine action :** lire cet essai, puis un passage complet de `release.yml` sur `window`, puis relire plans, fiches, guide et README pour la 0.2.0.
+- **En attente de l'utilisateur :** essai avec une vraie manette (pas bloquant) ; accord pour publier la 0.2.0.

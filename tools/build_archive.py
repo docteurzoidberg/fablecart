@@ -4,7 +4,7 @@
     python3 tools/build_archive.py                  for every system
     python3 tools/build_archive.py linux-x86_64     for one of them, or several
     python3 tools/build_archive.py --mac-window     on a Mac, before the others: the window for both processors, in software/target/mac-window
-    python3 tools/build_archive.py --walls          the window of Windows with what tries to escape from it, in dist/walls: for tools/trial.py
+    python3 tools/build_archive.py --walls          the window of Windows with what tries to escape from it, in a folder of dist/walls for each processor: for tools/trial.py
     python3 tools/build_archive.py --here           only the folder, for this computer, with the programs of software/build.sh: see build_here.sh
 
 Needs what tools/check.sh builds (engine of the scripts, core of the page, libraries), and cargo-zigbuild with zig, or Nix, which then
@@ -44,13 +44,14 @@ WINDOW_PROGRAMS = ("fablecart-window", "fablecart-game")
 SYSTEMS = {
     "linux-x86_64": ("x86_64-unknown-linux-musl", "linux-x64", "Linux on PC (x86-64)"),
     "linux-aarch64": ("aarch64-unknown-linux-musl", "linux-arm64", "Linux on ARM 64 bits"),
-    "windows-x86_64": ("x86_64-pc-windows-gnu", "win32-x64", "Windows (x86-64, and ARM 64 bits with Windows 11)"),
+    "windows-x86_64": ("x86_64-pc-windows-gnu", "win32-x64", "Windows on PC (x86-64)"),
+    "windows-aarch64": ("aarch64-pc-windows-gnullvm", "win32-arm64", "Windows on ARM 64 bits"),
     "macos-aarch64": ("aarch64-apple-darwin", "darwin-arm64", "Mac with an Apple processor"),
     "macos-x86_64": ("x86_64-apple-darwin", "darwin-x64", "Mac with an Intel processor"),
 }
 # The window is another program: on Linux, it finds the libraries of the screen and of the sound when it starts, and cannot be linked statically. It
 # starts with glibc 2.31, of 2020, or a later one. For the Mac, see mac_window.
-WINDOWS = {"linux-x86_64": "x86_64-unknown-linux-gnu", "linux-aarch64": "aarch64-unknown-linux-gnu", "windows-x86_64": "x86_64-pc-windows-gnu"}
+WINDOWS = {"linux-x86_64": "x86_64-unknown-linux-gnu", "linux-aarch64": "aarch64-unknown-linux-gnu", "windows-x86_64": "x86_64-pc-windows-gnu", "windows-aarch64": "aarch64-pc-windows-gnullvm"}
 OLDEST_GLIBC = ".2.31"
 MAC_WINDOW = SOFTWARE / "target/mac-window"
 # SDL leaves out what it does not find, without failing.
@@ -154,13 +155,13 @@ def mac_window() -> None:
 
 def walls() -> None:
     """Never in an archive: these programs try to escape, or break on purpose."""
-    target = WINDOWS["windows-x86_64"]
-    subprocess.run([*zigbuild(), "-p", "window", "--features", "trials", "--target", target], cwd=SOFTWARE, env=os.environ | anonymous_build(), check=True)
-    folder = ROOT / "dist/walls"
-    folder.mkdir(parents=True, exist_ok=True)
-    for name in WINDOW_PROGRAMS:
-        # Not left where the archive of Windows takes its own.
-        shutil.move(SOFTWARE / "target" / target / "release" / f"{name}.exe", folder / f"{name}.exe")
+    for system in ("windows-x86_64", "windows-aarch64"):
+        target, folder = WINDOWS[system], ROOT / "dist/walls" / system
+        subprocess.run([*zigbuild(), "-p", "window", "--features", "trials", "--target", target], cwd=SOFTWARE, env=os.environ | anonymous_build(), check=True)
+        folder.mkdir(parents=True, exist_ok=True)
+        for name in WINDOW_PROGRAMS:
+            # Not left where the archive of Windows takes its own.
+            shutil.move(SOFTWARE / "target" / target / "release" / f"{name}.exe", folder / f"{name}.exe")
 
 
 def sdl() -> str:

@@ -11,7 +11,7 @@ The whole console, in one file per system. TypeScript needs nothing more, Rust n
 | Your computer | File |
 |---|---|
 | Linux, PC or ARM 64 bits | `linux-x86_64`, `linux-aarch64` |
-| Windows 10 and 11 | `windows-x86_64` |
+| Windows 10 and 11, PC or ARM 64 bits | `windows-x86_64`, `windows-aarch64` |
 | Mac from macOS 13, Apple or Intel processor | `macos-aarch64`, `macos-x86_64` |
 
 [How to install it](https://github.com/docteurzoidberg/fablecart/blob/main/docs/guide/install.md): two lines in a terminal, for you alone, without administrator rights. `fablecart uninstall` removes it.

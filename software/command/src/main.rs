@@ -472,6 +472,7 @@ fn main() -> ExitCode {
             let cart = given.map_or_else(|| build().map(|(cart, _)| cart), |file| player::cartridge(&file).and_then(|()| check_version(&file)).map(|()| file).map_err(|e| failure("play", e)));
             // These options are about the page.
             let page = rest.iter().any(|a| ["--browser", "--port", "--load"].contains(&a.as_str()));
+            let wrong = if page { None } else { install::other_processor() };
             let show = |cart: PathBuf| {
                 let places = Places::find().map_err(|e| failure("play", e))?;
                 let window = if page { None } else { player::window(Some(&cart), &places, record, None) };
@@ -479,7 +480,7 @@ fn main() -> ExitCode {
             };
             // Elsewhere than in a game, the menu of the console.
             let address = option("--site");
-            let menu = if rest.len() == address.map_or(0, |_| 2) && !has_game() { Places::find().ok().and_then(|places| player::window(None, &places, false, address)) } else { None };
+            let menu = if let Some(why) = wrong { Some(Err(failure("play", why))) } else if rest.len() == address.map_or(0, |_| 2) && !has_game() { Places::find().ok().and_then(|places| player::window(None, &places, false, address)) } else { None };
             menu.unwrap_or_else(|| cart.and_then(show))
         }
         _ => {

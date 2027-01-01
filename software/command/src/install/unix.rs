@@ -9,6 +9,10 @@ pub fn root(user: &Path) -> PathBuf {
     user.join(if cfg!(target_os = "macos") { "Library/Application Support/Fablecart" } else { ".local/share/fablecart" })
 }
 
+pub fn processor() -> &'static str {
+    env::consts::ARCH
+}
+
 /// A program of the system.
 pub fn tool(name: &str) -> PathBuf {
     name.into()

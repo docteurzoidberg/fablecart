@@ -1,12 +1,12 @@
 //! Windows: an AppContainer without any capability, made for the time of a game. Nothing of it is written in the system, and no administrator is
 //! needed. The window closes the process in when it starts it: its program does nothing before.
 //!
-//! What is left to it: the memory and the pipes that it receives, and the files of Windows that every program can read. With an ARM processor, the registry too, to read.
+//! What is left to it: the memory and the pipes that it receives, and the files of Windows that every program can read.
 
 use super::Read;
 use crate::game::wire::SHARED_BYTES;
 use std::{error::Error, ffi::c_void, fs::File, io::{self, Read as _, Write}, mem::{size_of, zeroed}, os::windows::{ffi::OsStrExt, io::{AsRawHandle, FromRawHandle, OwnedHandle}}, path::Path, ptr::{null, null_mut}, sync::mpsc::{Receiver, RecvTimeoutError, sync_channel}, time::Duration};
-use windows_sys::Win32::{Foundation::{HANDLE, HANDLE_FLAG_INHERIT, HMODULE, INVALID_HANDLE_VALUE, SetHandleInformation}, Security::{FreeSid, GetTokenInformation, Isolation::DeriveAppContainerSidFromAppContainerName, PSID, SECURITY_CAPABILITIES, SID_AND_ATTRIBUTES, TOKEN_ALL_ACCESS, TOKEN_QUERY, TokenIsAppContainer}, System::{JobObjects::*, LibraryLoader::{GetModuleHandleW, GetProcAddress}, Memory::*, Pipes::CreatePipe, SystemInformation::{GetWindowsDirectoryW, IMAGE_FILE_MACHINE_ARM64}, SystemServices::SE_GROUP_ENABLED, Threading::*}};
+use windows_sys::Win32::{Foundation::{HANDLE, HANDLE_FLAG_INHERIT, INVALID_HANDLE_VALUE, SetHandleInformation}, Security::{FreeSid, GetTokenInformation, Isolation::DeriveAppContainerSidFromAppContainerName, SECURITY_CAPABILITIES, TOKEN_ALL_ACCESS, TOKEN_QUERY, TokenIsAppContainer}, System::{JobObjects::*, LibraryLoader::{GetModuleHandleW, GetProcAddress}, Memory::*, Pipes::CreatePipe, SystemInformation::GetWindowsDirectoryW, Threading::*}};
 
 /// The number of the shared memory, for the game process.
 const MEMORY: &str = "FABLECART_MEMORY";
@@ -103,27 +103,6 @@ fn job() -> io::Result<OwnedHandle> {
     }
 }
 
-/// Whether Windows translates this program for an ARM processor.
-fn translated() -> bool {
-    let (mut program, mut computer) = (0, 0);
-    // SAFETY: a question about this process.
-    unsafe { IsWow64Process2(GetCurrentProcess(), &mut program, &mut computer) != 0 && computer == IMAGE_FILE_MACHINE_ARM64 }
-}
-
-/// The identities of a right, as Windows names it. They are never freed: there is one list for each game.
-///
-/// SAFETY: `library` is kernelbase.
-unsafe fn right(library: HMODULE, name: &str) -> io::Result<Vec<SID_AND_ATTRIBUTES>> {
-    type Derive = unsafe extern "system" fn(*const u16, *mut *mut PSID, *mut u32, *mut *mut PSID, *mut u32) -> i32;
-    unsafe {
-        let derive = GetProcAddress(library, c"DeriveCapabilitySidsFromName".as_ptr().cast()).ok_or_else(|| io::Error::other("this Windows cannot close a game in"))?;
-        let derive = std::mem::transmute::<unsafe extern "system" fn() -> isize, Derive>(derive);
-        let (mut groups, mut group_count, mut identities, mut count) = (null_mut(), 0, null_mut(), 0);
-        checked(derive(wide(name).as_ptr(), &mut groups, &mut group_count, &mut identities, &mut count))?;
-        Ok((0..count as usize).map(|index| SID_AND_ATTRIBUTES { Sid: *identities.add(index), Attributes: SE_GROUP_ENABLED as u32 }).collect())
-    }
-}
-
 /// Our own rights without any of them: the ones of a program from the store that asked for nothing. The usual way writes a profile in the account of the user; this one leaves
 /// nothing behind, and is what browsers do.
 fn closed_token() -> io::Result<OwnedHandle> {
@@ -141,13 +120,9 @@ fn closed_token() -> io::Result<OwnedHandle> {
         if result != 0 {
             return Err(io::Error::from_raw_os_error(result));
         }
-        // What translates our programs for ARM reads the registry: without this right, the process stops before its first line.
-        let mut rights = if translated() { right(library, "registryRead")? } else { Vec::new() };
-        // Windows refuses the address of an empty list.
-        let list = if rights.is_empty() { null_mut() } else { rights.as_mut_ptr() };
-        let allowed = SECURITY_CAPABILITIES { AppContainerSid: identity, Capabilities: list, CapabilityCount: rights.len() as u32, Reserved: 0 };
+        let nothing = SECURITY_CAPABILITIES { AppContainerSid: identity, Capabilities: null_mut(), CapabilityCount: 0, Reserved: 0 };
         let mut token = null_mut();
-        let done = checked(create(own.as_raw_handle().cast(), &allowed, &mut token));
+        let done = checked(create(own.as_raw_handle().cast(), &nothing, &mut token));
         FreeSid(identity);
         done.map(|()| owned(token))
     }

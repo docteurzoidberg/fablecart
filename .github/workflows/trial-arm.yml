@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Compilers
         run: |
-          rustup toolchain install "$RUST" --profile minimal --target x86_64-pc-windows-gnu
+          rustup toolchain install "$RUST" --profile minimal --target x86_64-pc-windows-gnu,aarch64-pc-windows-gnullvm
           rustup default "$RUST"
           sudo apt-get update -q && xargs sudo apt-get install -q -y --no-install-recommends < tools/linux-packages.txt
           printf '%s\n' \
@@ -32,8 +32,10 @@ jobs:
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - run: |
           python3 tools/build_archive.py --walls
-          cd software && cargo zigbuild --release --locked -p window --target x86_64-pc-windows-gnu
-          mkdir ../dist/window && cp target/x86_64-pc-windows-gnu/release/fablecart-window.exe target/x86_64-pc-windows-gnu/release/fablecart-game.exe ../dist/window/
+          cd software && cargo zigbuild --release --locked -p window -p fablecart -p cart --target aarch64-pc-windows-gnullvm
+          cargo zigbuild --release --locked -p fablecart --target x86_64-pc-windows-gnu
+          mkdir ../dist/window && cp target/aarch64-pc-windows-gnullvm/release/*.exe ../dist/window/
+          cp target/x86_64-pc-windows-gnu/release/fablecart.exe ../dist/window/other.exe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: programs
@@ -64,6 +66,10 @@ jobs:
       - run: |
           mkdir trial
           tar -xzf archives/fablecart-*-windows-x86_64.tar.gz -C trial
-          cp programs/window/*.exe trial/fablecart/
+          cp programs/window/other.exe trial/fablecart/fablecart.exe
+          if trial/fablecart/fablecart.exe play trial/fablecart/engine/runtime.wasm > said.txt; then exit 1; fi
+          cat said.txt && grep windows-aarch64.tar.gz said.txt
+          cp programs/window/fablecart*.exe trial/fablecart/ && cp programs/window/cart.exe trial/fablecart/tools/
+          sed -i '1s/Windows.*/Windows on ARM 64 bits/' trial/fablecart/README.txt && head -1 trial/fablecart/README.txt
           PYTHON=$(command -v python3 || command -v python)
-          "$PYTHON" -X utf8 tools/trial.py trial/fablecart trial/work --walls programs/walls
+          "$PYTHON" -X utf8 tools/trial.py trial/fablecart trial/work --walls programs/walls/windows-aarch64

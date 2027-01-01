@@ -14,7 +14,8 @@ It exists for Linux, Windows 10 and 11, and Mac from macOS 13.
 |---|---|
 | Linux, on a PC | `linux-x86_64.tar.gz` |
 | Linux, on an ARM 64 bits | `linux-aarch64.tar.gz` |
-| Windows | `windows-x86_64.tar.gz` |
+| Windows, on a PC | `windows-x86_64.tar.gz` |
+| Windows, on an ARM processor | `windows-aarch64.tar.gz` |
 | Recent Mac, with an Apple processor | `macos-aarch64.tar.gz` |
 | Older Mac, with an Intel processor | `macos-x86_64.tar.gz` |
 
@@ -30,7 +31,7 @@ fablecart/fablecart setup
 Windows:
 
 ```powershell
-tar -xzf (Get-Item fablecart-*-windows-x86_64.tar.gz)
+tar -xzf (Get-Item fablecart-*-windows-*.tar.gz)
 fablecart\fablecart.exe setup
 ```
 
@@ -76,5 +77,6 @@ It shows the installed versions and asks you which ones to remove. Answer `all` 
 | "command not found", or "is not recognized" | open a new terminal, or type the full path given above |
 | "already exists and is not ours" | another program is already named `fablecart` on your computer: keep it, and type the full path |
 | "cannot download" | check your connection, then try again: nothing was changed |
+| "this console was made for the processor…" | the other file for Windows is made for your computer: take the one that the message names, and install it again. Your saves stay |
 | "is damaged" | the download arrived damaged: try again, nothing was changed |
 | Windows or Mac says that the program is unknown, or that its developer is not verified | it is true: the console has no paid signature. Decompress it with the lines above, in a terminal, and not with a double click |

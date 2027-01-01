@@ -5,3 +5,4 @@ CMAKE_TOOLCHAIN_FILE = { value = "window/sdl-options.cmake", relative = true }
 "CMAKE_TOOLCHAIN_FILE_aarch64-unknown-linux-gnu" = { value = "window/sdl-options.cmake", relative = true }
 "CMAKE_TOOLCHAIN_FILE_x86_64-unknown-linux-gnu" = { value = "window/sdl-options.cmake", relative = true }
 "CMAKE_TOOLCHAIN_FILE_x86_64-pc-windows-gnu" = { value = "window/sdl-options.cmake", relative = true }
+"CMAKE_TOOLCHAIN_FILE_aarch64-pc-windows-gnullvm" = { value = "window/sdl-options.cmake", relative = true }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tries a decompressed archive of the console on this computer, as a player and their agent would: Linux, Windows or Mac.
 
-    python3 tools/trial.py FOLDER_OF_THE_ARCHIVE EMPTY_FOLDER [--studio dist/studio] [--games GAME...] [--walls dist/walls]
+    python3 tools/trial.py FOLDER_OF_THE_ARCHIVE EMPTY_FOLDER [--studio dist/studio] [--games GAME...] [--walls dist/walls/SYSTEM]
 
 Needs nothing but Python: no Rust, no Node, no network. Everything happens in EMPTY_FOLDER, with a home folder made for the trial. Writes a game, plays it and
 publishes it; installs the console, updates it, goes back and removes it; with --studio (made by build_studio.py), follows the guide of the players. Each GAME is the

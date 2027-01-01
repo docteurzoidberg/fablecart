@@ -107,9 +107,15 @@ fn fetch(url: &str, file: &Path) -> Answer<()> {
     fs::write(file, bytes).map_err(at(file))
 }
 
-/// Fingerprint, name and version of the archive for this kind of computer, in the list of a release.
+/// What to say when this console was made for another processor. Windows translates it, but not in the process of a game, which has no right at all.
+pub fn other_processor() -> Option<String> {
+    let (own, here) = (env::consts::ARCH, system::processor());
+    (own != here).then(|| format!("this console was made for the processor {own}, and this computer has another one, {here}: games cannot open in a window. Take the archive that ends with {}-{here}.tar.gz at {RELEASES}/latest, and run its setup: it replaces this one and keeps the saves. Until then, play --browser works", env::consts::OS))
+}
+
+/// Fingerprint, name and version of the archive for this computer, in the list of a release. Its processor may be another one than ours: Windows translates.
 fn listed(sums: &str) -> Option<(&str, &str, &str)> {
-    let end = format!("-{}-{}.tar.gz", env::consts::OS, env::consts::ARCH);
+    let end = format!("-{}-{}.tar.gz", env::consts::OS, system::processor());
     sums.lines().find_map(|line| {
         let (sum, name) = line.split_once("  ")?;
         let version = name.strip_prefix("fablecart-")?.strip_suffix(&end)?;
@@ -193,7 +199,11 @@ impl Home {
     /// What is installed, and what the user can still choose.
     fn state(&self) -> Value {
         let (program, next) = (self.shown(&self.program()), Vec::from_iter(self.next_step()));
-        json!({ "ok": true, "version": self.current(), "installed": self.versions(), "program": program, "command": self.has_command() && self.in_path(), "next": next })
+        let mut state = json!({ "ok": true, "version": self.current(), "installed": self.versions(), "program": program, "command": self.has_command() && self.in_path(), "next": next });
+        if let Some(why) = other_processor() {
+            state["warning"] = json!(why);
+        }
+        state
     }
 
     /// From a decompressed archive: installs it. Afterwards, adds or removes the command.
@@ -463,7 +473,7 @@ mod tests {
 
     #[test]
     fn a_release_is_read() {
-        let name = format!("fablecart-0.2.0-{}-{}.tar.gz", env::consts::OS, env::consts::ARCH);
+        let name = format!("fablecart-0.2.0-{}-{}.tar.gz", env::consts::OS, system::processor());
         assert_eq!(listed(&format!("aa  fablecart-0.2.0-other-cpu.tar.gz\nbb  {name}\n")), Some(("bb", name.as_str(), "0.2.0")));
         assert_eq!(listed("bb  fablecart-../../x-linux-x86_64.tar.gz"), None);
         assert_eq!([0, 951_782_400, 1_798_588_800].map(|s| day(UNIX_EPOCH + std::time::Duration::from_secs(s))), ["1970-01-01", "2000-02-29", "2026-12-30"]);
