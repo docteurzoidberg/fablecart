@@ -41,7 +41,7 @@ Si cette commande n'est pas connue, tape à sa place le chemin complet donné da
   console, pas dans le navigateur : les deux ne se mélangent pas.
 - **Sans nom de fichier**, `fablecart play` ouvre le menu de la console : la liste des jeux de ton dossier, avec leur jaquette, le dernier joué en premier. Quitter un jeu te ramène à la liste.
   **ONLINE**, au même endroit, montre les jeux du site : A télécharge celui que tu choisis et le lance. Il reste ensuite sur ton ordinateur, dans OPEN, même sans connexion.
-  **OPTIONS**, aussi dans le menu en jeu, règle le plein écran, le volume, les images par seconde (30 économisent la batterie, le jeu garde sa vitesse), les boutons qui ouvrent le menu, la langue des jeux qui en ont plusieurs et l'animation du démarrage.
+  **OPTIONS**, aussi dans le menu en jeu, règle le plein écran, le volume, les images par seconde (**FPS** : 30 économisent la batterie, le jeu garde sa vitesse), la langue des jeux qui en ont plusieurs et l'animation du démarrage (**BOOTSPLASH**). **CONTROLS** montre chaque bouton au clavier et sur ta manette, et règle ceux qui ouvrent le menu en jeu.
 - **Avec `--browser`** à la fin de la commande, ou sur un ordinateur qui ne peut pas ouvrir de fenêtre, elle affiche une adresse, `url` : ouvre-la dans ton navigateur. Le jeu n'est visible que depuis ton ordinateur. Ctrl+C dans
   le terminal arrête la console.
 

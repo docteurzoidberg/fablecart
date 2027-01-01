@@ -40,6 +40,17 @@ impl Device {
         DEVICES[self as usize].1
     }
 
+    /// `button` is a number of `button`, without its player, or 14 for the whole cross.
+    pub(crate) fn button(self, button: u32) -> &'static str {
+        let names = &DEVICES[self as usize].2;
+        match button {
+            0..4 => DIRECTIONS[button as usize],
+            4..12 => names[button as usize - 4],
+            CROSS => names[8],
+            _ => "",
+        }
+    }
+
     pub fn find(name: &str) -> Option<Self> {
         DEVICES.iter().find(|(_, own, _)| *own == name).map(|(device, ..)| *device)
     }
@@ -83,6 +94,10 @@ impl Console {
         self.devices = devices;
     }
 
+    pub(crate) fn device(&self, player: usize) -> Device {
+        self.devices[player]
+    }
+
     /// Host side: the language that the game was given. Empty when its card has none.
     pub fn chosen_language(&self) -> &str {
         self.languages.get(self.language).map_or("", String::as_str)
@@ -102,14 +117,10 @@ impl Console {
         let Ok(button) = u32::try_from(button) else { return "" };
         let (player, button) = (button / PLAYER_BITS, button % PLAYER_BITS);
         let Some(device) = self.devices.get(player as usize) else { return "" };
-        let names = &DEVICES[*device as usize].2;
         match button {
-            0..4 => DIRECTIONS[button as usize],
-            4..12 => names[button as usize - 4],
             CLICK if player == 0 => "CLICK",
             RIGHT_CLICK if player == 0 => "R CLICK",
-            CROSS => names[8],
-            _ => "",
+            _ => device.button(button),
         }
     }
 }

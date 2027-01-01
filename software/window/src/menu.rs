@@ -51,6 +51,7 @@ impl Stage {
                         (screen.take_buttons(1) | escape, screen.mouse.take(false))
                     }
                 };
+                self.shell.console.insert_devices(args.script.as_ref().map_or_else(|| screen.devices(1), |script| script.devices(self.frame)));
                 let act = self.shell.turn(buttons, mouse);
                 screen.choose(&self.shell.options);
                 self.frame += 1;

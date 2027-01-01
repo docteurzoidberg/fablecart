@@ -133,7 +133,7 @@ pub fn header(console: &mut Console, title: &str, detail: &str) {
     write(console, detail, WIDTH as i32 - 8 - wide(detail, 1), 12, MIST, 1);
 }
 
-/// The last line: the buttons that do something here.
+/// The last line: the buttons that do something here, with the names that they have on what the player holds.
 pub fn footer(console: &mut Console, hints: &[(&str, &str)]) {
     console.rect(0, FOOTER, WIDTH as i32, HEIGHT as i32 - FOOTER, INK);
     let mut x = 8;
@@ -142,6 +142,11 @@ pub fn footer(console: &mut Console, hints: &[(&str, &str)]) {
             "A" => RED,
             "B" => YELLOW,
             _ => SLATE,
+        };
+        let button = match *button {
+            "A" => console.button_name(4),
+            "B" => console.button_name(5),
+            other => other,
         };
         let width = wide(button, 1) + 6;
         panel(console, (x, FOOTER + 2, width, 10), color, color);

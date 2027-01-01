@@ -164,5 +164,5 @@ fn the_options_stay() {
     let second = walk(&[UP, A]);
     fs::remove_dir_all(&folder).unwrap();
     assert!(first && second, "{first} {second}");
-    assert_eq!(kept, "full-screen=off\nvolume=9\nfewer-pictures=off\nmenu=start+select\nlanguage=\nstart-animation=off\n");
+    assert_eq!(kept, "full-screen=off\nvolume=9\nfps=60\nmenu=start+select\nlanguage=\nbootsplash=off\n");
 }

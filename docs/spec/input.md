@@ -17,7 +17,7 @@
 | Click shorter than a frame | seen by the game all the same, for one frame | ✓ |
 | Pause | by the player, in every game: Escape, START and SELECT held for a second, or the button of the page; also when the page loses the keyboard, the mouse that it held or the whole screen. A key, a click or a button of a gamepad ends it, and the game does not see it. The game knows nothing of the pause, and a replay never stops | ✓ |
 | Page inside a site | `view=site` shows the picture alone, `lang=fr` chooses the language of the texts for the players; described below | ✓ |
-| Names of the buttons | those of what the player holds, for a game that writes them: keyboard (`X`, `ENTER`, `R SHIFT`), Xbox (`B`, `MENU`), PlayStation (`CIRCLE`, `OPTIONS`), Nintendo (`A`, `+`), or those of the console. In English, 8 characters at most. They follow what is plugged, even during a game; a gamepad comes before the keyboard | ✓ |
+| Names of the buttons | those of what the player holds, for a game that writes them: keyboard (`X`, `ENTER`, `R SHIFT`), Xbox (`B`, `MENU`), PlayStation (`CIRCLE`, `OPTIONS`), Nintendo (`A`, `+`), or those of the console. In English, 8 characters at most. They follow what is plugged, even during a game; a gamepad comes before the keyboard. The menus of the window write them too, and OPTIONS, CONTROLS lists them | ✓ |
 | Unknown gamepad | the names of the Xbox when it has the usual layout, those of the console otherwise | ✓ |
 | Wheel, middle button, keyboard read by the game | later | ◐ |
 | Controls on a touch screen | to be studied: a gamepad drawn on the screen | ◐ |

@@ -54,7 +54,7 @@ a panel on the left side, and the picture of the game stays visible beside it. A
 
 - One thing is selected, always visible: a bar of `yellow` with `ink` text in a list, a frame of 2 pixels of `yellow` around a picture. It never blinks.
 - The gamepad does everything: cross to move, **A** to accept, **B** to go back. The mouse does it too: point, click, right click to go back.
-- The last line of the screen tells the buttons that do something here, with their badges. Nothing else goes there.
+- The last line of the screen tells the buttons that do something here, with their badges. A badge has the name of the button on what the player holds (X on a keyboard, CIRCLE on a PlayStation), and the color of the button of the console. Nothing else goes there.
 - The first thing selected is what the player most likely wants: the last game, Continue, the newest state.
 - What cannot be undone asks first, with the safe answer selected.
 

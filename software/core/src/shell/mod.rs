@@ -102,6 +102,8 @@ enum Screen {
     /// A game of the site is coming.
     Getting,
     Options,
+    /// From the options: what opens the menu, and the name of each button.
+    Controls,
     Ask(Question),
     /// The menu during a game.
     Paused,
@@ -153,6 +155,7 @@ pub struct Shell {
     item: usize,
     slot: usize,
     option: usize,
+    control: usize,
     /// Frames since the menu of a game opened.
     since: u32,
     /// A short message, and the frames that it still has.
@@ -168,7 +171,7 @@ impl Shell {
         style::load(&mut console);
         Self {
             console, options: Options::default(), version: version.into(), place: place.into(), screen: Screen::Check(0), games: Vec::new(), main: 0, game: 0, answer: 0, top: 0, held: [0; 4], colored: None,
-            online: Online::default(), paused: None, item: 0, slot: 0, option: 0, since: 0, told: Default::default(),
+            online: Online::default(), paused: None, item: 0, slot: 0, option: 0, control: 0, since: 0, told: Default::default(),
         }
     }
 
@@ -262,6 +265,7 @@ impl Shell {
             Screen::Paused => self.pause_places(),
             Screen::Save | Screen::Load => self.slot_places(),
             Screen::Options => self.option_places(),
+            Screen::Controls => self.control_places(),
             Screen::Ask(_) => (0..2).map(|i| (i, (120 + i as i32 * 86, 140, 86, LINE))).collect(),
             Screen::Check(_) | Screen::Getting => Vec::new(),
         }
@@ -283,6 +287,7 @@ impl Shell {
             Screen::Paused => &mut self.item,
             Screen::Save | Screen::Load => &mut self.slot,
             Screen::Options => &mut self.option,
+            Screen::Controls => &mut self.control,
             _ => &mut self.main,
         }
     }
@@ -321,7 +326,7 @@ impl Shell {
         if let Some((index, _)) = under && (moved || click) {
             self.select(index);
         }
-        if self.screen == Screen::Options {
+        if matches!(self.screen, Screen::Options | Screen::Controls) {
             self.read_option(steps, under.is_some());
             return None;
         }
@@ -341,6 +346,7 @@ impl Shell {
                 return Some(Act::Continue);
             }
             Screen::Games => Screen::Main,
+            Screen::Controls => Screen::Options,
             Screen::Options if self.paused.is_some() => Screen::Paused,
             Screen::Options => Screen::Main,
             Screen::Online | Screen::Getting => {
@@ -392,7 +398,7 @@ impl Shell {
             Screen::Paused => return self.accept_paused(),
             Screen::Save => return self.accept_save(),
             Screen::Load => return self.accept_load(),
-            Screen::Options | Screen::Getting | Screen::Check(_) => return None,
+            Screen::Options | Screen::Controls | Screen::Getting | Screen::Check(_) => return None,
         };
         self.screen = next;
         self.colored = None;
@@ -410,6 +416,7 @@ impl Shell {
             Screen::Online => self.draw_online(),
             Screen::Getting => self.draw_getting(),
             Screen::Options => self.draw_options(),
+            Screen::Controls => self.draw_controls(),
             Screen::Ask(question) => self.draw_question(question),
             Screen::Paused => self.draw_paused(),
             Screen::Save => self.draw_slots("SAVE"),

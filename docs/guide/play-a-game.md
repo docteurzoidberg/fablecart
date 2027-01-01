@@ -41,7 +41,7 @@ If this command is unknown, type the full path given in [Install the console](in
   console, not in the browser: the two do not mix.
 - **Without the name of a file**, `fablecart play` opens the menu of the console: the list of the games of your folder, with their covers, the last one played first. Leaving a game brings you back to the list.
   **ONLINE**, in the same place, shows the games of the site: A downloads the one that you choose and starts it. It then stays on your computer, in OPEN, even without a connection.
-  **OPTIONS**, also in the menu during a game, sets the full screen, the volume, the pictures a second (30 saves the battery, the game keeps its speed), the buttons that open the menu, the language of the games that have several, and the start animation.
+  **OPTIONS**, also in the menu during a game, sets the full screen, the volume, the pictures a second (**FPS**: 30 saves the battery, the game keeps its speed), the language of the games that have several, and the start animation (**BOOTSPLASH**). **CONTROLS** shows each button on the keyboard and on your gamepad, and sets the ones that open the menu during a game.
 - **With `--browser`** at the end of the command, or on a computer that cannot open a window, it prints an address, `url`: open it in your browser. The game can only be seen from your computer. Ctrl+C in
   the terminal stops the console.
 

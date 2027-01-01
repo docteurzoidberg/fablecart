@@ -17,7 +17,7 @@
 | Clic plus court qu'une image | vu quand même par le jeu, pendant une image | ✓ |
 | Pause | par le joueur, dans tous les jeux : Échap, START et SELECT tenus une seconde, ou le bouton de la page ; aussi quand la page perd le clavier, la souris qu'elle tenait ou le plein écran. Une touche, un clic ou un bouton de manette y met fin, et le jeu ne le voit pas. Le jeu ne sait rien de la pause, et une partie rejouée ne s'arrête jamais | ✓ |
 | Page dans un site | `view=site` montre l'image seule, `lang=fr` choisit la langue des textes pour les joueurs ; décrit plus bas | ✓ |
-| Nom des boutons | celui de ce que tient le joueur, pour un jeu qui l'écrit : clavier (`X`, `ENTER`, `R SHIFT`), Xbox (`B`, `MENU`), PlayStation (`CIRCLE`, `OPTIONS`), Nintendo (`A`, `+`), ou celui de la console. En anglais, 8 caractères au plus. Il suit ce qui est branché, même en cours de partie ; une manette passe avant le clavier | ✓ |
+| Nom des boutons | celui de ce que tient le joueur, pour un jeu qui l'écrit : clavier (`X`, `ENTER`, `R SHIFT`), Xbox (`B`, `MENU`), PlayStation (`CIRCLE`, `OPTIONS`), Nintendo (`A`, `+`), ou celui de la console. En anglais, 8 caractères au plus. Il suit ce qui est branché, même en cours de partie ; une manette passe avant le clavier. Les menus de la fenêtre les écrivent aussi, et OPTIONS, CONTROLS en donne la liste | ✓ |
 | Manette inconnue | les noms de la Xbox quand elle a la disposition habituelle, ceux de la console sinon | ✓ |
 | Molette, bouton du milieu, clavier lu par le jeu | plus tard | ◐ |
 | Contrôles sur un écran tactile | à étudier : une manette dessinée à l'écran | ◐ |
