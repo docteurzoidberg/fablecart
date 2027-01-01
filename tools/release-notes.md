@@ -1,10 +1,14 @@
 Early version: the console still changes, and a game made today may need to be built again with a later one.
 
-**New in 0.1.2**
+**New in 0.2.0**
 
-- **Safer: update if you play the games of others.** In the browser, a hostile cartridge could ask for functions of JavaScript that are not for games. It is now refused.
-- You can pause any game: Escape, a button, START and SELECT, or another window.
-- `fablecart new` and `build` say what to install when Rust is missing.
+- **The console has its own window.** `fablecart play` opens the game there, without a browser; alone, it opens a menu with your games and those of the site. `--browser` keeps the page.
+- During a game, a menu saves and loads states, restarts, and changes the options: full screen, volume, controls, language.
+- In the window, each game runs in a program of its own, which has no right on your computer.
+- Games can be in several languages, and name the buttons as they are on the keyboard or the gamepad of the player. An older console refuses a game made with this one that uses these functions.
+- Windows on an ARM processor has its own file.
+
+On Mac and on Windows with an ARM processor, the window was only tried without a screen: [tell us](https://github.com/docteurzoidberg/fablecart/issues) what you see and hear.
 
 The whole console, in one file per system. TypeScript needs nothing more, Rust needs its compiler.
 

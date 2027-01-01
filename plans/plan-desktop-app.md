@@ -265,12 +265,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — D3d et D3e écrites et vérifiées ; D3f : archives Linux avec la fenêtre, essayées sur PC ; D5 : jeu enfermé sous Windows, 14 tentatives refusées
 - 2026-12-31 — D3f : archive ARM essayée sur l'uConsole, trois jeux fluides, installation en 5 s ; prototypes/ supprimé, mesures dans tools/speed
 - 2027-01-01 — Troisième passage chez GitHub : cinq ordinateurs sur six réussis ; Windows ARM refuse les jeux, archive propre à ce processeur en cours
+- 2027-01-01 — D5 : archive Windows ARM essayée chez GitHub, jeu lancé, 14 évasions refusées ; avertissement de l'archive PC vérifié
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
 - **Où on en est :** D3 faite. Fenêtre validée par l'utilisateur sur son Windows. Mac : tout passe chez GitHub. Menus refaits selon ses réponses.
-- **En cours, non terminé :** archive pour Windows ARM, écrite et pas encore compilée en entier : essai court `trial-arm` chez GitHub, à retirer ensuite (`.github/workflows/trial-arm.yml`, `trial-arm/`).
-- **Prochaine action :** lire cet essai, puis un passage complet de `release.yml` sur `window`, puis relire plans, fiches, guide et README pour la 0.2.0.
+- **En cours, non terminé :** passage complet de `release.yml` sur `window`, numéro 0.2.0 déjà posé ; relecture des plans, fiches, guide et README.
+- **Prochaine action :** lire ce passage, prévenir la session du site et lui donner les fichiers de la 0.2.0, puis demander l'accord pour publier et fusionner `window` dans `main`.
 - **En attente de l'utilisateur :** essai avec une vraie manette (pas bloquant) ; accord pour publier la 0.2.0.
