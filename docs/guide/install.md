@@ -4,9 +4,29 @@
 
 The console makes games, and plays the ones that people send you. To play online, a browser is enough.
 
-It exists for Linux, Windows 10 and 11, and Mac from macOS 13.
+It exists for Linux, Windows 10 and 11, and Mac from macOS 13. No administrator rights are needed.
 
-## Install it
+## With your agent
+
+The simplest way, if you have an agent that can run commands on your computer, such as Claude Code.
+
+<img src="../images/install.svg" alt="You copy the folder, your agent installs the console, you describe your game, you play." width="100%">
+
+1. Copy the [folder of the players](https://github.com/docteurzoidberg/fablecart-studio). It has a guide for your agent, examples, and `games/`, where your games will go:
+
+```bash
+git clone https://github.com/docteurzoidberg/fablecart-studio
+```
+
+2. Open your agent in this folder, and say:
+
+```text
+Install Fablecart.
+```
+
+It asks you two or three questions, and it is done once for all your games. You can now [describe your game](describe-your-game.md).
+
+## By hand
 
 1. Open the [download page](https://github.com/docteurzoidberg/fablecart/releases/latest) and take the `.tar.gz` file of your computer:
 
@@ -44,7 +64,7 @@ fablecart/fablecart setup
 
 3. Answer the question. `setup` offers to make the command `fablecart` available: if you accept, you can type it from anywhere, in a new terminal.
 
-No administrator rights are needed, and nothing changes outside of the folder of the console without your answer. The decompressed folder and the file that you downloaded can be deleted.
+Nothing changes outside of the folder of the console without your answer. The decompressed folder and the file that you downloaded can be deleted.
 
 The console is kept here. If you refused the command, type this full path:
 
@@ -56,6 +76,8 @@ The console is kept here. If you refused the command, type this full path:
 
 ## Update it
 
+Say "Update Fablecart" to your agent, or type:
+
 ```bash
 fablecart update
 ```
@@ -63,6 +85,8 @@ fablecart update
 The old version stays installed, in case an old game needs it. The answer gives the command to go back. Run from the folder of one of your games, it also checks that the game still works.
 
 ## Remove it
+
+Say "Remove Fablecart" to your agent, or type:
 
 ```bash
 fablecart uninstall

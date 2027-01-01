@@ -87,11 +87,19 @@ These clips are real games, recorded by the console without a window.
 
 ## Make a game with your agent
 
-> [!NOTE]
-> **Not open yet.** Players will have their own repository, much lighter than this one: a guide for agents, examples, and an empty folder for your games. Your agent will
-> download the console there by itself, with nothing to compile. What follows is what it will look like.
+**1. Copy the [folder of the players](https://github.com/docteurzoidberg/fablecart-studio)**: a guide for your agent, examples, and an empty folder for your games.
 
-**1. Open your agent in the repository of the players**, and ask it to install Fablecart. It is done once, for all your games.
+```bash
+git clone https://github.com/docteurzoidberg/fablecart-studio
+```
+
+Open your agent in it, and say:
+
+```text
+Install Fablecart.
+```
+
+It downloads the console by itself, with nothing to compile. It is done once, for all your games, on Linux, Windows or Mac.
 
 **2. Tell it your game**, the way you would tell a friend:
 
@@ -109,24 +117,7 @@ The merchants are too fast. And add a dog that wakes up when I run.
 Put some music, something sneaky.
 ```
 
-<details>
-<summary><b>Try it today</b>, on Linux, Windows or Mac</summary>
-
-The console still changes: a game made today may need to be built again with a later version. Tell your agent:
-
-```text
-Download the latest console for this computer from
-https://github.com/docteurzoidberg/fablecart/releases/latest
-and check its fingerprint with SHA256SUMS. Decompress it, run "fablecart setup",
-and ask me what it tells you to ask.
-Then create a TypeScript game in ~/my-game with "fablecart new".
-```
-
-By hand, it is the same thing: [install the console](docs/guide/install.md). You can also [compile it yourself](software/README.md).
-
-Then open your agent in `~/my-game`, and go on with step 2.
-
-</details>
+You can also [install the console by hand](docs/guide/install.md), or [compile it yourself](software/README.md). The console still changes: a game made today may need a correction after an update.
 
 ### What happens in between
 
@@ -343,7 +334,7 @@ the computer that compiled it.
 - [x] The work of a game is counted and limited, so that it also plays on a small computer
 - [x] Install, update and remove the console on Linux, Windows and Mac
 - [ ] Fix what slowed the agents down
-- [ ] The repository of the players, where an agent installs the console by itself
+- [x] The repository of the players, where an agent installs the console by itself
 - [x] A window, without a browser: start animation, menus, saved states, games of the site, and each game closed in its own program
 - [ ] Specification v0, then a first real version
 - [ ] Phones

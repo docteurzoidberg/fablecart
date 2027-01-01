@@ -87,8 +87,8 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 - When a cartridge made by another version does not play, `fablecart play` names the installed version that may play it. It is never started without asking.
 - Downloads come from the releases of the public repository, compiled by GitHub, with a proof of their origin that `gh attestation verify` checks (✓). `tools/trial.py` tries all of this in a folder of its own.
 - To run nothing compiled elsewhere: `tools/build_here.sh` compiles the console from its sources and installs it at the same place (✓ Linux, WSL and Mac). Not on Windows itself.
-- The players will have a repository of their own, `fablecart-studio`: guide of their agent, skill `fablecart-setup`, examples, and a folder for their games. `tools/build_studio.py` makes it from `studio/`,
-  `games/` and `demos/`, and `tools/trial.py --studio` follows its guide (◐ not published yet).
+- The players have a repository of their own, `fablecart-studio`: guide of their agent, skill `fablecart-setup`, examples, and a folder for their games. `tools/build_studio.py` makes it from `studio/`,
+  `games/` and `demos/`, and `tools/trial.py --studio` follows its guide (✓, public since 2027-01-01).
 
 ## Options to play a cartridge as it is
 

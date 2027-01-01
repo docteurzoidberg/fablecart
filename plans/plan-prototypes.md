@@ -352,6 +352,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — Version 0.1.2 publiée et vérifiée : cinq archives, empreintes et preuves justes, mise à jour depuis la 0.1.1
 - 2027-01-01 — P8g faite : button_name dans la 0.2.0 ; jeux, démos, modèles et menus écrivent le nom que lit le joueur
 - 2027-01-01 — P8d : couvertures des sept démos, avec titre et sans lignes d'aide (tools/build_covers.py), validées par l'utilisateur
+- 2027-01-01 — Défaut de la page de jeu, à corriger dans la prochaine version : après une pause par START + SELECT, une seconde pause vient toute seule (détail au journal, P9).
 
 ## Reprise
 

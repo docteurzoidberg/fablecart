@@ -1,15 +1,27 @@
 {
   "install": {
-    "software/command/src/install.rs": "d9400562dacf"
+    "software/command/src/install.rs": "d9400562dacf",
+    "studio/.claude/skills/fablecart-setup/SKILL.md": "ce471c7cd4d3"
   },
   "play-a-game": {
     "software/web/pause.js": "d6d8f6b0d734",
     "software/web/texts.js": "f730644271cf",
-    "software/web/index.html": "3b9e0e60cd71",
     "software/web/gamepads.js": "6705be59fe7c",
     "software/web/mouse.js": "fb018044cf37",
     "software/web/speaker.js": "57f198d5841c",
-    "software/web/whole-screen.js": "144ac807aff1",
-    "software/command/src/player.rs": "6fc050cf7ca7"
+    "software/web/whole-screen.js": "144ac807aff1"
+  },
+  "play-with-the-console": {
+    "software/command/src/player.rs": "6fc050cf7ca7",
+    "software/core/src/shell/pause.rs": "b7d206f1b9a3",
+    "software/core/src/shell/options.rs": "1daa7ede29b4",
+    "software/window/src/library.rs": "e5c786977d32"
+  },
+  "describe-your-game": {
+    "studio/README.fr.md": "7ebfce61a605",
+    "studio/AGENTS.md": "735698f5f84d"
+  },
+  "publish-your-game": {
+    "software/command/src/site.rs": "f06e886ac320"
   }
 }

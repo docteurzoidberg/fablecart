@@ -27,6 +27,9 @@ the pages to write is in step DC2 of `plans/plan-documentation.md`.
 A diagram is drawn by `tools/build_diagrams.py`, from the code when possible (the keys come from `gamepads.js`), a picture of a game by `tools/build_images.py`. No Mermaid: GitHub cuts
 the texts and covers them with its buttons.
 
+Every page has one picture at least, real when it can be: a game, a menu (`build_images.py` draws both without a window). The user wants a beautiful guide (2027-01-01). The site of Fablecart shows the guide too,
+and only lets a picture through, alone on its line, from `docs/images`: no other HTML. Keep the same `##` titles in the same order in both indexes: its menu is made from them.
+
 An example in a `ts` block is a whole game with `init` and `update`: the check plays it. Do not leave a piece of code that cannot run.
 
 ## A followed file has changed

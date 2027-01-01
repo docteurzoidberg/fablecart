@@ -87,11 +87,19 @@ Ces extraits sont de vraies parties, filmées par la console sans fenêtre.
 
 ## Faire un jeu avec ton agent
 
-> [!NOTE]
-> **Pas encore ouvert.** Les joueurs auront leur propre dépôt, bien plus léger que celui-ci : un guide pour les agents, des exemples et un dossier vide pour tes jeux. Ton agent y
-> téléchargera la console tout seul, sans rien compiler. Voici à quoi cela ressemblera.
+**1. Copie le [dossier des joueurs](https://github.com/docteurzoidberg/fablecart-studio/blob/main/README.fr.md)** : un guide pour ton agent, des exemples, et un dossier vide pour tes jeux.
 
-**1. Ouvre ton agent dans le dépôt des joueurs**, et demande-lui d'installer Fablecart. Cela se fait une fois, pour tous tes jeux.
+```bash
+git clone https://github.com/docteurzoidberg/fablecart-studio
+```
+
+Ouvres-y ton agent, et dis-lui :
+
+```text
+Installe Fablecart.
+```
+
+Il télécharge la console tout seul, sans rien compiler. Cela se fait une fois, pour tous tes jeux, sous Linux, Windows ou Mac.
 
 **2. Raconte-lui ton jeu**, comme à un ami :
 
@@ -109,24 +117,7 @@ Les marchands sont trop rapides. Et ajoute un chien qui se réveille quand je co
 Mets de la musique, quelque chose de discret.
 ```
 
-<details>
-<summary><b>Essayer dès aujourd'hui</b>, sous Linux, Windows ou Mac</summary>
-
-La console change encore : un jeu fait aujourd'hui devra peut-être être recompilé avec une version suivante. Dis à ton agent :
-
-```text
-Télécharge la dernière console pour cet ordinateur depuis
-https://github.com/docteurzoidberg/fablecart/releases/latest
-et vérifie son empreinte avec SHA256SUMS. Décompresse-la, lance « fablecart setup »,
-et pose-moi les questions qu'il te dit de me poser.
-Crée ensuite un jeu TypeScript dans ~/my-game avec « fablecart new ».
-```
-
-À la main, c'est la même chose : [installer la console](docs/guide/install.fr.md). Tu peux aussi la [compiler toi-même](software/README.fr.md).
-
-Ouvre ensuite ton agent dans `~/my-game`, et continue à l'étape 2.
-
-</details>
+Tu peux aussi [installer la console à la main](docs/guide/install.fr.md), ou la [compiler toi-même](software/README.fr.md). La console change encore : un jeu fait aujourd'hui devra peut-être être corrigé après une mise à jour.
 
 ### Ce qui se passe entre-temps
 
@@ -344,7 +335,7 @@ chemin de l'ordinateur qui l'a compilé.
 - [x] Le travail d'un jeu est compté et limité, pour qu'il tourne aussi sur un petit ordinateur
 - [x] Installer, mettre à jour et retirer la console sous Linux, Windows et Mac
 - [ ] Corriger ce qui a ralenti les agents
-- [ ] Le dépôt des joueurs, où un agent installe la console tout seul
+- [x] Le dépôt des joueurs, où un agent installe la console tout seul
 - [x] Une fenêtre, sans navigateur : animation de démarrage, menus, états sauvés, jeux du site, et chaque jeu enfermé dans son propre programme
 - [ ] Spécification v0, puis une première vraie version
 - [ ] Téléphones

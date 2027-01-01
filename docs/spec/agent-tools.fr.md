@@ -87,8 +87,8 @@ Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décomp
 - Quand une cartouche faite par une autre version ne se lance pas, `fablecart play` nomme la version installée qui saurait la jouer. Elle n'est jamais lancée sans demander.
 - Les téléchargements viennent des « Releases » du dépôt public, compilées par GitHub, avec une preuve de leur origine que contrôle `gh attestation verify` (✓). `tools/trial.py` essaie tout cela dans un dossier à lui.
 - Pour ne rien exécuter de compilé ailleurs : `tools/build_here.sh` compile la console depuis ses sources et l'installe au même endroit (✓ Linux, WSL et Mac). Pas sous Windows même.
-- Les joueurs auront leur propre dépôt, `fablecart-studio` : guide de leur agent, skill `fablecart-setup`, exemples, et un dossier pour leurs jeux. `tools/build_studio.py` le fabrique depuis `studio/`,
-  `games/` et `demos/`, et `tools/trial.py --studio` suit son guide (◐ pas encore publié).
+- Les joueurs ont leur propre dépôt, `fablecart-studio` : guide de leur agent, skill `fablecart-setup`, exemples, et un dossier pour leurs jeux. `tools/build_studio.py` le fabrique depuis `studio/`,
+  `games/` et `demos/`, et `tools/trial.py --studio` suit son guide (✓, public depuis le 2027-01-01).
 
 ## Options pour jouer une cartouche telle quelle
 

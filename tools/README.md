@@ -11,4 +11,4 @@
 | `build_studio.py` | the repository of the players, `fablecart-studio`, from `studio/` and the games |
 | `release-notes.md` | text of a release: `.github/workflows/release.yml` publishes one for each tag `vN` |
 | `build_site.py`, `publish_site.sh` | the site of the demos |
-| `build_images.py`, `build_diagrams.py`, `build_icon.py` | pictures and diagrams of the README, buttons of the guide, icon |
+| `build_images.py`, `build_diagrams.py`, `build_icon.py` | pictures and diagrams of the README and of the guide, icon |

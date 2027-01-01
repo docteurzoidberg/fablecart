@@ -40,7 +40,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 - 2027-01-01 — **Publications à l'ouverture du site** (choix de l'utilisateur), sous le compte `fablecart` : les quatre jeux de `games/` (Cat Burglar, Lantern Keep, Small Time, Voxel Strike) et les sept démos de `demos/`.
   Faites avec la 0.2.0, donc après sa mise en place sur le site. Benchmark seul est parti avant, en 0.1.2, pour essayer une vraie mise à jour : premier jeu publié, à
   `https://fablecart.tppt.eu/u/fablecart/benchmark`. L'adresse de chaque jeu lui est montrée avant l'envoi. Auteur des quatre jeux : « Claude » ; des démos : « Fablecart ».
-- 2026-12-31 — **La page des démos sur GitHub Pages ferme à l'ouverture du site** (décision de l'utilisateur) : les liens du README, du guide et de `fablecart-studio` mènent alors au site.
+- 2027-01-01 — **La page des démos sur GitHub Pages va être retirée** (décision de l'utilisateur, avancée : elle devait attendre l'ouverture du site). Le guide envoie dès maintenant aux jeux du site, et l'adresse du
+  site peut se montrer. Ordre : site en 0.2.0, les onze jeux publiés, liens du README et de `fablecart-studio` changés, puis la page retirée.
 - 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
   une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
 - 2026-12-31 — Jeux en plusieurs langues : étude `study-game-languages.md` tranchée, dans la 0.2.0 (`languages=` et `language()`).

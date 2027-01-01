@@ -4,6 +4,11 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-01 — plan-prototypes P9
+
+Défaut de la pause dans la page de jeu (0.1.2 et 0.2.0), mesuré par la session du site le 2027-01-01 : pause à 1,0 s, reprise à 1,75 s, nouvelle pause à 2,77 s ; Chromium 4 fois sur 4, Firefox 2 sur 4. Cause lue dans
+`software/web/main.js` : `update()` sort avant `seen = buttons` pendant la pause, et `poll` donne ensuite l'ancienne valeur à `pause.watch`. Correction proposée, pas essayée : `seen = [0, 0]` dans `onResume`. Écrire d'abord l'essai qui échoue.
+
 ## 2027-01-01 — plan-desktop-app D5
 
 - **0.2.0 publiée** : 1 h 20 chez GitHub, aucun échec. Vérifiée depuis des dossiers vides : empreintes et preuves justes, jeu écrit, joué dans la fenêtre et construit, mise à jour depuis la 0.1.2 en 1,3 s, retour à la 0.1.2.

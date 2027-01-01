@@ -81,7 +81,7 @@ As a stranger would, in an empty folder and an empty home folder, never in the c
 
 ## 7. After
 
-1. **`fablecart-studio`** (private until the user opens it): clone it in a temporary folder, `python3 tools/build_studio.py CLONE`, read `git status`, then one commit `Fablecart N` and
+1. **`fablecart-studio`** (public since 2027-01-01): clone it in a temporary folder, `python3 tools/build_studio.py CLONE`, read `git status`, then one commit `Fablecart N` and
    a push. Then follow its guide once, as a player. Its files are never corrected there.
 2. **What depends on the console**: `CLAUDE.local.md` names who to tell, and what they wait for.
 3. The site of the demos, if the page that plays a game or the games changed: skill `console-check`, with the agreement of the user.

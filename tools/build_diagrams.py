@@ -45,6 +45,17 @@ LOOP = {
     },
 }
 
+# Steps one after the other: what each one is, then what happens.
+INSTALL = {
+    "": [("You", "copy the folder"), ("Your agent", "installs the console"), ("You", "describe your game"), ("You", "play")],
+    ".fr": [("Toi", "tu copies le dossier"), ("Ton agent", "installe la console"), ("Toi", "tu décris ton jeu"), ("Toi", "tu joues")],
+}
+PUBLISH = {
+    "": [("Once", "account and key"), ("Your agent", "checks the game"), ("You", "agree to the address"), ("Online", "everyone can play")],
+    ".fr": [("Une fois", "un compte et une clé"), ("Ton agent", "vérifie le jeu"), ("Toi", "tu acceptes l'adresse"), ("En ligne", "tout le monde y joue")],
+}
+INSTALL_COLORS, PUBLISH_COLORS, LOOP_COLORS = (YELLOW, BLUE, YELLOW, YELLOW), (YELLOW, BLUE, YELLOW, GREEN), (YELLOW, BLUE, GREEN, YELLOW)
+
 BUTTONS = {
     "": {"keyboard": "KEYBOARD", "gamepad": "GAMEPAD", "Enter": "Enter", "ShiftRight": "right Shift"},
     ".fr": {"keyboard": "CLAVIER", "gamepad": "MANETTE", "Enter": "Entrée", "ShiftRight": "Maj droite"},
@@ -80,16 +91,24 @@ def svg(height: int, shapes: list[str]) -> str:
             + "\n".join([back, *shapes]) + "\n</svg>\n")
 
 
-def loop(words: dict) -> str:
-    width, gap, top, tall = 180, 40, 24, 84
-    left = [20 + i * (width + gap) for i in range(4)]
+# The four boxes of a row: places, width, space between them, top and height.
+LEFT, STEP, GAP, TOP, TALL = [20 + i * 220 for i in range(4)], 180, 40, 24, 84
+
+
+def row(steps: list[tuple[str, str]], colors: tuple[str, ...]) -> list[str]:
+    width, gap, top, tall = STEP, GAP, TOP, TALL
     middle = top + tall // 2
     shapes = []
-    for i, (x, (title, detail), edge) in enumerate(zip(left, words["steps"], (YELLOW, BLUE, GREEN, YELLOW), strict=True)):
+    for i, (x, (title, detail), edge) in enumerate(zip(LEFT, steps, colors, strict=True)):
         shapes += [box(x, top, width, tall, CARD, edge), text(x + width // 2, top + 37, title, 18, TEXT, bold=True), text(x + width // 2, top + 62, detail, 15, SOFT)]
         if i:
             shapes += [f'<path d="M{x - gap + 2} {middle}H{x - 10}" stroke="{ARROW}" stroke-width="3" fill="none"/>', f'<path d="M{x - 13} {middle - 8}v16l11 -8z" fill="{ARROW}"/>']
-    agent, console, low = left[1] + width // 2, left[2] + width // 2, top + tall + 46
+    return shapes
+
+
+def loop(words: dict) -> str:
+    shapes, width, top, tall = row(words["steps"], LOOP_COLORS), STEP, TOP, TALL
+    agent, console, low = LEFT[1] + width // 2, LEFT[2] + width // 2, top + tall + 46
     shapes += [f'<path d="M{console} {top + tall + 2}V{low}H{agent}V{top + tall + 11}" stroke="{ARROW}" stroke-width="3" fill="none"/>',
                f'<path d="M{agent - 8} {top + tall + 14}h16l-8 -11z" fill="{ARROW}"/>',
                text((agent + console) // 2, low + 26, words["back"], 15, TEXT), text((agent + console) // 2, low + 48, words["again"], 14, SOFT)]
@@ -137,7 +156,8 @@ def buttons(words: dict) -> str:
 
 
 def drawings() -> dict[Path, str]:
-    every = (("architecture", architecture, ARCHITECTURE), ("loop", loop, LOOP), ("buttons", buttons, BUTTONS))
+    every = (("architecture", architecture, ARCHITECTURE), ("loop", loop, LOOP), ("buttons", buttons, BUTTONS),
+             ("install", lambda steps: svg(132, row(steps, INSTALL_COLORS)), INSTALL), ("publish", lambda steps: svg(132, row(steps, PUBLISH_COLORS)), PUBLISH))
     return {OUT / f"{name}{language}.svg": draw(words) for name, draw, languages in every for language, words in languages.items()}
 
 

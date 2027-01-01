@@ -4,9 +4,29 @@
 
 La console sert à faire des jeux, et à lancer ceux qu'on t'envoie. Pour jouer en ligne, un navigateur suffit.
 
-Elle existe pour Linux, Windows 10 et 11, et Mac à partir de macOS 13.
+Elle existe pour Linux, Windows 10 et 11, et Mac à partir de macOS 13. Aucun droit d'administrateur n'est demandé.
 
-## L'installer
+## Avec ton agent
+
+Le plus simple, si tu as un agent qui peut lancer des commandes sur ton ordinateur, comme Claude Code.
+
+<img src="../images/install.fr.svg" alt="Tu copies le dossier, ton agent installe la console, tu décris ton jeu, tu joues." width="100%">
+
+1. Copie le [dossier des joueurs](https://github.com/docteurzoidberg/fablecart-studio/blob/main/README.fr.md). Il contient un guide pour ton agent, des exemples, et `games/`, où iront tes jeux :
+
+```bash
+git clone https://github.com/docteurzoidberg/fablecart-studio
+```
+
+2. Ouvre ton agent dans ce dossier, et dis-lui :
+
+```text
+Installe Fablecart.
+```
+
+Il te pose deux ou trois questions, et c'est fait une fois pour tous tes jeux. Tu peux maintenant [décrire ton jeu](describe-your-game.fr.md).
+
+## À la main
 
 1. Ouvre la [page de téléchargement](https://github.com/docteurzoidberg/fablecart/releases/latest) et prends le fichier `.tar.gz` de ton ordinateur :
 
@@ -44,7 +64,7 @@ fablecart/fablecart setup
 
 3. Réponds à la question. `setup` propose de rendre la commande `fablecart` disponible : si tu acceptes, tu peux la taper de n'importe où, dans un nouveau terminal.
 
-Aucun droit d'administrateur n'est demandé, et rien ne change hors du dossier de la console sans ta réponse. Le dossier décompressé et le fichier téléchargé peuvent être supprimés.
+Rien ne change hors du dossier de la console sans ta réponse. Le dossier décompressé et le fichier téléchargé peuvent être supprimés.
 
 La console est rangée ici. Si tu as refusé la commande, tape ce chemin complet :
 
@@ -56,6 +76,8 @@ La console est rangée ici. Si tu as refusé la commande, tape ce chemin complet
 
 ## La mettre à jour
 
+Dis à ton agent « Mets Fablecart à jour », ou tape :
+
 ```bash
 fablecart update
 ```
@@ -63,6 +85,8 @@ fablecart update
 L'ancienne version reste installée, au cas où un vieux jeu en aurait besoin. La réponse donne la commande pour revenir en arrière. Lancée depuis le dossier d'un de tes jeux, elle vérifie aussi qu'il marche encore.
 
 ## La retirer
+
+Dis à ton agent « Retire Fablecart », ou tape :
 
 ```bash
 fablecart uninstall

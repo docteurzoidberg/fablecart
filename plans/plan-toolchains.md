@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-29
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Plan : Outils à installer selon le langage, et image Docker
 
@@ -162,7 +162,7 @@ se partage donc tel quel. Tant que la console n'est pas installée à cet endroi
 
 ### ● T6 — Dépôt des joueurs et skill `fablecart-setup`
 
-Après T6b ; avant D3 de `plan-desktop-app.md`. Le dépôt `fablecart-studio` reste privé tant que l'utilisateur ne l'ouvre pas ; il dit que la console change
+Après T6b ; avant D3 de `plan-desktop-app.md`. Le dépôt `fablecart-studio` est public depuis le 2027-01-01 (accord de l'utilisateur) ; il dit que la console change
 encore, et qu'un jeu peut ne plus marcher après une mise à jour.
 
 - **Dépôt des joueurs** : `AGENTS.md`, `CLAUDE.md`, skills pour joueurs, exemples, dossier `games/` vide. Rempli par un script depuis le dépôt
@@ -234,12 +234,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — T6 : dépôt privé fablecart-studio créé, un commit pour la 0.1.1 ; reste l'essai par un agent neuf (chat voleur).
 - 2026-12-31 — T2 faite : new et build disent quoi installer quand Rust ou sa cible manque ; trois cas essayés.
 - 2026-12-31 — T6 : un agent neuf a installé la console depuis fablecart-studio et écrit le chat voleur sans blocage.
+- 2027-01-01 — fablecart-studio rendu public (accord de l'utilisateur) ; cloné sans compte, aucune donnée personnelle dans son historique.
 
 ## Reprise
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** T1, T2, T5a à T5c, T6a et T6b faites. Fablecart 0.2.0 publiée, six archives. T6 : dépôt privé `fablecart-studio` créé, essayé par un agent neuf.
+- **Où on en est :** T1, T2, T5a à T5c, T6a et T6b faites. Fablecart 0.2.0 publiée, six archives. T6 : `fablecart-studio` public depuis le 2027-01-01, essayé par un agent neuf.
 - **En cours, non terminé :** rien.
 - **Prochaine action :** T3 et T4 après la v0. `fablecart-studio` est à la 0.2.0.
-- **En attente de l'utilisateur :** ouvrir `fablecart-studio` au public, quand il le voudra.
+- **En attente de l'utilisateur :** rien.
