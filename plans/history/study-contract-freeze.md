@@ -2,7 +2,7 @@
 kind: study
 status: done
 created: 2027-01-01
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 # Étude : Relecture du contrat avant le gel
 

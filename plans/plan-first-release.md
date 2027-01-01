@@ -41,6 +41,8 @@ se programme en plusieurs langages, se joue sur téléphone, a ses outils de des
 
 ### ○ V2 — Les autres langages
 
+À décider avant ou avec cette étape : des démos qui couvrent toute la console et allègent les contrôles (brouillon `study-demo-coverage.md`, à reprendre avec l'utilisateur).
+
 Étapes P11 de `plan-prototypes.md` et T4 de `plan-toolchains.md` : C, C++, Lua et Python. En premier parmi les gros morceaux, parce que lui seul peut révéler un manque du contrat.
 
 **Fait quand :** les critères de P11 et de T4 sont remplis.

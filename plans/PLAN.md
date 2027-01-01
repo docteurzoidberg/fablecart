@@ -23,7 +23,7 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
   `CLAUDE.md`, skills et outils en anglais seulement ; `plans/` reste en français.
 - 2026-12-30 — **Mises à jour du socle** (accord de l'utilisateur) :
   - à la première version publique, `console_v0` est **figé**, par version (précision du 2027-01-01) : un jeu garde pour toujours les images, les sons, les coûts et les limites de la console qui l'a fait. Une nouvelle série peut
-    ajouter, et rarement corriger ou agrandir pour les jeux faits avec elle. Détail : `docs/spec/contract.md` et `plan-contract-freeze.md` ;
+    ajouter, et rarement corriger ou agrandir pour les jeux faits avec elle. Détail : `docs/spec/contract.md` et `history/plan-contract-freeze.md` ;
   - ce qui casserait un jeu va dans `console_v1` ; la console garde les deux ;
   - une collection d'anciennes cartouches est rejouée avant chaque version : une image ou un son différent bloque la sortie ;
   - un jeu trop récent pour la console reçoit un message clair, « mets ta console à jour » ;

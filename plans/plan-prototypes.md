@@ -255,7 +255,7 @@ Après D3 et D5 de `plan-desktop-app.md` : la console avec fenêtre marche sous 
 Correction de l'étude d'après les mesures faites sur PC et sur l'uConsole, puis documents d'architecture et de spécification : contrat, cartouche,
 plans, son, limites, états, librairies, outils pour agents.
 
-Préparation du gel de `console_v0`, mémoire, contrôle des cartouches et collection d'anciens jeux : étapes CF1 à CF7 de `plan-contract-freeze.md`.
+Préparation du gel de `console_v0`, mémoire, contrôle des cartouches et collection d'anciens jeux : étapes CF1 à CF7 de `history/plan-contract-freeze.md`.
 
 La spécification se valide sur le code de `software/` (P8h) ; `prototypes/` n'existe plus depuis la fin de D3.
 
@@ -343,14 +343,14 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2027-01-01 — Défaut de la page de jeu, à corriger dans la prochaine version : après une pause par START + SELECT, une seconde pause vient toute seule (détail au journal, P9). Corrigé le même jour (CF1).
 - 2027-01-01 — Site en 0.2.0 : Benchmark mis à jour, dix autres jeux publiés sous le compte fablecart, aux adresses acceptées par l'utilisateur.
 - 2027-01-01 — Page des démos de GitHub Pages remplacée par une redirection vers le site ; ses scripts sont retirés.
-- 2027-01-01 — P8b, P8c et P8d confirmées par l'utilisateur. P9 lancée : contrat relu, six choix faits, détail dans plan-contract-freeze.md.
+- 2027-01-01 — P8b, P8c et P8d confirmées par l'utilisateur. P9 lancée : contrat relu, six choix faits, détail dans history/plan-contract-freeze.md.
 - 2027-01-01 — P9 faite : spécification v0 validée (docs/spec/contract.md), contrat prêt à être gelé, onze jeux publiés rejoués à chaque vérification.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** P9 faite : la spécification v0 est validée. Détail dans `plan-contract-freeze.md`.
+- **Où on en est :** P9 faite : la spécification v0 est validée. Détail dans `history/plan-contract-freeze.md`.
 - **En cours, non terminé :** la 0.3.0 est prête à être préparée sur la branche locale `next`.
 - **Prochaine action :** préparer puis publier la 0.3.0 (skill `console-release`), ensuite republier Voxel Strike sur le site, puis P10 ou G3, au choix de l'utilisateur.
 - **En attente de l'utilisateur :** accord pour la 0.3.0 ; essayer une vraie manette, quand il y en aura une ; avis sur Small Time et le retard du son.

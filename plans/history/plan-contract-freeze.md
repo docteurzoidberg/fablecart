@@ -1,6 +1,6 @@
 ---
 kind: plan
-status: in-progress
+status: done
 created: 2027-01-01
 updated: 2027-01-02
 study: study-contract-freeze.md
@@ -99,7 +99,7 @@ Dès que la vérification a réussi, prévenir la session du site, avec une copi
 
 *Mise à jour : 2027-01-02*
 
-- **Où on en est :** toutes les étapes sont faites, et publiées dans la 0.3.0 le 2027-01-02.
+- **Où on en est :** terminé, et publié dans la 0.3.0 le 2027-01-02. Plan archivé.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** archiver ce plan, avec l'accord de l'utilisateur.
-- **En attente de l'utilisateur :** accord pour archiver.
+- **Prochaine action :** aucune ici, la suite est dans `plan-first-release.md`.
+- **En attente de l'utilisateur :** rien.
