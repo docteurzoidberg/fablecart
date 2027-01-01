@@ -28,7 +28,8 @@ and five costs marked as not applied. List what changed since the last version w
 
 - **Plans**: `PLAN.md`, then each `plan-*.md`. Look for a "Reprise" that is late, a step done but not marked, a decision replaced by a later one, "to be tried" that was tried, an order
   that has changed. A finished plan can be archived, with the agreement of the user. Then `plans.py check` (skill `etude-plan`).
-- **Sheets**, `docs/spec/`: each `◐` and `○`: is it built now? Each `✓`: is it still true? What was decided since is there, as `◐`. Numbers against the code. Both languages.
+- **Sheets**, `docs/spec/`: each `◐` and `○`: is it built now? Each `✓`: is it still true? What was decided since is there, as `◐`. Numbers against the code. Both languages. Then the other way round: list what the console does (`fablecart --help`,
+  the folders of `software/`) and look for its sheet. The window had none for two versions, and no reading of the sheets could see it.
 - **Guide**, `docs/guide/`: only what exists in this version (skill `console-docs`).
 - **README** and its twin: roadmap, systems, commands, examples of reports.
 - **What the players receive**: `studio/`, the `AGENTS.md` of `software/command/templates/`, `tools/release-notes.md`.
@@ -55,7 +56,7 @@ Say to the user what was wrong, not only that it was read. Ask before choosing f
 gh workflow run release.yml --ref BRANCH
 ```
 
-About an hour and twenty minutes: the window of the Mac, compiled on a Mac because SDL needs the files of Apple, all the checks, six archives, then six computers (Linux, Windows and Mac, two processors each) that install the console and write a game, and two that compile it.
+Almost two hours (1 h 51 for 0.3.0): the window of the Mac, compiled on a Mac because SDL needs the files of Apple, all the checks, six archives, then six computers (Linux, Windows and Mac, two processors each) that install the console and write a game, and two that compile it.
 The Macs are the last to finish. One correction means one more passage: look at every failed job before correcting, and start only one passage at a time.
 
 **The dry run is optional** (decision of the user, 2027-01-01): a tag runs the same checks and trials, and publishes only when all of them succeed, so a dry run before it doubles the wait. Do one when `release.yml` or its
@@ -116,4 +117,6 @@ As a stranger would, in an empty folder and an empty home folder, never in the c
 - Only GitHub tries a Mac or Windows on ARM: nobody has seen its window or heard its sound.
 - **A download may stop in the middle without an error** (2027-01-01, `curl` still waiting after 400 seconds): give `curl` a `--speed-limit`, a `--speed-time` and `--retry`. The console itself gives up after 20 seconds of silence.
 - **The site takes a version after us**: until it has the new one, it refuses the games made with it. Publish no game with a new middle number before its session says that the real site is ready.
+- **The job `build` comes near its limit of time**: 95 minutes of 120 for 0.3.0, and nothing is published when it is reached. Look at its time before adding a long check.
+- **`fablecart-studio` is made from the tag**, in a temporary worktree (`git worktree add --detach FOLDER vN`): the branch may already hold texts that the archive does not have.
 - The clock of a busy computer makes the tests of the speed and of the sound fail: run them again when it is quiet, before looking for a mistake.

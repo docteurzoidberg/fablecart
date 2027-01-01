@@ -2,7 +2,7 @@
 
 # Processor
 
-The "processor" is a WebAssembly machine: the same cartridge runs in the browser and without a window, with the same result. An
+The "processor" is a WebAssembly machine: the same cartridge runs in the browser, in a window and without one, with the same result. An
 assembler specific to the console will be studied later (decision of 2026-12-28).
 
 ## Execution
@@ -33,7 +33,7 @@ gives every player the same speed (✓).
 | Cost of an instruction | 1 point; 0 for constants, local variables and blocks | ✓ |
 | Heavier ones | reading memory and jumps 2, floats 4, call 10, division and global variable 12, call through a table 14, jump through a table 16, square root 26, call of the console 80, growing the memory 2000 | ✓ |
 | Copying or filling memory | 8 points, then 1 for 2 bytes | ✓ |
-| Drawing | by the pixels really drawn: straight sprite 1000 + 10 per pixel, zoomed but not turned 1000 + 12 per pixel of the box around it, turned 1000 + 42, plane of tiles 1.3 million, bitmap 0.3 million, plane with `transform` or `floor` 48 per pixel, `drawPixels` 2.5 per pixel, loading an image 9 per pixel | ✓ |
+| Drawing | by the pixels really drawn: straight sprite 1000 + 10 per pixel, zoomed but not turned 1000 + 12 per pixel of the box around it, turned 1000 + 42, plane of tiles 1.3 million, bitmap 0.3 million, plane with `transform` or `floor` 48 per pixel, `drawPixels` 2.5 per pixel, `read_image` 1.5 per pixel, loading an image 9 per pixel, rectangle 300 + 55 per line, then 3 for 8 pixels, text 640 per character, and about 165 for each of its dots | ✓ |
 | Files, save, planes made ready | 1000, then 1 per byte: `resource_read` and `load` by the bytes read, `plane_tiles` 2 bytes per cell, `plane_bitmap` 76,800; `play_music` 3000 | ✓ |
 | Sound | 62,000 for each voice that plays, 45,000 for the echo | ✓ |
 | Load of 100 percent | 20 million points in a frame, 10 ms on the Raspberry Pi CM4 at its full speed. The rest of the 16.7 ms is for the picture, and for a processor that runs slower to save power | ✓ |

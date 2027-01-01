@@ -26,7 +26,7 @@
 <text x="440" y="401" font-size="17" fill="#f4f4f4" text-anchor="middle" font-weight="700">Without a window</text>
 <text x="440" y="426" font-size="14" fill="#a9b4cc" text-anchor="middle">for the agents</text>
 <path d="M712 308V358" stroke="#7d8bb0" stroke-width="3" fill="none"/><path d="M704 355h16l-8 11z" fill="#7d8bb0"/>
-<rect x="584" y="368" width="256" height="78" rx="8" fill="#29304a" stroke="#41a6f6" stroke-width="2" stroke-dasharray="6 5"/>
-<text x="712" y="401" font-size="17" fill="#f4f4f4" text-anchor="middle" font-weight="700">Window on Linux</text>
-<text x="712" y="426" font-size="14" fill="#a9b4cc" text-anchor="middle">trial</text>
+<rect x="584" y="368" width="256" height="78" rx="8" fill="#29304a" stroke="#41a6f6" stroke-width="2"/>
+<text x="712" y="401" font-size="17" fill="#f4f4f4" text-anchor="middle" font-weight="700">Window</text>
+<text x="712" y="426" font-size="14" fill="#a9b4cc" text-anchor="middle">Linux, Windows, Mac</text>
 </svg>

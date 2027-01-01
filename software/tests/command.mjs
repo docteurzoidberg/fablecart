@@ -49,7 +49,8 @@ try {
     const named = [...guide.matchAll(/sdk\/docs\/([\w-]+\.md)/g)].map((m) => m[1]).sort();
     const sheets = readdirSync(join(folder, "sdk/docs")).sort();
     const lost = sheets.flatMap((name) => [...readFileSync(join(folder, "sdk/docs", name), "utf8").matchAll(/\]\((?!https:)([^)#]+)/g)].map((m) => m[1])).filter((link) => !sheets.includes(link));
-    check(`${language}: the guide leads to every sheet, and no link of theirs is broken`, sheets.length === 11 && named.join() === sheets.join() && lost.length === 0, JSON.stringify({ named, sheets, lost }));
+    const written = readdirSync(new URL("../../docs/spec", import.meta.url)).filter((name) => name.endsWith(".md") && !name.endsWith(".fr.md") && name !== "README.md").sort();
+    check(`${language}: the guide leads to every sheet, and no link of theirs is broken`, written.length > 0 && sheets.join() === written.join() && named.join() === sheets.join() && lost.length === 0, JSON.stringify({ named, sheets, lost }));
     check(`${language}: a used folder is refused`, !answer(TOOL, ["new", folder, "--language", language]).ok);
 
     const run = game("run", "--frames", "200", "--press", "30 a; 60-100 right; 70 a", "--shots", "0,45,180-199/19");

@@ -17,7 +17,7 @@ Code: `software/command`.
 | `fablecart run` | assembles, plays without a window, returns a report | ✓ |
 | `fablecart test` | runs the tests of `tests/TESTS.md` and compares them with their expected results; lists those that no run can prove; the pictures and reports of each test are in its own folder of `out/tests/` | ✓ |
 | `fablecart play` | assembles, opens the game in a window until the player closes it, and records what they play. With `--browser`, `--port N` or `--load`, and where there is no window: serves it to their browser; `--load` shows how heavy the game is under the picture | ✓ |
-| `fablecart play`, without a game in the folder | shows the menu of the console: its start, then the games of the repository of the player, or else of the folder, the last one played first. Each cover is read in a process without rights. A game made for a later series (middle number) asks before it opens. ONLINE shows the games of the site with their covers, the newest first: A downloads one, compares its fingerprint, keeps it and plays it; it then stays in OPEN, without a connection. `--site ADDRESS` shows those of another site | ✓ |
+| `fablecart play`, without a game in the folder | shows the [menu of the console](window.md#menu-of-the-console): its start, then the games of the repository of the player, or else of the folder, the last one played first. Each cover is read in a process without rights. A game made for a later series (middle number) asks before it opens. ONLINE shows the games of the site with their covers, the newest first: A downloads one, compares its fingerprint, keeps it and plays it; it then stays in OPEN, without a connection. `--site ADDRESS` shows those of another site | ✓ |
 | `fablecart play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
 | `fablecart login` | the player types the key of their account on the site, which is not shown; it is kept with the installed console, readable by them alone, and goes through no agent. `logout` forgets it. The site is `https://fablecart.tppt.eu`; `--site ADDRESS` chooses another one, in `https`, or in `http` on `localhost` for a trial, and `publish` then uses it | ✓ |
 | `fablecart publish` | runs the tests, plays the last cartridge for ten seconds, asks the site for a trial, then sends the game. A new game waits for the player to agree to its address, which never changes: `--agreed ADDRESS` | ✓ |
@@ -43,7 +43,7 @@ are also written in the log of the browser, once each.
 |---|---|---|
 | Remember what to test | `tests/TESTS.md`, optional, written by the agent or the player: what each test checks, how to run it, the expected result | ✓ |
 | Check without running | errors with file, line and column | ✓ TypeScript and Rust |
-| Assemble | `cart build` for TypeScript, `cart pack` for a compiled program; libraries added by themselves; `cart publish` for the file to publish | ✓ |
+| Assemble | `fablecart run`, `test` and `play` do it each time; libraries added by themselves; `fablecart build` for the file to publish | ✓ |
 | Play without a player | console without a window and scripted inputs | ✓ |
 | See | PNG picture of a frame | ✓ |
 | Hear | report of what was played and of the defects, WAV file | ✓ |
@@ -55,8 +55,9 @@ are also written in the log of the browser, once each.
 | Read the variables of the game | `watch(name, number)` in the game | ✓ |
 | Create images, animations, fonts, maps, sounds and music as text | [pictures.md](pictures.md), [sound.md](sound.md); PNG files accepted too | ✓ |
 | Start a project, short documentation for LLMs | `fablecart new`, `AGENTS.md` | ✓, proven by three fresh agents, in Rust and in TypeScript |
-| Show it to the player | local web page ✓; publishing on the [site](https://fablecart.tppt.eu) with `fablecart publish`, by invitation ✓ | ✓ |
-| MCP layer and skill for the players' agents | | ◐ |
+| Show it to the player | its [window](window.md), or a page of their browser with `--browser` ✓; publishing on the [site](https://fablecart.tppt.eu) with `fablecart publish`, by invitation ✓ | ✓ |
+| Skill for the players' agents | `fablecart-setup`, which installs and updates the console, in `fablecart-studio` | ✓ |
+| MCP layer | | ◐ |
 
 ## Install, update, remove
 
@@ -68,7 +69,7 @@ Without administrator rights. `fablecart setup`, run from the decompressed archi
 | `versions/N/` | one whole console per version: all of them are kept, so that an old cartridge finds one that plays it | ✓ |
 | `current` | leads to the version in use; the guides of the games name it | ✓ |
 | `data/` | what the games keep for their player: no update touches it. Written by the window: saves, states, last games played, options | ✓ |
-| `translated/` | programs of the games, already translated for this processor so that they open at once: the engine of TypeScript when the console is installed, the others at their first opening. 200 MB at most; made again when it is missing. For the same program | ✓ |
+| `translated/` | programs of the games, already translated for this processor so that they open at once: the engine of TypeScript when the console is installed, the others at their first opening. 200 MB at most; made again when it is missing. Only for the same version | ✓ |
 | `data/played.txt` | when each game was played last, for the order of the menu: one line for each, seconds then path | ✓ |
 | `data/options.txt` | what the player chose in OPTIONS, `name=value`: full screen, volume, 60 or 30 pictures a second, what opens the menu during a game, language of the games, start animation. What is not understood keeps its usual value | ✓ |
 | `data/online/SITE/` | the games downloaded from the menu, `ID.wasm`: only whole ones, with the fingerprint that the site gave | ✓ |

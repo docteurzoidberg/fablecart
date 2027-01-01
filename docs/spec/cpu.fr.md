@@ -2,7 +2,7 @@
 
 # Processeur
 
-Le « processeur » est une machine WebAssembly : la même cartouche tourne dans le navigateur et sans fenêtre, avec le même
+Le « processeur » est une machine WebAssembly : la même cartouche tourne dans le navigateur, dans une fenêtre et sans elle, avec le même
 résultat. Un assembleur propre à la console sera étudié plus tard (décision du 2026-12-28).
 
 ## Exécution
@@ -33,7 +33,7 @@ vitesse à tous les joueurs (✓).
 | Coût d'une instruction | 1 point ; 0 pour les constantes, les variables locales et les blocs | ✓ |
 | Plus lourdes | lecture de la mémoire et sauts 2, flottants 4, appel 10, division et variable globale 12, appel par une table 14, saut par une table 16, racine carrée 26, appel de la console 80, agrandir la mémoire 2000 | ✓ |
 | Copier ou remplir la mémoire | 8 points, puis 1 pour 2 octets | ✓ |
-| Dessin | selon les pixels vraiment dessinés : sprite droit 1000 + 10 par pixel, agrandi ou rétréci sans tourner 1000 + 12 par pixel du cadre qui l'entoure, tourné 1000 + 42, plan de tuiles 1,3 million, bitmap 0,3 million, plan avec `transform` ou `floor` 48 par pixel, `drawPixels` 2,5 par pixel, chargement d'une image 9 par pixel | ✓ |
+| Dessin | selon les pixels vraiment dessinés : sprite droit 1000 + 10 par pixel, agrandi ou rétréci sans tourner 1000 + 12 par pixel du cadre qui l'entoure, tourné 1000 + 42, plan de tuiles 1,3 million, bitmap 0,3 million, plan avec `transform` ou `floor` 48 par pixel, `drawPixels` 2,5 par pixel, `read_image` 1,5 par pixel, chargement d'une image 9 par pixel, rectangle 300 + 55 par ligne, puis 3 pour 8 pixels, texte 640 par caractère, et environ 165 pour chacun de ses points | ✓ |
 | Fichiers, sauvegarde, plans préparés | 1000, puis 1 par octet : `resource_read` et `load` par octet lu, `plane_tiles` 2 octets par case, `plane_bitmap` 76 800 ; `play_music` 3000 | ✓ |
 | Son | 62 000 par voix qui joue, 45 000 pour l'écho | ✓ |
 | Charge de 100 % | 20 millions de points dans une image, 10 ms sur le Raspberry Pi CM4 à pleine vitesse. Le reste des 16,7 ms est pour l'image, et pour un processeur qui ralentit afin d'économiser l'énergie | ✓ |

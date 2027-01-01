@@ -121,7 +121,10 @@ You can also [install the console by hand](docs/guide/install.md), or [compile i
 
 ### What happens in between
 
+<picture>
+<source media="(max-width: 600px)" srcset="docs/images/loop-phone.svg">
 <img src="docs/images/loop.svg" alt="You describe your game, your agent writes it, the console plays it alone and answers with pictures, sounds, values and errors until it works, then you play." width="100%">
+</picture>
 
 An LLM writes code well, but it cannot see the screen, hear the sound or hold a gamepad. Fablecart gives it all three:
 
@@ -282,7 +285,10 @@ Every detail, with what is built and what is only planned: [reference sheets](do
 
 ## Architecture
 
+<picture>
+<source media="(max-width: 600px)" srcset="docs/images/architecture-phone.svg">
 <img src="docs/images/architecture.svg" alt="The cartridge holds the game, its files and its libraries. It only reaches the core of the console, which gives its picture and its sound to a browser, to a program without a window or to a window." width="100%">
+</picture>
 
 - **One core for everything.** The same Rust code runs in the browser, compiled to WebAssembly, and in the programs of the computer. It draws each picture and
   computes each sound itself, so that a game gives exactly the same result everywhere.

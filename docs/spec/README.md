@@ -2,8 +2,10 @@
 
 # Reference sheets of the console
 
-One sheet per important part. The hardware is virtual: everything is computed by the core of the console (study, D6). The
-sheets say what the console is; the study keeps the reasons of the choices, and the journal keeps the measurements.
+One sheet per important part. The hardware is virtual: everything is computed by the core of the console. The
+sheets say what the console is today.
+
+Code: the reasons of the choices are in `plans/study-console-architecture.md`, the measurements in `plans/journal.md`.
 
 | Sheet | Content |
 |---|---|
@@ -16,6 +18,7 @@ sheets say what the console is; the study keeps the reasons of the choices, and 
 | [cartridge.md](cartridge.md) | ROM: format of the cartridge, embedded files, checks when loading |
 | [input.md](input.md) | Input: buttons, gamepads, mouse, keyboard |
 | [save-states.md](save-states.md) | Save states: go back in time and replay |
+| [window.md](window.md) | Window of the player: screen, menus, what protects the computer |
 | [languages.md](languages.md) | Languages of the games and shared libraries |
 | [agent-tools.md](agent-tools.md) | Tools for agents: run, see, rewind |
 
@@ -25,9 +28,9 @@ sheets say what the console is; the study keeps the reasons of the choices, and 
 |---|---|
 | ✓ | built and tested |
 | ◐ | decided, not built or not enforced yet |
-| ○ | proposed, to be confirmed by the user or by a trial |
+| ○ | not there: left to the game, or only an idea |
 
-A value can still change until the first public version. After it, [contract.md](contract.md) says what is kept.
+A value can still change until version 1.0.0, the first public one. After it, [contract.md](contract.md) says what is kept.
 
 ## Kept up to date
 

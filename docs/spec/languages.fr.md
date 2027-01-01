@@ -8,8 +8,8 @@
 |---|---|---|
 | TypeScript, JavaScript | types vérifiés puis effacés, code exécuté par QuickJS embarqué dans la cartouche | ✓ |
 | Rust | compilé en WebAssembly | ✓ |
-| C, C++ | compilés en WebAssembly | ◐ plus tard |
-| Lua, Python | interpréteur embarqué : Lua, MicroPython | ◐ plus tard |
+| C, C++ | compilés en WebAssembly | ◐ avant la 1.0.0 |
+| Lua, Python | interpréteur embarqué : Lua, MicroPython | ◐ avant la 1.0.0 |
 | Kotlin, Java | écartés | décision du 2026-12-28 |
 
 ### Ce qu'il faut installer
@@ -20,9 +20,9 @@ TypeScript est le langage conseillé : rien à installer en plus de la console.
 |---|---|---|
 | TypeScript, JavaScript | rien : le moteur est compilé d'avance, le vérificateur de types vient avec la console ; pas de Node | ✓ |
 | Rust | `rustup` et la cible `wasm32-unknown-unknown` ; ni `emsdk`, ni compilateur C. `fablecart new` et `build` disent ce qui manque | ✓ |
-| Rust, sans l'installer | une image Docker, la plus petite possible | ◐ après la v0 |
-| C, C++ | `wasi-sdk` ou `emsdk` | ◐ plus tard |
-| Lua, Python | rien : interpréteur embarqué | ◐ plus tard |
+| Rust, sans l'installer | une image Docker, la plus petite possible | ◐ plus tard |
+| C, C++ | `wasi-sdk` ou `emsdk` | ◐ avant la 1.0.0 |
+| Lua, Python | rien : interpréteur embarqué | ◐ avant la 1.0.0 |
 
 La console se télécharge prête à l'emploi pour Linux et Windows sur x86-64 et ARM 64 bits, et pour Mac à processeur Apple ou Intel (✓, voir [agent-tools.md](agent-tools.fr.md)).
 

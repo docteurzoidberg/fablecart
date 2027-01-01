@@ -4,6 +4,29 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-02 — plan-contract-freeze 0.3.0
+
+Version 0.3.0 publiée par GitHub le 2027-01-02 à 0 h 14, sans essai à blanc, du premier coup : 1 h 51 en tout.
+Durées : contrôles 34 min (20 pour la 0.2.0, sans les jeux publiés), archives 57 min (38 pour la 0.2.0), essais 5 min. Le job `build` a pris 95 min, pour une limite de 120.
+Vérifié comme un inconnu : six archives, empreintes, preuves d'origine, installation dans un dossier personnel vide, jeu écrit, joué et construit, mise à jour depuis la 0.2.0 ; puis le guide de `fablecart-studio` avec les
+fichiers publiés, 57 contrôles réussis.
+Le dépôt des joueurs est fait depuis l'étiquette, pas depuis la branche : celle-ci contenait déjà des fiches que l'archive n'a pas.
+
+## 2027-01-01 — plan-documentation fiches
+
+- **Demande de l'utilisateur** : relire `docs/spec/`, il pensait que des fiches n'étaient pas à jour. Douze fiches lues face au code. Limites, coûts et fonctions du contrat : justes. Autour : en retard.
+- **Manquait** : la fenêtre (écran, menus, pause, états du joueur, isolement du jeu) n'avait aucune fiche. `window.md` ajoutée, avec sa ligne dans le guide des agents.
+- **Faux** : « Montrer au joueur : page web locale », alors que la fenêtre est l'usage normal depuis la 0.2.0 ; le skill des joueurs marqué à faire ; l'outil interne `cart` cité à la place de `fablecart build` ; taille des états mesurée à nouveau (0,5 à 1,2 Mo pour nos jeux, 240 Ko pour un petit jeu en Rust).
+- **Complété** : coûts du texte, des rectangles et de `read_image` ; son de la fenêtre ; C, C++, Lua et Python « avant la 1.0.0 » ; la promesse cite la 1.0.0. La marque ○ disait « proposé » pour des choses écartées exprès : elle dit « absent ».
+- **Pourquoi c'est passé** : `check_spec.py` compare fonctions, constantes et options, et la relecture de la 0.3.0 cherchait des phrases fausses, pas une partie sans fiche.
+
+## 2027-01-01 — plan-documentation DC2
+
+- **Schémas sur téléphone** : chaque schéma a une version `-phone`, étroite et haute, montrée sous 600 points de large par `<picture>` (`tools/build_diagrams.py`). GitHub garde la règle (essayé par son API).
+- **Écran de PC inchangé** (demande de l'utilisateur) : README et quatre pages du guide, deux langues, à 1920, 1280 et 700 points de large, images identiques au pixel près avant et après.
+- Seul écart voulu : le schéma d'architecture disait « Fenêtre sous Linux, essai » ; il dit « Fenêtre : Linux, Windows, Mac ».
+- **Guide pas encore branché** : le site en ligne montrerait `<picture>` comme du texte. Forme convenue avec sa session : une `<source media="(max-width: 600px)" srcset="../images/NOM">`, puis le `<img>` habituel, une balise par ligne, sans ligne vide. Elle prévient quand le site la lit.
+
 ## 2027-01-01 — plan-contract-freeze 0.3.0
 
 - **Relecture** : exemple du README faux (planche absente, message d'erreur et charge anciens), feuille de route en retard, coût des sprites tournés sous-estimé dans le guide des agents (8 à 15 %, et non 12), avertissement des valeurs impossibles absent de la fiche des outils, fiche du processeur qui oubliait la partie perdue de Voxel Strike (60 attentes), plans en retard.

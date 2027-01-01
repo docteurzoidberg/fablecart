@@ -17,7 +17,7 @@ Code : `software/command`.
 | `fablecart run` | assemble, joue sans fenêtre, rend un rapport | ✓ |
 | `fablecart test` | lance les tests de `tests/TESTS.md` et les compare à leurs résultats attendus ; liste ceux qu'aucune partie ne peut prouver ; les images et rapports de chaque test sont dans son propre dossier de `out/tests/` | ✓ |
 | `fablecart play` | assemble, ouvre le jeu dans une fenêtre jusqu'à ce que le joueur la ferme, et enregistre ses parties. Avec `--browser`, `--port N` ou `--load`, et là où il n'y a pas de fenêtre : le sert à son navigateur ; `--load` montre sous l'image la charge du jeu | ✓ |
-| `fablecart play`, sans jeu dans le dossier | affiche le menu de la console : son démarrage, puis les jeux du dépôt du joueur, ou sinon du dossier, le dernier joué en premier. Chaque jaquette est lue dans un processus sans droits. Un jeu fait pour une série plus récente (nombre du milieu) demande avant de s'ouvrir. ONLINE montre les jeux du site avec leur jaquette, le plus récent en premier : A en télécharge un, compare son empreinte, le garde et le joue ; il reste ensuite dans OPEN, sans connexion. `--site ADRESSE` montre ceux d'un autre site | ✓ |
+| `fablecart play`, sans jeu dans le dossier | affiche le [menu de la console](window.fr.md#menu-de-la-console) : son démarrage, puis les jeux du dépôt du joueur, ou sinon du dossier, le dernier joué en premier. Chaque jaquette est lue dans un processus sans droits. Un jeu fait pour une série plus récente (nombre du milieu) demande avant de s'ouvrir. ONLINE montre les jeux du site avec leur jaquette, le plus récent en premier : A en télécharge un, compare son empreinte, le garde et le joue ; il reste ensuite dans OPEN, sans connexion. `--site ADRESSE` montre ceux d'un autre site | ✓ |
 | `fablecart play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
 | `fablecart login` | le joueur tape la clé de son compte sur le site, qui ne s'affiche pas ; elle est gardée avec la console installée, lisible par lui seul, et ne passe par aucun agent. `logout` l'oublie. Le site est `https://fablecart.tppt.eu` ; `--site ADRESSE` en choisit un autre, en `https`, ou en `http` sur `localhost` pour un essai, et `publish` s'en sert ensuite | ✓ |
 | `fablecart publish` | lance les tests, joue la dernière cartouche pendant dix secondes, demande au site un essai, puis envoie le jeu. Un nouveau jeu attend que le joueur accepte son adresse, qui ne change jamais : `--agreed ADRESSE` | ✓ |
@@ -43,7 +43,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 |---|---|---|
 | Se souvenir de quoi tester | `tests/TESTS.md`, facultatif, écrit par l'agent ou le joueur : ce que chaque test vérifie, comment le lancer, le résultat attendu | ✓ |
 | Vérifier sans lancer | erreurs avec fichier, ligne et colonne | ✓ TypeScript et Rust |
-| Assembler | `cart build` pour TypeScript, `cart pack` pour un programme compilé ; librairies ajoutées d'elles-mêmes ; `cart publish` pour le fichier à publier | ✓ |
+| Assembler | `fablecart run`, `test` et `play` le font à chaque fois ; librairies ajoutées d'elles-mêmes ; `fablecart build` pour le fichier à publier | ✓ |
 | Jouer sans joueur | console sans fenêtre et entrées programmées | ✓ |
 | Voir | capture PNG d'une image | ✓ |
 | Entendre | rapport de ce qui a été joué et des défauts, fichier WAV | ✓ |
@@ -55,8 +55,9 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Lire les variables du jeu | `watch(nom, nombre)` dans le jeu | ✓ |
 | Créer images, animations, polices, cartes, sons et musique en texte | [pictures.md](pictures.fr.md), [sound.md](sound.fr.md) ; fichiers PNG acceptés aussi | ✓ |
 | Démarrer un projet, documentation courte pour LLM | `fablecart new`, `AGENTS.md` | ✓, éprouvé par trois agents neufs, en Rust et en TypeScript |
-| Montrer au joueur | page web locale ✓ ; publication sur le [site](https://fablecart.tppt.eu) par `fablecart publish`, sur invitation ✓ | ✓ |
-| Couche MCP et skill pour les agents des joueurs | | ◐ |
+| Montrer au joueur | sa [fenêtre](window.fr.md), ou une page de son navigateur avec `--browser` ✓ ; publication sur le [site](https://fablecart.tppt.eu) par `fablecart publish`, sur invitation ✓ | ✓ |
+| Skill pour les agents des joueurs | `fablecart-setup`, qui installe et met à jour la console, dans `fablecart-studio` | ✓ |
+| Couche MCP | | ◐ |
 
 ## Installer, mettre à jour, retirer
 
@@ -68,7 +69,7 @@ Sans droits d'administrateur. `fablecart setup`, lancé depuis l'archive décomp
 | `versions/N/` | une console entière par version : toutes sont gardées, pour qu'une vieille cartouche en trouve une qui la joue | ✓ |
 | `current` | mène à la version en service ; les guides des jeux la nomment | ✓ |
 | `data/` | ce que les jeux gardent pour leur joueur : aucune mise à jour n'y touche. Écrit par la fenêtre : sauvegardes, états, derniers jeux joués, options | ✓ |
-| `translated/` | programmes des jeux, déjà traduits pour ce processeur pour qu'ils s'ouvrent aussitôt : le moteur de TypeScript à l'installation de la console, les autres à leur première ouverture. 200 Mo au plus ; refait s'il manque. Pour la même version | ✓ |
+| `translated/` | programmes des jeux, déjà traduits pour ce processeur pour qu'ils s'ouvrent aussitôt : le moteur de TypeScript à l'installation de la console, les autres à leur première ouverture. 200 Mo au plus ; refait s'il manque. Seulement pour la même version | ✓ |
 | `data/played.txt` | quand chaque jeu a été joué pour la dernière fois, pour l'ordre du menu : une ligne chacun, secondes puis chemin | ✓ |
 | `data/options.txt` | ce que le joueur a choisi dans OPTIONS, `nom=valeur` : plein écran, volume, 60 ou 30 images par seconde, ce qui ouvre le menu en jeu, langue des jeux, animation du démarrage. Ce qui n'est pas compris garde sa valeur habituelle | ✓ |
 | `data/online/SITE/` | les jeux téléchargés depuis le menu, `ID.wasm` : seulement des jeux entiers, avec l'empreinte donnée par le site | ✓ |

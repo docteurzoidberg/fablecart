@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 416" width="400" height="416" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif">
+<rect width="400" height="416" rx="14" fill="#1a1c2c"/>
+<rect x="16" y="16" width="368" height="72" rx="8" fill="#29304a" stroke="#ffcd75" stroke-width="2"/>
+<text x="200" y="47" font-size="20" fill="#f4f4f4" text-anchor="middle" font-weight="700">You</text>
+<text x="200" y="73" font-size="18" fill="#a9b4cc" text-anchor="middle">copy the folder</text>
+<rect x="16" y="120" width="368" height="72" rx="8" fill="#29304a" stroke="#41a6f6" stroke-width="2"/>
+<text x="200" y="151" font-size="20" fill="#f4f4f4" text-anchor="middle" font-weight="700">Your agent</text>
+<text x="200" y="177" font-size="18" fill="#a9b4cc" text-anchor="middle">installs the console</text>
+<path d="M200 90V110" stroke="#7d8bb0" stroke-width="3" fill="none"/><path d="M192 107h16l-8 11z" fill="#7d8bb0"/>
+<rect x="16" y="224" width="368" height="72" rx="8" fill="#29304a" stroke="#ffcd75" stroke-width="2"/>
+<text x="200" y="255" font-size="20" fill="#f4f4f4" text-anchor="middle" font-weight="700">You</text>
+<text x="200" y="281" font-size="18" fill="#a9b4cc" text-anchor="middle">describe your game</text>
+<path d="M200 194V214" stroke="#7d8bb0" stroke-width="3" fill="none"/><path d="M192 211h16l-8 11z" fill="#7d8bb0"/>
+<rect x="16" y="328" width="368" height="72" rx="8" fill="#29304a" stroke="#ffcd75" stroke-width="2"/>
+<text x="200" y="359" font-size="20" fill="#f4f4f4" text-anchor="middle" font-weight="700">You</text>
+<text x="200" y="385" font-size="18" fill="#a9b4cc" text-anchor="middle">play</text>
+<path d="M200 298V318" stroke="#7d8bb0" stroke-width="3" fill="none"/><path d="M192 315h16l-8 11z" fill="#7d8bb0"/>
+</svg>

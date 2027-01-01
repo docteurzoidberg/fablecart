@@ -13,8 +13,9 @@ Code : `software/core/src/state.rs`.
 | Son | sons et chansons chargés, échantillons, voix, position de la musique, écho | ✓ |
 | Exactitude | rejouer les mêmes boutons redonne les mêmes images et le même son | ✓ |
 | Échange | un état passe du navigateur à la console sans fenêtre, et inversement | ✓ |
+| Pour le joueur | quatre places et une écrite quand il quitte, dans la [fenêtre](window.fr.md#menu-pendant-un-jeu) ; une page n'en garde aucun | ✓ |
 | Validité | la cartouche exacte qui l'a créé : modifier le jeu invalide ses états | ✓ |
-| Taille | 57 Ko à 1,1 Mo sur les essais ; les pages vides ne sont pas écrites | ✓ |
+| Taille | 0,5 à 1,2 Mo pour nos jeux publiés, 240 Ko pour un petit jeu en Rust ; les pages vides ne sont pas écrites | ✓ |
 | Durée sur PC | sauver 0,6 à 7 ms, restaurer 0,7 à 5 ms | ✓ |
 
 ## Format du fichier

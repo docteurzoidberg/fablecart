@@ -121,7 +121,10 @@ Tu peux aussi [installer la console à la main](docs/guide/install.fr.md), ou la
 
 ### Ce qui se passe entre-temps
 
+<picture>
+<source media="(max-width: 600px)" srcset="docs/images/loop-phone.fr.svg">
 <img src="docs/images/loop.fr.svg" alt="Tu décris ton jeu, ton agent l'écrit, la console y joue seule et répond avec des images, des sons, des valeurs et des erreurs jusqu'à ce que ça marche, puis tu joues." width="100%">
+</picture>
 
 Un LLM écrit bien du code, mais il ne voit pas l'écran, n'entend pas le son et ne tient pas de manette. Fablecart lui donne les trois :
 
@@ -283,7 +286,10 @@ Tous les détails, avec ce qui est construit et ce qui est seulement prévu : [f
 
 ## Architecture
 
+<picture>
+<source media="(max-width: 600px)" srcset="docs/images/architecture-phone.fr.svg">
 <img src="docs/images/architecture.fr.svg" alt="La cartouche contient le jeu, ses fichiers et ses librairies. Elle n'atteint que le cœur de la console, qui donne son image et son son à un navigateur, à un programme sans fenêtre ou à une fenêtre." width="100%">
+</picture>
 
 - **Un seul cœur pour tout.** Le même code Rust tourne dans le navigateur, compilé en WebAssembly, et dans les programmes de l'ordinateur. Il dessine chaque image et
   calcule chaque son lui-même : un jeu donne donc exactement le même résultat partout.

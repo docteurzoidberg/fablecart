@@ -5,7 +5,7 @@
 Ce sur quoi un jeu peut compter. **Un jeu garde pour toujours ce que lui donnait la console qui l'a fait : les mêmes images et les mêmes sons, pour le même travail, sur toutes les consoles suivantes.** Les autres fiches disent ce que fait chaque partie ;
 celle-ci dit ce qui ne changera jamais pour un jeu publié, ce qu'une console suivante peut ajouter ou corriger, et ce qui n'est pas promis.
 
-Elle prend effet avec la première version publique de Fablecart. D'ici là, tout peut encore changer.
+Elle prend effet avec la version 1.0.0, la première publique. D'ici là, tout peut encore changer.
 
 ## Ce que garde un jeu publié
 

@@ -95,6 +95,8 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — Page « Installer la console » écrite et essayée avec la vraie 0.1.0.
 - 2027-01-01 — Lot 1 écrit dans les deux langues, rangé par thèmes, avec images ; « Publier » et « Jouer en ligne » suivies sur le site d'essai.
 - 2027-01-01 — Lot 1 en ligne sur le site : 12 pages et 13 images identiques au commit fff492d.
+- 2027-01-01 — Schémas : versions étroites pour téléphone, montrées par le README ; le guide attend que le site en ligne lise <picture>.
+- 2027-01-01 — Fiches relues face au code : nouvelle fiche window (fenêtre, menus, isolement), phrases d'avant la fenêtre corrigées, promesse à la 1.0.0.
 
 ## Reprise
 

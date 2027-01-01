@@ -44,13 +44,15 @@ courte se répète. Une faute donne sa ligne et les valeurs admises ; jouer un s
 dont l'échantillon n'est pas chargé est aussi une erreur. Tous les réglages et leurs valeurs par défaut sont
 dans le guide de chaque jeu, `AGENTS.md`.
 
-## Dans le navigateur
+## Dans la fenêtre et dans le navigateur
 
-Le Worker envoie le son de chaque image à un `AudioWorklet`, sans `SharedArrayBuffer`. Une file d'attente de deux images
-absorbe l'écart entre l'écran et la carte son ; elle s'allonge si des images arrivent en retard. La vitesse varie de 0,5 % au
+Une courte file d'attente absorbe l'écart entre l'écran et la carte son, dans les deux. La [fenêtre](window.fr.md) joue tout de suite, et le joueur règle son volume dans OPTIONS.
+
+Dans une page, le Worker envoie le son de chaque image à un `AudioWorklet`, sans `SharedArrayBuffer`. La file a deux images ;
+elle s'allonge si des images arrivent en retard. La vitesse varie de 0,5 % au
 plus pour la garder stable. Le navigateur reste muet jusqu'à la première touche.
 
-Attente mesurée dans Chromium sans écran : 34 ms, plus celle du navigateur, affichée sous le jeu.
+Attente mesurée dans Chromium sans écran : 34 ms, à laquelle le navigateur ajoute la sienne. La page l'affiche sous le jeu, sauf dans un site.
 
 ## Pour un agent, qui n'entend pas
 

@@ -5,7 +5,7 @@
 What a game can count on. **A game keeps for ever what the console that made it gave: the same pictures and the same sounds, for the same work, on every later console.** The other sheets say what each part does; this one
 says what will never change for a published game, what a later console can add or correct, and what is not promised.
 
-It takes effect with the first public version of Fablecart. Until then, everything can still change.
+It takes effect with version 1.0.0, the first public one. Until then, everything can still change.
 
 ## What a published game keeps
 

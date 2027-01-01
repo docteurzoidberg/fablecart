@@ -49,9 +49,9 @@ def outline(text: str) -> list[tuple[str, str]]:
             code = not code
             found.append(("code block", line))
         elif not code:
-            if kind := re.match(r"#+ |\||- |<img|> \[!\w+\]", line):
+            if kind := re.match(r"#+ |\||- |<img|<source|> \[!\w+\]", line):
                 # A picture with words has a version for each language.
-                images = " ".join(re.findall(r'src="([^"]+)"', line)).replace(".fr.", ".")
+                images = " ".join(re.findall(r'src(?:set)?="([^"]+)"', line)).replace(".fr.", ".")
                 found.append(("line", f"{kind[0]} {images}".strip()))
             found += [("mark", mark) for mark in re.findall("[✓◐○]", line)]
     return found

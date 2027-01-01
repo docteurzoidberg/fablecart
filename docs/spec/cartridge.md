@@ -8,7 +8,7 @@ A game is **a single `.wasm` file**: the program and its files.
 |---|---|---|
 | Format | standard WebAssembly module | ✓ |
 | Embedded files | one custom section per file, named `res:PATH` | ✓ |
-| Files added by `cart build` | the `.ts` scripts, and every `.txt` and `.wav` of the folder of the game | ✓ |
+| Files added by `fablecart build` | the `.ts` scripts, and every `.txt` and `.wav` of the folder of the game | ✓ |
 | Pictures | the files that `sprites.txt` names, in every language; PNG files already converted, see [pictures.md](pictures.md) | ✓ |
 | Size | 8 MB at most (8,388,608 bytes) for the file to publish: `fablecart build` refuses more | ✓ |
 | Must export | `init`, `update` and `memory` | ✓ |
@@ -43,7 +43,7 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 
 `fablecart build` refuses an unknown key. A console that plays a cartridge ignores it: a later version may have written it.
 
-The number of the version tells whether a cartridge made by a later console may work. The last number, as in 0.2.1, changes nothing for the games, neither a function of `console_v0`, nor a format, nor what they show; something new or corrected changes the middle one: 0.2.0 added the names of the buttons and the languages. See [contract.md](contract.md). One more key in `cart.txt` is not that: older consoles ignore it.
+The number of the version tells whether a cartridge made by a later console may work. The last number, as in 0.2.1, changes nothing for the games, neither a function of `console_v0`, nor a format, nor what they show; something new or corrected changes the middle one: 0.2.0 added the names of the buttons and the languages, 0.3.0 removed two old functions and counts the work of files and saves. See [contract.md](contract.md). One more key in `cart.txt` is not that: older consoles ignore it.
 
 Both pictures are written again when they are packed: what a drawing program says about its author does not get out.
 

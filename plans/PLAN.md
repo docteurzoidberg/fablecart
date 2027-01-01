@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-28
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 # Plan : Fantasy Console
 
@@ -71,7 +71,7 @@ Plan `plans/plan-prototypes.md`.
 
 ### ○ G3 — Première version publique
 
-Plan à écrire après G2.
+Plan `plans/plan-first-release.md` : ce qui doit être prêt, et dans quel ordre.
 
 Site web complet : dans son propre projet, privé, depuis le 2026-12-30 (début de l'étude : `history/study-website.md`). Il avance à son rythme, sans attendre la v0 (précision de l'utilisateur, 2026-12-30) ; il suit la spécification v0 pour le format des cartouches.
 
@@ -102,9 +102,9 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 ## Reprise
 
-*Mise à jour : 2027-01-01*
+*Mise à jour : 2027-01-02*
 
-- **Où on en est :** G2 faite, la spécification v0 est validée (2027-01-01). Version 0.2.0 publiée, ainsi que nos onze jeux sur le site et le lot 1 du guide.
-- **En cours, non terminé :** la 0.3.0, sur la branche locale `next`.
-- **Prochaine action, dans l'ordre :** 0.3.0 ; essai du guide par un invité (`plan-documentation.md`, DC3) ; plan de la première version publique (G3).
-- **En attente de l'utilisateur :** voir `plan-prototypes.md`.
+- **Où on en est :** version 0.3.0 publiée le 2027-01-02 (contrat figé), `fablecart-studio` à jour. Plan de la première version publique écrit (`plan-first-release.md`, 1.0.0 sans date).
+- **En cours, non terminé :** le site prend la 0.3.0 ; Voxel Strike sera ensuite republié, puis gardé dans les contrôles.
+- **Prochaine action, dans l'ordre :** Voxel Strike ; V1 de `plan-first-release.md` (essai du guide par un premier invité) ; V2 (autres langages).
+- **En attente de l'utilisateur :** choix du premier invité et de son système ; voir aussi `plan-prototypes.md`.

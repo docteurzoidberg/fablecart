@@ -8,8 +8,8 @@
 |---|---|---|
 | TypeScript, JavaScript | types checked then erased, code run by QuickJS embedded in the cartridge | ✓ |
 | Rust | compiled to WebAssembly | ✓ |
-| C, C++ | compiled to WebAssembly | ◐ later |
-| Lua, Python | embedded interpreter: Lua, MicroPython | ◐ later |
+| C, C++ | compiled to WebAssembly | ◐ before 1.0.0 |
+| Lua, Python | embedded interpreter: Lua, MicroPython | ◐ before 1.0.0 |
 | Kotlin, Java | ruled out | decision of 2026-12-28 |
 
 ### What to install
@@ -20,9 +20,9 @@ TypeScript is the recommended language: nothing to install besides the console.
 |---|---|---|
 | TypeScript, JavaScript | nothing: the engine is compiled beforehand, the type checker comes with the console; no Node | ✓ |
 | Rust | `rustup` and the target `wasm32-unknown-unknown`; no `emsdk`, no C compiler. `fablecart new` and `build` say what is missing | ✓ |
-| Rust, without installing it | a Docker image, as small as possible | ◐ after v0 |
-| C, C++ | `wasi-sdk` or `emsdk` | ◐ later |
-| Lua, Python | nothing: embedded interpreter | ◐ later |
+| Rust, without installing it | a Docker image, as small as possible | ◐ later |
+| C, C++ | `wasi-sdk` or `emsdk` | ◐ before 1.0.0 |
+| Lua, Python | nothing: embedded interpreter | ◐ before 1.0.0 |
 
 The console is downloaded ready to use for Linux and Windows on x86-64 and ARM 64 bits, and for Mac with an Apple or an Intel processor (✓, see [agent-tools.md](agent-tools.md)).
 

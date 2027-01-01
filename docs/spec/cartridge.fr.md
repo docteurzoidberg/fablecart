@@ -8,7 +8,7 @@ Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers.
 |---|---|---|
 | Format | module WebAssembly standard | ✓ |
 | Fichiers embarqués | une section personnalisée par fichier, nommée `res:CHEMIN` | ✓ |
-| Fichiers ajoutés par `cart build` | les scripts `.ts`, et tous les `.txt` et `.wav` du dossier du jeu | ✓ |
+| Fichiers ajoutés par `fablecart build` | les scripts `.ts`, et tous les `.txt` et `.wav` du dossier du jeu | ✓ |
 | Images | les fichiers que cite `sprites.txt`, dans tous les langages ; les PNG déjà convertis, voir [pictures.md](pictures.fr.md) | ✓ |
 | Taille | 8 Mo au plus (8 388 608 octets) pour le fichier à publier : `fablecart build` refuse au-delà | ✓ |
 | Doit exporter | `init`, `update` et `memory` | ✓ |
@@ -43,7 +43,7 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 
 `fablecart build` refuse une clé inconnue. Une console qui joue une cartouche l'ignore : une version plus récente a pu l'écrire.
 
-Le numéro de version dit si une cartouche faite par une console plus récente peut marcher. Le dernier numéro, comme dans 0.2.1, ne change rien pour les jeux, ni fonction de `console_v0`, ni format, ni ce qu'ils montrent ; une nouveauté ou une correction change celui du milieu : la 0.2.0 a ajouté les noms des boutons et les langues. Voir [contract.md](contract.fr.md). Une clé de plus dans `cart.txt` n'en est pas une : les consoles plus anciennes l'ignorent.
+Le numéro de version dit si une cartouche faite par une console plus récente peut marcher. Le dernier numéro, comme dans 0.2.1, ne change rien pour les jeux, ni fonction de `console_v0`, ni format, ni ce qu'ils montrent ; une nouveauté ou une correction change celui du milieu : la 0.2.0 a ajouté les noms des boutons et les langues, la 0.3.0 a retiré deux anciennes fonctions et compte le travail des fichiers et des sauvegardes. Voir [contract.md](contract.fr.md). Une clé de plus dans `cart.txt` n'en est pas une : les consoles plus anciennes l'ignorent.
 
 Les deux images sont réécrites en entrant dans la cartouche : ce qu'un logiciel de dessin dit de son auteur ne sort pas.
 

@@ -43,13 +43,15 @@ sound, `-` to hold, `.` for silence; `!` plays louder. `lead#2:` is a second tra
 mistake gives its line and the accepted values; playing a sound whose sample is not loaded is an error too. All the settings and
 their default values are in the guide of each game, `AGENTS.md`.
 
-## In the browser
+## In the window and in the browser
 
-The Worker sends the sound of each frame to an `AudioWorklet`, without `SharedArrayBuffer`. A queue of two frames absorbs the gap
-between the screen and the sound card; it gets longer if frames arrive late. The speed varies by 0.5% at most to keep it stable.
+A short queue absorbs the gap between the screen and the sound card, in both. The [window](window.md) can play at once, and the player sets its volume in OPTIONS.
+
+In a page, the Worker sends the sound of each frame to an `AudioWorklet`, without `SharedArrayBuffer`. The queue has two frames;
+it gets longer if frames arrive late. The speed varies by 0.5% at most to keep it stable.
 The browser stays silent until the first key.
 
-Delay measured in Chromium without a screen: 34 ms, plus that of the browser, shown under the game.
+Delay measured in Chromium without a screen: 34 ms, to which the browser adds its own. The page shows it under the game, except inside a site.
 
 ## For an agent, which cannot hear
 

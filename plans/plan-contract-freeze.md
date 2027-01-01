@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2027-01-01
-updated: 2027-01-01
+updated: 2027-01-02
 study: study-contract-freeze.md
 ---
 # Plan : Dernières corrections du contrat avant le gel
@@ -93,12 +93,13 @@ Dès que la vérification a réussi, prévenir la session du site, avec une copi
 - 2027-01-01 — CF6 faite : les onze jeux publiés sont dans le dépôt et rejoués dans les deux hôtes ; un pixel changé fait échouer l'essai.
 - 2027-01-01 — CF7 faite : spécification v0 validée, engagement par version ; vérification complète passée, deux échecs dus à l'horloge corrigés et rejoués.
 - 2027-01-01 — 0.3.0 : publication directe acceptée par l'utilisateur, sans essai à blanc, si les essais d'ici passent ; puis main et fablecart-studio.
+- 2027-01-02 — 0.3.0 publiée : essais réussis sur six ordinateurs, installation et mise à jour depuis la 0.2.0 vérifiées.
 
 ## Reprise
 
-*Mise à jour : 2027-01-01*
+*Mise à jour : 2027-01-02*
 
-- **Où on en est :** toutes les étapes sont faites et commitées sur la branche `next`.
-- **En cours, non terminé :** préparation de la 0.3.0 (skill `console-release`) : textes relus, archives et essais en cours.
-- **Prochaine action :** essai à blanc chez GitHub, puis accord de l'utilisateur pour publier. Ensuite : la session du site, `fablecart-studio`, puis Voxel Strike à republier. Plan à archiver après.
-- **En attente de l'utilisateur :** accord pour publier la 0.3.0.
+- **Où on en est :** toutes les étapes sont faites, et publiées dans la 0.3.0 le 2027-01-02.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** archiver ce plan, avec l'accord de l'utilisateur.
+- **En attente de l'utilisateur :** accord pour archiver.

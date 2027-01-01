@@ -2,8 +2,10 @@
 
 # Fiches de référence de la console
 
-Une fiche par partie importante. Le matériel est virtuel : tout est calculé par le cœur de la console (étude, D6). Les
-fiches disent ce qu'est la console ; l'étude garde les raisons des choix, le journal garde les mesures.
+Une fiche par partie importante. Le matériel est virtuel : tout est calculé par le cœur de la console. Les
+fiches disent ce qu'est la console aujourd'hui.
+
+Code : les raisons des choix sont dans `plans/study-console-architecture.md`, les mesures dans `plans/journal.md`.
 
 | Fiche | Contenu |
 |---|---|
@@ -16,6 +18,7 @@ fiches disent ce qu'est la console ; l'étude garde les raisons des choix, le jo
 | [cartridge.md](cartridge.fr.md) | ROM : format de la cartouche, fichiers embarqués, contrôles au chargement |
 | [input.md](input.fr.md) | Entrées : boutons, manettes, souris, clavier |
 | [save-states.md](save-states.fr.md) | États sauvegardés : revenir en arrière et rejouer |
+| [window.md](window.fr.md) | Fenêtre du joueur : écran, menus, ce qui protège l'ordinateur |
 | [languages.md](languages.fr.md) | Langages des jeux et librairies partagées |
 | [agent-tools.md](agent-tools.fr.md) | Outils pour agents : lancer, voir, rembobiner |
 
@@ -25,9 +28,9 @@ fiches disent ce qu'est la console ; l'étude garde les raisons des choix, le jo
 |---|---|
 | ✓ | construit et testé |
 | ◐ | décidé, pas encore construit ou pas encore appliqué |
-| ○ | proposé, à confirmer par l'utilisateur ou par un essai |
+| ○ | absent : laissé au jeu, ou seulement une idée |
 
-Une valeur peut encore changer jusqu'à la première version publique. Ensuite, [contract.md](contract.fr.md) dit ce qui est gardé.
+Une valeur peut encore changer jusqu'à la version 1.0.0, la première publique. Ensuite, [contract.md](contract.fr.md) dit ce qui est gardé.
 
 ## Tenue à jour
 

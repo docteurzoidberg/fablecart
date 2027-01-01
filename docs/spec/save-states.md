@@ -13,8 +13,9 @@ Code: `software/core/src/state.rs`.
 | Sound | loaded sounds and songs, samples, voices, position of the music, echo | ✓ |
 | Exactness | replaying the same buttons gives the same pictures and the same sound again | ✓ |
 | Exchange | a state goes from the browser to the console without a window, and back | ✓ |
+| For the player | four places and one written when they leave, in the [window](window.md#menu-during-a-game); a page does not keep any | ✓ |
 | Validity | the exact cartridge that created it: changing the game invalidates its states | ✓ |
-| Size | 57 KB to 1.1 MB in the trials; empty pages are not written | ✓ |
+| Size | 0.5 to 1.2 MB for our published games, 240 KB for a small one in Rust; empty pages are not written | ✓ |
 | Time on a PC | saving 0.6 to 7 ms, restoring 0.7 to 5 ms | ✓ |
 
 ## File format

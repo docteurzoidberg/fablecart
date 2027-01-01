@@ -60,6 +60,7 @@ limit, and do not look for it on the web.
 | understand a command, a report or a warning | `sdk/docs/agent-tools.md` |
 | know what going back in time keeps | `sdk/docs/save-states.md` |
 | know what your game keeps on later consoles | `sdk/docs/contract.md` |
+| explain the window, its menus or its safety to the player | `sdk/docs/window.md` |
 
 Their last column says what exists: ✓ works, ◐ and ○ do not exist yet. Their tables "Contract functions" have the names inside the console, such as `sprite_full`: in the code of the
 game, use those of `sdk/`, which are simpler.
