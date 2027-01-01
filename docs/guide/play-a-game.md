@@ -14,7 +14,10 @@ Somebody sent you a `.wasm` file? It is a game too: [play with the console](play
 
 The console has twelve buttons. Each game says what it uses them for; its page reminds you of the keys, under **Controls**.
 
+<picture>
+<source media="(max-width: 600px)" srcset="../images/buttons-phone.svg">
 <img src="../images/buttons.svg" alt="Keyboard: arrows, X for A, C for B, S for X, D for Y, E for L, R for R, Enter for START, right Shift for SELECT. Gamepad: A on the right, B at the bottom, X at the top, Y on the left, L and R on the sides." width="100%">
+</picture>
 
 - **Gamepad**: plug it in, then press one of its buttons, or the browser does not see it. The left stick works like the cross. The letters written on
   the buttons change from one brand to another: a recent game gives you those of your gamepad; with an older one, trust the place of the buttons.

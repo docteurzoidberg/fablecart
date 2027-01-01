@@ -39,7 +39,10 @@ Fais-moi jouer.
 
 Le jeu s'ouvre dans sa fenêtre. Les touches sont dans [Jouer en ligne](play-a-game.fr.md#les-boutons).
 
+<picture>
+<source media="(max-width: 600px)" srcset="../images/loop-phone.fr.svg">
 <img src="../images/loop.fr.svg" alt="Tu décris ton jeu, ton agent l'écrit, la console y joue seule et répond avec des images, des sons, des valeurs et des erreurs jusqu'à ce que ça marche, puis tu joues." width="100%">
+</picture>
 
 L'agent a déjà essayé le jeu avant toi : il y joue sans fenêtre et regarde les images. Mais il n'entend pas la musique, et il ne sait pas si c'est amusant. C'est ce que tu es le seul à pouvoir lui dire :
 trop dur, trop long, un bruit désagréable, un moment que tu as aimé.

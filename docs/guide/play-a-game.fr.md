@@ -14,7 +14,10 @@ On t'a envoyé un fichier `.wasm` ? C'est un jeu aussi : [joue avec la console](
 
 La console a douze boutons. Chaque jeu dit à quoi il s'en sert ; sa page rappelle les touches du clavier, à **Commandes**.
 
+<picture>
+<source media="(max-width: 600px)" srcset="../images/buttons-phone.fr.svg">
 <img src="../images/buttons.fr.svg" alt="Clavier : flèches, X pour A, C pour B, S pour X, D pour Y, E pour L, R pour R, Entrée pour START, Maj droite pour SELECT. Manette : A à droite, B en bas, X en haut, Y à gauche, L et R sur les côtés." width="100%">
+</picture>
 
 - **Manette** : branche-la, puis appuie sur un de ses boutons, sinon le navigateur ne la voit pas. Le stick gauche marche comme la croix. Les lettres écrites
   sur les boutons changent d'une marque à l'autre : un jeu récent te donne celles de ta manette, avec un plus ancien, fie-toi à la place des boutons.

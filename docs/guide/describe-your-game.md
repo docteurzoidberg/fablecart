@@ -39,7 +39,10 @@ Let me play.
 
 The game opens in its window. The keys are in [Play online](play-a-game.md#the-buttons).
 
+<picture>
+<source media="(max-width: 600px)" srcset="../images/loop-phone.svg">
 <img src="../images/loop.svg" alt="You describe your game, your agent writes it, the console plays it alone and answers with pictures, sounds, values and errors until it works, then you play." width="100%">
+</picture>
 
 The agent tried the game before you: it plays it without a window and looks at the pictures. But it does not hear the music, and it does not know whether it is fun. Only you can tell it that:
 too hard, too long, an unpleasant noise, a moment that you liked.

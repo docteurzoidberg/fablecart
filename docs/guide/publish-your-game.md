@@ -4,7 +4,10 @@
 
 The [site of Fablecart](https://fablecart.tppt.eu) shows the games of the players. Everyone can play them in a browser, without an account and with nothing to install. To put yours there, you need an invitation.
 
+<picture>
+<source media="(max-width: 600px)" srcset="../images/publish-phone.svg">
 <img src="../images/publish.svg" alt="Once, you create your account and receive your key. Then your agent checks the game, you agree to the address, and the game is online." width="100%">
+</picture>
 
 You would rather send it to a friend only? The site is not needed: give them the [file of the game](describe-your-game.md#finish-it).
 

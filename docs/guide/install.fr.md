@@ -10,7 +10,10 @@ Elle existe pour Linux, Windows 10 et 11, et Mac à partir de macOS 13. Aucun dr
 
 Le plus simple, si tu as un agent qui peut lancer des commandes sur ton ordinateur, comme Claude Code.
 
+<picture>
+<source media="(max-width: 600px)" srcset="../images/install-phone.fr.svg">
 <img src="../images/install.fr.svg" alt="Tu copies le dossier, ton agent installe la console, tu décris ton jeu, tu joues." width="100%">
+</picture>
 
 1. Copie le [dossier des joueurs](https://github.com/docteurzoidberg/fablecart-studio/blob/main/README.fr.md). Il contient un guide pour ton agent, des exemples, et `games/`, où iront tes jeux :
 

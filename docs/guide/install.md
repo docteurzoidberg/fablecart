@@ -10,7 +10,10 @@ It exists for Linux, Windows 10 and 11, and Mac from macOS 13. No administrator 
 
 The simplest way, if you have an agent that can run commands on your computer, such as Claude Code.
 
+<picture>
+<source media="(max-width: 600px)" srcset="../images/install-phone.svg">
 <img src="../images/install.svg" alt="You copy the folder, your agent installs the console, you describe your game, you play." width="100%">
+</picture>
 
 1. Copy the [folder of the players](https://github.com/docteurzoidberg/fablecart-studio). It has a guide for your agent, examples, and `games/`, where your games will go:
 

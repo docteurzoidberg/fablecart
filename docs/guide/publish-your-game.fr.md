@@ -4,7 +4,10 @@
 
 Le [site de Fablecart](https://fablecart.tppt.eu) montre les jeux des joueurs. Chacun peut y jouer dans son navigateur, sans compte et sans rien installer. Pour y mettre les tiens, il te faut une invitation.
 
+<picture>
+<source media="(max-width: 600px)" srcset="../images/publish-phone.fr.svg">
 <img src="../images/publish.fr.svg" alt="Une fois, tu crées ton compte et reçois ta clé. Ensuite, ton agent vérifie le jeu, tu acceptes l'adresse, et le jeu est en ligne." width="100%">
+</picture>
 
 Tu préfères l'envoyer à un ami seulement ? Il n'y a pas besoin du site : donne-lui le [fichier du jeu](describe-your-game.fr.md#le-finir).
 
