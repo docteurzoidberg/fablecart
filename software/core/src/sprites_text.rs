@@ -141,6 +141,54 @@ pub struct Map {
     pub place: String,
 }
 
+/// Text of all the sprite files of a game together, without the files that they name.
+pub const MAX_SPRITE_TEXT: usize = 1024 * 1024;
+/// What one sprite file may open and cut: the files that it names, then the images of its `image` lines and the cubes of its models.
+pub const MAX_OPENED: usize = 16 * 1024 * 1024;
+/// Images of the sheets, empty ones included, frames of the animations, characters of the fonts and of the maps, for all the files loaded
+/// together. A line counts for 16.
+pub const MAX_DESCRIBED: usize = 512 * 1024;
+const LINE: usize = 16;
+
+/// The files of a cartridge, while a sprite file is read. A few lines may ask for much more than they weigh: what they make is counted
+/// before it takes any memory.
+struct Source<'a> {
+    files: &'a Files,
+    opened: std::cell::Cell<usize>,
+    described: std::cell::Cell<usize>,
+}
+
+impl<'a> Source<'a> {
+    fn new(files: &'a Files) -> Self {
+        Self { files, opened: Default::default(), described: Default::default() }
+    }
+
+    fn read(&self, path: &str) -> Result<&'a [u8], String> {
+        let bytes = self.files.get(path).ok_or_else(|| format!("the file \"{path}\" is missing: paths start from the folder of the game"))?;
+        self.open(bytes.len())?;
+        Ok(bytes)
+    }
+
+    fn open(&self, bytes: usize) -> Result<(), String> {
+        let total = self.opened.get().saturating_add(bytes);
+        self.opened.set(total);
+        if total > MAX_OPENED {
+            return Err(format!("this sprite file opens more than {} MB of pictures and models: share them between several files, whose names end with sprites.txt", MAX_OPENED >> 20));
+        }
+        Ok(())
+    }
+
+    fn describe(&self, count: usize) -> Result<(), String> {
+        let total = self.described.get().saturating_add(count);
+        self.described.set(total);
+        if total > MAX_DESCRIBED { Err(too_many(total)) } else { Ok(()) }
+    }
+}
+
+pub fn too_many(described: usize) -> String {
+    format!("too much is described: {described}, the limit is {MAX_DESCRIBED}. Each image of a sheet, frame of an animation and character of a map counts for one, and each line for {LINE}")
+}
+
 /// Colors of a material, from dark to light.
 const SHADES: u8 = 8;
 /// Longest side of a model, in cubes.
@@ -183,6 +231,8 @@ pub struct Pictures {
     pub materials: Vec<Materials>,
     pub models: Vec<Model>,
     pub textures: Vec<Texture>,
+    /// How many things are described, as `MAX_DESCRIBED` counts them.
+    pub described: usize,
 }
 
 impl Pictures {
@@ -330,7 +380,7 @@ fn own_sheet<'a>(pictures: &'a Pictures, name: &str) -> Result<(usize, &'a Sheet
 }
 
 /// `0-3`, `0,1,2,1`, or both.
-fn frames(value: &str, count: usize, sheet: &str) -> Result<Vec<usize>, String> {
+fn frames(source: &Source, value: &str, count: usize, sheet: &str) -> Result<Vec<usize>, String> {
     if count == 0 {
         return Err(format!("sheet \"{sheet}\" has no image yet: give them names first, such as image {sheet}.one at=0,0 size=16x16"));
     }
@@ -343,14 +393,15 @@ fn frames(value: &str, count: usize, sheet: &str) -> Result<Vec<usize>, String> 
         if first.max(last) >= count {
             return Err(format!("frame {} does not exist: sheet \"{sheet}\" has {count} images, from 0 to {}", first.max(last), count - 1));
         }
+        source.describe(first.abs_diff(last) + 1)?;
         if first <= last { found.extend(first..=last) } else { found.extend((last..=first).rev()) }
     }
     Ok(found)
 }
 
 /// Text of a file, without the byte order mark of some editors.
-fn text<'a>(files: &'a Files, path: &str) -> Result<std::borrow::Cow<'a, str>, String> {
-    let bytes = files.get(path).ok_or_else(|| format!("the file \"{path}\" is missing: paths start from the folder of the game"))?;
+fn text<'a>(source: &Source<'a>, path: &str) -> Result<std::borrow::Cow<'a, str>, String> {
+    let bytes = source.read(path)?;
     Ok(String::from_utf8_lossy(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)))
 }
 
@@ -369,8 +420,8 @@ fn pixels(line: &str) -> Result<Vec<u8>, String> {
 }
 
 /// Drawings of any size, separated by an empty line or a comment.
-fn drawings(files: &Files, path: &str) -> Result<Vec<Cell>, String> {
-    let content = text(files, path)?;
+fn drawings(source: &Source, path: &str) -> Result<Vec<Cell>, String> {
+    let content = text(source, path)?;
     let mut cells = Vec::new();
     let mut rows: Vec<Vec<u8>> = Vec::new();
     // An empty line at the end closes the last drawing.
@@ -387,6 +438,7 @@ fn drawings(files: &Files, path: &str) -> Result<Vec<Cell>, String> {
             }
             rows.push(row);
         } else if !rows.is_empty() {
+            source.describe(1)?;
             cells.push(cell(rows[0].len(), rows.len(), rows.concat()));
             rows.clear();
         }
@@ -395,11 +447,11 @@ fn drawings(files: &Files, path: &str) -> Result<Vec<Cell>, String> {
 }
 
 /// Cuts a picture file into images, from left to right, then from top to bottom.
-fn cut(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec<Cell>, String> {
+fn cut(source: &Source, path: &str, (width, height): (usize, usize)) -> Result<Vec<Cell>, String> {
     if path.ends_with(".png") {
-        return cut_png(files, path, (width, height));
+        return cut_png(source, path, (width, height));
     }
-    let content = text(files, path)?;
+    let content = text(source, path)?;
     let mut cells = Vec::new();
     let mut rows: Vec<Vec<u8>> = Vec::new();
     let mut last = 0;
@@ -422,6 +474,7 @@ fn cut(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec
         }
         rows.push(row);
         if rows.len() == height {
+            source.describe(rows[0].len() / width)?;
             for left in (0..rows[0].len()).step_by(width) {
                 cells.push(cell(width, height, rows.iter().flat_map(|r| &r[left..left + width]).copied().collect()));
             }
@@ -438,8 +491,8 @@ fn cut(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec
 }
 
 /// A PNG that the build tool converted.
-fn read_png(files: &Files, path: &str) -> Result<Picture, String> {
-    let bytes = files.get(path).ok_or_else(|| format!("the file \"{path}\" is missing: paths start from the folder of the game"))?;
+fn read_png(source: &Source, path: &str) -> Result<Picture, String> {
+    let bytes = source.read(path)?;
     let read = || {
         let rest = bytes.strip_prefix(IMAGE_MAGIC)?;
         let side = |at: usize| Some(usize::from(u16::from_le_bytes(rest.get(at..at + 2)?.try_into().ok()?)));
@@ -455,31 +508,37 @@ fn part_of(picture: &Picture, (left, top): (usize, usize), (width, height): (usi
     cell(width, height, (top..top + height).flat_map(|y| &picture.pixels[y * picture.width + left..][..width]).copied().collect())
 }
 
-fn cut_png(files: &Files, path: &str, (width, height): (usize, usize)) -> Result<Vec<Cell>, String> {
-    let picture = read_png(files, path)?;
+fn cut_png(source: &Source, path: &str, (width, height): (usize, usize)) -> Result<Vec<Cell>, String> {
+    let picture = read_png(source, path)?;
     let (w, h) = (picture.width, picture.height);
     if w % width != 0 || h % height != 0 || w == 0 || h == 0 {
         return Err(format!("{path}: a picture of {w}x{h} cannot be cut into images of {width}x{height}"));
     }
+    source.describe((w / width) * (h / height))?;
     let tops = (0..h).step_by(height);
     Ok(tops.flat_map(|top| (0..w).step_by(width).map(move |left| (left, top))).map(|at| part_of(&picture, at, (width, height))).collect())
 }
 
-fn read_map(files: &Files, path: &str) -> Result<(usize, usize, Vec<char>), String> {
-    let content = text(files, path)?;
+fn read_map(source: &Source, path: &str) -> Result<(usize, usize, Vec<char>), String> {
+    let content = text(source, path)?;
     let mut letters = Vec::new();
     let mut columns = 0;
     let mut rows = 0;
     for line in content.trim_end().lines() {
         rows += 1;
-        let line: Vec<char> = line.trim_end_matches('\r').chars().collect();
+        let line = line.trim_end_matches('\r');
+        let count = line.chars().count();
         if rows == 1 {
-            columns = line.len();
+            columns = count;
         }
-        if line.len() != columns {
-            return Err(format!("{path}:{rows}: this row has {} tiles, the first one has {columns}", line.len()));
+        if count != columns {
+            return Err(format!("{path}:{rows}: this row has {count} tiles, the first one has {columns}"));
         }
-        letters.extend(line);
+        // A map that is too large is refused below, with its size.
+        if columns <= 256 && rows <= 256 {
+            source.describe(count)?;
+            letters.extend(line.chars());
+        }
     }
     if !(1..=256).contains(&columns) || !(1..=256).contains(&rows) {
         return Err(format!("{path}: a map has 1 to 256 columns and rows, this one is {columns}x{rows}"));
@@ -496,6 +555,11 @@ fn has_line(message: &str) -> bool {
 /// Reads a sprite file and every file it needs. Errors start with `FILE:LINE:`.
 pub fn parse(path: &str, files: &Files) -> Result<Pictures, String> {
     let content = files.get(path).ok_or_else(|| format!("the file \"{path}\" is not in the cartridge"))?;
+    let all: usize = sprite_files(files).iter().map(|file| files[*file].len()).sum();
+    if all > MAX_SPRITE_TEXT {
+        return Err(format!("{path}: the sprite files of this game have {} KB of text together, the limit is {} KB", all.div_ceil(1024), MAX_SPRITE_TEXT / 1024));
+    }
+    let source = Source::new(files);
     let content = String::from_utf8_lossy(content.strip_prefix(b"\xef\xbb\xbf").unwrap_or(content));
     let mut names = color_names(files);
     let mut pictures = Pictures::default();
@@ -503,30 +567,36 @@ pub fn parse(path: &str, files: &Files) -> Result<Pictures, String> {
     for (index, line) in content.lines().enumerate() {
         let place = format!("{path}:{}", index + 1);
         let found = words(line).map_err(|e| format!("{place}: {e}"))?;
+        if !found.is_empty() {
+            source.describe(LINE).map_err(|e| format!("{place}: {e}"))?;
+        }
         match found.first().map(|w| w.key.as_str()) {
             None => {}
             // Other lines need the sheets, which may come after them.
-            Some("sheet") => read_placed_line(&mut pictures, found, files, &mut names, &place)?,
+            Some("sheet") => read_placed_line(&mut pictures, found, &source, &mut names, &place)?,
             // The images of a PNG come before the animations that count them.
             Some("image") => images.push((place, found)),
             Some(_) => others.push((place, found)),
         }
     }
     for (place, found) in images.into_iter().chain(others) {
-        read_placed_line(&mut pictures, found, files, &mut names, &place)?;
+        read_placed_line(&mut pictures, found, &source, &mut names, &place)?;
     }
     if let Some(sheet) = pictures.sheets.iter().find(|s| s.cells.is_empty()) {
         return Err(format!("{path}: sheet \"{0}\" has no size= and no image: add size=, or lines such as image {0}.heart at=0,0 size=7x6", sheet.name));
     }
+    // Their images are cut: they would take memory for nothing.
+    pictures.sheets.iter_mut().for_each(|sheet| sheet.whole = None);
+    pictures.described = source.described.get();
     Ok(pictures)
 }
 
 /// The files that a line names have their own place in the messages.
-fn read_placed_line(pictures: &mut Pictures, line: Vec<Word>, files: &Files, names: &mut ColorNames, place: &str) -> Result<(), String> {
-    read_line(pictures, line, files, names, place).map_err(|message| if has_line(&message) { message } else { format!("{place}: {message}") })
+fn read_placed_line(pictures: &mut Pictures, line: Vec<Word>, source: &Source, names: &mut ColorNames, place: &str) -> Result<(), String> {
+    read_line(pictures, line, source, names, place).map_err(|message| if has_line(&message) { message } else { format!("{place}: {message}") })
 }
 
-fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names: &mut ColorNames, place: &str) -> Result<(), String> {
+fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, source: &Source, names: &mut ColorNames, place: &str) -> Result<(), String> {
     let kind = line.remove(0).key;
     if !["palette", "colors", "sheet", "anim", "image", "font", "tiles", "map", "materials", "model", "texture"].contains(&kind.as_str()) {
         return Err(format!("\"{kind}\" is not understood: a line starts with palette, colors, sheet, anim, image, font, tiles, map, materials, model or texture"));
@@ -623,15 +693,15 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names:
             let size = settings.take("size")?.map(|v| size(&v)).transpose()?;
             settings.end("file= and size=")?;
             let (cells, whole) = match size {
-                Some(size) => (cut(files, &file, size)?, None),
-                None if file.ends_with(".png") => (vec![], Some(read_png(files, &file)?)),
-                None => (drawings(files, &file)?, None),
+                Some(size) => (cut(source, &file, size)?, None),
+                None if file.ends_with(".png") => (vec![], Some(read_png(source, &file)?)),
+                None => (drawings(source, &file)?, None),
             };
             pictures.sheets.push(Sheet { name, size, cells, whole });
         }
         "anim" => {
             let (sheet, Sheet { name: sheet_name, cells, .. }) = own_sheet(pictures, &name)?;
-            let frames = frames(&settings.need("frames", "0-3")?, cells.len(), sheet_name)?;
+            let frames = frames(source, &settings.need("frames", "0-3")?, cells.len(), sheet_name)?;
             let speed = settings.take("speed")?.map_or(Ok(10), |v| number("speed", &v, 1, 60))? as u32;
             let looped = match settings.take("loop")?.as_deref() {
                 None | Some("yes") => true,
@@ -652,6 +722,8 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names:
                 if left.saturating_add(width) > picture.width || top.saturating_add(height) > picture.height {
                     return Err(format!("{width}x{height} pixels at {at} go out of the picture, which is {}x{}", picture.width, picture.height));
                 }
+                source.open(width * height)?;
+                source.describe(1)?;
                 let cut = part_of(picture, (left, top), (width, height));
                 pictures.sheets[sheet].cells.push(cut);
                 vec![pictures.sheets[sheet].cells.len() - 1]
@@ -660,7 +732,7 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names:
                     return Err("at= is for a PNG whose sheet has no size=. In a text file, images are already apart: use frame=, from 0".into());
                 }
                 let frame = settings.need("frame", "4")?;
-                let frames = frames(&frame, cells.len(), sheet_name)?;
+                let frames = frames(source, &frame, cells.len(), sheet_name)?;
                 if frames.len() != 1 {
                     return Err(format!("an image has one frame, got \"{frame}\": use anim for several"));
                 }
@@ -674,7 +746,7 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names:
             let (width, height) = size(&settings.need("size", "8x8")?)?;
             let chars: Vec<char> = settings.need("chars", "\"ABC\"")?.chars().collect();
             settings.end("file=, size= and chars=")?;
-            let cells = cut(files, &file, (width, height))?;
+            let cells = cut(source, &file, (width, height))?;
             if let Some(double) = chars.iter().enumerate().find(|(i, c)| chars[..*i].contains(c)) {
                 return Err(format!("chars has \"{}\" twice", double.1));
             }
@@ -719,7 +791,8 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names:
                 (Some(view), _) => return Err(format!("view must be front, or missing for layers from top to bottom, got \"{view}\"")),
             };
             settings.end("file=, size=, materials=, view=front and depth=")?;
-            let (size, cubes) = read_model(files, &file, size, depth)?;
+            let (size, cubes) = read_model(source, &file, size, depth)?;
+            source.open(cubes.len())?;
             pictures.models.push(Model { name, materials, size, cubes, file, place: place.into() });
         }
         "texture" => {
@@ -761,7 +834,7 @@ fn read_line(pictures: &mut Pictures, mut line: Vec<Word>, files: &Files, names:
             let file = settings.need("file", "assets/maps/level1.txt")?;
             let sheet = settings.need("sheet", "world")?;
             settings.end("file= and sheet=. The images of its characters are on a line of their own, such as tiles world \"#\"=3")?;
-            let (columns, rows, letters) = read_map(files, &file)?;
+            let (columns, rows, letters) = read_map(source, &file)?;
             pictures.maps.push(Map { name, sheet, columns, rows, letters, file, place: place.into() });
         }
     }
@@ -825,11 +898,11 @@ pub fn sprite_files(files: &Files) -> Vec<&str> {
 }
 
 /// Reads the cubes of a model: its layers from top to bottom, or one drawing of its front, `depth` cubes thick.
-fn read_model(files: &Files, path: &str, (width, side): (usize, usize), depth: Option<usize>) -> Result<([usize; 3], Vec<u8>), String> {
+fn read_model(source: &Source, path: &str, (width, side): (usize, usize), depth: Option<usize>) -> Result<([usize; 3], Vec<u8>), String> {
     if path.ends_with(".png") {
         return Err(format!("{path}: a model is a text file, with a letter for each cube"));
     }
-    let layers = cut(files, path, (width, side))?;
+    let layers = cut(source, path, (width, side))?;
     let pixels = |layer: &Cell| layer.as_ref().map_or(vec![0; width * side], |p| p.pixels.clone());
     let (size, cubes) = match depth {
         None => ([width, side, layers.len()], layers.iter().flat_map(pixels).collect::<Vec<u8>>()),
@@ -980,7 +1053,7 @@ pub fn named_files(content: &str) -> Vec<String> {
 fn read_palettes(content: &str, names: &mut ColorNames) -> Vec<Palette> {
     let mut pictures = Pictures::default();
     for line in content.lines().filter_map(|line| words(line).ok()).filter(|w| w.first().is_some_and(|w| w.key == "palette")) {
-        let _ = read_line(&mut pictures, line, &Files::new(), names, "");
+        let _ = read_line(&mut pictures, line, &Source::new(&Files::new()), names, "");
     }
     pictures.palettes
 }
@@ -1126,6 +1199,33 @@ mod tests {
         assert_eq!(cells, [Some(1), None, Some(0), None, None, None]);
         assert_eq!(check_game(&files), Ok(()));
         assert_eq!((pictures.maps[0].columns, pictures.maps[0].rows), (3, 2));
+    }
+
+    /// A few lines may ask for much more memory than they weigh.
+    #[test]
+    fn small_files_cannot_ask_for_too_much_memory() {
+        let png = |width: u16, height: u16| [&IMAGE_MAGIC[..], &width.to_le_bytes(), &height.to_le_bytes(), &vec![1; usize::from(width) * usize::from(height)]].concat();
+        let with = |lines: String| {
+            let mut files = Files::new();
+            files.insert("a.png".into(), png(1024, 1024));
+            files.insert("b.txt".into(), format!("{}\n", "1".repeat(128)).repeat(128).into_bytes());
+            files.insert("map.txt".into(), vec![b'#'; 256]);
+            files.insert("big.txt".into(), format!("{}\n", "#".repeat(300)).repeat(300).into_bytes());
+            files.insert("sprites.txt".into(), lines.into_bytes());
+            files
+        };
+        let refusal = |lines: String| parse("sprites.txt", &with(lines)).err().unwrap();
+        let many = |count: usize, line: &str| (0..count).map(|i| line.replace('@', &i.to_string()) + "\n").collect::<String>();
+        let (opened, described) = ("opens more than 16 MB", "the limit is 524288");
+        assert!(refusal(many(17, "sheet s@ file=a.png size=256x256")).contains(opened));
+        assert!(refusal("sheet s file=a.png\n".to_owned() + &many(300, "image s.i@ at=0,0 size=256x256")).contains(opened));
+        assert!(refusal(many(300, "model m@ file=b.txt size=128x128 materials=x view=front depth=4")).contains(opened));
+        assert!(refusal("sheet s file=a.png size=1x1".into()).starts_with("sprites.txt:1: too much is described: 1048592, "));
+        assert!(refusal("sheet s file=a.png size=8x8\n".to_owned() + &many(40, "anim s.a@ frames=0-16383")).contains(described));
+        assert!(refusal(many(33_000, "palette p@ ff0000")).contains(described));
+        assert!(refusal("#".repeat(MAX_SPRITE_TEXT + 1)).contains("1025 KB of text together, the limit is 1024 KB"));
+        assert!(refusal("map m file=big.txt sheet=s".into()).contains("this one is 300x300"));
+        assert_eq!(parse("sprites.txt", &with("map m file=map.txt sheet=s".into())).unwrap().described, 256 + LINE);
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //! The rules exist for two promises: identical results everywhere, and save
 //! states that contain everything. A cartridge that could break them is refused.
 
-use crate::{meter::{Meter, POINTS, extended}, sections::{LIBRARY_PREFIX, packed}};
+use crate::{contract::{self, ABI}, meter::{Meter, POINTS, extended}, sections::{LIBRARY_PREFIX, packed}};
 use wasm_encoder::{ExportKind, ExportSection, Module, RawSection};
 use wasmparser::{ExternalKind, Operator, Parser, Payload, TypeRef, ValType, Validator, WasmFeatures};
 
@@ -11,8 +11,6 @@ use wasmparser::{ExternalKind, Operator, Parser, Payload, TypeRef, ValType, Vali
 pub const MAX_MEMORY_PAGES: u64 = 256;
 /// Mutable globals are exported under this prefix, so that hosts can save them.
 pub const STATE_GLOBAL: &str = "__state_global_";
-/// Module name of the functions of the console.
-pub const ABI: &str = "console_v0";
 
 /// A module ready to run: a library, or the cartridge itself.
 pub struct Prepared {
@@ -80,9 +78,13 @@ fn prepare_module(cart: &[u8], name: &str, libraries: &[&str], limit: u64, count
     let mut has_globals = false;
     let mut code = wasm_encoder::CodeSection::new();
     let mut bodies = 0;
+    let mut types = Vec::new();
     for payload in Parser::new(0).parse_all(cart) {
         let payload = payload.map_err(|e| e.to_string())?;
         let data = |range: &std::ops::Range<u64>| &cart[range.start as usize..range.end as usize];
+        if let Payload::TypeSection(section) = &payload {
+            types = section.clone().into_iter_err_on_gc_types().collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+        }
         match &payload {
             Payload::TypeSection(section) if counted => {
                 let (count, types) = meter.read_types(section.clone().into_iter_err_on_gc_types()).map_err(|e| e.to_string())?;
@@ -99,10 +101,12 @@ fn prepare_module(cart: &[u8], name: &str, libraries: &[&str], limit: u64, count
             Payload::ImportSection(imports) => {
                 for import in imports.clone().into_imports() {
                     let import = import.map_err(|e| e.to_string())?;
-                    if !matches!(import.ty, TypeRef::Func(_)) {
+                    let TypeRef::Func(ty) = import.ty else {
                         return Err(format!("import \"{}.{}\": only functions can be imported", import.module, import.name));
-                    }
-                    if import.module != ABI && !libraries.contains(&import.module) {
+                    };
+                    if import.module == ABI {
+                        contract::check(import.name, &types[ty as usize])?;
+                    } else if !libraries.contains(&import.module) {
                         return Err(format!("the cartridge needs \"{}.{}\", which this console does not provide", import.module, import.name));
                     }
                     meter.imports.push(import.module == ABI);
@@ -320,15 +324,16 @@ mod tests {
 
     #[test]
     fn only_the_console_and_the_packed_libraries_can_be_imported() {
-        let importing = |from: &str| {
+        let importing_one = |from: &str, function: &str| {
             let mut module = Module::new();
             let mut types = TypeSection::new();
             types.ty().function([], []);
             module.section(&types);
-            module.section(ImportSection::new().import(from, "thing", EntityType::Function(0)));
+            module.section(ImportSection::new().import(from, function, EntityType::Function(0)));
             module.section(ExportSection::new().export("init", ExportKind::Func, 0));
             module.finish()
         };
+        let importing = |from: &str| importing_one(from, "stop_music");
         let with_library = |from: &str, library: &[u8]| {
             let mut wasm = importing(from);
             let mut section = Vec::new();
@@ -337,6 +342,7 @@ mod tests {
             wasm.append(&mut section);
             prepare(&wasm, true).map(|modules| modules.len())
         };
+        let refused = |function: &str| prepare(&importing_one(ABI, function), true).err().unwrap();
         let plain = importing(ABI);
         assert!(prepare(&plain, true).is_ok());
         assert_eq!(with_library("voxel", &plain), Ok(2));
@@ -344,6 +350,10 @@ mod tests {
         for from in ["voxel", "console_v9", "toString", "constructor", "__proto__", ""] {
             assert!(prepare(&importing(from), true).err().unwrap().contains("does not provide"), "{from}");
         }
+        // No function of the console has these names, or this one has other numbers.
+        assert_eq!(refused("fly"), "the cartridge needs \"console_v0.fly\", which this console does not provide");
+        assert!(refused("sprite").ends_with("it was removed in Fablecart 0.3.0, build the game again with a newer console"));
+        assert!(refused("clear").contains("\"console_v0.clear\" with other numbers"));
         // A library only sees the console.
         assert!(with_library("voxel", &importing("voxel")).unwrap_err().starts_with("library \"voxel\": "));
     }

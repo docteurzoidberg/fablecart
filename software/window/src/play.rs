@@ -2,7 +2,7 @@
 
 use crate::{Args, menu::Stage, states::States, game::{link::Link, wire::{Answer, PICTURE_BYTES, Request}}, measures::Measures, pace::Pace, record::Recorder, saves, screen::Screen, speaker::Speaker, translated::Translated};
 use console_core::{BLOCK, TURNS_PER_SECOND, shell::{Act, Shell}};
-use std::{error::Error, fs, path::{Path, PathBuf}, time::{Duration, Instant}};
+use std::{collections::hash_map::RandomState, error::Error, fs, hash::{BuildHasher, Hasher}, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 /// Frames that what opens the menu must be held to stop the game.
 const HELD: u32 = TURNS_PER_SECOND;
@@ -105,6 +105,11 @@ struct Player<'a> {
     since: u32,
 }
 
+/// Another number each time: the standard library draws the keys of its tables from the system.
+fn any_seed() -> u32 {
+    RandomState::new().build_hasher().finish() as u32
+}
+
 impl<'a> Player<'a> {
     /// Asks the game process. `None` when the player left meanwhile.
     fn ask(link: &mut Link, request: &Request, screen: &mut Screen) -> Result<Option<Answer>, String> {
@@ -135,14 +140,15 @@ impl<'a> Player<'a> {
             recorder.found(save);
         }
         // A recording says who plays: with it, the game is the same for everybody.
-        let (languages, devices) = match &args.script {
-            Some(script) => (script.language.clone().unwrap_or_default(), script.devices(0)),
-            None => (screen.languages(), screen.devices(players)),
+        let (languages, devices, seed) = match &args.script {
+            Some(script) => (script.language.clone().unwrap_or_default(), script.devices(0), script.seed),
+            None => (screen.languages(), screen.devices(players), any_seed()),
         };
-        let Some(answer) = Self::ask(&mut link, &Request::Start { save, languages, devices }, screen)? else { return Ok(None) };
+        let Some(answer) = Self::ask(&mut link, &Request::Start { save, languages, devices, seed }, screen)? else { return Ok(None) };
         let Answer::Started(language) = answer else { return Err(wrong()) };
         if let Some(recorder) = &mut recorder {
             recorder.speaks(&language);
+            recorder.starts(seed);
         }
         Ok(Some(Self {
             args, link, players, place, states, title, recorder,

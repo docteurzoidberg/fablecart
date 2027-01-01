@@ -3,7 +3,9 @@
 # États sauvegardés
 
 Un état fige toute la console, pour revenir en arrière et rejouer. À ne pas confondre avec la sauvegarde du joueur
-([memory.md](memory.fr.md)). Code : `software/core/src/state.rs`.
+([memory.md](memory.fr.md)).
+
+Code : `software/core/src/state.rs`.
 
 | Élément | Valeur | État |
 |---|---|---|

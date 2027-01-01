@@ -11,7 +11,7 @@
   the whole cross, and `language()` one of the `languages=` of `cart.txt`. `save(&str)` keeps a text of your own, `load()` gives it back.
 - It needs Rust on this computer. When it is missing, `new` and `build` say what to install: **ask the player first**, or propose TypeScript, which needs nothing.
 - Sounds are in `game/sounds.txt`, included with `include_str!("../sounds.txt")`.
-- The standard library is there, without files, threads, clock or network. Use `random` of the SDK, never a crate. A panic stops the game
+- The standard library is there, without files, threads, clock or network. `random(6)` of the SDK is a random integer from 0 to 5: no crate is needed. A panic stops the game
   with its message and line. Overflows wrap in release mode, and indexes out of range panic.
 - `sdk/voxel.rs` is an optional library for landscapes seen from above ground, and for objects made of cubes that stand in them (ships,
   trees, explosions). It is described in `sdk/voxel.d.ts`, with names such as `drawModel` for `draw_model`: copy `sdk/voxel.rs` to `game/src/` and add

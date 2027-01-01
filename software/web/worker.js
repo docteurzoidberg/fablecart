@@ -38,8 +38,9 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
   // A replay is the same for everybody: only its script says who plays.
   const replays = frames > 0 || live > 0;
   if (replays) console_.loadScript(script);
-  await guarded("init", () => console_.init(save, replays ? {} : { languages, devices }));
-  postMessage({ type: "language", language: console_.language });
+  const [seed] = crypto.getRandomValues(new Uint32Array(1));
+  await guarded("init", () => console_.init(save, replays ? {} : { languages, devices, seed }));
+  postMessage({ type: "conditions", language: console_.language, seed });
   const context = canvas.getContext("2d");
   const show = () => context.putImageData(new ImageData(console_.pixels(), WIDTH, HEIGHT), 0, 0);
 
@@ -71,10 +72,11 @@ async function start({ core, cart, script, frames, canvas, state, saveAt, speake
       }
       const begin = performance.now();
       await guarded(`update, frame ${frame}`, () => console_.scriptFrame());
+      // The hash needs the picture: drawing it is part of the time.
+      hashes.push(console_.hash());
       const spent = performance.now() - begin;
       slowest = Math.max(slowest, spent);
       busy += spent;
-      hashes.push(console_.hash());
       points.push(console_.points);
       turns.push(passTurns());
       times.push(spent);

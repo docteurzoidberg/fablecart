@@ -15,6 +15,11 @@
 - Each library has its own memory, taken from these 16 MB. It does not exceed the maximum that the library declares, and the game
   receives the rest (✓).
 - A TypeScript game has 12 MB out of the 16: the rest is used by the engine (✓).
+- What [sprites.txt](pictures.md) describes has its own limits, and so does what a game writes with [log](cpu.md): a small file never fills the computer of the player (✓).
+
+In a page, the console itself takes 256 MB at most, files of the game and states included: 20 MB at most for our games (✓).
+
+Code: this maximum is in `software/core/build.rs`, with its measures.
 
 ## Player save
 

@@ -197,6 +197,7 @@ def gather(system: str, programs: dict[str, Path]) -> Path:
         "sdk/typescript/cart-sdk.d.ts": TYPESCRIPT / "sdk/cart-sdk.d.ts",
         "sdk/rust/lib.rs": SOFTWARE / "languages/rust/src/lib.rs",
         "sdk/rust/voxel.rs": VOXEL / "rust/voxel.rs",
+        **{f"sdk/docs/{file.name}": file for file in (ROOT / "docs/spec").glob("*.md") if not file.name.endswith(".fr.md")},
         "player/console_core.wasm": SOFTWARE / "build/console_core.wasm",
         "icon.png": ROOT / "assets/icon/fablecart-256.png",
         "LICENSE": ROOT / "LICENSE",

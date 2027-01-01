@@ -7,7 +7,7 @@ description: Add, change or remove a function of the contract between the games 
 
 A new function is something that games can use: the next version is then 0.x.0, and not 0.1.x (skill `console-release`). Tell the user before starting.
 
-A function lives in seven places. Forgetting one gives a console that works in one host and not in the other.
+A function lives in eight places. Forgetting one gives a console that works in one host and not in the other.
 
 | Order | File | To do |
 |---|---|---|
@@ -18,13 +18,14 @@ A function lives in seven places. Forgetting one gives a console that works in o
 | 5 | `software/languages/rust/src/lib.rs` | declaration, and a Rust wrapper if it takes a pointer |
 | 6 | `software/languages/typescript/engine/runtime.c` | `ABI(…)`, `JS(…)`, then the `SDK` table |
 | 7 | `software/languages/typescript/sdk/cart-sdk.d.ts` | declaration and comment: this is the documentation that the agent reads |
+| 8 | `software/core/src/contract.rs` | name and types: a cartridge that imports anything else is refused before it starts. `cargo test -p native --test points` and `tools/check_spec.py` compare this list with the host |
 
 The comments of `software/languages/rust/src/lib.rs` are the documentation of the agent in Rust: same care. If the function changes the way of
 working, correct `software/command/templates/common/AGENTS.md` too. A call without a visible effect is reported by
 `Console::warn`, once: nothing helps an agent more.
 
 Then the sheet of `docs/spec/`, in both languages and in the same commit: `tools/check_spec.py` refuses a function that is
-missing, in excess, or with another number of arguments. A new constant is added to its `CONSTANTS` list.
+missing, in excess, or with another number of arguments. The agent of a player reads this sheet too, in `sdk/docs/`: write it for them, and keep the places of our code in the "Code: " paragraphs. A new constant is added to its `CONSTANTS` list.
 
 In the page, the functions that take a block are in `abiFor`: each module reads and writes its own memory. The same function
 therefore serves the game and its libraries.
@@ -62,6 +63,10 @@ A function that takes a name or options for scripts goes in `NAME.js`, beside `N
 - **An absurd argument does nothing** (core, which must never panic) **or gives a clear error** (SDK). Try `i32::MIN`,
   `i32::MAX`, NaN and infinity. The agent that writes a game corrects itself thanks to the message: name the wrong argument and
   the accepted values.
+- **A few bytes must never make millions.** What a file describes is counted in `Source` (`sprites_text.rs`) before it takes any memory, what a game writes in `write_log`. The core has 256 MB in a page
+  (`software/core/build.rs`), and no limit in a program: a new thing that a game can keep needs its own. Trial: the cartridge `software/tests/carts/greedy`.
+- **The depth of calls** must stop a TypeScript game by its engine (`STACK_LIMIT` in `runtime.c`), at the same call in every host: below what Chromium and the native host accept. Measured on
+  2027-01-01: 777 calls in the three, where 512 KB gave 500 to 1557.
 - **A counter that never stops ends up overflowing** (a sound held for an hour): take the remainder before multiplying, and
   bound what `read` accepts. Reset what is finished, otherwise reading a state back refuses it.
 - **A function that can fail for several reasons** returns -1 and leaves its message in `last_error`: the SDK throws it with the

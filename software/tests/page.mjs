@@ -75,6 +75,19 @@ async function pauses() {
       await wait(200);
     }
 
+    // On the keyboard alone, nothing tells the page again what is held: the pause must not remember it.
+    await page.run("window.allPads = navigator.getGamepads; navigator.getGamepads = () => []");
+    for (const code of ["Enter", "ShiftRight"]) await page.key("keydown", code);
+    await until(paused);
+    for (const code of ["Enter", "ShiftRight"]) await page.key("keyup", code);
+    await click("#frame");
+    await until(async () => !(await paused()));
+    await wait(1500);
+    check("START and SELECT on the keyboard pause the game once", !(await paused()));
+    await page.run("navigator.getGamepads = window.allPads");
+    if (await paused()) await click("#frame");
+    await until(async () => !(await paused()));
+
     await press("Escape");
     await until(paused);
     await page.key("keydown", "KeyX");

@@ -43,9 +43,9 @@ Code: `software/core/src/lib.rs` and `planes.rs`.
 | Tile plane | from 1 to 256 columns and rows, tiles of 8 or 16 pixels, repeats forever | ✓ |
 | Tile | an image, can be flipped horizontally and vertically | ✓ |
 | Scrolling | horizontal and vertical, by the pixel | ✓ |
-| Scrolling per line | a horizontal offset for each of the 240 lines, kept until the next change | ✓ |
+| Scrolling per line | a horizontal offset for each of the 240 lines, added to the scrolling, kept until the next change; without effect while the plane has a rotation or is a floor | ✓ |
 | Rotation and zoom | any scrolling plane, zoom from 1/64 to 64 | ✓ |
-| Floor in perspective | any scrolling plane, with position, direction, height and horizon line | ✓ |
+| Floor in perspective | any scrolling plane, with position, direction, height of the camera (1 to 1024 pixels of the map) and horizon line | ✓ |
 
 Angles: in degrees, clockwise. For a plane, the angle is that of the **camera** (90: the right of the map is at the top). For a
 sprite, the image itself turns.
@@ -61,7 +61,7 @@ places its sprites itself with this formula.
 | Duration | one frame: the game asks for them again at every `update` | ✓ |
 | Priority | the number of the plane just behind the sprite, 3 by default | ✓ |
 | Order | with the same priority, the last one requested is in front | ✓ |
-| Effects | flips, rotation and zoom around the center or another point, other colors | ✓ |
+| Effects | flips, rotation and zoom (64 at most) around the center or another point, other colors | ✓ |
 | Collisions | not provided by the chip, left to the game | ○ |
 
 ## Drawing
@@ -72,25 +72,29 @@ cell of 4 pixels per character: capitals, small letters, accents of western Euro
 in UTF-8. Accents take the 2 lines above `y`, tails the line below the letter. A character that is missing from the font shows a full
 block, and the console says so in the log. A game can bring its own fonts: see [pictures.md](pictures.md).
 
+## Values that do not exist
+
+A color outside of 0 to 255, a plane outside of 0 to 4, a line outside of the screen, an unknown flip, origin, image, list of colors or button: the call does nothing, and a warning
+names the function and the value, in the report of `fablecart run` and in the page of the author (✓). It never stands for another value. Two cases are not mistakes: what is drawn outside of the
+screen, or read and written outside of a map, is ignored without a word; and a measure that is too large, such as a zoom, a height or a volume, takes the nearest value allowed.
+
 ## Contract functions
 
 | Function | Role |
 |---|---|
 | `set_color(index, rgb)` | changes a color |
 | `load_image(image, w, h, ptr, len)` | loads an image, one byte per pixel; returns 0 if it is refused |
-| `sprite(image, x, y, flags)` | shows an image; 1 flips it horizontally, 2 vertically |
-| `sprite_ex(image, x, y, flags, priority, angle, zoom)` | the same with every setting |
 | `image_size(image)` | width in the low 16 bits, height above; 0 if the image does not exist |
 | `read_image(image, ptr, len)` | copies the pixels of an image into the memory of the module; returns their number, or -1 |
-| `draw_pixels(x, y, w, h, ptr, len)` | copies a block into the chosen plane, color 0 included; returns 0 if it is refused |
+| `draw_pixels(x, y, w, h, ptr, len)` | copies a block of 320×240 at most into the chosen plane, color 0 included; returns 0 if it is refused |
 | `plane_off(plane)`, `plane_bitmap(plane)` | turns a plane off, or makes it a picture |
 | `plane_tiles(plane, columns, rows, size)` | makes it a tile map; returns 0 if it is refused |
 | `set_map(plane, ptr, len)` | fills the map, 16 bits per cell, -1 for an empty cell |
 | `set_tile(plane, column, row, image, flags)`, `tile(plane, column, row)` | writes or reads a cell |
-| `scroll(plane, x, y)`, `scroll_line(plane, line, offset)` | scrolling of the plane, or of a single line |
+| `scroll(plane, x, y)`, `scroll_line(plane, line, offset)` | shows the plane from its pixel (x, y), and cancels `transform` and `floor`; or shifts a single line |
 | `transform(plane, x, y, angle, zoom)` | rotation and zoom, the point (x, y) at the center of the screen |
 | `floor(plane, x, y, angle, height, horizon)` | floor in perspective |
 | `draw_to(plane)`, `clear(color)`, `rect(x, y, w, h, color)`, `text(ptr, len, x, y, color)` | drawing |
 
-The three functions on pixels (`image_size`, `read_image`, `draw_pixels`) are mostly for libraries. They exist in Rust; in
+Sprites are shown by `sprite_full`, in [pictures.md](pictures.md). The three functions on pixels (`image_size`, `read_image`, `draw_pixels`) are mostly for libraries. They exist in Rust; in
 TypeScript they are not offered, being too slow pixel by pixel (○).

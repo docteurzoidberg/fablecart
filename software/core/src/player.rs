@@ -5,7 +5,7 @@
 use crate::{Console, PLAYER_BITS, card::{CARD, MAX_PLAYERS}, mouse::{CLICK, RIGHT_CLICK}};
 
 /// Four directions with one name, only for `button_name`.
-const CROSS: u32 = 14;
+pub const CROSS: u32 = 14;
 
 /// What a player holds. The first gamepad of a player comes before the keyboard.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -113,10 +113,11 @@ impl Console {
 
     /// `button` is a number of `button`, or 14 for the whole cross. Never longer than 8 characters.
     pub fn button_name(&mut self, button: i32) -> &'static str {
-        self.check_player(button);
-        let Ok(button) = u32::try_from(button) else { return "" };
-        let (player, button) = (button / PLAYER_BITS, button % PLAYER_BITS);
-        let Some(device) = self.devices.get(player as usize) else { return "" };
+        if !self.known_button("button_name", button) {
+            return "";
+        }
+        let (player, button) = (button as u32 / PLAYER_BITS, button as u32 % PLAYER_BITS);
+        let device = self.devices[player as usize];
         match button {
             CLICK if player == 0 => "CLICK",
             RIGHT_CLICK if player == 0 => "R CLICK",

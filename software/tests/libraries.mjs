@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { check, checkSameFrames, checkStates, checkStops, file, finish, native } from "./hosts.mjs";
+import { check, checkSameFrames, checkStates, checkStops, file, broken, finish, native } from "./hosts.mjs";
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const INPUTS = "voxel.inputs";
 const OBJECTS = "objects.inputs";
@@ -31,6 +31,8 @@ try {
 
   const build = spawnSync(join(ROOT, "cart.sh"), [join(ROOT, "carts/bad-call"), file("bad-call")], { encoding: "utf8" });
   check("wrong library calls are found by the types", build.status !== 0 && ["main.ts:4:3", "main.ts:5:10"].every((p) => build.stderr.includes(p)), build.stderr.trim());
+} catch (error) {
+  broken(error);
 } finally {
   finish();
 }

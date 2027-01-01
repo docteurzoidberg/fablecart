@@ -4,6 +4,54 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-01 — plan-contract-freeze CF6
+
+- **Collection** : `software/tests/published/`, dans le dépôt (décision de l'utilisateur, 2027-01-01) : les onze `.wasm` téléchargés du site, 22 fichiers de boutons, et `fingerprints.json` (21 Ko). 12 Mo en tout.
+- **Essai** : `software/tests/published.mjs`, lancé par `tools/check.sh`. Images et sons d'un côté, coûts et tours de l'autre, une empreinte pour 250 images : un échec dit où regarder. 22 parties, 125 026 images, dans les deux hôtes, en 5 min 45. `--add` n'écrit que les empreintes absentes.
+- **Preuve** : un pixel changé dans l'image 700 fait échouer les trois jeux essayés (Swarm, Airship, Cat Burglar), dans les deux hôtes, avec « frames 500 to 749 ». Cœur remis en état, identique octet par octet.
+- **Empreintes** : les mêmes que celles relevées à la fin de CF5, donc aux coûts définitifs.
+- **Trouvé en chemin** : un essai qui plantait en route finissait en réussite, car `finish` arrête le programme dans un `finally`. Six essais corrigés (`broken`), tous rejoués : aucun ne cachait de problème. Le délai du navigateur dépend maintenant du nombre d'images.
+- **Site** : sa session a déjà préparé la 0.3.0 (maximum du cœur, `memory_full`, retrait de `sprite` et `sprite_ex`), essayée avec une copie de notre cœur. La prévenir à la publication, ou si le cœur, les messages ou la liste des fonctions changent.
+
+## 2027-01-01 — plan-contract-freeze CF5
+
+- **Fonctions** : la liste est dans `software/core/src/contract.rs` (66 noms et leurs types). Une fonction inconnue, ou appelée avec d'autres nombres, est refusée au contrôle dans les deux hôtes et par `prepare_cart`, donc aussi par le site. Avant, la page acceptait de mauvais types que le natif refusait. Un essai natif importe toute la liste ; `check_spec.py` compare les noms.
+- **Trous trouvés** : les images (4 Mo), les sons (2 Mo) et la sauvegarde (64 Ko) avaient déjà une limite, pas les descriptions. Une planche de 1024×1024 coupée en 1×1, 1 Mo qui se compresse en 1 Ko, faisait un million d'images ; un même PNG nommé par mille lignes était copié mille fois. Limites : 1 Mo de texte par jeu, 16 Mo ouverts par un fichier d'images, 524 288 choses décrites. Comptées avant de prendre la mémoire.
+- **Écrits** : `log` 64 Ko par image, `watch` 64 Ko, 4096 événements de son par image, 4 Mo de messages par rapport, avertissement coupé à 500 octets.
+- **Maximum du cœur** : 4096 pages (256 Mo), dans `core/build.rs`. Mesuré dans Node, états compris : de 3 à 19 Mo pour les onze jeux publiés (205 pages au plus, 299 pour la page complète du Benchmark), 232 Mo pour une cartouche qui prend tout ce qu'elle peut. Mémoire pleine : l'export `memory_full` permet un message clair. Valeur donnée à la session du site, qui écrivait déjà 4096 elle-même et devra accepter un cœur qui la déclare.
+- **Profondeur des appels** : un jeu TypeScript s'arrêtait après 500 à 600 appels en natif, 1250 dans Chromium, 1557 dans Firefox. Pile du moteur ramenée de 512 à 256 Ko, pile native portée à 1 Mo : 776 appels dans les trois, avec la ligne de l'erreur. Le programme de Windows reçoit 8 Mo de pile (1 Mo par défaut), option vérifiée dans `fablecart.exe`, à essayer sur un vrai Windows avec les archives de la 0.3.0. En C : 33 000 appels en natif, 6000 dans Chromium, 86 000 dans Firefox ; la fiche promet 1000. Écart gardé : `JSON.parse` de milliers de listes imbriquées dépasse la pile, avec un message clair.
+- **Essais** : cartouches `greedy`, `deep`, `deep-ts` ; onze jeux publiés rejoués, mêmes images qu'avant CF3, seul le son de trois parties change, comme après CF4.
+- **Test instable, sans lien avec CF5** : `a_refusal_before_the_end_of_the_file_is_read` (`software/net`, inchangé depuis la 0.2.0) échoue dans 3 passages sur 30 avec « Peer disconnected » : l'explication d'un refus envoyée avant la fin du fichier est parfois perdue. Jamais reproduit sous `strace` (80 passages), cause non trouvée. À régler avant la vérification complète de CF7.
+- **Pour les notes de la 0.3.0** : un jeu TypeScript reconstruit peut s'appeler 776 fois au lieu de 1250 dans Chromium, et au lieu de 500 dans la fenêtre.
+
+## 2027-01-01 — plan-contract-freeze CF4
+
+- Mesures sur l'uConsole (natif, Chromium, Firefox, sans fenêtre ; temps bruts dans l'archive locale), coût choisi sur l'hôte le plus lent, à 2 points par nanoseconde au moins, comme les autres.
+- Dessin des sprites agrandis sans angle : chaque colonne et chaque ligne cherche sa place dans l'image une seule fois. Mêmes pixels que le dessin tourné sur 6000 cas. Par pixel : 2,9 à 4,1 ns contre 9,7 ns en natif. Coût : 12 points par pixel du cadre (42 avant) ; tourné, toujours 42.
+- Fonctions comptées : 1000, puis 1 point par octet, pour `resource_read`, `load`, `plane_tiles` (2 octets par case) et `plane_bitmap` (76 800) ; `play_music` 3000.
+- Trouvé en mesurant : `load` copiait la sauvegarde deux fois en natif (104 µs pour 64 Ko, 16 maintenant), et `plane_bitmap` redemandait sa mémoire au système à chaque appel (197 µs, 18 maintenant). Dans la page, chaque lecture d'un fichier le copiait en entier : il n'est demandé qu'une fois.
+- Outil : en mode rapide, les temps de la page ne comptaient plus le dessin depuis que l'image est faite à part ; `worker.js` corrigé. Onze essais de plus dans `tools/speed` ; `add_file.py` donne un fichier à la cartouche des essais.
+- Jeux publiés, avant et après : 125 026 images identiques. Charge moyenne : Voxel Strike 71 à 67 % (images au-dessus de 100 % : 125 à 53), Small Time 70 à 68 % (30 à 9), Swarm 153 à 145 %, les autres presque inchangés ; aucun jeu n'est plus lourd de plus de 1 point.
+- Le son de trois parties sur 22 se décale après la première image où le jeu attend moins (Swarm, Voxel Strike) : l'empreinte ordinaire mêle image et son. Pour CF6, prendre les empreintes avec les coûts définitifs.
+- Scènes de `demos/benchmark` remplies de nouveau (`amounts.ts`).
+
+## 2027-01-01 — plan-contract-freeze CF3
+
+- Cœur : couleurs (0 à 255, `set_color` aussi 0xffffff au plus), plans, priorités, lignes de `scroll_line`, retournements, origines, images de `set_tile` et `set_map`, listes de couleurs, zoom d'un texte, boutons, parties de la souris : hors limites, rien ne se passe et `warn` nomme la fonction et la valeur. `cursor` et `show_map` rendent une erreur.
+- Restent sans avertissement : ce qui est dessiné hors de l'écran, les cellules hors d'une carte. Les mesures sans limite (zoom, hauteur du sol, volume, pan, mélange de palettes) prennent la valeur permise la plus proche : c'est écrit dans la fiche `video.md`.
+- `sprite` et `sprite_ex` retirées du cœur, des deux hôtes et de la page ; en Rust, `sprite` est une fonction du SDK sur `sprite_full`. TypeScript n'a jamais utilisé les deux. Nouveaux messages avec la ligne dans `setMap`, `loadPixels` et la priorité de `sprite`.
+- Essais : `tests/carts/impossible` (C) appelle chaque fonction avec des valeurs impossibles, joué par `compare.mjs` : mêmes images, même travail et mêmes états dans les deux hôtes. Les onze fichiers publiés, téléchargés du site, joués avec les 22 parties de leurs tests (125 026 images) avant et après : empreintes et points identiques.
+- Site : ses jeux sont rejoués avec la dernière console de leur série. La version qui retire ces fonctions doit donc ouvrir une série (0.3.0), jamais 0.2.x. À dire dans les notes de version : un jeu en Rust de la 0.2.x qui appelle `sprite` ou `sprite_ex` est à reconstruire, `sprite_ex` devient `sprite_with`.
+- Mémoire (CF5) : le site écrit déjà un maximum de 4096 pages dans `console_core.wasm` et s'arrête si le cœur en déclare un. Lui donner la valeur en pages avant la version.
+
+## 2027-01-01 — plan-contract-freeze CF2
+
+- Départ du hasard : `Console::insert_seed(u32)`, 0 = départ habituel. La fenêtre et la page le tirent au lancement d'une vraie partie ; les enregistreurs écrivent `seed N`. `run` et `test` gardent le départ fixe, sauf une ligne `seed N` ou `--press "seed 2; 30 a"`.
+- Essais ajoutés : `typescript.mjs` (`seed.inputs`, mêmes images dans les deux hôtes, toutes différentes du départ habituel), `live.mjs` (deux vraies parties dans la page, chaque enregistrement redonne son nombre), `window.mjs` (deux parties différentes, partie avec `seed` rejouée à l'identique). Tests des onze jeux et démos réussis.
+- Voxel Strike avait son propre générateur : passé à `random` de la console, parties des tests enregistrées de nouveau. Il attend 12 tours sur 16 700 images, tous au chargement. Benchmark garde son générateur.
+- Fiches : copiées en anglais dans `sdk/docs/` par `fablecart new` et `renew`, sans les paragraphes « Code: » ; tableau dans `AGENTS.md` ; `check_spec.py` refuse une fiche qui renvoie à un fichier du dépôt ; `command.mjs` contrôle les liens et le tableau.
+- Relecture des fiches contre le code : hauteur de `floor` (1 à 1024) et sa formule, `scroll_line` sans effet pendant `transform` et `floor`, zoom d'un sprite (64 au plus), taille de `draw_pixels`, fréquence de `load_sample` (1000 à 48 000), `last_error` (sons et images) manquaient ; connexion et publication sur le site encore notées comme non ouvertes.
+
 ## 2027-01-01 — plan-prototypes P9
 
 Page des démos de GitHub Pages retirée (accord de l'utilisateur). La branche `gh-pages` ne contient plus qu'une petite page qui envoie chaque ancien lien vers le même jeu sur le site, et le reste vers la liste des jeux ; essayée dans Chromium sur six adresses. Ancien contenu de la branche : commit `99f8a45`. `play/version.txt` y reste exprès : une ancienne page gardée par un navigateur le lit, voit une autre version et se recharge.

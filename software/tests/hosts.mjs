@@ -38,9 +38,10 @@ export function native(file, inputs, ...extra) {
 
 /** Runs a cartridge in a fresh browser. `cart` is a name or a path of the test server. */
 export async function browser(cart, inputs, extra = "") {
+  const patience = Math.max(30, FRAMES / 50);
   const result = new Promise((resolve, reject) => {
     deliver = resolve;
-    setTimeout(() => reject(new Error("the browser did not answer in 30 s")), 30_000).unref();
+    setTimeout(() => reject(new Error(`the browser did not answer in ${patience} s`)), patience * 1000).unref();
   });
   const frames = extra.includes("&listen=") ? "" : `&frames=${FRAMES}`;
   const url = `http://localhost:${server.address().port}/?cart=${cart}${frames}${inputs ? `&inputs=${inputs}` : ""}${extra}`;
@@ -118,6 +119,9 @@ export async function checkStates(name, file, cart, inputs) {
   check(`${name}, browser state in native`, webToNative.ok && same(webToNative.hashes), webToNative.message.split("\n").at(-1));
   check(`${name}, same file in both hosts`, readFileSync(webFile).equals(readFileSync(stateFile)));
 }
+
+/** For the `catch` of a test: `finish` ends the program, and an error that nobody caught would be a success. */
+export const broken = (error) => check("the test itself", false, error.stack);
 
 export function finish() {
   server.close();

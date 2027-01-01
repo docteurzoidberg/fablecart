@@ -15,6 +15,8 @@ pub struct Places {
     pub sdk: PathBuf,
     pub rust_sdk: PathBuf,
     pub rust_voxel: PathBuf,
+    /// The reference sheets of the console, in English.
+    pub sheets: PathBuf,
     pub libraries: PathBuf,
     pub templates: PathBuf,
     /// The page that plays a game, and the core that it loads.
@@ -35,6 +37,7 @@ impl Places {
             sdk: root.join("sdk/typescript"),
             rust_sdk: root.join("sdk/rust/lib.rs"),
             rust_voxel: root.join("sdk/rust/voxel.rs"),
+            sheets: root.join("sdk/docs"),
             libraries: root.join("libraries"),
             templates: root.join("templates"),
             page: root.join("player"),
@@ -54,6 +57,7 @@ impl Places {
             sdk: typescript.join("sdk"),
             rust_sdk: software.join("languages/rust/src/lib.rs"),
             rust_voxel: software.join("libraries/voxel/rust/voxel.rs"),
+            sheets: software.join("../docs/spec"),
             libraries: software.join("build/libraries"),
             templates: software.join("command/templates"),
             page: software.join("web"),

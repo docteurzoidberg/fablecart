@@ -8,8 +8,8 @@
 |---|---|---|
 | TypeScript, JavaScript | types checked then erased, code run by QuickJS embedded in the cartridge | ✓ |
 | Rust | compiled to WebAssembly | ✓ |
-| C, C++ | compiled to WebAssembly | ◐ step P11 |
-| Lua, Python | embedded interpreter: Lua, MicroPython | ◐ step P11 |
+| C, C++ | compiled to WebAssembly | ◐ later |
+| Lua, Python | embedded interpreter: Lua, MicroPython | ◐ later |
 | Kotlin, Java | ruled out | decision of 2026-12-28 |
 
 ### What to install
@@ -20,9 +20,9 @@ TypeScript is the recommended language: nothing to install besides the console.
 |---|---|---|
 | TypeScript, JavaScript | nothing: the engine is compiled beforehand, the type checker comes with the console; no Node | ✓ |
 | Rust | `rustup` and the target `wasm32-unknown-unknown`; no `emsdk`, no C compiler. `fablecart new` and `build` say what is missing | ✓ |
-| Rust, without installing it | a Docker image, as small as possible | ◐ after v0, `plans/plan-toolchains.md` |
-| C, C++ | `wasi-sdk` or `emsdk` | ◐ step P11 |
-| Lua, Python | nothing: embedded interpreter | ◐ step P11 |
+| Rust, without installing it | a Docker image, as small as possible | ◐ after v0 |
+| C, C++ | `wasi-sdk` or `emsdk` | ◐ later |
+| Lua, Python | nothing: embedded interpreter | ◐ later |
 
 The console is downloaded ready to use for Linux and Windows on x86-64 and ARM 64 bits, and for Mac with an Apple or an Intel processor (✓, see [agent-tools.md](agent-tools.md)).
 
@@ -31,8 +31,8 @@ The console is downloaded ready to use for Linux and Windows on x86-64 and ARM 6
 | Item | Value | State |
 |---|---|---|
 | Files | `game/src/main.ts`, which exports `init` and `update`, and those it imports with their extension | ✓ |
-| Functions | module `cart-sdk`, described in `software/languages/typescript/sdk/cart-sdk.d.ts` | ✓ |
-| Memory | 12 MB for the game, 512 KB of stack | ✓ |
+| Functions | module `cart-sdk`, described in `cart-sdk.d.ts`, in the folder `sdk/` of the game | ✓ |
+| Memory | 12 MB for the game; calls inside each other have a limit, see [cpu.md](cpu.md) | ✓ |
 | Refused syntax | the one that produces code: `enum`, `namespace` | ✓ |
 | Absent | DOM, `fetch`, timers, npm packages | ✓ |
 | Clock and randomness of JavaScript | replaced by those of the console, so they can be replayed | ✓ |
@@ -74,7 +74,9 @@ old game.
 | `voxel` | landscape to fly over, from a 256×256 height map: smooth ground, or cubes of 2 to 16 cells (`blocks`), plain or with textures; no caves or overhangs. Objects made of cubes, turned in every direction, hidden by the ground and by each other: the `model` lines of the picture files (`drawModel`), what the game computes or breaks (`drawModelImage`), single cubes (`drawCube`) | 43 KB | ✓ trial |
 | 3D | triangles | | ◐ |
 
-The functions of `voxel` are described in `software/libraries/voxel/typescript/voxel.d.ts`.
+The functions of `voxel` are described in `voxel.d.ts`, in the folder `sdk/` of the game.
+
+Code: `software/libraries/voxel`.
 
 ## Contract functions
 

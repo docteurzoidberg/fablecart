@@ -3,8 +3,9 @@
 # Fichiers d'images
 
 Planches, animations, polices, palettes, listes de couleurs, cartes et modèles en cubes, décrits par les fichiers du jeu : `load_sprites` les charge, puis
-le jeu utilise des noms. Aucun code de découpage. Code : `software/core/src/sprites_text.rs` et `pictures.rs` ; démo en deux
-langages à partir des mêmes fichiers : `software/tests/carts/pictures`.
+le jeu utilise des noms. Aucun code de découpage.
+
+Code : `software/core/src/sprites_text.rs` et `pictures.rs` ; démo en deux langages à partir des mêmes fichiers : `software/tests/carts/pictures`.
 
 ## Le format
 
@@ -64,6 +65,9 @@ texture   red    top=blocks.brick  side=blocks.wall
 - **Textures** : 15 à la fois, de 4×4, 8×8 ou 16×16 pixels par côté de cube. Un côté deux fois plus haut a un second dessin, pour les cubes sous le
   premier. Elles se dessinent telles qu'on les voit d'en haut, avec les 3 couleurs les plus claires de n'importe quelle matière : la librairie assombrit les
   côtés. Sans aucune texture, un paysage reste le même qu'avant (✓).
+- **Limites** (✓) : 1 Mo de texte pour tous les fichiers d'images d'un jeu. Un seul ouvre 16 Mo au plus : les fichiers qu'il nomme, en pixels, les images de ses lignes `image` et
+  les cubes de ses modèles. Les fichiers chargés ensemble décrivent 524 288 choses au plus : une pour chaque image d'une planche, vides comprises, chaque image d'une animation, caractère d'une police
+  et caractère d'une carte, et 16 pour chaque ligne. Une carte a 256 colonnes et lignes au plus. Images, polices et modèles se partagent aussi les [4 Mo de mémoire vidéo](video.fr.md).
 - Le fichier publié n'a aucun commentaire dans ces fichiers, et les compresse, voir [cartridge.md](cartridge.fr.md).
 
 ## Dans le jeu
@@ -100,6 +104,6 @@ texture   red    top=blocks.brick  side=blocks.wall
 | `show_map(plane, name, len)` | fait du plan une carte de tuiles ; rend ses colonnes dans les 16 bits du bas, ses lignes au-dessus |
 | `map_cells(name, name_len, letter, ptr, len)` | écrit la colonne et la ligne, un octet chacune, des cases qui ont ce caractère ; rend leur nombre, ou -1 |
 | `plane_colors(plane, colors)` | montre un plan avec une liste de couleurs, -1 pour ses propres couleurs |
-| `sprite_full(image, x, y, flags, priority, angle, zoom, origin, origin_x, origin_y, colors)` | sprite avec une origine (0 aucune, 1 à 9 dans l'ordre de lecture depuis le coin en haut à gauche, 10 pour un point) et une liste de couleurs, ou -1 |
+| `sprite_full(image, x, y, flags, priority, angle, zoom, origin, origin_x, origin_y, colors)` | montre une image ; `flags` : 1 la retourne horizontalement, 2 verticalement, 3 les deux ; une origine (0 aucune, 1 à 9 dans l'ordre de lecture depuis le coin en haut à gauche, 10 pour un point) et une liste de couleurs, ou -1 |
 | `texture(index, part)` | les textures chargées, une par une, pour les librairies : première des 8 couleurs que l'une couvre (partie 0), numéro de l'image de son dessus (1), de ses côtés (2) ; -1 après la dernière |
 | `text_full(ptr, len, x, y, color, font, zoom, colors)` | texte avec une police du jeu, ou l'habituelle avec -1, agrandi de 1 à 16 fois ; la couleur -1 garde celles des caractères, remplacées par une liste de couleurs ou non (-1) |

@@ -44,12 +44,13 @@ Celles de la souris (✓). Elle reste où la dernière règle l'a mise :
 140-160 uncaptured            # le jeu demande la souris sans l'obtenir, comme après Échap
 ```
 
-Ce que le joueur tient et lit (✓). Sans ces lignes, tout le monde a les noms de la console, et la première langue du jeu : un test donne les mêmes images sur tous les ordinateurs.
+Ce que le joueur tient et lit, et d'où part le hasard (✓). Sans ces lignes, tout le monde a les noms de la console, la première langue du jeu et les mêmes nombres : un test donne les mêmes images sur tous les ordinateurs.
 
 ```text
 language en-GB,fr             # dès le départ : les langues du joueur, la préférée d'abord
 0 device keyboard             # jusqu'au prochain : gamepad, keyboard, xbox, playstation, playstation5 ou nintendo
 300 device 2:xbox             # joueur 2
+seed 12345                    # dès le départ : d'autres nombres au hasard, de 0 (ceux d'habitude) à 4294967295
 ```
 
 Sans fenêtre, un jeu qui demande la souris l'obtient à l'image suivante, sauf pendant `uncaptured`.

@@ -75,7 +75,7 @@ ABI(resource_read) int abi_resource_read(const char *name, size_t name_len, void
 
 #define SDK_MODULE "cart-sdk"
 #define MEMORY_LIMIT (12u << 20)
-#define STACK_LIMIT (512u << 10)
+#define STACK_LIMIT (256u << 10)
 
 static JSRuntime *rt;
 static JSContext *ctx;
@@ -124,6 +124,12 @@ static int read_ints(JSContext *c, int argc, JSValueConst *argv, int count, int 
         out[i] = value >= 2147483647.0 ? INT32_MAX : value <= -2147483648.0 ? INT32_MIN : (int)value;
     }
     return 0;
+}
+
+static int check_plane(JSContext *c, double plane) {
+    if (plane >= 0 && plane <= 4) return 0;
+    JS_ThrowRangeError(c, "plane %g does not exist: use 0 to 3, or WINDOW", plane);
+    return -1;
 }
 
 #define INTS(count, required) int a[count]; if (read_ints(c, argc, argv, count, required, a)) return JS_EXCEPTION
@@ -234,7 +240,7 @@ JS(sprite) {
     if (argc < 3) return JS_ThrowTypeError(c, "sprite needs an image, x and y");
     if (read_ints(c, argc - 1, argv + 1, 2, 2, a)) return JS_EXCEPTION;
     if (argc > 3 && !JS_IsUndefined(argv[3]) &&
-        (read_flips(c, argv[3], &flags) || read_option(c, argv[3], "priority", &priority) ||
+        (read_flips(c, argv[3], &flags) || read_option(c, argv[3], "priority", &priority) || check_plane(c, priority) ||
          read_option(c, argv[3], "angle", &angle) || read_option(c, argv[3], "zoom", &zoom) ||
          read_option(c, argv[3], "since", &since) || read_origin(c, argv[3], &origin, point) ||
          read_colors(c, argv[3], &colors))) return JS_EXCEPTION;
@@ -346,11 +352,6 @@ JS(readModel) {
     return result;
 }
 
-static int check_plane(JSContext *c, int plane) {
-    if (plane >= 0 && plane <= 4) return 0;
-    JS_ThrowRangeError(c, "plane %d does not exist: use 0 to 3, or WINDOW", plane);
-    return -1;
-}
 #define PLANE() if (check_plane(c, a[0])) return JS_EXCEPTION
 
 JS(drawTo) { INTS(1, 1); PLANE(); abi_draw_to(a[0]); return JS_UNDEFINED; }
@@ -399,6 +400,7 @@ JS(setMap) {
         int failed = JS_ToInt32(c, &value, item);
         JS_FreeValue(c, item);
         if (failed) return JS_EXCEPTION;
+        if (value < -1 || value > 1023) return JS_ThrowRangeError(c, "setMap: image %d does not exist, use 0 to 1023, or -1 for an empty cell", value);
         cells[i] = (int16_t)value;
     }
     if (!abi_set_map(a[0], cells, (size_t)count * 2)) return JS_ThrowRangeError(c, "setMap: plane %d is not a tile map with %d cells", a[0], (int)count);
@@ -504,6 +506,7 @@ JS(loadPixels) {
         int failed = JS_ToInt32(c, &value, item);
         JS_FreeValue(c, item);
         if (failed) return JS_EXCEPTION;
+        if (value < 0 || value > 255) return JS_ThrowRangeError(c, "loadPixels: color %d does not exist, use 0 to 255", value);
         pixels[i] = (uint8_t)value;
     }
     if (!abi_load_image(a[0], a[1], a[2], pixels, (size_t)count)) return console_error(c, NULL);

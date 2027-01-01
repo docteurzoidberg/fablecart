@@ -123,8 +123,9 @@ try {
       pause?.start();
     } else if (data.type === "card") {
       welcome(data.card);
-    } else if (data.type === "language") {
+    } else if (data.type === "conditions") {
       recorder?.speaks(data.language);
+      recorder?.starts(data.seed);
     } else if (data.type === "capture") {
       mouse?.want(data.wanted);
     } else if (data.type === "save") {
@@ -200,6 +201,7 @@ try {
       onResume() {
         // What the player pressed to go on is not for the game.
         release();
+        seen = [0, 0];
         worker.postMessage({ type: "buttons", buttons: [0, 0] });
         sent = "0,0";
         worker.postMessage({ type: "resume" });

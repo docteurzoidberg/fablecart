@@ -133,6 +133,39 @@ async function readMessages() {
   }
 }
 
+/** Two games have other random numbers, and each recording gives back its own. */
+async function drawNumbers() {
+  const folder = join(temp, "numbers");
+  cpSync(join(HERE, "tests/carts/duel"), folder, { recursive: true });
+  cpSync(join(HERE, "languages/typescript/sdk"), join(folder, "sdk"), { recursive: true });
+  const card = join(folder, "game/cart.txt");
+  writeFileSync(card, `${readFileSync(card, "utf8").trimEnd()}\ndebug=yes\n`);
+  writeFileSync(join(folder, "game/src/main.ts"), 'import { random } from "cart-sdk";\nexport function init(): void {}\nexport function update(): void { console.log("number", random(1000000000)); }\n');
+  const server = spawn(TOOL, ["play", "--port", "8695"], { cwd: folder });
+  try {
+    const { url } = JSON.parse(await new Promise((resolve) => server.stdout.once("data", (text) => resolve(String(text)))));
+    const first = [];
+    for (const number of [1, 2]) {
+      const page = await openPage(url);
+      const seen = await until(() => page.run("/number \\d+/.exec(document.querySelector('#log').textContent)?.[0]"));
+      // A page where nobody plays is not recorded.
+      await page.key("keydown", "KeyX");
+      await wait(150);
+      await page.key("keyup", "KeyX");
+      await wait(1500);
+      await page.close();
+      await wait(300);
+      const recording = readFileSync(join(folder, `out/played/${number}.inputs`), "utf8");
+      const replay = await replayed(folder, recording);
+      check(`game ${number}: its recording gives the same random numbers`, /^seed \d+$/m.test(recording) && JSON.stringify(replay.log ?? "").includes(seen), `${seen} ${recording} ${JSON.stringify(replay).slice(0, 400)}`);
+      first.push(seen);
+    }
+    check("two games have other random numbers", first[0] !== first[1], first.join());
+  } finally {
+    server.kill();
+  }
+}
+
 let server;
 try {
   cpSync(join(HERE, "tests/carts/duel"), game, { recursive: true });
@@ -172,6 +205,7 @@ try {
   check("the recording is replayed, with the save of the player", replay.ok && replay.warnings.length === 0 && replay.watched.best.first === 7, replay.error ?? JSON.stringify(replay.warnings));
   await playWithMouse();
   await readMessages();
+  await drawNumbers();
 } catch (error) {
   check("the games are played to the end", false, error.message);
 } finally {

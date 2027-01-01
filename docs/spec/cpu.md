@@ -33,19 +33,21 @@ gives every player the same speed (✓).
 | Cost of an instruction | 1 point; 0 for constants, local variables and blocks | ✓ |
 | Heavier ones | reading memory and jumps 2, floats 4, call 10, division and global variable 12, call through a table 14, jump through a table 16, square root 26, call of the console 80, growing the memory 2000 | ✓ |
 | Copying or filling memory | 8 points, then 1 for 2 bytes | ✓ |
-| Drawing | by the pixels really drawn: straight sprite 1000 + 10 per pixel, turned or zoomed 1000 + 42 per pixel of the box around it, plane of tiles 1.3 million, bitmap 0.3 million, plane with `transform` or `floor` 48 per pixel, `drawPixels` 2.5 per pixel, loading an image 9 per pixel | ✓ |
+| Drawing | by the pixels really drawn: straight sprite 1000 + 10 per pixel, zoomed but not turned 1000 + 12 per pixel of the box around it, turned 1000 + 42, plane of tiles 1.3 million, bitmap 0.3 million, plane with `transform` or `floor` 48 per pixel, `drawPixels` 2.5 per pixel, loading an image 9 per pixel | ✓ |
+| Files, save, planes made ready | 1000, then 1 per byte: `resource_read` and `load` by the bytes read, `plane_tiles` 2 bytes per cell, `plane_bitmap` 76,800; `play_music` 3000 | ✓ |
 | Sound | 62,000 for each voice that plays, 45,000 for the echo | ✓ |
 | Load of 100 percent | 20 million points in a frame, 10 ms on the Raspberry Pi CM4 at its full speed. The rest of the 16.7 ms is for the picture, and for a processor that runs slower to save power | ✓ |
 | Exceptions | the functions that an exception leaves lose their points, in the same way everywhere | ✓ |
 
 These costs come from measurements on a Raspberry Pi CM4 (✓). On three complete games, the real time is up to 24% below the count, and on the five scenes of
-`demos/benchmark`, the standard game, a full load takes 10 to 12 ms. Known gaps: memory read in any order over more than 128 KB takes 3 to 9 times longer than
+the demo Benchmark, the standard game, a full load takes 10 to 12 ms. Known gaps: memory read in any order over more than 128 KB takes 3 to 9 times longer than
 counted, and the count cannot see it; a small loop in TypeScript, small rectangles and straight sprites are counted up to twice too high. The count of the current frame is not in save states.
 
 In a native window on the same computer, without any setting, nearly every scene shows all its pictures up to a load of 100 percent, and late pictures become usual from 115.
 The cause is most often a processor that stays at its lowest speed for some seconds, a fault of Linux before 6.12.54 on this machine. Chromium is late earlier, from about 9 ms of work.
 The PC used to write the console can do 9 times what the console allows: an author does not feel there that a game is too heavy, only the load tells it.
-The table is in `software/core/src/meter.rs` for the code, and in `software/core/src/work.rs` for the console.
+
+Code: the table of the costs is in `software/core/src/meter.rs` for the games, and in `software/core/src/work.rs` for the console.
 
 ## Above 100 percent
 
@@ -64,12 +66,25 @@ Decisions of 2026-12-30. The console counts in turns, 60 per second. A frame las
 | Slower machine than the reference | keeps the speed, up to 4 turns at once, and does not draw the pictures that nobody sees; beyond, the game slows down there | ✓ |
 | Fewer pictures, to save the battery | chosen by the player, in OPTIONS of the window (`FPS`, 60 or 30): the game keeps its speed. What it saves is not measured yet | ✓ |
 
-The rule is in `software/core/src/pace.rs`. In the recorded games, Small Time and Lantern Keep never wait; Voxel Strike waits 14 turns out of 15,800 frames, 12 of them while it loads.
+Code: `software/core/src/pace.rs`.
+
+In the recorded games, Small Time and Lantern Keep never wait; Voxel Strike waits 12 turns out of 16,700 frames, all of them while it loads.
+
+## Calls inside each other
+
+A function may call itself, but not without end: the console stops the game, and says so (✓).
+
+| Game | How deep | State |
+|---|---|---|
+| TypeScript | about 770 calls of a small function, 240 through `map` or `sort`; fewer with many variables. It is the same everywhere, and the error gives the line | ✓ |
+| Rust and others | 1000 calls work everywhere, with some tens of variables each. Beyond, it depends on the computer: a small function reached 6000 calls in Chromium, 33,000 without a window | ✓ |
+
+To go through a large map or a long list, a loop with its own list of what is left has no such limit.
 
 ## Determinism
 
-Same buttons, same pictures, everywhere. The game has no access to the time or the network; randomness comes from the console and
-always starts from the same value (✓). Exception to watch: the bits of a NaN can differ from one machine to another.
+Same buttons, same pictures, everywhere. The game has no access to the time or the network; randomness comes from the console (✓).
+Each game that somebody plays starts it from another value, which the recording keeps (`seed`); a game without a window always starts from the same one. Exception to watch: the bits of a NaN can differ from one machine to another.
 
 ## Contract functions
 
@@ -78,6 +93,6 @@ They are imported from the module `console_v0`: the version is in the name, and 
 | Function | Role |
 |---|---|
 | `frame()` | number of the frame, from 0 |
-| `random()` | 32 random bits, always the same sequence |
-| `log(ptr, len)` | writes a message for the developer, only with `debug=yes` in [cart.txt](cartridge.md) |
+| `random()` | 32 random bits, another sequence each time that somebody plays |
+| `log(ptr, len)` | writes a message for the developer, only with `debug=yes` in [cart.txt](cartridge.md); 64 KB in one frame, the rest is lost |
 | `fail(ptr, len)` | stops the cartridge with an error message |

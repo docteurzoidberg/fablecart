@@ -9,6 +9,8 @@
 //!
 //! `language en` is the language of the player. `0 device keyboard`, `300 device 2:xbox`: what a player holds from this frame on, for the names of the
 //! buttons. Without these lines, the first language of the game, and the names of the console.
+//!
+//! `seed 12345` is where the random numbers start, from 0 to 4294967295. Without it, 0.
 
 use crate::{Device, Devices, HEIGHT, MouseInput, WIDTH, card::MAX_PLAYERS, mouse::CLICK};
 
@@ -43,6 +45,8 @@ pub struct InputScript {
     pub save: Option<Vec<u8>>,
     /// Those that the player reads, the preferred one first.
     pub language: Option<String>,
+    /// Where the random numbers start.
+    pub seed: u32,
 }
 
 impl InputScript {
@@ -59,6 +63,10 @@ impl InputScript {
             }
             if let Some(language) = line.strip_prefix("language ") {
                 script.language = Some(language.trim().into());
+                continue;
+            }
+            if let Some(seed) = line.strip_prefix("seed ") {
+                script.seed = seed.trim().parse().map_err(|_| format!("input line {}: expected `seed NUMBER`, from 0 to {}, got `{line}`", index + 1, u32::MAX))?;
                 continue;
             }
             if let Some(done) = script.parse_device(line).or_else(|| script.parse_mouse(line)) {
@@ -245,6 +253,10 @@ mod tests {
         for (text, bytes) in [("", &b""[..]), ("TQ==", b"M"), ("TWE=", b"Ma"), ("TWFu", b"Man"), ("/+8A", b"\xff\xef\0")] {
             assert_eq!(from_base64(text).as_deref(), Some(bytes));
             assert_eq!(base64(bytes), text);
+        }
+        assert_eq!((InputScript::parse("seed 4294967295").unwrap().seed, InputScript::default().seed), (u32::MAX, 0));
+        for line in ["seed x", "seed -1", "seed 4294967296"] {
+            assert!(InputScript::parse(line).err().unwrap().contains("line 1: expected `seed NUMBER`"));
         }
         assert_eq!(InputScript::parse("save TWFu\n3 a").unwrap().save.unwrap(), b"Man");
         assert!(InputScript::parse("save T").is_err() && InputScript::parse("save é").is_err());

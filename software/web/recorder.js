@@ -10,7 +10,7 @@ const names = (mask, first) =>
 export function openRecorder() {
   const page = crypto.randomUUID();
   const rules = [];
-  let from = 0, held = [0, 0], place = "-1,-1", refusedFrom = -1, last = 0, sent = "", reason = "", save = "", language = "", devices = Array(4).fill("gamepad");
+  let from = 0, held = [0, 0], place = "-1,-1", refusedFrom = -1, last = 0, sent = "", reason = "", save = "", language = "", seed = "", devices = Array(4).fill("gamepad");
   // What the player holds is not a game yet.
   let played = false;
 
@@ -18,7 +18,7 @@ export function openRecorder() {
   const close = () => (holding() ? [`${from}-${last} ${[...names(held[0], 1), ...names(held[1], 3)].join("+")}`] : []);
   const closeRefusal = () => (refusedFrom < 0 ? [] : [`${refusedFrom}-${last} uncaptured`]);
   // The server writes the beginning of the first line, which ends with the number of frames.
-  const script = () => `${last + 1}\n${reason}${save}${language}${[...rules, ...close(), ...closeRefusal()].join("\n")}\n`;
+  const script = () => `${last + 1}\n${reason}${save}${language}${seed}${[...rules, ...close(), ...closeRefusal()].join("\n")}\n`;
   const send = () => {
     // A page where nobody plays is not worth a file.
     if (!played && !holding()) return;
@@ -44,6 +44,10 @@ export function openRecorder() {
     /** The game was given this language. */
     speaks(name) {
       language = name ? `language ${name}\n` : "";
+    },
+    /** The random numbers of the game start there. */
+    starts(number) {
+      seed = `seed ${number}\n`;
     },
     /** The game is about to play this frame, with these buttons, on these devices. `wanted` is true when it asks to hold the mouse. */
     hold(frame, buttons, mouse, wanted, onDevices) {

@@ -29,7 +29,7 @@ pub enum Request {
     /// The code of the game may run from here: nothing that the process gives is kept for another game any more.
     Open,
     /// `languages` are those that the player reads.
-    Start { save: Option<Vec<u8>>, languages: String, devices: Devices },
+    Start { save: Option<Vec<u8>>, languages: String, devices: Devices, seed: u32 },
     Turn { buttons: u64, mouse: MouseInput, devices: Devices, draw: bool },
     /// What the list of the games shows of this cartridge. The game does not run.
     Card(Vec<u8>),
@@ -168,7 +168,7 @@ impl Request {
         let mut out = Writer::default();
         match self {
             Self::Cart(bytes) => out.number(0).block(bytes),
-            Self::Start { save, languages, devices } => out.number(1).optional(save.as_deref()).block(short(languages)).number(player::pack(*devices).into()),
+            Self::Start { save, languages, devices, seed } => out.number(1).optional(save.as_deref()).block(short(languages)).number(player::pack(*devices).into()).number((*seed).into()),
             Self::Turn { buttons, mouse, devices, draw } => {
                 let (x, y) = mouse.position.unwrap_or_default();
                 out.number(2).number(*buttons).number(player::pack(*devices).into()).number(u64::from(*draw)).number(u64::from(mouse.position.is_some())).number(u64::from(mouse.available));
@@ -188,7 +188,7 @@ impl Request {
         let mut from = Reader(bytes);
         let request = match from.number()? {
             0 => Self::Cart(from.block(MAX_CART)?.to_vec()),
-            1 => Self::Start { save: from.optional(MAX_SAVE)?.map(<[u8]>::to_vec), languages: from.text()?, devices: player::unpack(from.number()? as u32) },
+            1 => Self::Start { save: from.optional(MAX_SAVE)?.map(<[u8]>::to_vec), languages: from.text()?, devices: player::unpack(from.number()? as u32), seed: from.number()? as u32 },
             2 => {
                 let (buttons, devices, draw, placed, available) = (from.number()?, player::unpack(from.number()? as u32), from.number()? != 0, from.number()? != 0, from.number()? != 0);
                 let mut next = || from.number().map(|n| n as u32 as i32);

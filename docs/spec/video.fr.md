@@ -43,9 +43,9 @@ Code : `software/core/src/lib.rs` et `planes.rs`.
 | Plan de tuiles | de 1 à 256 colonnes et lignes, tuiles de 8 ou 16 pixels, se répète sans fin | ✓ |
 | Tuile | une image, retournable horizontalement et verticalement | ✓ |
 | Défilement | horizontal et vertical, au pixel | ✓ |
-| Défilement par ligne | un décalage horizontal pour chacune des 240 lignes, gardé jusqu'au prochain changement | ✓ |
+| Défilement par ligne | un décalage horizontal pour chacune des 240 lignes, ajouté au défilement, gardé jusqu'au prochain changement ; sans effet tant que le plan est tourné ou couché en sol | ✓ |
 | Rotation et zoom | tout plan qui défile, zoom de 1/64 à 64 | ✓ |
-| Sol en perspective | tout plan qui défile, avec position, direction, hauteur et ligne d'horizon | ✓ |
+| Sol en perspective | tout plan qui défile, avec position, direction, hauteur de la caméra (1 à 1024 pixels de la carte) et ligne d'horizon | ✓ |
 
 Angles : en degrés, dans le sens horaire. Pour un plan, l'angle est celui de la **caméra** (90 : la droite de la carte
 est en haut). Pour un sprite, c'est l'image qui tourne.
@@ -61,7 +61,7 @@ Le jeu place lui-même ses sprites avec cette formule.
 | Durée | une image : le jeu les redemande à chaque `update` | ✓ |
 | Priorité | le numéro du plan juste derrière le sprite, 3 par défaut | ✓ |
 | Ordre | à priorité égale, le dernier demandé est devant | ✓ |
-| Effets | retournements, rotation et zoom autour du centre ou d'un autre point, autres couleurs | ✓ |
+| Effets | retournements, rotation et zoom (64 au plus) autour du centre ou d'un autre point, autres couleurs | ✓ |
 | Collisions | non fournies par la puce, à la charge du jeu | ○ |
 
 ## Dessin
@@ -73,25 +73,29 @@ texte est en UTF-8. Les accents prennent les 2 lignes au-dessus de `y`, les jamb
 la police montre un bloc plein, et la console le signale dans le journal. Un jeu peut apporter ses polices : voir
 [pictures.md](pictures.fr.md).
 
+## Valeurs qui n'existent pas
+
+Une couleur hors de 0 à 255, un plan hors de 0 à 4, une ligne hors de l'écran, un retournement, une origine, une image, une liste de couleurs ou un bouton inconnus : l'appel ne fait rien, et un
+avertissement nomme la fonction et la valeur, dans le rapport de `fablecart run` et dans la page de l'auteur (✓). Elle ne tient jamais lieu d'une autre valeur. Deux cas ne sont pas des erreurs : ce
+qui est dessiné hors de l'écran, ou lu et écrit hors d'une carte, est ignoré sans un mot ; et une mesure trop grande, comme un zoom, une hauteur ou un volume, prend la valeur permise la plus proche.
+
 ## Fonctions du contrat
 
 | Fonction | Rôle |
 |---|---|
 | `set_color(index, rgb)` | change une couleur |
 | `load_image(image, w, h, ptr, len)` | charge une image, un octet par pixel ; rend 0 si elle est refusée |
-| `sprite(image, x, y, flags)` | montre une image ; 1 retourne horizontalement, 2 verticalement |
-| `sprite_ex(image, x, y, flags, priority, angle, zoom)` | la même avec tous les réglages |
 | `image_size(image)` | largeur dans les 16 bits du bas, hauteur au-dessus ; 0 si l'image n'existe pas |
 | `read_image(image, ptr, len)` | recopie les pixels d'une image dans la mémoire du module ; rend leur nombre, ou -1 |
-| `draw_pixels(x, y, w, h, ptr, len)` | copie un bloc dans le plan choisi, couleur 0 comprise ; rend 0 s'il est refusé |
+| `draw_pixels(x, y, w, h, ptr, len)` | copie un bloc de 320×240 au plus dans le plan choisi, couleur 0 comprise ; rend 0 s'il est refusé |
 | `plane_off(plane)`, `plane_bitmap(plane)` | éteint un plan, ou en fait une image |
 | `plane_tiles(plane, columns, rows, size)` | en fait une carte de tuiles ; rend 0 si elle est refusée |
 | `set_map(plane, ptr, len)` | remplit la carte, 16 bits par case, -1 pour une case vide |
 | `set_tile(plane, column, row, image, flags)`, `tile(plane, column, row)` | écrit ou lit une case |
-| `scroll(plane, x, y)`, `scroll_line(plane, line, offset)` | défilement du plan, ou d'une seule ligne |
+| `scroll(plane, x, y)`, `scroll_line(plane, line, offset)` | montre le plan à partir de son pixel (x, y), et annule `transform` et `floor` ; ou décale une seule ligne |
 | `transform(plane, x, y, angle, zoom)` | rotation et zoom, le point (x, y) au centre de l'écran |
 | `floor(plane, x, y, angle, height, horizon)` | sol en perspective |
 | `draw_to(plane)`, `clear(color)`, `rect(x, y, w, h, color)`, `text(ptr, len, x, y, color)` | dessin |
 
-Les trois fonctions sur les pixels (`image_size`, `read_image`, `draw_pixels`) servent surtout aux librairies. Elles
+Les sprites s'affichent avec `sprite_full`, dans [pictures.md](pictures.fr.md). Les trois fonctions sur les pixels (`image_size`, `read_image`, `draw_pixels`) servent surtout aux librairies. Elles
 existent en Rust ; en TypeScript, elles ne sont pas proposées, car trop lentes pixel par pixel (○).

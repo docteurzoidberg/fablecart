@@ -1,0 +1,6 @@
+# The same buttons as shooter.inputs, with other random numbers
+seed 12345
+20-60 right
+30-32 a
+50-52 a
+70-140 left

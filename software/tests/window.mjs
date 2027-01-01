@@ -62,7 +62,7 @@ const hashes = (name, script, frames) => {
 };
 
 try {
-  for (const [name, script] of [["planes", "planes"], ["shooter", "shooter"], ["voxel-ts", "voxel"], ["duel", "duel"]]) {
+  for (const [name, script] of [["planes", "planes"], ["shooter", "shooter"], ["voxel-ts", "voxel"], ["duel", "duel"], ["clock", "seed"]]) {
     const [raw, png, kept] = ["picture.raw", "picture.png", `played-${name}`].map((file) => join(temp, file));
     const frames = 300;
     const shown = run(WINDOW, cart(name), "--inputs", inputs(script), "--frames", frames, "--picture", raw, "--record", kept);
@@ -73,6 +73,14 @@ try {
     const again = join(kept, "1.inputs");
     check(`${name}, a game recorded in the window plays the same`, existsSync(again) && hashes(name, again, frames) === hashes(name, inputs(script), frames), shown.stdout.trim());
   }
+
+  // Without a script, as a player: this game writes a random number on the screen. Nobody presses a button, so nothing is recorded here.
+  const drawn = [1, 2].map((game) => {
+    const raw = join(temp, `live-${game}.raw`);
+    run(WINDOW, cart("clock"), "--frames", 60, "--picture", raw);
+    return readFileSync(raw);
+  });
+  check("two games in the window have other random numbers", !drawn[0].equals(drawn[1]));
 
   const saves = join(temp, "saves");
   const play = (...more) => run(WINDOW, cart("duel"), "--inputs", inputs("duel"), "--saves", saves, ...more);

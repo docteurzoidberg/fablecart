@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ROUTES = {
-  "/carts/": "build/carts/", "/carts/console_core.wasm": "build/console_core.wasm", "/tests/": "tests/inputs/", "/": "web/",
+  "/carts/": "build/carts/", "/carts/console_core.wasm": "build/console_core.wasm", "/tests/": "tests/inputs/", "/published/": "tests/published/", "/": "web/",
 };
 // EXTRA=DIR serves the cartridges of another folder under /extra/.
 if (process.env.EXTRA) ROUTES["/extra/"] = resolvePath(process.env.EXTRA);

@@ -6,7 +6,7 @@
 #[path = "sound_text.rs"]
 mod text;
 
-use crate::{Console, Kind, state::Reader, work};
+use crate::{Console, Kind, beginning, state::Reader, work};
 use std::sync::OnceLock;
 use text::{Bank, Cell, Instrument, SEMITONE, Wave};
 pub use text::{note_name, without_comments};
@@ -20,6 +20,9 @@ pub const MAX_SAMPLES: usize = 64;
 pub const MAX_SOUND_BYTES: usize = 2 * 1024 * 1024;
 /// Samples in one millisecond: pitch and duration are updated at this pace.
 const TICK: i64 = RATE / 1000;
+/// Kept for the reports in one frame, and the longest name among them.
+const MAX_EVENTS: usize = 4096;
+const MAX_NAME: usize = 64;
 const FULL: i64 = 1 << 24;
 const OCTAVE: i64 = 12 * SEMITONE;
 /// Kept by songs, so that effects are heard first.
@@ -52,6 +55,10 @@ fn phase_step(pitch: i64) -> u32 {
 
 fn sine(phase: u32) -> i32 {
     tables().sine[(phase >> 22) as usize]
+}
+
+fn shortened(name: &str) -> String {
+    beginning(name, MAX_NAME).to_owned()
 }
 
 #[derive(Clone, Default)]
@@ -185,7 +192,7 @@ impl Sound {
         let (priority, length) = (sound.priority, sound.length);
         let shown = pitch.unwrap_or(sound.notes[0]);
         let Some(index) = self.take_voice(priority, name) else { return Ok(0) };
-        self.trace(|| SoundEvent::Effect { name: name.into(), pitch: shown, volume });
+        self.trace(|| SoundEvent::Effect { name: shortened(name), pitch: shown, volume });
         let voice = &mut self.voices[index];
         *voice = Voice { volume, pan, length: length * TICK, priority, ..Voice::default() };
         Ok(self.start(index, instrument, pitch))
@@ -261,12 +268,12 @@ impl Sound {
         })?;
         let voice = &self.voices[weakest];
         if voice.stage != 4 && voice.priority > priority {
-            self.trace(|| SoundEvent::Refused { name: name.into() });
+            self.trace(|| SoundEvent::Refused { name: shortened(name) });
             return None;
         }
         if voice.stage != 4 {
-            let cut = self.bank.instruments[voice.instrument as usize].name.clone();
-            self.trace(|| SoundEvent::Cut { name: cut, by: name.into() });
+            let cut = shortened(&self.bank.instruments[voice.instrument as usize].name);
+            self.trace(|| SoundEvent::Cut { name: cut, by: shortened(name) });
         }
         Some(weakest)
     }
@@ -284,7 +291,7 @@ impl Sound {
     }
 
     fn trace(&mut self, event: impl FnOnce() -> SoundEvent) {
-        if let Some(events) = &mut self.events {
+        if let Some(events) = self.events.as_mut().filter(|e| e.len() < MAX_EVENTS) {
             events.push(event());
         }
     }
@@ -374,8 +381,8 @@ impl Sound {
                     let shown = pitch.unwrap_or(self.bank.instruments[instrument].notes[0]);
                     let Some(index) = current.or_else(|| self.take_voice(MUSIC_PRIORITY, &name)) else { continue };
                     let song = &self.bank.songs[self.music.song as usize - 1].name;
-                    if let Some(events) = &mut self.events {
-                        events.push(SoundEvent::Note { song: song.clone(), name, pitch: shown });
+                    if let Some(events) = self.events.as_mut().filter(|e| e.len() < MAX_EVENTS) {
+                        events.push(SoundEvent::Note { song: shortened(song), name: shortened(&name), pitch: shown });
                     }
                     let voice = &mut self.voices[index];
                     // The loudness goes on from where the previous note was, to avoid a click.
@@ -665,6 +672,7 @@ impl Console {
 
     pub fn play_music(&mut self, name: &[u8], looped: i32) -> i32 {
         let result = self.sound.play_music(&String::from_utf8_lossy(name), looped != 0).map(|()| 0);
+        self.count(Kind::Other, work::SONG);
         self.sound_answer(result)
     }
 

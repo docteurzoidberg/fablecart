@@ -12,7 +12,7 @@ describes the game and then plays it: they do not write code. Everything you nee
       assets/models/ objects made of cubes, if any
       src/           the code
     tests/           optional: TESTS.md, written by you or the player, and the recorded games that it uses
-    sdk/             the functions of the console, to read
+    sdk/             the functions of the console, to read, and its reference sheets in sdk/docs/
     out/             trials: reports, pictures, recorded games. Nothing to keep
     dist/            the game to publish, one file
 
@@ -31,9 +31,35 @@ Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of t
   E for L, R for R, Enter for START, right Shift for SELECT. **Never write the name of a button or of a key in a text**: ask the console for the one that this
   player reads, see "The names of the buttons".
 - A mouse for player 1, in games that announce it: see "The mouse" below.
-- The player can pause every game, with Escape or by leaving the window. The game does not know it, and has nothing to do. A pause of its own is only useful for a menu.
+- The player can pause every game, with Escape, with START and SELECT held together, or by leaving the window. The game does not know it, and has nothing to do. A pause of its own is only useful for a menu.
 - A save of 64 KB, which stays with the player from one game to the next.
-- No clock, no files, no network. The same buttons always give exactly the same game, random numbers included.
+- No clock, no files, no network.
+- Random numbers come from the console: `random(6)` gives 0 to 5, and a player has other numbers in each game. There is no need to write a generator, except for
+  what must be the same in every game, such as a landscape that is computed instead of drawn.
+- Your trials always have the same random numbers, so the same buttons give exactly the same game. Also try others, with `--press "seed 2; 30 a"` or the line
+  `seed 2` in a file of `--inputs`, and check that none of them makes the game impossible.
+
+### Where every detail is
+
+This guide is enough to begin. **Before using a part of the console for the first time, and when something does not do what you expect, open its sheet**: do not guess a
+limit, and do not look for it on the web.
+
+| You want to | Read |
+|---|---|
+| know how to call a function | the description of the functions in `sdk/`, see "This game is in" below |
+| draw: planes, scrolling, floor in perspective, sprites, priorities | `sdk/docs/video.md` |
+| write `sprites.txt`: sheets, animations, fonts, palettes, maps, models | `sdk/docs/pictures.md` |
+| make sounds and songs | "Sounds and songs" below, then `sdk/docs/sound.md` for the limits |
+| use buttons, gamepads or the mouse, or write a file of `--inputs` | `sdk/docs/input.md` |
+| make a game lighter: what each thing costs, what happens above 100 percent | "Load" below, then `sdk/docs/cpu.md` |
+| keep the progress of the player, or know the size of the memories | `sdk/docs/memory.md` |
+| fill in `cart.txt`, or know what the published file holds | `sdk/docs/cartridge.md` |
+| translate the game, or use a library such as `voxel` | `sdk/docs/languages.md` |
+| understand a command, a report or a warning | `sdk/docs/agent-tools.md` |
+| know what going back in time keeps | `sdk/docs/save-states.md` |
+
+Their last column says what exists: ✓ works, ◐ and ○ do not exist yet. Their tables "Contract functions" have the names inside the console, such as `sprite_full`: in the code of the
+game, use those of `sdk/`, which are simpler.
 
 {{LANGUAGE}}
 ## Commands
@@ -339,7 +365,8 @@ What one frame costs, in percent:
 | What | Load |
 |---|---|
 | 100 sprites of 16x16, or 10 of 64x64 | 2 |
-| 100 sprites of 16x16, turned or zoomed: a large one costs as much as its surface | 12 |
+| 100 sprites of 16x16, turned: a large one costs as much as its surface | 12 |
+| 100 sprites of 16x16, zoomed twice without turning | 8 |
 | `clear`, or a `rect` over the whole screen | 0.2 |
 | 10 lines of 40 characters | 3 |
 | A plane of tiles, or a bitmap | 6.5, or 1.5 |
@@ -400,4 +427,5 @@ One text describes all sounds, then all songs:
 - Planes made of tiles ignore clear, rect and text. Making a plane again also forgets its scroll.
 - The angle of a plane is the one of the camera; the angle of a sprite is the one of the picture. Both are in degrees, clockwise.
 - Positions may be fractions: keep them in your state, they are rounded when drawing.
+- A function that calls itself has a limit, a few hundred calls: to fill an area or to follow a path through a large map, write a loop with a list of the cells that are left.
 - Two fast objects can pass through each other between two frames: compare the distance they travel.

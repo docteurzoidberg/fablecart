@@ -50,7 +50,7 @@ fn pushed(plus: Button, minus: Button) -> f64 {
 
 /// Sprites are placed like in TypeScript, where numbers are rounded down.
 fn show(image: i32, x: f64, y: f64, priority: i32, angle: f64, zoom: f64) {
-    sprite_ex(image, x.floor() as i32, y.floor() as i32, 0, priority, angle as f32, zoom as f32);
+    sprite_with(image, x.floor() as i32, y.floor() as i32, SpriteOptions { priority, angle: angle as f32, zoom: zoom as f32, ..Default::default() });
 }
 
 #[unsafe(no_mangle)]

@@ -3,7 +3,9 @@
 # Save states
 
 A state freezes the whole console, to go back in time and replay. Not to be confused with the player save
-([memory.md](memory.md)). Code: `software/core/src/state.rs`.
+([memory.md](memory.md)).
+
+Code: `software/core/src/state.rs`.
 
 | Item | Value | State |
 |---|---|---|

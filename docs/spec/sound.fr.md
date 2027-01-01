@@ -42,7 +42,7 @@ Un temps compte 4 pas et une mesure 4 temps, sauf `steps=` ou `beats=`. Un pas e
 son, `-` pour tenir, `.` pour le silence ; `!` joue plus fort. `lead#2:` est une deuxième piste du son `lead`. Une piste
 courte se répète. Une faute donne sa ligne et les valeurs admises ; jouer un son
 dont l'échantillon n'est pas chargé est aussi une erreur. Tous les réglages et leurs valeurs par défaut sont
-décrits dans `software/languages/typescript/sdk/cart-sdk.d.ts`, la page que lit l'agent.
+dans le guide de chaque jeu, `AGENTS.md`.
 
 ## Dans le navigateur
 
@@ -65,10 +65,10 @@ Celles qui échouent rendent -1, et `last_error` dit pourquoi. Une note est en d
 |---|---|
 | `load_sounds(text, len)` | remplace tous les sons et toutes les chansons ; ce qui jouait s'arrête |
 | `load_wav(sample, ptr, len)` | lit un fichier WAV, 8 Mo au plus |
-| `load_sample(sample, rate, ptr, len)` | échantillon calculé, valeurs de 16 bits |
+| `load_sample(sample, rate, ptr, len)` | échantillon calculé, valeurs de 16 bits, `rate` par seconde : 1000 à 48 000 |
 | `play_sound(name, len, note, volume, pan)` | joue un son ; rend son numéro, ou 0 si toutes les voix étaient plus importantes ; note négative : celle du son |
 | `tune_sound(sound, note, volume, pan)` | le change pendant qu'il joue ; note ou volume négatif, ou panoramique sous -100 : inchangé |
 | `stop_sound(sound)` | l'arrête avec son relâchement ; sans effet s'il est fini |
 | `play_music(name, len, looped)` | remplace la chanson en cours |
 | `stop_music()` | l'arrête |
-| `last_error(ptr, len)` | copie le dernier message d'erreur du son ; rend sa longueur |
+| `last_error(ptr, len)` | copie le message de la dernière fonction qui a échoué, pour les sons et les images ; rend sa longueur |

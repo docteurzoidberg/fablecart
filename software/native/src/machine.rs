@@ -9,6 +9,8 @@ const TICK: Duration = Duration::from_millis(50);
 /// A single call into the cartridge may last about ten seconds. The count of its work stops it much earlier, except when the
 /// time goes to what the count sees badly, and when nothing is counted.
 const CALL_BUDGET: u64 = 200;
+/// Messages kept for a whole report, in bytes.
+const MAX_MESSAGES: usize = 4 * 1024 * 1024;
 
 /// Message sent by the cartridge itself through `fail`.
 #[derive(Debug)]
@@ -68,15 +70,20 @@ fn library_call(c: &mut Caller<'_, Host>, function: i32, args: &[u8]) -> wasmtim
     }
 }
 
+fn memory(caller: &mut Caller<'_, Host>) -> wasmtime::Result<Memory> {
+    match caller.get_export("memory") {
+        Some(Extern::Memory(memory)) => Ok(memory),
+        _ => Err(wasmtime::Error::msg("the cartridge does not export its memory")),
+    }
+}
+
 /// Copies a block out of cartridge memory. Out of bounds or oversized blocks stop the cartridge.
 fn block(caller: &mut Caller<'_, Host>, ptr: i32, len: i32) -> wasmtime::Result<Vec<u8>> {
     block_up_to(MAX_TRANSFER, caller, ptr, len)
 }
 
 fn block_up_to(limit: usize, caller: &mut Caller<'_, Host>, ptr: i32, len: i32) -> wasmtime::Result<Vec<u8>> {
-    let Some(Extern::Memory(memory)) = caller.get_export("memory") else {
-        return Err(wasmtime::Error::msg("the cartridge does not export its memory"));
-    };
+    let memory = memory(caller)?;
     let (ptr, len) = (ptr as u32 as usize, len as u32 as usize);
     if len > limit {
         return Err(wasmtime::Error::msg(format!("block of {len} bytes, the limit is {limit}")));
@@ -87,9 +94,7 @@ fn block_up_to(limit: usize, caller: &mut Caller<'_, Host>, ptr: i32, len: i32) 
 
 /// Copies as much as fits in a block of cartridge memory. Returns the number of bytes.
 fn give(caller: &mut Caller<'_, Host>, bytes: &[u8], ptr: i32, len: i32) -> wasmtime::Result<i32> {
-    let Some(Extern::Memory(memory)) = caller.get_export("memory") else {
-        return Err(wasmtime::Error::msg("the cartridge does not export its memory"));
-    };
+    let memory = memory(caller)?;
     let count = bytes.len().min(len as u32 as usize);
     memory.write(caller, ptr as u32 as usize, &bytes[..count])?;
     Ok(count as i32)
@@ -102,7 +107,6 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
     l.func_wrap(M, "clear", |mut c: C, color: i32| c.data_mut().console.clear(color))?;
     l.func_wrap(M, "set_color", |mut c: C, index: i32, rgb: i32| c.data_mut().console.set_color(index, rgb))?;
     l.func_wrap(M, "rect", |mut c: C, x: i32, y: i32, w: i32, h: i32, color: i32| c.data_mut().console.rect(x, y, w, h, color))?;
-    l.func_wrap(M, "sprite", |mut c: C, id: i32, x: i32, y: i32, flags: i32| c.data_mut().console.sprite(id, x, y, flags))?;
     l.func_wrap(M, "button", |mut c: C, button: i32| c.data_mut().console.button(button))?;
     l.func_wrap(M, "button_pressed", |mut c: C, button: i32| c.data_mut().console.button_pressed(button))?;
     l.func_wrap(M, "mouse", |mut c: C, part: i32| c.data_mut().console.mouse(part))?;
@@ -114,7 +118,6 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
     })?;
     l.func_wrap(M, "frame", |c: C| c.data().console.frame())?;
     l.func_wrap(M, "random", |mut c: C| c.data_mut().console.random())?;
-    l.func_wrap(M, "sprite_ex", |mut c: C, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32| c.data_mut().console.sprite_ex(image, x, y, flags, priority, angle, zoom))?;
     l.func_wrap(M, "draw_to", |mut c: C, plane: i32| c.data_mut().console.draw_to(plane))?;
     l.func_wrap(M, "plane_off", |mut c: C, plane: i32| c.data_mut().console.plane_off(plane))?;
     l.func_wrap(M, "plane_bitmap", |mut c: C, plane: i32| c.data_mut().console.plane_bitmap(plane))?;
@@ -210,8 +213,13 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
         wasmtime::Result::Ok(c.data_mut().console.save(&bytes))
     })?;
     l.func_wrap(M, "load", |mut c: C, ptr: i32, len: i32| {
-        let Some(save) = c.data().console.saved().map(<[u8]>::to_vec) else { return wasmtime::Result::Ok(-1) };
-        give(&mut c, &save, ptr, len)?;
+        let memory = memory(&mut c)?;
+        let (bytes, host) = memory.data_and_store_mut(&mut c);
+        let Some(save) = host.console.load() else { return wasmtime::Result::Ok(-1) };
+        let count = save.len().min(len as u32 as usize);
+        let start = ptr as u32 as usize;
+        let place = bytes.get_mut(start..start + count).ok_or_else(|| wasmtime::Error::msg("load: the block is outside of the memory"))?;
+        place.copy_from_slice(&save[..count]);
         wasmtime::Result::Ok(save.len() as i32)
     })?;
     l.func_wrap(M, "language", |mut c: C, ptr: i32, len: i32| {
@@ -291,7 +299,9 @@ fn abi(engine: &Engine, files: Files, library_functions: Vec<String>) -> wasmtim
     l.func_wrap(M, "resource_read", move |mut c: C, name: i32, name_len: i32, ptr: i32, len: i32| {
         let name = String::from_utf8_lossy(&block(&mut c, name, name_len)?).into_owned();
         let Some(file) = files.get(&name) else { return wasmtime::Result::Ok(-1) };
-        give(&mut c, file, ptr, len)
+        let given = give(&mut c, file, ptr, len)?;
+        c.data_mut().console.count_file(given as usize);
+        wasmtime::Result::Ok(given)
     })?;
     Ok(l)
 }
@@ -301,6 +311,7 @@ fn describe(error: wasmtime::Error, place: &str) -> String {
         return format!("cartridge error in {place}: {failure}");
     }
     match error.downcast_ref::<Trap>() {
+        Some(Trap::StackOverflow) => format!("cartridge error in {place}: too many calls inside each other, a function probably calls itself without end"),
         Some(Trap::Interrupt) => format!("timeout: the cartridge did not return from {place}"),
         _ => format!("cartridge error in {place}: {error:#}"),
     }
@@ -319,6 +330,8 @@ pub struct Machine {
     pub spent: Spent,
     /// What the game wrote, with the frame.
     pub messages: Vec<(u32, String)>,
+    /// Size of all of them.
+    written: usize,
 }
 
 pub struct LoadedModule {
@@ -448,6 +461,8 @@ impl Opening {
     pub fn new(cart: &[u8], counted: bool) -> Result<Self, Box<dyn Error>> {
         let mut config = Config::new();
         config.epoch_interruption(true);
+        // Twice the usual one: a game then goes at least as deep as in a browser. The program needs more than that, see `command/build.rs`.
+        config.max_wasm_stack(1 << 20);
         // Memories begin as plain copies: the other way needs a file in memory, which an isolated process may not create.
         config.memory_init_cow(false);
         let engine = Engine::new(&config)?;
@@ -494,7 +509,7 @@ impl Opening {
         let mut live = Live::new(&linker, &modules).map_err(|e| describe(e, "loading"))?;
         live.store.data_mut().console.insert_cartridge(files.clone());
         observe(&mut live);
-        Ok(Machine { linker, modules, cart_id, files, live, spent: Spent::default(), messages: Vec::new() })
+        Ok(Machine { linker, modules, cart_id, files, live, spent: Spent::default(), messages: Vec::new(), written: 0 })
     }
 }
 
@@ -520,7 +535,14 @@ impl Machine {
 
     fn keep_log(&mut self, frame: u32) {
         let log = self.live.store.data_mut().console.take_log();
+        if self.written > MAX_MESSAGES {
+            return;
+        }
+        self.written += log.len() + log.lines().count() * size_of::<(u32, String)>();
         self.messages.extend(log.lines().map(|line| (frame, line.to_owned())));
+        if self.written > MAX_MESSAGES {
+            self.messages.push((frame, format!("warning: log: more than {} MB in one game, the rest is lost", MAX_MESSAGES >> 20)));
+        }
     }
 
     pub fn console(&self) -> &Console {

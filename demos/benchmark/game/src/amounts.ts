@@ -6,9 +6,9 @@ export const WITH_PAGES = true;
 /** Frames of each scene. */
 export const LENGTH = 600;
 export const AMOUNTS: readonly { name: SceneName; count: number }[] = [
-  { name: "platforms", count: 397 },
-  { name: "swarm", count: 414 },
-  { name: "race", count: 1261 },
-  { name: "flight", count: 462 },
-  { name: "paths", count: 913 },
+  { name: "platforms", count: 401 },
+  { name: "swarm", count: 415 },
+  { name: "race", count: 1401 },
+  { name: "flight", count: 473 },
+  { name: "paths", count: 914 },
 ];

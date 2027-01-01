@@ -22,6 +22,10 @@ CONSTANTS = [
     ("core/src/planes.rs", "PLANES", "5", "video", "4 scrolling planes and 1 fixed plane", "4 plans qui défilent et 1 plan fixe"),
     ("core/src/loader.rs", "MAX_MEMORY_PAGES", "256", "memory", "16 MB at most", "16 Mo au plus"),
     ("core/src/sprites_text.rs", "MAX_TEXTURES", "15", "pictures", "15 at the same time", "15 à la fois"),
+    ("core/src/sprites_text.rs", "MAX_SPRITE_TEXT", "1024 * 1024", "pictures", "1 MB of text for all", "1 Mo de texte pour tous"),
+    ("core/src/sprites_text.rs", "MAX_OPENED", "16 * 1024 * 1024", "pictures", "opens 16 MB at most", "ouvre 16 Mo au plus"),
+    ("core/src/sprites_text.rs", "MAX_DESCRIBED", "512 * 1024", "pictures", "524,288 things at most", "524 288 choses au plus"),
+    ("core/src/lib.rs", "MAX_LOG", "64 * 1024", "cpu", "64 KB in one frame, the rest is lost", "64 Ko dans une image, le reste est perdu"),
     ("core/src/sound.rs", "VOICES", "16", "sound", "16 voices", "16 voix"),
     ("core/src/sound.rs", "MAX_SAMPLES", "64", "sound", "64 samples", "64 échantillons"),
     ("core/src/sound.rs", "MAX_SOUND_BYTES", "2 * 1024 * 1024", "sound", "2 MB for all", "2 Mo pour tous"),
@@ -78,6 +82,12 @@ def compare_languages() -> list[str]:
     return problems
 
 
+def ours_only(text: str) -> list[str]:
+    """What the sheets of a game cannot lead to: "fablecart new" copies them without the paragraphs that begin with "Code:"."""
+    paragraphs = [p for p in text.split("\n\n") if not p.startswith("Code: ")]
+    return re.findall(r"(?:software|plans|demos)/[\w./-]+|\(study, \w+\)|step P\d+", "\n\n".join(paragraphs))
+
+
 def documented_functions(text: str, title: str) -> dict[str, int]:
     """Name and argument count of the functions listed in the contract section of a sheet."""
     section = text.partition(title)[2]
@@ -88,10 +98,15 @@ def documented_functions(text: str, title: str) -> dict[str, int]:
 
 def main() -> int:
     problems = compare_languages()
+    for sheet in sorted(p for p in SPEC.glob("*.md") if not p.name.endswith(".fr.md") and p.name != "README.md"):
+        problems += [f"{sheet.name}: a game has this sheet, but not {name}: put it in a paragraph that begins with \"Code:\"" for name in ours_only(sheet.read_text())]
     host = "".join((SOFTWARE / name).read_text() for name in ("command/src/alone.rs", "native/src/machine.rs"))
     provided = {}
     for name, args in re.findall(r'func_wrap\(M, "(\w+)", (?:move )?\|([^|]*)\|', host):
         provided[name] = len(args.split(",")) - 1  # without the caller
+    listed = set(re.findall(r'\("(\w+)", "[a-z:]*"\)', (SOFTWARE / "core/src/contract.rs").read_text()))
+    for name in sorted(listed ^ provided.keys()):
+        problems.append(f"{name}: only in {'core/src/contract.rs' if name in listed else 'the console'}")
     options = set(re.findall(r'"(--[a-z-]+)"', host))
 
     for suffix, title in LANGUAGES:

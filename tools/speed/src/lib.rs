@@ -8,6 +8,18 @@ mod voxel;
 use cart_sdk::*;
 use std::hint::black_box;
 
+// The functions of the console that games in Rust only reach through others.
+#[link(wasm_import_module = "console_v0")]
+unsafe extern "C" {
+    fn resource_read(name: *const u8, name_len: usize, out: *mut u8, len: usize) -> i32;
+    #[link_name = "load"]
+    fn load_save(out: *mut u8, len: usize) -> i32;
+}
+
+/// Written in the cartridge by `add_file.py`.
+const FILE: &str = "data.bin";
+const FILE_SIZE: usize = 1 << 20;
+
 /// What moves in a trial starts again after this number of frames.
 const TURN: i32 = 120;
 const SMALL: i32 = 0;
@@ -64,7 +76,7 @@ impl Game for Speed {
                 Trial { name, times: times.parse().expect("a number") }
             })
             .collect();
-        Self { trial_frames: env!("TRIAL_FRAMES").parse().expect("a number"), trials, bytes: (0..76800).map(|i| (i % 97) as u8).collect(), copy: vec![0; 76800], chain: cycle(1 << 18), short_chain: cycle(1 << 15), objects: vec![[1.0; 16]; OBJECTS], order, sounds: Vec::new() }
+        Self { trial_frames: env!("TRIAL_FRAMES").parse().expect("a number"), trials, bytes: (0..76800).map(|i| (i % 97) as u8).collect(), copy: vec![0; FILE_SIZE], chain: cycle(1 << 18), short_chain: cycle(1 << 15), objects: vec![[1.0; 16]; OBJECTS], order, sounds: Vec::new() }
     }
 
     fn update(&mut self) {
@@ -118,6 +130,7 @@ impl Speed {
         for plane in 0..=WINDOW {
             plane_off(plane);
         }
+        stop_music();
         for sound in self.sounds.drain(..) {
             sound.stop();
         }
@@ -138,6 +151,7 @@ impl Speed {
                 let sound = if name == "sound_echo_16" { "far" } else { "tone" };
                 self.sounds = (0..times).map(|i| play_sound(sound, SoundOptions { note: Some(40.0 + i as f32), ..Default::default() })).collect();
             }
+            "load_64k" => save(&"x".repeat(65536)),
             name if name.starts_with("voxel") => {
                 plane_bitmap(0);
                 voxel::blocks(if name == "voxel_blocks_200" { 8 } else { 0 });
@@ -225,8 +239,26 @@ impl Speed {
             "sprite_16x16" => (0..times).for_each(|i| sprite(MEDIUM, place(i).0, place(i).1, 0)),
             "sprite_64x64" => (0..times).for_each(|i| sprite(LARGE, place(i).0, place(i).1, 0)),
             "sprite_outside" => (0..times).for_each(|i| sprite(MEDIUM, -100, place(i).1, 0)),
-            "sprite_turned_16x16" => (0..times).for_each(|i| sprite_ex(MEDIUM, place(i).0, place(i).1, 0, 3, turn * 6.0 + 1.0, 1.0)),
-            "sprite_turned_64x64" => (0..times).for_each(|i| sprite_ex(LARGE, place(i).0, place(i).1, 0, 3, turn * 6.0 + 1.0, 1.0)),
+            "load_64k" => (0..times).for_each(|_| {
+                black_box(unsafe { load_save(self.copy.as_mut_ptr(), 65536) });
+            }),
+            "read_file_64k" | "read_file_1m" => {
+                let size = if name == "read_file_1m" { FILE_SIZE } else { 65536 };
+                for _ in 0..times {
+                    let read = unsafe { resource_read(FILE.as_ptr(), FILE.len(), self.copy.as_mut_ptr(), size) };
+                    assert!(read == size as i32, "{FILE} is not in the cartridge");
+                }
+            }
+            "make_tiles_256x256" => (0..times).for_each(|i| plane_tiles(i % 4, 256, 256, 8)),
+            "make_tiles_32x32" => (0..times).for_each(|i| plane_tiles(i % 4, 32, 32, 8)),
+            "make_bitmap" => (0..times).for_each(|i| plane_bitmap(i % 4)),
+            "play_music" => (0..times).for_each(|_| play_music("tune")),
+            "sprite_zoomed_8x8" => (0..times).for_each(|i| sprite_with(SMALL, place(i).0, place(i).1, SpriteOptions { zoom: 2.0, ..Default::default() })),
+            "sprite_zoomed_16x16" => (0..times).for_each(|i| sprite_with(MEDIUM, place(i).0, place(i).1, SpriteOptions { zoom: 1.0 + turn / 120.0, ..Default::default() })),
+            "sprite_zoomed_64x64" => (0..times).for_each(|i| sprite_with(LARGE, place(i).0, place(i).1, SpriteOptions { zoom: 1.5, ..Default::default() })),
+            "sprite_zoomed_screen" => (0..times).for_each(|_| sprite_with(LARGE, 128, 88, SpriteOptions { zoom: 5.0, ..Default::default() })),
+            "sprite_turned_16x16" => (0..times).for_each(|i| sprite_with(MEDIUM, place(i).0, place(i).1, SpriteOptions { angle: turn * 6.0 + 1.0, ..Default::default() })),
+            "sprite_turned_64x64" => (0..times).for_each(|i| sprite_with(LARGE, place(i).0, place(i).1, SpriteOptions { angle: turn * 6.0 + 1.0, ..Default::default() })),
             "plane_tiles_8" | "plane_tiles_16" => (0..times).for_each(|plane| scroll(plane, turn as i32, turn as i32)),
             "plane_turned" => (0..times).for_each(|plane| transform(plane, 512.0, 512.0, turn * 6.0 + 1.0, 1.0)),
             "plane_floor" => (0..times).for_each(|plane| floor(plane, 512.0, 512.0, turn * 6.0, 40.0, 60)),

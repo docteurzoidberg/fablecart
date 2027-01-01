@@ -90,6 +90,11 @@ pub(crate) fn turned(pixels: usize) -> u64 {
     pixels as u64 * 42
 }
 
+/// The same for an image that is only zoomed.
+pub(crate) fn zoomed(pixels: usize) -> u64 {
+    pixels as u64 * 12
+}
+
 /// A character, then each square of its picture, larger with the zoom.
 pub(crate) const CHARACTER: u64 = 640;
 
@@ -102,6 +107,12 @@ pub(crate) const ECHO: u64 = 45_000;
 /// Finding something by its name.
 pub(crate) const NAME: u64 = 500;
 pub(crate) const PALETTE: u64 = 4_000;
+/// Bytes given to the game, or made for it.
+pub(crate) fn copied(bytes: usize) -> u64 {
+    (1000 + bytes) as u64
+}
+
+pub(crate) const SONG: u64 = 3_000;
 /// `transform` and `floor` compute every line.
 pub(crate) const LINES: u64 = 10_000;
 pub(crate) const CELL: u64 = 65;
@@ -158,7 +169,7 @@ mod tests {
                 console.load_image(1, 16, 16, &[3; 256]);
                 console.clear(frame);
                 console.sprite(1, 10 * frame, 20, 0);
-                console.sprite_ex(1, 100, 20 * frame, 0, 1, 30.0, 2.0);
+                console.turned_sprite(1, 100, 20 * frame, 1, 30.0, 2.0);
                 if index == 0 { console.end_frame() } else { console.finish_frame() }
             }
             let [first, second] = consoles.each_mut().map(Console::take_work);
@@ -167,6 +178,35 @@ mod tests {
         assert_ne!(consoles[0].frame_hash(), consoles[1].frame_hash());
         consoles[1].draw_picture();
         assert_eq!(consoles[0].frame_hash(), consoles[1].frame_hash());
+    }
+
+    #[test]
+    fn a_zoom_costs_less_than_an_angle() {
+        let mut console = Console::new();
+        console.load_image(1, 16, 16, &[3; 256]);
+        let mut cost = |angle| {
+            console.take_work();
+            console.turned_sprite(1, 100, 100, 3, angle, 2.0);
+            console.end_frame();
+            console.take_work().of(Kind::TurnedSprite) - SPRITE
+        };
+        // The box has one more line above and two below.
+        assert_eq!(cost(0.0), zoomed(35 * 35));
+        assert!(cost(0.001) > 3 * cost(0.0));
+    }
+
+    #[test]
+    fn what_is_read_and_made_ready_is_counted() {
+        let mut console = Console::new();
+        console.save(&[1; 500]);
+        console.take_work();
+        console.load();
+        console.count_file(2000);
+        console.plane_tiles(1, 20, 10, 8);
+        console.plane_tiles(1, 0, 10, 8);
+        console.plane_bitmap(2);
+        console.play_music(b"none", 1);
+        assert_eq!(console.take_work().of(Kind::Other), copied(500) + copied(2000) + copied(400) + copied(crate::PIXELS) + SONG);
     }
 
     #[test]

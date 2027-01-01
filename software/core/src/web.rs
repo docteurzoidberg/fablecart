@@ -3,7 +3,47 @@
 //! the page copies cartridge memory there, then calls the matching function.
 
 use crate::{Console, InputScript, MAX_TRANSFER, MORE_TO_START, MouseInput, PIXELS, Prepared, picture_files, player, prepare, sprites_text::Files, state::{self, ModuleState, Reader}};
-use std::{cell::RefCell, sync::Arc};
+use std::{alloc::{GlobalAlloc, Layout, System}, cell::RefCell, sync::{Arc, atomic::{AtomicBool, Ordering::Relaxed}}};
+
+/// The usual memory, which remembers that it was full: the program stops right after, without saying why.
+struct Remembering;
+
+static FULL: AtomicBool = AtomicBool::new(false);
+
+#[global_allocator]
+static MEMORY: Remembering = Remembering;
+
+fn seen(place: *mut u8) -> *mut u8 {
+    if place.is_null() {
+        FULL.store(true, Relaxed);
+    }
+    place
+}
+
+// SAFETY: everything is done by the usual memory.
+unsafe impl GlobalAlloc for Remembering {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        seen(unsafe { System.alloc(layout) })
+    }
+
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        seen(unsafe { System.alloc_zeroed(layout) })
+    }
+
+    unsafe fn realloc(&self, place: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+        seen(unsafe { System.realloc(place, layout, size) })
+    }
+
+    unsafe fn dealloc(&self, place: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(place, layout) }
+    }
+}
+
+/// Whether the core stopped because it had no memory left. Nothing else can be asked from it then.
+#[unsafe(no_mangle)]
+pub extern "C" fn memory_full() -> i32 {
+    i32::from(FULL.load(Relaxed))
+}
 
 struct Host {
     console: Console,
@@ -51,13 +91,11 @@ forward! {
     clear(color: i32);
     set_color(index: i32, rgb: i32);
     rect(x: i32, y: i32, w: i32, h: i32, color: i32);
-    sprite(image: i32, x: i32, y: i32, flags: i32);
     button(button: i32) -> i32;
     button_pressed(button: i32) -> i32;
     mouse(part: i32) -> i32;
     capture_mouse(on: i32);
     show_cursor(shown: i32);
-    sprite_ex(image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32);
     draw_to(plane: i32);
     plane_off(plane: i32);
     plane_bitmap(plane: i32);
@@ -216,13 +254,19 @@ pub extern "C" fn save_block(len: usize) -> i32 {
 /// Copies the save of the player to `transfer`. Returns its length, or -1 when there is none.
 #[unsafe(no_mangle)]
 pub extern "C" fn load_block() -> i32 {
-    with(|h| match h.console.saved() {
+    with(|h| match h.console.load() {
         Some(save) => {
             h.transfer[..save.len()].copy_from_slice(save);
             save.len() as i32
         }
         None => -1,
     })
+}
+
+/// The page has the files of the game, and the core counts the work.
+#[unsafe(no_mangle)]
+pub extern "C" fn count_file(bytes: usize) {
+    with(|h| h.console.count_file(bytes))
 }
 
 #[unsafe(no_mangle)]
@@ -320,6 +364,12 @@ pub extern "C" fn insert_language(len: usize) {
         let wanted = String::from_utf8_lossy(&h.transfer[..len]).into_owned();
         h.console.insert_language(&wanted);
     })
+}
+
+/// Where the random numbers start, before `init`.
+#[unsafe(no_mangle)]
+pub extern "C" fn insert_seed(seed: u32) {
+    with(|h| h.console.insert_seed(seed))
 }
 
 /// The language that the game was given.
@@ -435,6 +485,7 @@ pub extern "C" fn load_script(len: usize) -> i32 {
         match InputScript::parse(&text) {
             Ok(script) => {
                 h.console.insert_language(script.language.as_deref().unwrap_or_default());
+                h.console.insert_seed(script.seed);
                 h.script = script;
                 1
             }

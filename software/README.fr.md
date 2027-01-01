@@ -39,7 +39,7 @@ cd ~/my-game && $FABLECART run --press "30 a; 60-100 right" --shots 45,80
 Ce que fabriquent les scripts va dans `software/build/` et `software/target/`, ignorés par git. Ils chargent `wasm-env.sh`, qui retire du code compilé les dossiers et le nom
 d'utilisateur de l'ordinateur. Une compilation lancée à la main avec `cargo` les y laisse : ne pas partager son résultat.
 
-Après un changement dans `languages/typescript/engine/`, lancer `languages/typescript/build-engine.sh` : `build.sh` ne fabrique le moteur que s'il manque.
+`build.sh` ne fabrique le moteur de TypeScript que s'il manque ou s'il est plus vieux que ses sources, dans `languages/typescript/engine/` ; `languages/typescript/build-engine.sh` le fabrique toujours.
 
 ## Vérifier
 
@@ -60,6 +60,7 @@ CHROME=/path/to/chrome node software/tests/sound.mjs
 | `compare.mjs` | un jeu en Rust est le même dans le navigateur et sans fenêtre, image par image, et revient en arrière |
 | `typescript.mjs` | la même chose en TypeScript, et les fautes donnent leur ligne |
 | `libraries.mjs` | un seul fichier de librairie sert aux deux langages, avec les mêmes images |
+| `published.mjs` | les onze jeux du site, gardés tels que leurs joueurs les ont, donnent toujours les mêmes images, sons et coûts. Un seul jeu : `published.mjs swarm` |
 | `sound.mjs` | le son, son rapport, et l'écoute en direct dans le navigateur |
 | `formats.mjs` | images décrites par des fichiers, manettes, souris et sauvegardes |
 | `live.mjs` | de vraies parties dans la page, avec une manette simulée et avec la souris |

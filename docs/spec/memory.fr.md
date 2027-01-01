@@ -15,6 +15,11 @@
 - Chaque librairie a sa propre mémoire, prise sur ces 16 Mo. Elle ne dépasse pas le maximum que la
   librairie déclare, et le jeu reçoit le reste (✓).
 - Un jeu TypeScript dispose de 12 Mo sur les 16 : le reste sert au moteur (✓).
+- Ce que [sprites.txt](pictures.fr.md) décrit a ses propres limites, tout comme ce qu'un jeu écrit avec [log](cpu.fr.md) : un petit fichier ne remplit jamais l'ordinateur du joueur (✓).
+
+Dans une page, la console elle-même prend 256 Mo au plus, fichiers du jeu et états compris : 20 Mo au plus pour nos jeux (✓).
+
+Code : ce maximum est dans `software/core/build.rs`, avec ses mesures.
 
 ## Sauvegarde du joueur
 

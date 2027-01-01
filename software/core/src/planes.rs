@@ -64,13 +64,17 @@ impl Plane {
     }
 
     pub fn set_off(&mut self) {
-        *self = Self::new(false);
+        // The memory is kept for the next use: asking the system for it takes ten times longer than filling it.
+        let (mut bitmap, mut cells) = (std::mem::take(&mut self.bitmap), std::mem::take(&mut self.cells));
+        bitmap.clear();
+        cells.clear();
+        *self = Self { bitmap, cells, ..Self::new(false) };
     }
 
     pub fn set_bitmap(&mut self) {
         self.set_off();
         self.kind = Kind::Bitmap;
-        self.bitmap = vec![0; PIXELS];
+        self.bitmap.resize(PIXELS, 0);
     }
 
     pub fn set_tiles(&mut self, columns: i32, rows: i32, size: i32) -> bool {
@@ -79,7 +83,7 @@ impl Plane {
             self.set_off();
             let (columns, rows, size) = (columns as usize, rows as usize, size as usize);
             self.kind = Kind::Tiles { columns, rows, size };
-            self.cells = vec![0; columns * rows];
+            self.cells.resize(columns * rows, 0);
         }
         valid
     }

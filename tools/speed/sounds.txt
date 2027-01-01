@@ -1,3 +1,7 @@
 echo delay=250 feedback=40 volume=50
 sound tone wave=square note=C3 volume=20 sustain=100 length=hold
 sound far  wave=square note=C3 volume=20 sustain=100 echo=40 length=hold
+
+# Started many times by its trial, and never heard: each start stops the one before.
+song tune tempo=120
+tone: C3 - - - E3 - - - G3 - - - E3 - - - | C3 - - - - - - - - - - - - - - -

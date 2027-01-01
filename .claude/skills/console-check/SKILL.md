@@ -15,8 +15,7 @@ It finds Chromium by itself (otherwise, `CHROME=/path`), compares the sheets wit
 in both hosts. It needs `software/languages/typescript/vendor/`; if it is missing, `fetch-vendor.sh` downloads it (600 MB: ask
 first). It takes about 15 minutes on two cores: run it in the background, and alone (`CLAUDE.local.md` may say how on this computer).
 
-After a change of `software/languages/typescript/engine/runtime.c`, run `software/languages/typescript/build-engine.sh` first: `check.sh` only compiles it when it
-is absent, and would therefore test the old engine.
+`check.sh` compiles the engine of TypeScript again when its sources are newer, since 2027-01-01: an old engine had made the check of the libraries fail with "Could not find export".
 
 While agents use the `fablecart` command, do not compile in `software/`: copy the repository elsewhere and check the copy.
 
@@ -86,6 +85,18 @@ A headless browser with `--virtual-time-budget` makes the page announce a timeou
 
 `a_loop_that_never_ends_is_stopped_by_its_work` needs ten seconds of work of the console in less than ten real seconds. On a computer busy with something else it fails
 (met on 2026-12-30, load of 10). Run `cargo test -p native --test points` in `software/` again when the computer is quiet, before looking for a mistake.
+
+## A game already published plays differently
+
+`software/tests/published.mjs` plays the files of `software/tests/published/`, exactly as they are on the site, and compares them with `fingerprints.json`: pictures and sounds, then costs, one fingerprint for
+250 frames. The mistake is in the console: correct it there. Never build these games again, and never remove a fingerprint to make the check pass: after the contract is frozen (step G3 of the plan), this is the
+promise made to the players. To see the first frame that differs, play the same buttons with the last published console and with yours: `--picture-hashes` leaves the sound out of it.
+
+A new game: copy its published `.wasm` there, and the buttons of its tests as `NAME@TRIAL.inputs`, then `published.mjs --add`, which writes the missing fingerprints alone.
+
+## Write a test in JavaScript
+
+`finish` ends the program in a `finally`: without `catch (error) { broken(error); }` before it, a test that breaks is a success. Six were in this case until 2027-01-01.
 
 ## The archives and the installation
 

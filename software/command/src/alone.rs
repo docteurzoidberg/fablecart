@@ -143,6 +143,7 @@ pub fn run(args: &Options, notes: &mut Vec<String>) -> Result<(), Box<dyn Error>
     if let Some(wanted) = args.language.as_ref().filter(|_| !found) {
         return Err(format!("--language {wanted}: the game does not have it, see the line languages= of its cart.txt").into());
     }
+    console.insert_seed(script.seed);
     machine.insert_devices(script.devices(0));
     let result = play(args, &script, &mut machine, &mut report, notes);
     notes.splice(0..0, machine.messages.iter().map(|(_, text)| text.clone()));

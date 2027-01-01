@@ -41,7 +41,7 @@ snare: . . . . x . . .     | . . . . x . . x
 A beat has 4 steps and a measure 4 beats, unless `steps=` or `beats=` is given. A step is a note, `x` for the usual note of the
 sound, `-` to hold, `.` for silence; `!` plays louder. `lead#2:` is a second track of the sound `lead`. A short track repeats. A
 mistake gives its line and the accepted values; playing a sound whose sample is not loaded is an error too. All the settings and
-their default values are described in `software/languages/typescript/sdk/cart-sdk.d.ts`, the page that the agent reads.
+their default values are in the guide of each game, `AGENTS.md`.
 
 ## In the browser
 
@@ -64,10 +64,10 @@ Those that fail return -1, and `last_error` says why. A note is in semitones: 60
 |---|---|
 | `load_sounds(text, len)` | replaces all the sounds and all the songs; what was playing stops |
 | `load_wav(sample, ptr, len)` | reads a WAV file, 8 MB at most |
-| `load_sample(sample, rate, ptr, len)` | computed sample, 16-bit values |
+| `load_sample(sample, rate, ptr, len)` | computed sample, 16-bit values, `rate` of them per second: 1000 to 48,000 |
 | `play_sound(name, len, note, volume, pan)` | plays a sound; returns its number, or 0 if all voices were more important; negative note: that of the sound |
 | `tune_sound(sound, note, volume, pan)` | changes it while it plays; negative note or volume, or pan below -100: unchanged |
 | `stop_sound(sound)` | stops it with its release; no effect if it is finished |
 | `play_music(name, len, looped)` | replaces the current song |
 | `stop_music()` | stops it |
-| `last_error(ptr, len)` | copies the last error message of the sound; returns its length |
+| `last_error(ptr, len)` | copies the message of the last function that failed, for sounds and pictures; returns its length |

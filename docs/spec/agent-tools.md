@@ -6,7 +6,9 @@ The main feature of the console: a player describes a game, an agent writes it, 
 
 ## The `fablecart` command
 
-A single command, in the folder of the game, with answers in JSON. Code: `software/command`.
+A single command, in the folder of the game, with answers in JSON.
+
+Code: `software/command`.
 
 | Command | Effect | State |
 |---|---|---|
@@ -17,8 +19,8 @@ A single command, in the folder of the game, with answers in JSON. Code: `softwa
 | `fablecart play` | assembles, opens the game in a window until the player closes it, and records what they play. With `--browser`, `--port N` or `--load`, and where there is no window: serves it to their browser; `--load` shows how heavy the game is under the picture | ✓ |
 | `fablecart play`, without a game in the folder | shows the menu of the console: its start, then the games of the repository of the player, or else of the folder, the last one played first. Each cover is read in a process without rights. A game made for a later series (middle number) asks before it opens. ONLINE shows the games of the site with their covers, the newest first: A downloads one, compares its fingerprint, keeps it and plays it; it then stays in OPEN, without a connection. `--site ADDRESS` shows those of another site | ✓ |
 | `fablecart play FILE.wasm` | plays a cartridge made by someone else, from any folder, without recording anything | ✓ |
-| `fablecart login` | the player types the key of their account on the site, which is not shown; it is kept with the installed console, readable by them alone, and goes through no agent. `logout` forgets it. The site is `https://fablecart.tppt.eu`; `--site ADDRESS` chooses another one, in `https`, or in `http` on `localhost` for a trial, and `publish` then uses it | ◐ tried against a pretended site; the real one is not open |
-| `fablecart publish` | runs the tests, plays the last cartridge for ten seconds, asks the site for a trial, then sends the game. A new game waits for the player to agree to its address, which never changes: `--agreed ADDRESS` | ◐ the same |
+| `fablecart login` | the player types the key of their account on the site, which is not shown; it is kept with the installed console, readable by them alone, and goes through no agent. `logout` forgets it. The site is `https://fablecart.tppt.eu`; `--site ADDRESS` chooses another one, in `https`, or in `http` on `localhost` for a trial, and `publish` then uses it | ✓ |
+| `fablecart publish` | runs the tests, plays the last cartridge for ten seconds, asks the site for a trial, then sends the game. A new game waits for the player to agree to its address, which never changes: `--agreed ADDRESS` | ✓ |
 | `fablecart --version` | tells the version of the console | ✓ |
 
 **The archive.** `tools/build_archive.py` makes one file per kind of computer, for Linux on x86-64 and ARM 64 bits, Windows on x86-64 and ARM 64 bits, and Mac with an Apple or an Intel processor. All are compiled on Linux, except the window of the Mac. Decompressed anywhere, without administrator rights, it holds the
@@ -29,7 +31,7 @@ the name of the user: the folder of a game can be shared as it is. `tools/trial.
 Report of `fablecart run`: error with its line, warnings, messages, changes of the values followed by `watch`, requested pictures
 and a sheet that gathers them with their number, save of the player, sounds played, most sprites in a frame, time per frame, load (average, heaviest frame, seconds lost, most
 expensive kinds of work, see [cpu.md](cpu.md)). It is returned even if the
-game crashes, and has the same keys when the game does not compile. It lists 200 messages; `out/reports/log.txt` has them all.
+game crashes, and has the same keys when the game does not compile. It lists 200 messages; `out/reports/log.txt` has them all, up to 4 MB.
 
 Warnings: image never loaded, drawing on a plane that is not a picture, character missing from the font, more than 512 sprites,
 sound cut, refused or saturated, picture frozen for more than 2 seconds, more than 1% of the time lost by a game that is too heavy (told again by `fablecart build`), messages left out of the report (✓). The first four come from the core and

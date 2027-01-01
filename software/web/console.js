@@ -9,8 +9,8 @@ const FROZEN = -(2n ** 63n);
 const PAGE = 65536;
 const MAX_TRANSFER = 128 * 1024;
 const DIRECT = [
-  "clear", "set_color", "rect", "sprite", "button", "button_pressed", "mouse", "capture_mouse", "show_cursor", "frame", "random",
-  "sprite_ex", "draw_to", "plane_off", "plane_bitmap", "plane_tiles", "set_tile", "tile", "scroll", "scroll_line", "transform", "floor",
+  "clear", "set_color", "rect", "button", "button_pressed", "mouse", "capture_mouse", "show_cursor", "frame", "random",
+  "draw_to", "plane_off", "plane_bitmap", "plane_tiles", "set_tile", "tile", "scroll", "scroll_line", "transform", "floor",
   "sprite_full", "plane_colors", "image_size", "model_size", "texture", "tune_sound", "stop_sound", "stop_music",
 ];
 const MAX_SOUND_FILE = 8 * 1024 * 1024;
@@ -39,32 +39,42 @@ export async function madeWith(cartBytes) {
   return /^\d+\.\d+\.\d+$/.test(version) ? version : undefined;
 }
 
+const FULL = "the console has no memory left for this game: its files, its pictures and its saved state are too large together";
+
 /** `onSave` receives what the game keeps for its player. Without `counted`, the work of the game is not counted. */
 export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}, counted = true) {
   const core = (await WebAssembly.instantiate(coreBytes)).instance.exports;
+  // The core stops without a reason when its memory is full: only this tells why.
+  const explained = (call) => (...args) => {
+    try {
+      return call(...args);
+    } catch (error) {
+      throw core.memory_full() ? new Error(FULL) : error;
+    }
+  };
   // Reads the answer of the core, or throws its message. `fill` hands blocks to it.
   const answer = (length) => {
     const bytes = new Uint8Array(core.memory.buffer, core.buffer_ptr(), Math.abs(length)).slice();
     if (length < 0) throw new Error(new TextDecoder().decode(bytes));
     return bytes;
   };
-  const fill = (parts) => {
+  const fill = explained((parts) => {
     const size = parts.reduce((sum, part) => sum + part.byteLength, 0);
     let at = core.buffer_reserve(size);
     for (const part of parts) {
       new Uint8Array(core.memory.buffer, at, part.byteLength).set(new Uint8Array(part.buffer ?? part, part.byteOffset ?? 0, part.byteLength));
       at += part.byteLength;
     }
-  };
+  });
 
   fill([cartBytes]);
-  const count = core.prepare_cart(counted ? 1 : 0);
+  const count = explained(core.prepare_cart)(counted ? 1 : 0);
   if (count < 0) answer(count);
   // The libraries, then the cartridge.
   const modules = [];
   for (let index = 0; index < count; index++) {
-    const name = new TextDecoder().decode(answer(core.module_name(index)));
-    const module = await WebAssembly.compile(answer(core.module_wasm(index)));
+    const name = new TextDecoder().decode(answer(explained(core.module_name)(index)));
+    const module = await WebAssembly.compile(answer(explained(core.module_wasm)(index)));
     const exported = WebAssembly.Module.exports(module);
     const globals = exported.map((e) => e.name).filter((n) => n.startsWith(STATE_GLOBAL));
     modules.push({
@@ -101,7 +111,13 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
       return count;
     };
     const readText = (ptr, len) => new TextDecoder().decode(block(ptr, len));
-    const resource = (ptr, len) => WebAssembly.Module.customSections(cart.module, `res:${readText(ptr, len)}`)[0];
+    // The browser copies the whole file each time it is asked for: once is enough.
+    const files = new Map();
+    const resource = (ptr, len) => {
+      const name = readText(ptr, len);
+      if (!files.has(name)) files.set(name, WebAssembly.Module.customSections(cart.module, `res:${name}`)[0]);
+      return files.get(name);
+    };
     return {
       ...Object.fromEntries(DIRECT.map((name) => [name, core[name]])),
       load_image: (id, w, h, ptr, len) => core.load_image_block(id, w, h, push(ptr, len)),
@@ -179,6 +195,7 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
         if (!file) return -1;
         const count = Math.min(file.byteLength, len >>> 0);
         new Uint8Array(part.exports.memory.buffer, ptr >>> 0, count).set(new Uint8Array(file, 0, count));
+        core.count_file(count);
         return count;
       },
       library_function: (name, nameLen) => {
@@ -256,6 +273,9 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
     try {
       call();
     } catch (error) {
+      if (core.memory_full()) throw new Error(FULL);
+      // Chromium and Safari, then Firefox.
+      if (error instanceof RangeError || error.name === "InternalError") throw new Error(`${place}: too many calls inside each other, a function probably calls itself without end`);
       if (!modules.some(({ exports }) => exports[POINTS]?.value === FROZEN)) throw error;
       fill([new TextEncoder().encode(place)]);
       throw new Error(new TextDecoder().decode(answer(core.frozen_message())));
@@ -276,10 +296,11 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
     card: readCard(cart.module),
     /**
      * `save` is what the game kept for this player the last time. `languages` are those that they read, such as "fr-FR,en", and `devices` what each
-     * player holds. A script gives both itself.
+     * player holds. `seed` is where the random numbers start. A script gives the three itself.
      */
-    init(save, { languages, devices } = {}) {
+    init(save, { languages, devices, seed } = {}) {
       if (languages !== undefined) core.insert_language(give(languages));
+      if (seed !== undefined) core.insert_seed(seed);
       if (devices) hold(devices);
       if (save) {
         fill([save]);
@@ -339,13 +360,13 @@ export async function loadConsole(coreBytes, cartBytes, onLog, onSave = () => {}
         globals.forEach((name, i) => encodeGlobal(view, 4 + i * 8, globalTypes[i], exports[name].value));
         return [head, exports.memory.buffer];
       }));
-      return answer(core.save_state());
+      return answer(explained(core.save_state)());
     },
     /** Memory can only grow, so the state goes into fresh instances. */
     async load(file) {
       await instantiate();
       fill([file]);
-      const state = answer(core.load_state());
+      const state = answer(explained(core.load_state)());
       const view = new DataView(state.buffer);
       let at = 0;
       for (const { exports, globals, globalTypes } of modules) {

@@ -2,6 +2,7 @@
 //! (compiled to WebAssembly) and in the programs for a computer.
 
 pub mod card;
+mod contract;
 pub mod font;
 mod input;
 mod loader;
@@ -23,7 +24,8 @@ mod work;
 
 pub use input::{InputScript, PLAYER_BITS, base64};
 pub use mouse::MouseInput;
-pub use loader::{ABI, MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare, without_files};
+pub use contract::{ABI, FUNCTIONS};
+pub use loader::{MAX_MEMORY_PAGES, Prepared, STATE_GLOBAL, prepare, without_files};
 pub use meter::{FROZEN, POINTS};
 pub use pace::{MORE_TO_START, MOST_POINTS, TURNS_PER_SECOND, frozen_message};
 pub use work::{FULL_LOAD, KINDS, Kind, Work};
@@ -42,6 +44,14 @@ pub const MAX_SOUND_FILE: usize = 8 * 1024 * 1024;
 pub const MAX_IMAGES: usize = 1024;
 /// What a game can keep for its player.
 pub const MAX_SAVE: usize = 64 * 1024;
+/// What a game writes for its author in one frame.
+pub const MAX_LOG: usize = 64 * 1024;
+/// Longest warning of the console: it may hold a name given by the game.
+const MAX_WARNING: usize = 500;
+/// Names and values that `watch` takes in one frame, in bytes.
+const MAX_WATCHED: usize = 64 * 1024;
+/// Where the random numbers start without a seed.
+const FIRST_RANDOM: u32 = 0x2545_f491;
 /// Saving on this many frames in a row is a mistake.
 const SAVE_STREAK: u32 = 30;
 /// Sprites shown in one frame. The next ones are ignored.
@@ -132,6 +142,8 @@ pub struct Console {
     pace: pace::Pace,
     random_state: u32,
     log: String,
+    /// Something was left out of it.
+    log_full: bool,
     /// `cart.txt` exists, and does not say `debug=yes`.
     log_refused: bool,
     /// Why the last sound function failed.
@@ -140,6 +152,8 @@ pub struct Console {
     warned: HashSet<String>,
     /// Values given by the game to `watch`, when the host wants them.
     pub watched: Option<Vec<(String, f64)>>,
+    /// Bytes that it can still take in this frame.
+    watch_left: usize,
     /// Sprites asked for in the last frame, for the reports.
     pub sprite_count: usize,
     /// Done for the game since the host last asked. Not in save states.
@@ -187,12 +201,14 @@ impl Console {
             save_streak: (0, 0),
             frame: 0,
             pace: pace::Pace::default(),
-            random_state: 0x2545_f491,
+            random_state: FIRST_RANDOM,
             log: String::new(),
+            log_full: false,
             log_refused: false,
             last_error: String::new(),
             warned: HashSet::new(),
             watched: None,
+            watch_left: MAX_WATCHED,
             sprite_count: 0,
             work: Work::default(),
         }
@@ -208,6 +224,7 @@ impl Console {
             self.warn(&format!("inputs: {mistake}"));
         }
         self.target = 0;
+        self.watch_left = MAX_WATCHED;
     }
 
     /// Ends the frame, and draws its picture.
@@ -348,8 +365,55 @@ impl Console {
     /// Different mistakes are few: the limit is for messages that hold changing numbers.
     fn warn(&mut self, message: &str) {
         if self.warned.len() < 50 && self.warned.insert(message.to_owned()) {
-            self.write_log(&format!("warning: {message}"));
+            // Even when the messages of the game fill the log: there are few of them.
+            self.log.push_str("warning: ");
+            self.log.push_str(beginning(message, MAX_WARNING));
+            self.log.push('\n');
         }
+    }
+
+    // A value that cannot exist does nothing, and its author is told. It never stands for another one: a game that gives it by mistake would change the
+    // day that this value gets a meaning.
+
+    fn known_color(&mut self, function: &str, color: i32) -> Option<u8> {
+        let known = u8::try_from(color).ok();
+        if known.is_none() {
+            self.warn(&format!("{function} does nothing: color {color} does not exist, use 0 to 255"));
+        }
+        known
+    }
+
+    fn known_plane(&mut self, function: &str, plane: i32) -> Option<&mut Plane> {
+        if !(0..=WINDOW as i32).contains(&plane) {
+            self.warn(&format!("{function} does nothing: plane {plane} does not exist, use 0 to 3, or {WINDOW} for WINDOW"));
+            return None;
+        }
+        Some(&mut self.planes[plane as usize])
+    }
+
+    fn known_flips(&mut self, function: &str, flags: i32) -> bool {
+        let known = (0..=3).contains(&flags);
+        if !known {
+            self.warn(&format!("{function} does nothing: flags {flags} do not exist, use 0, 1 (flipped horizontally), 2 (vertically) or 3 (both)"));
+        }
+        known
+    }
+
+    fn known_origin(&mut self, function: &str, origin: i32) -> bool {
+        let known = (0..=10).contains(&origin);
+        if !known {
+            self.warn(&format!("{function} does nothing: origin {origin} does not exist, use 0 to 10"));
+        }
+        known
+    }
+
+    /// `colors` is -1, or a number given by `color_list`.
+    fn known_colors(&mut self, function: &str, colors: i32) -> bool {
+        let known = colors == -1 || self.library.colors(colors).is_some();
+        if !known {
+            self.warn(&format!("{function} does nothing: color list {colors} does not exist, use a number given by color_list, or -1"));
+        }
+        known
     }
 
     /// The pixels that receive `clear`, `rect` and `text`.
@@ -362,28 +426,35 @@ impl Console {
     }
 
     pub fn take_log(&mut self) -> String {
+        self.log_full = false;
         std::mem::take(&mut self.log)
     }
 
     // ---- cartridge side (the ABI) ----------------------------------------
 
     pub fn clear(&mut self, color: i32) {
+        let Some(color) = self.known_color("clear", color) else { return };
         if let Some(pixels) = self.canvas("clear") {
-            pixels.fill(color as u8);
+            pixels.fill(color);
             self.count(Kind::Clear, work::rect(WIDTH, HEIGHT));
         }
     }
 
     pub fn set_color(&mut self, index: i32, rgb: i32) {
-        self.palette[index as u8 as usize] = rgb as u32 & 0xff_ffff;
+        let Some(index) = self.known_color("set_color", index) else { return };
+        if !(0..=0xff_ffff).contains(&rgb) {
+            return self.warn(&format!("set_color does nothing: {rgb:#x} is not a color, use 0x000000 to 0xffffff"));
+        }
+        self.palette[usize::from(index)] = rgb as u32;
     }
 
     pub fn rect(&mut self, x: i32, y: i32, w: i32, h: i32, color: i32) {
+        let Some(color) = self.known_color("rect", color) else { return };
         let Some(pixels) = self.canvas("rect") else { return };
         let (x0, x1) = clip(x, w, WIDTH);
         let (y0, y1) = clip(y, h, HEIGHT);
         for row in y0..y1 {
-            pixels[row * WIDTH + x0..row * WIDTH + x1].fill(color as u8);
+            pixels[row * WIDTH + x0..row * WIDTH + x1].fill(color);
         }
         self.count(Kind::Rect, work::rect(x1 - x0, y1 - y0));
     }
@@ -451,21 +522,9 @@ impl Console {
         true
     }
 
-    /// Shows an image in front of the scrolling planes, behind the window.
-    /// Flag 1 flips horizontally, 2 vertically.
-    pub fn sprite(&mut self, image: i32, x: i32, y: i32, flags: i32) {
-        self.sprite_ex(image, x, y, flags, 3, 0.0, 1.0);
-    }
-
-    /// `priority` is the plane just behind the sprite. Rotation (degrees, clockwise)
-    /// and zoom keep the center of the image in place.
-    #[allow(clippy::too_many_arguments)]
-    pub fn sprite_ex(&mut self, image: i32, x: i32, y: i32, flags: i32, priority: i32, angle: f32, zoom: f32) {
-        self.sprite_full(image, x, y, flags, priority, angle, zoom, 0, 0, 0, -1);
-    }
-
-    /// `origin` tells which point of the image goes to (x, y) and stays there when it turns: 0 for the rule of
-    /// `sprite_ex`, 1 to 9 for the corners, the middle of the sides and the center, in reading order (1 is the top left
+    /// Shows an image for this frame. Flag 1 flips horizontally, 2 vertically. `priority` is the plane just behind it. `angle` is in degrees, clockwise.
+    /// `origin` tells which point of the image goes to (x, y) and stays there when it turns: 0 to place the top left corner and turn around the
+    /// center, 1 to 9 for the corners, the middle of the sides and the center, in reading order (1 is the top left
     /// corner, 5 the center, 8 the middle of the bottom), and 10 for the pixel (`origin_x`, `origin_y`). `colors` is a number given by `color_list`, or -1.
     #[allow(clippy::too_many_arguments)]
     pub fn sprite_full(
@@ -475,13 +534,13 @@ impl Console {
             self.warn(&format!("sprite: image {image} does not exist, use 0 to {}", MAX_IMAGES - 1));
         } else if self.sprites.len() == MAX_SPRITES {
             self.warn(&format!("sprite: only the first {MAX_SPRITES} of a frame are shown"));
-        } else {
+        } else if self.known_flips("sprite", flags) && self.known_plane("sprite", priority).is_some() && self.known_origin("sprite", origin) && self.known_colors("sprite", colors) {
             self.sprites.push(Sprite {
                 image: image as usize,
                 x,
                 y,
                 flags,
-                priority: priority.clamp(0, WINDOW as i32) as usize,
+                priority: priority as usize,
                 angle: planes::finite(angle),
                 zoom: planes::finite(zoom).clamp(0.0, 64.0),
                 origin: Origin::new(origin, origin_x, origin_y),
@@ -493,72 +552,112 @@ impl Console {
     /// Selects the bitmap plane that receives `clear`, `rect` and `text`.
     /// Every frame starts with plane 0.
     pub fn draw_to(&mut self, plane: i32) {
-        self.target = plane.clamp(0, WINDOW as i32) as usize;
-    }
-
-    fn plane(&mut self, plane: i32) -> &mut Plane {
-        &mut self.planes[plane.clamp(0, WINDOW as i32) as usize]
+        if self.known_plane("draw_to", plane).is_some() {
+            self.target = plane as usize;
+        }
     }
 
     pub fn plane_off(&mut self, plane: i32) {
-        self.plane(plane).set_off();
+        if let Some(plane) = self.known_plane("plane_off", plane) {
+            plane.set_off();
+        }
     }
 
     pub fn plane_bitmap(&mut self, plane: i32) {
-        self.plane(plane).set_bitmap();
+        if let Some(plane) = self.known_plane("plane_bitmap", plane) {
+            plane.set_bitmap();
+            self.count(Kind::Other, work::copied(PIXELS));
+        }
     }
 
     pub fn plane_tiles(&mut self, plane: i32, columns: i32, rows: i32, size: i32) -> i32 {
-        i32::from(self.plane(plane).set_tiles(columns, rows, size))
+        let made = self.known_plane("plane_tiles", plane).is_some_and(|plane| plane.set_tiles(columns, rows, size));
+        if made {
+            self.count(Kind::Other, work::copied(columns as usize * rows as usize * 2));
+        }
+        i32::from(made)
     }
 
     pub fn set_tile(&mut self, plane: i32, column: i32, row: i32, image: i32, flags: i32) {
         self.count(Kind::Other, work::CELL);
-        self.plane(plane).set_tile(column, row, image, flags);
+        if !(-1..MAX_IMAGES as i32).contains(&image) {
+            return self.warn(&format!("set_tile does nothing: image {image} does not exist, use 0 to {}, or -1 for an empty cell", MAX_IMAGES - 1));
+        }
+        if self.known_flips("set_tile", flags)
+            && let Some(plane) = self.known_plane("set_tile", plane)
+        {
+            plane.set_tile(column, row, image, flags);
+        }
     }
 
     pub fn tile(&mut self, plane: i32, column: i32, row: i32) -> i32 {
-        self.plane(plane).tile(column, row)
+        self.known_plane("tile", plane).map_or(-1, |plane| plane.tile(column, row))
     }
 
     pub fn set_map(&mut self, plane: i32, cells: &[u8]) -> bool {
         self.count(Kind::Other, cells.len() as u64 * 4);
-        self.plane(plane).set_map(cells)
+        let bad = cells.as_chunks::<2>().0.iter().map(|cell| i16::from_le_bytes(*cell)).find(|image| !(-1..MAX_IMAGES as i16).contains(image));
+        if let Some(image) = bad {
+            self.warn(&format!("set_map does nothing: image {image} does not exist, use 0 to {}, or -1 for an empty cell", MAX_IMAGES - 1));
+            return false;
+        }
+        self.known_plane("set_map", plane).is_some_and(|plane| plane.set_map(cells))
     }
 
     pub fn scroll(&mut self, plane: i32, x: i32, y: i32) {
-        self.plane(plane).scroll(x, y);
+        if let Some(plane) = self.known_plane("scroll", plane) {
+            plane.scroll(x, y);
+        }
     }
 
     pub fn scroll_line(&mut self, plane: i32, line: i32, offset: i32) {
-        self.plane(plane).scroll_line(line, offset);
+        if !(0..HEIGHT as i32).contains(&line) {
+            return self.warn(&format!("scroll_line does nothing: line {line} does not exist, use 0 to {}", HEIGHT - 1));
+        }
+        if let Some(plane) = self.known_plane("scroll_line", plane) {
+            plane.scroll_line(line, offset);
+        }
     }
 
     pub fn transform(&mut self, plane: i32, x: f32, y: f32, angle: f32, zoom: f32) {
         self.count(Kind::Other, work::LINES);
-        self.plane(plane).transform(x, y, angle, zoom);
+        if let Some(plane) = self.known_plane("transform", plane) {
+            plane.transform(x, y, angle, zoom);
+        }
     }
 
     pub fn floor(&mut self, plane: i32, x: f32, y: f32, angle: f32, height: f32, horizon: i32) {
         self.count(Kind::Other, work::LINES);
-        self.plane(plane).floor(x, y, angle, height, horizon);
+        if let Some(plane) = self.known_plane("floor", plane) {
+            plane.floor(x, y, angle, height, horizon);
+        }
     }
 
     /// `bytes` is UTF-8. Line `y` is the top of the capitals: accents go above it.
     pub fn text(&mut self, bytes: &[u8], x: i32, y: i32, color: i32) {
-        // Every color is allowed here, even -1, which has another meaning with a font of the cartridge.
-        self.text_full(bytes, x, y, color & 255, -1, 1, -1);
+        self.text_full(bytes, x, y, color, -1, 1, -1);
     }
 
     /// `button` is 0 to 11 for player 1, 16 more for each of the next players: left, right, up, down, A, B, START,
     /// SELECT, X, Y, L, R. 12 and 13 are the left and right buttons of the mouse.
     pub fn button(&mut self, button: i32) -> i32 {
-        self.check_player(button);
-        i32::from(self.buttons & button_mask(button) != 0)
+        i32::from(self.known_button("button", button) && self.buttons & button_mask(button) != 0)
     }
 
-    fn check_player(&mut self, button: i32) {
-        let player = button.max(0) as u32 / PLAYER_BITS + 1;
+    /// Left and right buttons of the mouse: player 1 only. The cross only has a name.
+    fn known_button(&mut self, function: &str, button: i32) -> bool {
+        let (player, number) = (button.div_euclid(PLAYER_BITS as i32), button.rem_euclid(PLAYER_BITS as i32) as u32);
+        let known = (0..card::MAX_PLAYERS as i32).contains(&player)
+            && match number {
+                mouse::CLICK | mouse::RIGHT_CLICK => player == 0,
+                player::CROSS => function == "button_name",
+                _ => number < mouse::CLICK,
+            };
+        if !known {
+            self.warn(&format!("{function}: button {button} does not exist, use 0 to 11, and 16 more for each player after the first"));
+            return false;
+        }
+        let player = player as u32 + 1;
         if self.players != 0 && player > self.players {
             let players = self.players;
             self.warn(&format!("button: player {player} has no gamepad, {} says players={players}", card::CARD));
@@ -566,6 +665,7 @@ impl Console {
         if button_mask(button) & MOUSE_BUTTONS != 0 {
             self.check_mouse("button");
         }
+        true
     }
 
     /// Keeps up to 64 KB for the player, in place of what was kept before. Returns -1 when it is too long.
@@ -592,9 +692,31 @@ impl Console {
         self.save.as_deref()
     }
 
+    /// What the game reads of its save: the same, with its work.
+    pub fn load(&mut self) -> Option<&[u8]> {
+        self.count(Kind::Other, work::copied(self.save.as_ref().map_or(0, Vec::len)));
+        self.saved()
+    }
+
+    /// Host side: the game read this many bytes of one of its files. Only the host has them.
+    pub fn count_file(&mut self, bytes: usize) {
+        self.count(Kind::Other, work::copied(bytes));
+    }
+
     /// Host side: the save that the game finds when it starts.
     pub fn insert_save(&mut self, bytes: &[u8]) {
         self.save = Some(bytes[..bytes.len().min(MAX_SAVE)].to_vec());
+    }
+
+    /// Host side, before `init`: each seed gives other random numbers. The tests have none, which is the same as 0.
+    pub fn insert_seed(&mut self, seed: u32) {
+        // Two seeds that follow each other give numbers that have nothing in common.
+        let mut x = seed;
+        x = (x ^ x >> 16).wrapping_mul(0x85eb_ca6b);
+        x = (x ^ x >> 13).wrapping_mul(0xc2b2_ae35);
+        let start = FIRST_RANDOM ^ x ^ x >> 16;
+        // From 0, every number would be 0.
+        self.random_state = if start == 0 { FIRST_RANDOM } else { start };
     }
 
     /// Host side: a save that must be stored.
@@ -604,8 +726,7 @@ impl Console {
 
     /// True only on the frame where the button goes down.
     pub fn button_pressed(&mut self, button: i32) -> i32 {
-        self.check_player(button);
-        i32::from(self.buttons & !self.previous_buttons & button_mask(button) != 0)
+        i32::from(self.known_button("button_pressed", button) && self.buttons & !self.previous_buttons & button_mask(button) != 0)
     }
 
     pub fn frame(&self) -> i32 {
@@ -624,9 +745,13 @@ impl Console {
 
     /// Follows a value of the game, for whoever tests it. Changes nothing else.
     pub fn watch(&mut self, name: &[u8], value: f64) {
-        if let Some(watched) = &mut self.watched {
-            watched.push((String::from_utf8_lossy(name).into_owned(), value));
+        let Some(watched) = &mut self.watched else { return };
+        let size = name.len() + size_of::<(String, f64)>();
+        if size > self.watch_left {
+            return self.warn(&format!("watch: more than {} KB of names and values in one frame, the rest is lost", MAX_WATCHED / 1024));
         }
+        self.watch_left -= size;
+        watched.push((String::from_utf8_lossy(name).into_owned(), value));
     }
 
     /// A message of the game for its author: refused without `debug=yes`, so that no player ever receives it.
@@ -639,9 +764,22 @@ impl Console {
     }
 
     fn write_log(&mut self, message: &str) {
-        self.log.push_str(message);
+        if self.log_full {
+            return;
+        }
+        let left = MAX_LOG.saturating_sub(self.log.len() + 1);
+        self.log.push_str(beginning(message, left));
         self.log.push('\n');
+        if message.len() > left {
+            self.log_full = true;
+            self.log.push_str(&format!("warning: log: more than {} KB in one frame, the rest is lost\n", MAX_LOG / 1024));
+        }
     }
+}
+
+/// At most `limit` bytes of a text, without cutting a character.
+fn beginning(text: &str, limit: usize) -> &str {
+    &text[..text.floor_char_boundary(limit)]
 }
 
 pub fn fnv(bytes: impl Iterator<Item = u8>) -> u64 {
@@ -711,35 +849,85 @@ impl Place {
             clamp(low - 1.0)..clamp(high + 2.0)
         };
         let (rows, columns) = (range(|c| c.1, HEIGHT), range(|c| c.0, WIDTH));
-        let points = work::SPRITE + work::turned(rows.len() * columns.len());
+        let pixels = rows.len() * columns.len();
+        let points = work::SPRITE + if (sin, cos) == (0.0, 1.0) { work::zoomed(pixels) } else { work::turned(pixels) };
         Self { kind: Kind::TurnedSprite, points, turn: Some((sin, cos)), rows, columns, ..nothing }
     }
 }
 
 fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
+    let place = Place::new(image, sprite);
+    match place.turn {
+        None => draw_straight(screen, image, sprite, place),
+        Some((0.0, 1.0)) => draw_zoomed(screen, image, sprite, place),
+        Some(turn) => draw_turned(screen, image, sprite, place, turn),
+    }
+}
+
+/// Reads the image as the sprite shows it: flipped, with its list of colors.
+fn reader<'a>(image: &'a Image, sprite: &'a Sprite) -> impl Fn(usize, usize) -> u8 + 'a {
     let (w, h) = (image.width, image.height);
     let (flip_x, flip_y) = (sprite.flags & 1 != 0, sprite.flags & 2 != 0);
-    let read = |x: usize, y: usize| {
+    move |x, y| {
         let x = if flip_x { w - 1 - x } else { x };
         let y = if flip_y { h - 1 - y } else { y };
         let color = image.pixels[y * w + x];
         sprite.colors.as_ref().map_or(color, |table| table[usize::from(color)])
-    };
-    let Place { left, top, pivot: (pivot_x, pivot_y), turn, rows, columns, .. } = Place::new(image, sprite);
-    let Some((sin, cos)) = turn else {
-        let inside = |position: usize, origin: i32| (position as i64 - i64::from(origin)) as usize;
-        for row in rows {
-            let line = &mut screen[row * WIDTH + columns.start..row * WIDTH + columns.end];
-            for (pixel, sx) in line.iter_mut().zip(inside(columns.start, left)..) {
-                let color = read(sx, inside(row, top));
-                if color != 0 {
-                    *pixel = color;
-                }
+    }
+}
+
+fn draw_straight(screen: &mut [u8], image: &Image, sprite: &Sprite, place: Place) {
+    let read = reader(image, sprite);
+    let Place { left, top, rows, columns, .. } = place;
+    let inside = |position: usize, origin: i32| (position as i64 - i64::from(origin)) as usize;
+    for row in rows {
+        let line = &mut screen[row * WIDTH + columns.start..row * WIDTH + columns.end];
+        for (pixel, sx) in line.iter_mut().zip(inside(columns.start, left)..) {
+            let color = read(sx, inside(row, top));
+            if color != 0 {
+                *pixel = color;
             }
         }
-        return;
+    }
+}
+
+/// The same pixels as `draw_turned` with an angle of 0. Columns and lines do not depend on each other: each one looks for its place in the image once.
+fn draw_zoomed(screen: &mut [u8], image: &Image, sprite: &Sprite, place: Place) {
+    let read = reader(image, sprite);
+    let Place { left, top, pivot: (pivot_x, pivot_y), rows, columns, .. } = place;
+    let source = |position: usize, origin: i32, pivot: f64, side: usize| {
+        let at = (position as f64 + 0.5 - (f64::from(origin) + pivot)) / sprite.zoom + pivot;
+        (at >= 0.0 && at < side as f64).then_some(at as usize)
     };
-    // Every screen pixel around the image looks up its source pixel.
+    // The columns that show the image follow each other.
+    let mut sources = [0; WIDTH];
+    let (mut first, mut count) = (columns.start, 0);
+    for column in columns {
+        if let Some(sx) = source(column, left, pivot_x, image.width) {
+            if count == 0 {
+                first = column;
+            }
+            sources[count] = sx;
+            count += 1;
+        }
+    }
+    for row in rows {
+        let Some(sy) = source(row, top, pivot_y, image.height) else { continue };
+        let line = &mut screen[row * WIDTH + first..][..count];
+        for (pixel, &sx) in line.iter_mut().zip(&sources) {
+            let color = read(sx, sy);
+            if color != 0 {
+                *pixel = color;
+            }
+        }
+    }
+}
+
+/// Every screen pixel around the image looks up its source pixel.
+fn draw_turned(screen: &mut [u8], image: &Image, sprite: &Sprite, place: Place, (sin, cos): (f64, f64)) {
+    let read = reader(image, sprite);
+    let Place { left, top, pivot: (pivot_x, pivot_y), rows, columns, .. } = place;
+    let (w, h) = (image.width as f64, image.height as f64);
     let (center_x, center_y) = (f64::from(left) + pivot_x, f64::from(top) + pivot_y);
     let turned = |position: usize, center: f64| {
         let distance = (position as f64 + 0.5 - center) / sprite.zoom;
@@ -755,7 +943,7 @@ fn draw_sprite(screen: &mut [u8], image: &Image, sprite: &Sprite) {
         for column in columns.clone() {
             let (dx_cos, dx_sin) = steps[column];
             let (sx, sy) = (dx_cos + dy_sin + pivot_x, dy_cos - dx_sin + pivot_y);
-            if sx >= 0.0 && sy >= 0.0 && sx < w as f64 && sy < h as f64 {
+            if sx >= 0.0 && sy >= 0.0 && sx < w && sy < h {
                 let color = read(sx as usize, sy as usize);
                 if color != 0 {
                     screen[row * WIDTH + column] = color;
@@ -780,6 +968,18 @@ fn clip(start: i32, length: i32, limit: usize) -> (usize, usize) {
 fn visible(origin: i32, offset: usize, limit: usize) -> Option<usize> {
     let position = usize::try_from(i64::from(origin) + offset as i64).ok()?;
     (position < limit).then_some(position)
+}
+
+/// Short forms for the tests.
+#[cfg(test)]
+impl Console {
+    fn sprite(&mut self, image: i32, x: i32, y: i32, flags: i32) {
+        self.sprite_full(image, x, y, flags, 3, 0.0, 1.0, 0, 0, 0, -1);
+    }
+
+    fn turned_sprite(&mut self, image: i32, x: i32, y: i32, priority: i32, angle: f32, zoom: f32) {
+        self.sprite_full(image, x, y, 0, priority, angle, zoom, 0, 0, 0, -1);
+    }
 }
 
 #[cfg(test)]
@@ -817,6 +1017,41 @@ mod tests {
     }
 
     #[test]
+    fn each_seed_gives_other_numbers() {
+        let first = |seed: Option<u32>| {
+            let mut console = Console::new();
+            seed.into_iter().for_each(|seed| console.insert_seed(seed));
+            [console.random(), console.random(), console.random()]
+        };
+        assert_eq!(first(None), first(Some(0)));
+        let all: std::collections::HashSet<_> = (0..1000).chain([u32::MAX]).flat_map(|seed| first(Some(seed))).collect();
+        assert_eq!(all.len(), 1001 * 3);
+    }
+
+    #[test]
+    fn what_a_game_writes_in_one_frame_has_a_limit() {
+        let mut console = Console::new();
+        for _ in 0..3 {
+            console.log(&"é".repeat(25_000).into_bytes());
+        }
+        console.clear(256);
+        console.log(b"lost");
+        console.warn(&"x".repeat(MAX_TRANSFER));
+        let log = console.take_log();
+        assert!(log.len() < MAX_LOG + 2 * MAX_WARNING && !log.contains("lost\nlost"), "{}", log.len());
+        assert!(log.contains("more than 64 KB in one frame") && log.contains("color 256 does not exist"));
+        console.log(b"again");
+        assert_eq!(console.take_log(), "again\n");
+        console.watched = Some(vec![]);
+        console.begin_frame(0);
+        for _ in 0..3 {
+            console.watch(&[b'a'; 30_000], 1.0);
+        }
+        assert_eq!(console.watched.as_ref().unwrap().len(), 2);
+        assert!(console.take_log().contains("watch: more than 64 KB"));
+    }
+
+    #[test]
     fn silent_mistakes_are_logged_once() {
         let mut console = Console::new();
         for _ in 0..3 {
@@ -833,6 +1068,91 @@ mod tests {
         for part in ["image 5 was never loaded", "image -1 does not exist", "rect does nothing: plane 2", "no character"] {
             assert!(log.contains(part), "{log}");
         }
+    }
+
+    #[test]
+    fn zoomed_sprites_have_the_pixels_of_turned_ones() {
+        let pixels: Vec<u8> = (0..19 * 14).map(|i| if i % 5 == 0 { 0 } else { (i % 250) as u8 }).collect();
+        let image = Image { width: 19, height: 14, pixels: pixels.into() };
+        let table = std::sync::Arc::new(std::array::from_fn(|i| if i % 7 == 0 { 0 } else { 255 - i as u8 }));
+        let origins = [Origin::Usual, Origin::Half(0, 0), Origin::Half(1, 2), Origin::Half(2, 1), Origin::Point(-7, 300), Origin::Point(3, 5)];
+        let mut drawn = 0;
+        for round in 0..6000usize {
+            let zoom = [1.0 / 64.0, 0.1, 0.5, 0.999, 1.0, 1.5, 2.0, std::f64::consts::E, 7.3, 64.0][round % 10] * if round % 3 == 0 { 1.0 } else { 1.0 + (round % 97) as f64 / 1000.0 };
+            let place = |step: usize, size: usize| ((round * step) % (size + 200)) as i32 - 100;
+            let (x, y) = match round % 50 {
+                0 => (i32::MIN, 10),
+                1 => (10, i32::MAX),
+                _ => (place(37, WIDTH), place(53, HEIGHT)),
+            };
+            let colors = (round % 4 == 0).then(|| std::sync::Arc::clone(&table));
+            let sprite = Sprite { image: 0, x, y, flags: (round / 7 % 4) as i32, priority: 3, angle: 0.0, zoom, origin: origins[round % 6], colors };
+            let (mut fast, mut slow) = (vec![1; WIDTH * HEIGHT], vec![1; WIDTH * HEIGHT]);
+            draw_sprite(&mut fast, &image, &sprite);
+            draw_turned(&mut slow, &image, &sprite, Place::new(&image, &sprite), (0.0, 1.0));
+            assert!(fast == slow, "zoom {zoom} at {x}, {y}");
+            drawn += usize::from(fast.iter().any(|&color| color != 1));
+        }
+        assert!(drawn > 2000, "{drawn}");
+    }
+
+    #[test]
+    fn impossible_values_do_nothing_and_are_named() {
+        let mut console = Console::new();
+        console.load_image(0, 8, 8, &[7; 64]);
+        console.plane_tiles(1, 2, 2, 8);
+        console.set_tile(1, 0, 0, 0, 0);
+        console.scroll(2, 5, 5);
+        console.rect(0, 100, 20, 20, 9);
+        let before = state::encode(1, &console, &[]);
+        for wrong in [i32::MIN, -2, 256, 1 << 24, i32::MAX] {
+            console.set_color(wrong, 0);
+            console.set_color(1, if wrong == 256 { -1 } else { wrong });
+            console.clear(wrong);
+            console.rect(0, 0, 320, 240, wrong);
+            console.text(b"A", 0, 0, wrong);
+            console.text_full(b"A", 0, 0, 1, -1, wrong, -1);
+            console.text_full(b"A", 0, 0, 1, -1, 1, wrong);
+            console.text_full(b"A", 0, 0, 1, wrong, 1, -1);
+            console.draw_to(wrong);
+            console.plane_off(wrong);
+            console.plane_bitmap(wrong);
+            console.plane_colors(wrong, -1);
+            console.plane_colors(1, wrong);
+            console.scroll(wrong, 1, 1);
+            console.scroll_line(wrong, 1, 1);
+            console.scroll_line(1, wrong, 1);
+            console.transform(wrong, 0.0, 0.0, 0.0, 1.0);
+            console.floor(wrong, 0.0, 0.0, 0.0, 10.0, 10);
+            console.set_tile(wrong, 0, 0, 0, 0);
+            console.set_tile(1, 0, 0, if wrong == 256 { 1024 } else { wrong }, 0);
+            console.set_tile(1, 0, 0, 0, wrong);
+            assert_eq!((console.plane_tiles(wrong, 1, 1, 8), console.tile(wrong, 0, 0), console.show_map(wrong, b"x")), (0, -1, -1));
+            assert!(!console.set_map(wrong, &[0; 8]) && !console.set_map(1, &[0, 4, 0, 0, 0, 0, 0, 0]));
+            assert_eq!((console.button(wrong), console.button_pressed(wrong), console.button_name(wrong), console.mouse(wrong)), (0, 0, "", 0));
+            console.sprite(if wrong == 256 { 1024 } else { wrong }, 0, 0, 0);
+            console.sprite(0, 0, 0, wrong);
+            console.turned_sprite(0, 0, 0, wrong, 0.0, 1.0);
+            console.sprite_full(0, 0, 0, 0, 3, 0.0, 1.0, wrong, 0, 0, -1);
+            console.sprite_full(0, 0, 0, 0, 3, 0.0, 1.0, 0, 0, 0, wrong);
+            // Every mistake is named, and the limit of the different messages is not reached by one value.
+            assert!(console.warned.len() > 25 && console.warned.iter().all(|text| text.contains("does not exist") || text.contains("do not exist") || text.contains("is not a color") || text.contains("whole number")), "{:?}", console.warned);
+            console.warned.clear();
+        }
+        console.last_error.clear();
+        console.take_work();
+        assert!(state::encode(1, &console, &[]) == before);
+    }
+
+    #[test]
+    fn buttons_that_do_not_exist_are_never_held() {
+        let mut console = Console::new();
+        console.begin_frame(u64::MAX);
+        let held: Vec<i32> = (-20..100).filter(|button| console.button(*button) == 1).collect();
+        let real: Vec<i32> = (0..4).flat_map(|player| (0..if player == 0 { 14 } else { 12 }).map(move |button| player * 16 + button)).collect();
+        assert_eq!(held, real);
+        // The whole cross only has a name.
+        assert_eq!((console.button_name(14), console.button_name(62), console.button_name(15), console.button_name(78)), ("D-PAD", "D-PAD", "", ""));
     }
 
     #[test]
@@ -858,8 +1178,8 @@ mod tests {
         console.rect(i32::MAX, i32::MAX, i32::MAX, i32::MAX, 7);
         console.sprite(0, i32::MAX, i32::MIN, 3);
         console.sprite(-1, 0, 0, 0);
-        console.sprite_ex(0, i32::MAX, i32::MIN, 0, 99, f32::NAN, f32::INFINITY);
-        console.sprite_ex(0, i32::MIN, 0, 0, -5, 45.0, 1e30);
+        console.turned_sprite(0, i32::MAX, i32::MIN, 4, f32::NAN, f32::INFINITY);
+        console.turned_sprite(0, i32::MIN, 0, 0, 45.0, 1e30);
         console.text("HELLO É".as_bytes(), i32::MAX, i32::MAX, 7);
         console.text("HELLO É".as_bytes(), i32::MIN, i32::MIN, 7);
         assert_eq!(count(&mut console, 7), 0);
@@ -899,7 +1219,6 @@ mod tests {
         assert_eq!((console.button(0), console.button_pressed(0)), (1, 1));
         console.begin_frame(1);
         assert_eq!((console.button(0), console.button_pressed(0)), (1, 0));
-        assert_eq!(console.button(-1) + console.button(99), 0);
         console.begin_frame(1 << 16);
         assert_eq!((console.button(0), console.button(16), console.button_pressed(16)), (0, 1, 1));
         assert!(console.take_log().is_empty());
@@ -941,12 +1260,12 @@ mod tests {
             assert_eq!(console.plane_tiles(plane, 1, 1, 8), 1);
             console.set_tile(plane, 0, 0, plane, 0);
         }
-        console.sprite_ex(5, 0, 0, 0, 1, 0.0, 1.0);
+        console.turned_sprite(5, 0, 0, 1, 0.0, 1.0);
         assert_eq!(count(&mut console, 3), PIXELS);
         console.plane_off(3);
         console.plane_off(2);
-        console.sprite_ex(5, 0, 0, 0, 1, 0.0, 1.0);
-        console.sprite_ex(6, 0, 0, 0, 0, 0.0, 1.0);
+        console.turned_sprite(5, 0, 0, 1, 0.0, 1.0);
+        console.turned_sprite(6, 0, 0, 0, 0.0, 1.0);
         assert_eq!(count(&mut console, 5), 64);
         console.draw_to(4);
         console.rect(0, 0, 4, 4, 8);
@@ -993,7 +1312,7 @@ mod tests {
         // A sprite turned by 90 degrees has its right side down.
         console.plane_off(1);
         console.load_image(1, 8, 8, &(0..64).map(|i| if i % 8 == 7 { 9 } else { 0 }).collect::<Vec<u8>>());
-        console.sprite_ex(1, 100, 100, 0, 3, 90.0, 1.0);
+        console.turned_sprite(1, 100, 100, 3, 90.0, 1.0);
         console.end_frame();
         assert_eq!((at(&console, 103, 107), at(&console, 107, 103)), (9, 0));
     }

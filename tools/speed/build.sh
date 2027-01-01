@@ -10,6 +10,7 @@ mkdir -p build/ts
 rust() {
   TRIALS="$1" TRIAL_FRAMES="$2" cargo build --release --target wasm32-unknown-unknown
   ../../software/target/release/cart pack target/wasm32-unknown-unknown/release/speed.wasm -o "$3" --libraries ../../software/build/libraries
+  ./add_file.py "$3"
 }
 
 # script LIST FRAMES CARTRIDGE

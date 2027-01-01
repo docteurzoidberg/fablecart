@@ -194,6 +194,9 @@ impl Console {
     /// x and y are -1 as long as the mouse has not moved.
     pub fn mouse(&mut self, part: i32) -> i32 {
         self.check_mouse("mouse");
+        if !(0..=4).contains(&part) {
+            self.warn(&format!("mouse: part {part} does not exist, use 0 to 4"));
+        }
         let mouse = &self.mouse;
         match part {
             0 => mouse.position.0,
@@ -217,7 +220,9 @@ impl Console {
         self.check_mouse("cursor");
         let name = String::from_utf8_lossy(name).into_owned();
         let known = self.library.animated(&name, 0).map(|_| 0).and_then(|answer| {
-            if name.len() > MAX_NAME { Err(format!("cursor: a name has at most {MAX_NAME} bytes")) } else { Ok(answer) }
+            if !(0..=10).contains(&origin) {
+                Err(format!("cursor: origin {origin} does not exist, use 0 to 10"))
+            } else if name.len() > MAX_NAME { Err(format!("cursor: a name has at most {MAX_NAME} bytes")) } else { Ok(answer) }
         });
         if known.is_ok() {
             // The same cursor asked for again goes on with its animation.

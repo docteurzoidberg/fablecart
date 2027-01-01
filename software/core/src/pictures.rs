@@ -10,7 +10,7 @@ use crate::{
     default_palette,
     clip, font,
     planes::WINDOW,
-    resources, sections,
+    sections,
     sprites_text::{self, Cell, Files, Font, Model, PNG_COLORS, Picture, Pictures, Sheet, Tiles},
     state::Reader,
 };
@@ -176,6 +176,9 @@ impl Library {
                 return None;
             }
             let pictures = sprites_text::parse(&path, &library.files).ok()?;
+            if library.loaded.iter().map(|l| l.pictures.described).sum::<usize>() + pictures.described > sprites_text::MAX_DESCRIBED {
+                return None;
+            }
             let mut rest = images.as_slice();
             let mut per_sheet = Vec::new();
             for sheet in &pictures.sheets {
@@ -203,8 +206,9 @@ fn other_bytes(pictures: &Pictures) -> usize {
 
 /// Files of a cartridge that `load_sprites` may need: not the scripts, nor the sounds.
 pub fn picture_files(cart: &[u8]) -> Arc<Files> {
-    let mut files = resources(cart);
-    files.retain(|path, _| path.ends_with(".txt") || path.ends_with(".png") || path == PNG_COLORS);
+    let wanted = |path: &str| path.ends_with(".txt") || path.ends_with(".png") || path == PNG_COLORS;
+    let found = sections::packed(cart, sections::RESOURCE_PREFIX).filter(|(path, _)| wanted(path));
+    let mut files: Files = found.map(|(path, content)| (path.to_owned(), content.to_vec())).collect();
     sections::expand(&mut files);
     Arc::new(files)
 }
@@ -264,6 +268,10 @@ impl Console {
         let bytes = self.video_bytes() + new_bytes;
         if bytes > MAX_VIDEO_BYTES {
             return Err(format!("{path}: the video memory is full: {} KB needed, the limit is {} KB. Free a file with unloadSprites / unload_sprites", bytes.div_ceil(1024), MAX_VIDEO_BYTES / 1024));
+        }
+        let described = self.library.loaded.iter().map(|l| l.pictures.described).sum::<usize>() + pictures.described;
+        if described > sprites_text::MAX_DESCRIBED {
+            return Err(format!("{path}: with the files that are already loaded, {}. Free a file with unloadSprites / unload_sprites", sprites_text::too_many(described)));
         }
         let mut images = Vec::new();
         let mut taken: Vec<bool> = self.images.iter().map(|i| i.width > 0).collect();
@@ -385,8 +393,13 @@ impl Console {
 
     /// Shows a whole plane with a color list, or as it is with -1.
     pub fn plane_colors(&mut self, plane: i32, colors: i32) {
+        if !self.known_colors("plane_colors", colors) {
+            return;
+        }
         let table = self.library.colors(colors);
-        self.plane(plane).set_colors(table);
+        if let Some(plane) = self.known_plane("plane_colors", plane) {
+            plane.set_colors(table);
+        }
     }
 
     /// Turns a plane into a map of the cartridge. Returns its columns, and its rows in the high 16 bits.
@@ -396,12 +409,15 @@ impl Console {
     }
 
     fn try_show_map(&mut self, plane: i32, name: &str) -> Result<i32, String> {
+        if !(0..=WINDOW as i32).contains(&plane) {
+            return Err(format!("plane {plane} does not exist: use 0 to 3, or {WINDOW} for WINDOW"));
+        }
         let (_, _, map) = self.library.find("map", |p| &p.maps, |m| &m.name, name)?;
         let (sheet, images) = self.library.sheet(&map.sheet)?;
         let tiles = sprites_text::map_images(map, sheet, self.library.tiles(&map.sheet), &|name| self.library.named_image(name))?;
         let (columns, rows, size) = (map.columns as i32, map.rows as i32, sheet.size.map_or(8, |s| s.0 as i32));
         let cells: Vec<u8> = tiles.iter().flat_map(|tile| (tile.map_or(-1, |t| images[t]) as i16).to_le_bytes()).collect();
-        let plane = &mut self.planes[plane.clamp(0, WINDOW as i32) as usize];
+        let plane = &mut self.planes[plane as usize];
         plane.set_tiles(columns, rows, size);
         plane.set_map(&cells);
         self.count(Kind::Other, cells.len() as u64 * 20);
@@ -439,7 +455,7 @@ impl Console {
         self.answer(result, -1)
     }
 
-    /// Cubes of a model to the right, then to the front, then up, 8 bits each. 0 when it does not exist.
+    /// Cubes of a model to the right, then to the back, then down, 8 bits each. 0 when it does not exist.
     pub fn model_size(&self, model: i32) -> i32 {
         self.library.model(model).map_or(0, |m| (m.size[0] | m.size[1] << 8 | m.size[2] << 16) as i32)
     }
@@ -468,6 +484,18 @@ impl Console {
         if found.is_none() && font != -1 {
             return self.warn(&format!("text \"{message}\": font {font} does not exist"));
         }
+        // With a font of the cartridge, -1 keeps the colors of its characters.
+        let keeps = color == -1 && found.is_some();
+        if !keeps && !(0..=255).contains(&color) {
+            return self.warn(&format!("text \"{message}\" is not written: color {color} does not exist, use 0 to 255, or -1 with a font of the game"));
+        }
+        if !(1..=MAX_TEXT_ZOOM).contains(&zoom) {
+            return self.warn(&format!("text \"{message}\" is not written: its zoom is a whole number from 1 to {MAX_TEXT_ZOOM}, got {zoom}"));
+        }
+        if !self.known_colors("text", colors) {
+            return;
+        }
+        let found = self.library.font(font);
         let known = |c: char| found.map_or_else(|| font::glyph(c).is_some(), |f| c == ' ' || f.glyphs.iter().any(|g| g.0 == c));
         if let Some(missing) = message.chars().find(|c| !known(*c)) {
             let text = match found {
@@ -483,7 +511,6 @@ impl Console {
             return;
         }
         let table = self.library.colors(colors).filter(|_| color == -1);
-        let zoom = zoom.clamp(1, MAX_TEXT_ZOOM);
         let font = self.library.font(font);
         let Some(canvas) = self.planes[self.target].pixels() else { return };
         let mut dots = 0;
@@ -697,11 +724,12 @@ mod tests {
         console.text(b"A", 0, 4, 9);
         assert_eq!((0..12).map(|y| row(&mut console, y)).collect::<Vec<_>>(), small);
         assert!(console.take_log().is_empty());
-        console.text_full(b"AB", i32::MAX, i32::MIN, 3, big, i32::MAX, red);
-        console.text_full(b"AB", i32::MIN, i32::MAX, -1, -1, i32::MIN, 99);
+        console.text_full(b"AB", i32::MAX, i32::MIN, 3, big, 16, red);
+        console.text_full(b"AB", i32::MIN, i32::MAX, -1, big, 16, -1);
+        console.text_full(b"AB", 0, 0, -1, -1, 1, -1);
         console.text_full(b"AB", 0, 0, 3, 7, 1, -1);
         let log = console.take_log();
-        assert!(log.contains("needs a color of -1") && log.contains("font 7 does not exist"), "{log}");
+        assert!(log.contains("needs a color of -1") && log.contains("color -1 does not exist") && log.contains("font 7 does not exist"), "{log}");
     }
 
     #[test]

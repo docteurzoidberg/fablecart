@@ -29,6 +29,13 @@ set_tile 50000
 draw_pixels_320x240 20
 load_pixels_64x64 100
 read_image_64x64 100
+load_64k 50
+read_file_64k 50
+read_file_1m 4
+make_tiles_32x32 500
+make_tiles_256x256 20
+make_bitmap 40
+play_music 200
 
 # What is drawn at the end of the frame.
 sprite_8x8 512
@@ -37,6 +44,10 @@ sprite_64x64 200
 sprite_outside 512
 sprite_turned_16x16 512
 sprite_turned_64x64 100
+sprite_zoomed_8x8 512
+sprite_zoomed_16x16 512
+sprite_zoomed_64x64 100
+sprite_zoomed_screen 10
 plane_bitmap 1
 plane_bitmap_4 4
 plane_tiles_8 1

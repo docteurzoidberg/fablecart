@@ -6,7 +6,9 @@ La caractéristique principale de la console : un joueur décrit son jeu, un age
 
 ## La commande `fablecart`
 
-Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `software/command`.
+Une seule commande, dans le dossier du jeu, avec des réponses en JSON.
+
+Code : `software/command`.
 
 | Commande | Effet | État |
 |---|---|---|
@@ -17,8 +19,8 @@ Une seule commande, dans le dossier du jeu, avec des réponses en JSON. Code : `
 | `fablecart play` | assemble, ouvre le jeu dans une fenêtre jusqu'à ce que le joueur la ferme, et enregistre ses parties. Avec `--browser`, `--port N` ou `--load`, et là où il n'y a pas de fenêtre : le sert à son navigateur ; `--load` montre sous l'image la charge du jeu | ✓ |
 | `fablecart play`, sans jeu dans le dossier | affiche le menu de la console : son démarrage, puis les jeux du dépôt du joueur, ou sinon du dossier, le dernier joué en premier. Chaque jaquette est lue dans un processus sans droits. Un jeu fait pour une série plus récente (nombre du milieu) demande avant de s'ouvrir. ONLINE montre les jeux du site avec leur jaquette, le plus récent en premier : A en télécharge un, compare son empreinte, le garde et le joue ; il reste ensuite dans OPEN, sans connexion. `--site ADRESSE` montre ceux d'un autre site | ✓ |
 | `fablecart play FICHIER.wasm` | joue à une cartouche faite par quelqu'un d'autre, depuis n'importe quel dossier, sans rien enregistrer | ✓ |
-| `fablecart login` | le joueur tape la clé de son compte sur le site, qui ne s'affiche pas ; elle est gardée avec la console installée, lisible par lui seul, et ne passe par aucun agent. `logout` l'oublie. Le site est `https://fablecart.tppt.eu` ; `--site ADRESSE` en choisit un autre, en `https`, ou en `http` sur `localhost` pour un essai, et `publish` s'en sert ensuite | ◐ essayé avec un site simulé ; le vrai n'est pas ouvert |
-| `fablecart publish` | lance les tests, joue la dernière cartouche pendant dix secondes, demande au site un essai, puis envoie le jeu. Un nouveau jeu attend que le joueur accepte son adresse, qui ne change jamais : `--agreed ADRESSE` | ◐ de même |
+| `fablecart login` | le joueur tape la clé de son compte sur le site, qui ne s'affiche pas ; elle est gardée avec la console installée, lisible par lui seul, et ne passe par aucun agent. `logout` l'oublie. Le site est `https://fablecart.tppt.eu` ; `--site ADRESSE` en choisit un autre, en `https`, ou en `http` sur `localhost` pour un essai, et `publish` s'en sert ensuite | ✓ |
+| `fablecart publish` | lance les tests, joue la dernière cartouche pendant dix secondes, demande au site un essai, puis envoie le jeu. Un nouveau jeu attend que le joueur accepte son adresse, qui ne change jamais : `--agreed ADRESSE` | ✓ |
 | `fablecart --version` | donne la version de la console | ✓ |
 
 **L'archive.** `tools/build_archive.py` fait un fichier par sorte d'ordinateur, pour Linux sur x86-64 et ARM 64 bits, Windows sur x86-64 et ARM 64 bits, et Mac à processeur Apple ou Intel. Tous sont compilés sous Linux, sauf la fenêtre du Mac. Décompressée n'importe où, sans droits d'administrateur, elle contient la
@@ -29,7 +31,7 @@ complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel.
 Rapport de `fablecart run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
 demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
 travaux les plus chers, voir [cpu.fr.md](cpu.fr.md)). Il est
-rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/reports/log.txt` les a tous.
+rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/reports/log.txt` les a tous, jusqu'à 4 Mo.
 
 Avertissements : image jamais chargée, dessin sur un plan qui n'est pas une image, caractère absent de la police, plus de
 512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, plus de 1 % du temps perdu par un jeu trop lourd (répété par `fablecart build`), messages absents du rapport (✓). Les quatre premiers viennent du cœur

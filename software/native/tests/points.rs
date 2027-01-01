@@ -1,7 +1,7 @@
 //! The points added by the console are compared with those that wasmtime counts by itself, with the same costs.
 
 use native::machine::Machine;
-use console_core::{POINTS, prepare};
+use console_core::{FUNCTIONS, POINTS, prepare};
 use wasmtime::{Config, Engine, Instance, Module, OperatorCost, Store, Val};
 
 /// Every way to leave a run of instructions, in functions called by `update` with several numbers.
@@ -153,4 +153,21 @@ fn a_loop_that_never_ends_is_stopped_by_its_work() {
         assert!(frozen(update, 2), "{body}");
         assert!(frozen(stopped(turns(11), body).0, 10), "{body}");
     }
+}
+
+/// Each function of the contract is given by this host, with the same numbers, and only these.
+#[test]
+fn every_function_of_the_contract_is_there() {
+    let types = |letters: &str| letters.chars().map(|l| match l { 'i' => " i32", 'f' => " f32", _ => " f64" }).collect::<String>();
+    let imports: String = FUNCTIONS
+        .iter()
+        .map(|(name, numbers)| {
+            let (given, result) = numbers.split_once(':').unwrap_or((numbers, ""));
+            format!("(import \"console_v0\" \"{name}\" (func (param{}) (result{})))", types(given), types(result))
+        })
+        .collect();
+    let cart = |imports: &str| wat::parse_str(format!("(module {imports} (memory (export \"memory\") 1) (func (export \"init\")) (func (export \"update\")))")).unwrap();
+    assert!(Machine::new(&cart(&imports), true).is_ok());
+    let refusal = Machine::new(&cart("(import \"console_v0\" \"clear\" (func (param f32)))"), true).err().unwrap();
+    assert!(refusal.to_string().contains("with other numbers"));
 }

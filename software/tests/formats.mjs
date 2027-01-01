@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { browser, check, checkSameFrames, checkStates, file, finish, native } from "./hosts.mjs";
+import { browser, check, checkSameFrames, checkStates, file, broken, finish, native } from "./hosts.mjs";
 import { padChecks } from "./pads.mjs";
 
 try {
@@ -36,6 +36,8 @@ try {
   const replay = await browser("duel", "duel.inputs");
   check("a replay ignores it", replay.hashes.join() === first.hashes.join());
   for (const [name, ok] of padChecks) check(name, ok);
+} catch (error) {
+  broken(error);
 } finally {
   finish();
 }

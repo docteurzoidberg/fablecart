@@ -3,8 +3,9 @@
 # Picture files
 
 Sheets, animations, fonts, palettes, color lists, maps and models made of cubes, described by the files of the game: `load_sprites` loads them, then the
-game uses names. No cutting code. Code: `software/core/src/sprites_text.rs` and `pictures.rs`; demo in two languages from
-the same files: `software/tests/carts/pictures`.
+game uses names. No cutting code.
+
+Code: `software/core/src/sprites_text.rs` and `pictures.rs`; demo in two languages from the same files: `software/tests/carts/pictures`.
 
 ## The format
 
@@ -64,6 +65,9 @@ texture   red    top=blocks.brick  side=blocks.wall
 - **Textures**: 15 at the same time, of 4×4, 8×8 or 16×16 pixels per side of a cube. A side twice as high has a second drawing, for the cubes below the
   first one. They are drawn as seen from above, with the 3 lightest colors of any material: the library darkens the sides. Without any texture, a
   landscape is the same as before (✓).
+- **Limits** (✓): 1 MB of text for all the sprite files of a game. One of them opens 16 MB at most: the files that it names, in pixels, the images of its `image` lines and
+  the cubes of its models. The files loaded together describe 524,288 things at most: one for each image of a sheet, empty ones included, each frame of an animation, character of a font
+  and character of a map, and 16 for each line. A map has 256 columns and rows at most. Images, fonts and models also share the [4 MB of video memory](video.md).
 - The published file has no comments in these files, and compresses them, see [cartridge.md](cartridge.md).
 
 ## In the game
@@ -100,6 +104,6 @@ texture   red    top=blocks.brick  side=blocks.wall
 | `show_map(plane, name, len)` | makes the plane a tile map; returns its columns in the low 16 bits, its rows above |
 | `map_cells(name, name_len, letter, ptr, len)` | writes the column and the row, one byte each, of the cells that have this character; returns their number, or -1 |
 | `plane_colors(plane, colors)` | shows a plane with a color list, -1 for its own colors |
-| `sprite_full(image, x, y, flags, priority, angle, zoom, origin, origin_x, origin_y, colors)` | sprite with an origin (0 none, 1 to 9 in reading order from the top left corner, 10 for a point) and a color list, or -1 |
+| `sprite_full(image, x, y, flags, priority, angle, zoom, origin, origin_x, origin_y, colors)` | shows an image; `flags`: 1 flips it horizontally, 2 vertically, 3 both; an origin (0 none, 1 to 9 in reading order from the top left corner, 10 for a point) and a color list, or -1 |
 | `texture(index, part)` | the textures loaded, one after the other, for the libraries: first of the 8 colors that one covers (part 0), number of the image of its top (1), of its sides (2); -1 after the last one |
 | `text_full(ptr, len, x, y, color, font, zoom, colors)` | text with a font of the game, or the usual one with -1, enlarged 1 to 16 times; color -1 keeps the colors of the characters, replaced by a color list or not (-1) |

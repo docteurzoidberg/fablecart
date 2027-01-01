@@ -44,12 +44,13 @@ Those of the mouse (✓). It stays where the last rule put it:
 140-160 uncaptured            # the game asks for the mouse without getting it, as after Escape
 ```
 
-What the player holds and reads (✓). Without these lines, everybody has the names of the console, and the first language of the game: a test gives the same pictures on every computer.
+What the player holds and reads, and where the random numbers start (✓). Without these lines, everybody has the names of the console, the first language of the game and the same numbers: a test gives the same pictures on every computer.
 
 ```text
 language en-GB,fr             # from the start: the languages of the player, the preferred one first
 0 device keyboard             # until the next one: gamepad, keyboard, xbox, playstation, playstation5 or nintendo
 300 device 2:xbox             # player 2
+seed 12345                    # from the start: other random numbers, from 0 (the usual ones) to 4294967295
 ```
 
 Without a window, a game that asks for the mouse gets it on the next frame, except during `uncaptured`.

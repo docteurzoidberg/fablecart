@@ -101,11 +101,12 @@ fn play(wires: &mut Wires, shared: &Shared, trial: &str) -> Result<(), Box<dyn E
     let mut machine = open(wires, &cart)?;
     forget_reports(&mut machine);
     wires.answer(&Answer::Ready { title: card.title, id: card.id, players: card.players })?;
-    let Request::Start { save, languages, devices } = wires.request()? else { return Err("the save comes last".into()) };
+    let Request::Start { save, languages, devices, seed } = wires.request()? else { return Err("the save comes last".into()) };
     if let Some(save) = save {
         machine.live.store.data_mut().console.insert_save(&save);
     }
     machine.live.store.data_mut().console.insert_language(&languages);
+    machine.live.store.data_mut().console.insert_seed(seed);
     machine.insert_devices(devices);
     machine.init()?;
     wires.answer(&Answer::Started(machine.console().chosen_language().into()))?;

@@ -117,7 +117,30 @@ fn copy_sdk(places: &Places, language: &str, folder: &Path) -> std::io::Result<(
         fs::copy(&places.rust_sdk, sdk.join("src/lib.rs"))?;
         fs::copy(&places.rust_voxel, sdk.join("voxel.rs"))?;
     }
-    fs::copy(places.libraries.join("voxel.d.ts"), sdk.join("voxel.d.ts")).map(|_| ())
+    fs::copy(places.libraries.join("voxel.d.ts"), sdk.join("voxel.d.ts"))?;
+    copy_sheets(&places.sheets, &sdk.join("docs"))
+}
+
+/// The reference sheets, without what only serves the repository of the console: its index, the other language, and the places of its code.
+fn copy_sheets(from: &Path, to: &Path) -> std::io::Result<()> {
+    // A sheet of another version must not stay beside those of this one.
+    if to.exists() {
+        fs::remove_dir_all(to)?;
+    }
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let name = entry?.file_name().to_string_lossy().into_owned();
+        if name.ends_with(".md") && !name.ends_with(".fr.md") && name != "README.md" {
+            let text = fs::read_to_string(from.join(&name))?;
+            fs::write(to.join(&name), sheet_for_a_game(&text))?;
+        }
+    }
+    Ok(())
+}
+
+fn sheet_for_a_game(text: &str) -> String {
+    let ours = |paragraph: &&str| !paragraph.starts_with("**English**") && !paragraph.starts_with("Code: ");
+    text.split("\n\n").filter(ours).collect::<Vec<_>>().join("\n\n")
 }
 
 /// After a change of version: gives the game the functions of this one, and tries it again.

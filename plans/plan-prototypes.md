@@ -142,16 +142,16 @@ et musique en texte ; documentation courte pour LLM. Puis essai réel, en TypeSc
 **Fait quand :** un agent neuf, avec cette seule documentation et une phrase de l'utilisateur, livre un jeu dans chaque
 langage ; l'utilisateur y a joué ; les blocages de l'agent sont listés.
 
-### ● P8b — Planches, polices, animations et palettes
+### ✓ P8b — Planches, polices, animations et palettes
 
-Construite. Format et limites : `docs/spec/pictures.md` ; cahier des charges d'origine : journal, P8b. Reste à confirmer par l'utilisateur au moment de P9.
+Construite. Format et limites : `docs/spec/pictures.md` ; cahier des charges d'origine : journal, P8b. Confirmée par l'utilisateur, 2027-01-01.
 
 **Fait quand :** une même démo, en Rust et en TypeScript, affiche une planche, une animation, une police, un changement de
 palette et une même planche en deux listes de couleurs, charge puis libère un second fichier, sans code de découpage, avec les mêmes
 empreintes dans les deux hôtes et après restauration d'un état ; une erreur dans `sprites.txt` donne le fichier et la ligne ;
 l'utilisateur a vu la démo.
 
-### ● P8c — Compléments du contrat avant les autres langages
+### ✓ P8c — Compléments du contrat avant les autres langages
 
 - Manettes : `button("a", 2)` pour le joueur 2, joueur 1 par défaut ; boutons X, Y, L et R ajoutés ; manettes reconnues par le
   navigateur ; 4 touches de plus au clavier pour le joueur 1 ; entrées programmées et parties enregistrées pour 4 joueurs.
@@ -164,9 +164,9 @@ l'utilisateur a vu la démo.
 empreintes dans les deux hôtes ; les jeux actuels se compilent sans changement ; une
 sauvegarde se relit après fermeture de la page et après une nouvelle version du jeu ; un jeu sans `id` en reçoit un à la compilation.
 
-### ● P8d — Démos du README et du site
+### ✓ P8d — Démos du README et du site
 
-Demande de l'utilisateur du 2026-12-29. Reste le choix de l'utilisateur, au lancement du site.
+Demande de l'utilisateur du 2026-12-29. Confirmée par l'utilisateur, 2027-01-01.
 
 - ✓ Jeux complets : Lantern Keep, Voxel Strike, Small Time.
 - ✓ Small Time et Voxel Strike réécrits à l'identique, trois jeux dans `games/`, ajouts du socle, modèles et sols en cubes (journal, P8d).
@@ -249,21 +249,14 @@ Après P8i, dans la même version (accord de l'utilisateur, 2026-12-31). L'API e
 
 **Fait quand :** le chat voleur part de ce PC avec la vraie commande et se joue sur le site local ; un jeu qui plante n'est pas envoyé ; un refus dit quoi corriger.
 
-### ○ P9 — Bilan et spécification v0
+### ● P9 — Bilan et spécification v0
 
 Après D3 et D5 de `plan-desktop-app.md` : la console avec fenêtre marche sous Linux et sous Windows avant la v0 (décision de l'utilisateur, 2026-12-31).
 
 Correction de l'étude d'après les mesures faites sur PC et sur l'uConsole, puis documents d'architecture et de spécification : contrat, cartouche,
 plans, son, limites, états, librairies, outils pour agents.
 
-Préparer le gel de `console_v0` (décision du 2026-12-30, `PLAN.md`) : relire chaque fonction et chaque coût avant de les figer, écrire dans la spécification ce qui peut encore s'ajouter, et
-commencer la collection d'anciennes cartouches, avec les empreintes de leurs images et de leurs sons, rejouée par `tools/check.sh`.
-
-Avant la v0 aussi (défauts signalés par la session du site, 2026-12-31) :
-
-- le cœur de la console ne déclare pas de maximum de mémoire : une cartouche piégée peut le faire grandir, jusqu'à 4 Go en théorie, aussi chez le joueur. Mesurer nos jeux en marche, puis fixer un maximum, et prévenir la session du
-  site avant : elle en écrit déjà un elle-même ;
-- le contrôle d'une cartouche par le cœur accepte une fonction de `console_v0` qui n'existe pas ; seul le lancement la refuse. À refuser dès le contrôle. (Un autre module que la console ou une librairie de la cartouche est refusé depuis la 0.1.2.)
+Préparation du gel de `console_v0`, mémoire, contrôle des cartouches et collection d'anciens jeux : étapes CF1 à CF7 de `plan-contract-freeze.md`.
 
 La spécification se valide sur le code de `software/` (P8h) ; `prototypes/` n'existe plus depuis la fin de D3.
 
@@ -351,12 +344,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2027-01-01 — Défaut de la page de jeu, à corriger dans la prochaine version : après une pause par START + SELECT, une seconde pause vient toute seule (détail au journal, P9).
 - 2027-01-01 — Site en 0.2.0 : Benchmark mis à jour, dix autres jeux publiés sous le compte fablecart, aux adresses acceptées par l'utilisateur.
 - 2027-01-01 — Page des démos de GitHub Pages remplacée par une redirection vers le site ; ses scripts sont retirés.
+- 2027-01-01 — P8b, P8c et P8d confirmées par l'utilisateur. P9 lancée : contrat relu, six choix faits, détail dans plan-contract-freeze.md.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** P8g faite. 0.2.0 publiée, et sur le site. Les onze jeux et démos y sont, sous le compte `fablecart`, contrôlés par la session du site. L'ancienne page des démos redirige vers eux.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** P9. Y corriger aussi la seconde pause après START + SELECT (journal, P9), et relancer `tools/check.sh` en entier.
-- **En attente de l'utilisateur :** essayer une vraie manette ; avis sur Small Time et le retard du son ; P8b à P8d, à confirmer à P9.
+- **Où on en est :** P9 en cours, par les étapes de `plan-contract-freeze.md`. 0.2.0 est publiée, et sur le site avec nos onze jeux.
+- **En cours, non terminé :** voir `plan-contract-freeze.md`.
+- **Prochaine action :** la prochaine étape de `plan-contract-freeze.md`.
+- **En attente de l'utilisateur :** essayer une vraie manette, quand il y en aura une ; avis sur Small Time et le retard du son.

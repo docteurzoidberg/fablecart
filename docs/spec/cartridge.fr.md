@@ -2,7 +2,7 @@
 
 # Cartouche
 
-Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers (étude, D2).
+Un jeu est **un seul fichier `.wasm`** : le programme et ses fichiers.
 
 | Élément | Valeur | État |
 |---|---|---|
@@ -43,7 +43,7 @@ Ordre de grandeur : un jeu TypeScript pèse environ 1,1 Mo, presque tout étant 
 
 `fablecart build` refuse une clé inconnue. Une console qui joue une cartouche l'ignore : une version plus récente a pu l'écrire.
 
-Le numéro de version dit si une cartouche plus récente peut marcher : de 0.1.0 à 0.1.2, rien de nouveau pour les jeux, ni fonction de `console_v0` ni format ; la 0.2.0 ajoute les noms des boutons et les langues. Une nouveauté fait 0.2.0. Une clé de plus dans `cart.txt` n'en est pas une : les consoles plus anciennes l'ignorent.
+Le numéro de version dit si une cartouche faite par une console plus récente peut marcher. Le dernier numéro, comme dans 0.2.1, n'apporte rien de nouveau aux jeux, ni fonction de `console_v0` ni format ; une nouveauté change celui du milieu : la 0.2.0 a ajouté les noms des boutons et les langues. Une clé de plus dans `cart.txt` n'en est pas une : les consoles plus anciennes l'ignorent.
 
 Les deux images sont réécrites en entrant dans la cartouche : ce qu'un logiciel de dessin dit de son auteur ne sort pas.
 
@@ -72,7 +72,7 @@ La console vérifie chaque cartouche, et chacune de ses librairies, avant de les
 
 - demande, librairies comprises, plus de 16 Mo de mémoire ;
 - utilise une fonction WebAssembly refusée (voir [cpu.md](cpu.fr.md)) ;
-- importe autre chose que des fonctions, ou une fonction que ni la console ni une de ses librairies ne donne ;
+- importe autre chose que des fonctions, ou une fonction que ni la console ni une de ses librairies ne donne, ou une fonction de la console avec d'autres nombres ;
 - modifie une table, libère un segment, ou a une variable d'un type qu'un état ne peut pas garder ;
 - exporte un nom réservé, qui commence par `__state_global_`.
 

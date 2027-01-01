@@ -16,6 +16,7 @@ pub struct Recorder {
     reason: String,
     save: String,
     language: String,
+    seed: String,
     devices: Devices,
     from: u32,
     held: u64,
@@ -41,7 +42,7 @@ impl Recorder {
         let numbers = fs::read_dir(folder).into_iter().flatten().flatten().filter_map(|f| f.path().file_stem()?.to_str()?.parse::<u32>().ok());
         let file = folder.join(format!("{}.inputs", numbers.max().unwrap_or(0) + 1));
         let name = file.to_string_lossy().into_owned();
-        Self { file, name, rules: String::new(), reason: String::new(), save: String::new(), language: String::new(), devices: Devices::default(), from: 0, held: 0, place: None, refused_from: None, last: 0, played: false }
+        Self { file, name, rules: String::new(), reason: String::new(), save: String::new(), language: String::new(), seed: String::new(), devices: Devices::default(), from: 0, held: 0, place: None, refused_from: None, last: 0, played: false }
     }
 
     /// The game starts with this save.
@@ -52,6 +53,11 @@ impl Recorder {
     /// The game was given this language, or none.
     pub fn speaks(&mut self, language: &str) {
         self.language = if language.is_empty() { String::new() } else { format!("language {language}\n") };
+    }
+
+    /// The random numbers of the game start there.
+    pub fn starts(&mut self, seed: u32) {
+        self.seed = format!("seed {seed}\n");
     }
 
     fn rule(&mut self, line: &str) {
@@ -104,7 +110,7 @@ impl Recorder {
 
     fn text(&self) -> String {
         let open: String = [self.holding(), self.refusal()].into_iter().flatten().map(|line| line + "\n").collect();
-        format!("# Replay with: fablecart run --inputs {} --frames {}\n{}{}{}{}{open}", self.name, self.last + 1, self.reason, self.save, self.language, self.rules)
+        format!("# Replay with: fablecart run --inputs {} --frames {}\n{}{}{}{}{}{open}", self.name, self.last + 1, self.reason, self.save, self.language, self.seed, self.rules)
     }
 
     pub fn stopped(&mut self, why: &str) {
@@ -146,6 +152,7 @@ mod tests {
         let mut recorder = Recorder::new(Path::new("no-such-folder"));
         recorder.found(b"kept");
         recorder.speaks("pt-BR");
+        recorder.starts(4_000_000_000);
         let devices = |frame: usize| [Device::Keyboard, if frame < 4 { Device::Gamepad } else { Device::Xbox }, Device::Gamepad, Device::Gamepad];
         for (frame, (buttons, mouse, wanted)) in game.iter().enumerate() {
             recorder.hold(frame as u32, *buttons, *mouse, *wanted, devices(frame));
@@ -153,7 +160,7 @@ mod tests {
         let text = recorder.text();
         assert!(text.starts_with("# Replay with: fablecart run --inputs no-such-folder/1.inputs --frames 8\n"), "{text}");
         let script = InputScript::parse(&text).unwrap();
-        assert_eq!((script.save.as_deref(), script.language.as_deref()), (Some(&b"kept"[..]), Some("pt-BR")));
+        assert_eq!((script.save.as_deref(), script.language.as_deref(), script.seed), (Some(&b"kept"[..]), Some("pt-BR"), 4_000_000_000));
         for (frame, (buttons, mouse, wanted)) in game.iter().enumerate() {
             let again = script.mouse(frame as u32);
             assert_eq!(script.buttons(frame as u32), *buttons, "{frame}: {text}");

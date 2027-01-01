@@ -2,7 +2,7 @@
 
 # Cartridge
 
-A game is **a single `.wasm` file**: the program and its files (study, D2).
+A game is **a single `.wasm` file**: the program and its files.
 
 | Item | Value | State |
 |---|---|---|
@@ -43,7 +43,7 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 
 `fablecart build` refuses an unknown key. A console that plays a cartridge ignores it: a later version may have written it.
 
-The number of the version tells whether a later cartridge may work: from 0.1.0 to 0.1.2, nothing new for the games, neither a function of `console_v0` nor a format; 0.2.0 adds the names of the buttons and the languages. Something new makes 0.2.0. One more key in `cart.txt` is not that: older consoles ignore it.
+The number of the version tells whether a cartridge made by a later console may work. The last number, as in 0.2.1, brings nothing new to the games, neither a function of `console_v0` nor a format; something new changes the middle one: 0.2.0 added the names of the buttons and the languages. One more key in `cart.txt` is not that: older consoles ignore it.
 
 Both pictures are written again when they are packed: what a drawing program says about its author does not get out.
 
@@ -72,7 +72,7 @@ The console checks each cartridge, and each of its libraries, before running the
 
 - asks for more than 16 MB of memory, libraries included;
 - uses a refused WebAssembly feature (see [cpu.md](cpu.md));
-- imports something else than functions, or a function that neither the console nor one of its libraries gives;
+- imports something else than functions, or a function that neither the console nor one of its libraries gives, or one of the console with other numbers;
 - changes a table, drops a segment, or has a variable of a type that a state cannot keep;
 - exports a reserved name, starting with `__state_global_`.
 

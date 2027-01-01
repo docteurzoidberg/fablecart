@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { check, checkSameFrames, checkStates, checkStops, file, finish, listen, native } from "./hosts.mjs";
+import { check, checkSameFrames, checkStates, checkStops, file, broken, finish, listen, native } from "./hosts.mjs";
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const build = (name) => spawnSync(join(ROOT, "cart.sh"), [join(ROOT, "carts", name), file(name)], { encoding: "utf8" });
 const temp = mkdtempSync(join(tmpdir(), "sound-"));
@@ -45,6 +45,8 @@ try {
   const live = await listen("room", 8);
   const { waiting, gaps, peak } = live.sound ?? {};
   check("live sound in the browser", live.ok && peak > 0.05 && gaps <= 2 && waiting < 70, live.ok ? `${waiting?.toFixed(0)} ms waiting, ${gaps} gaps, peak ${peak?.toFixed(2)}` : live.message);
+} catch (error) {
+  broken(error);
 } finally {
   rmSync(temp, { recursive: true, force: true });
   finish();

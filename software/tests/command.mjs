@@ -45,6 +45,10 @@ try {
     check(`${language}: the guide is complete`, !guide.includes("{{") && guide.includes(source) && existsSync(join(folder, "CLAUDE.md")));
     const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((file) => file.isFile()).map((file) => readFileSync(join(file.parentPath, file.name), "latin1"));
     check(`${language}: the folder can be shared`, !files.some((text) => text.includes(homedir())) && guide.includes("/fablecart run") && !existsSync(join(folder, "console")));
+    const named = [...guide.matchAll(/sdk\/docs\/([\w-]+\.md)/g)].map((m) => m[1]).sort();
+    const sheets = readdirSync(join(folder, "sdk/docs")).sort();
+    const lost = sheets.flatMap((name) => [...readFileSync(join(folder, "sdk/docs", name), "utf8").matchAll(/\]\((?!https:)([^)#]+)/g)].map((m) => m[1])).filter((link) => !sheets.includes(link));
+    check(`${language}: the guide leads to every sheet, and no link of theirs is broken`, sheets.length === 10 && named.join() === sheets.join() && lost.length === 0, JSON.stringify({ named, sheets, lost }));
     check(`${language}: a used folder is refused`, !answer(TOOL, ["new", folder, "--language", language]).ok);
 
     const run = game("run", "--frames", "200", "--press", "30 a; 60-100 right; 70 a", "--shots", "0,45,180-199/19");

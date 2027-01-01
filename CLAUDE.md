@@ -36,6 +36,8 @@ recorded there with its date, not only in the conversation.
 `docs/spec/`: one sheet per important part of the console (video, sound, processor, memories, cartridge, input, states,
 languages, tools for agents). Request of the user, 2026-12-28: **they stay up to date**. A change of the core, of the contract,
 of a limit or of a decision corrects the sheet in the same commit, in both languages, and a new important part gets its own.
+Each game receives the English ones in its `sdk/docs/`, for the agent of the player: what only serves this repository goes in a paragraph that begins with "Code: ", which the copy leaves out, and a new sheet gets
+its line in the table of `software/command/templates/common/AGENTS.md`.
 Check: `python3 tools/check_spec.py`.
 
 ## Guide

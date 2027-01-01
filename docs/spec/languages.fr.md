@@ -8,8 +8,8 @@
 |---|---|---|
 | TypeScript, JavaScript | types vérifiés puis effacés, code exécuté par QuickJS embarqué dans la cartouche | ✓ |
 | Rust | compilé en WebAssembly | ✓ |
-| C, C++ | compilés en WebAssembly | ◐ étape P11 |
-| Lua, Python | interpréteur embarqué : Lua, MicroPython | ◐ étape P11 |
+| C, C++ | compilés en WebAssembly | ◐ plus tard |
+| Lua, Python | interpréteur embarqué : Lua, MicroPython | ◐ plus tard |
 | Kotlin, Java | écartés | décision du 2026-12-28 |
 
 ### Ce qu'il faut installer
@@ -20,9 +20,9 @@ TypeScript est le langage conseillé : rien à installer en plus de la console.
 |---|---|---|
 | TypeScript, JavaScript | rien : le moteur est compilé d'avance, le vérificateur de types vient avec la console ; pas de Node | ✓ |
 | Rust | `rustup` et la cible `wasm32-unknown-unknown` ; ni `emsdk`, ni compilateur C. `fablecart new` et `build` disent ce qui manque | ✓ |
-| Rust, sans l'installer | une image Docker, la plus petite possible | ◐ après la v0, `plans/plan-toolchains.md` |
-| C, C++ | `wasi-sdk` ou `emsdk` | ◐ étape P11 |
-| Lua, Python | rien : interpréteur embarqué | ◐ étape P11 |
+| Rust, sans l'installer | une image Docker, la plus petite possible | ◐ après la v0 |
+| C, C++ | `wasi-sdk` ou `emsdk` | ◐ plus tard |
+| Lua, Python | rien : interpréteur embarqué | ◐ plus tard |
 
 La console se télécharge prête à l'emploi pour Linux et Windows sur x86-64 et ARM 64 bits, et pour Mac à processeur Apple ou Intel (✓, voir [agent-tools.md](agent-tools.fr.md)).
 
@@ -31,8 +31,8 @@ La console se télécharge prête à l'emploi pour Linux et Windows sur x86-64 e
 | Élément | Valeur | État |
 |---|---|---|
 | Fichiers | `game/src/main.ts`, qui exporte `init` et `update`, et ceux qu'il importe avec leur extension | ✓ |
-| Fonctions | module `cart-sdk`, décrit dans `software/languages/typescript/sdk/cart-sdk.d.ts` | ✓ |
-| Mémoire | 12 Mo pour le jeu, 512 Ko de pile | ✓ |
+| Fonctions | module `cart-sdk`, décrit dans `cart-sdk.d.ts`, dans le dossier `sdk/` du jeu | ✓ |
+| Mémoire | 12 Mo pour le jeu ; les appels les uns dans les autres ont une limite, voir [cpu.md](cpu.fr.md) | ✓ |
 | Syntaxe refusée | celle qui produit du code : `enum`, `namespace` | ✓ |
 | Absents | DOM, `fetch`, minuteries, paquets npm | ✓ |
 | Horloge et hasard de JavaScript | remplacés par ceux de la console, donc rejouables | ✓ |
@@ -74,7 +74,9 @@ version ne change aucun ancien jeu.
 | `voxel` | paysage que l'on survole, d'après une carte de hauteurs de 256×256 : relief lissé, ou cubes de 2 à 16 cases (`blocks`), unis ou avec des textures ; ni grotte ni surplomb. Objets en cubes, tournés dans tous les sens, cachés par le relief et les uns par les autres : les lignes `model` des fichiers d'images (`drawModel`), ce que le jeu calcule ou casse (`drawModelImage`), cubes seuls (`drawCube`) | 43 Ko | ✓ essai |
 | 3D | triangles | | ◐ |
 
-Les fonctions de `voxel` sont décrites dans `software/libraries/voxel/typescript/voxel.d.ts`.
+Les fonctions de `voxel` sont décrites dans `voxel.d.ts`, dans le dossier `sdk/` du jeu.
+
+Code : `software/libraries/voxel`.
 
 ## Fonctions du contrat
 
