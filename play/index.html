@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex" />
+    <title>The games of Fablecart have moved</title>
+    <link rel="canonical" href="https://fablecart.tppt.eu/games" />
+    <noscript><meta http-equiv="refresh" content="0; url=https://fablecart.tppt.eu/games" /></noscript>
+    <style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; background: #1a1c2c; color: #f4f4f4; font: 18px/1.5 system-ui, sans-serif; } a { color: #ffcd75; }</style>
+  </head>
+  <body>
+    <p>The games of Fablecart have moved:<br /><a href="https://fablecart.tppt.eu/games">fablecart.tppt.eu/games</a></p>
+    <script>
+      // An old link to a game leads to the same game. Only these names: nothing else of the address is used.
+      const GAMES = ["cat-burglar", "lantern-keep", "small-time", "voxel-strike", "airship", "benchmark", "living-colors", "rock-shooter", "sound-room", "swarm", "voxel-flight"];
+      const asked = new URLSearchParams(location.search).get("cart") ?? location.pathname;
+      const game = GAMES.find((name) => asked.endsWith(`/${name}.wasm`));
+      const address = game ? `https://fablecart.tppt.eu/u/fablecart/${game}` : "https://fablecart.tppt.eu/games";
+      document.querySelector("a").href = address;
+      location.replace(address);
+    </script>
+  </body>
+</html>
