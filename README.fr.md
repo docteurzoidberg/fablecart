@@ -176,7 +176,7 @@ Pour l'instant, seul Claude a été essayé. Tout agent qui lit des fichiers, la
 ## Choisir un langage
 
 **TypeScript est la méthode conseillée pour écrire un jeu.** Il n'y a aucun compilateur à installer, pas même Node : la console contient un moteur
-déjà compilé, et lui ajoute seulement vos scripts.
+déjà compilé, et lui ajoute seulement tes scripts.
 
 | Langage | À installer en plus de la console | État |
 |---|---|---|
@@ -185,7 +185,7 @@ déjà compilé, et lui ajoute seulement vos scripts.
 | C, C++ | un compilateur C pour WebAssembly, comme `wasi-sdk` ou `emsdk` | prévu |
 | Lua, Python | rien | prévu |
 
-Un jeu en Rust est vraiment compilé sur votre ordinateur. Choisissez-le si vous le connaissez déjà, ou si votre jeu demande plus de vitesse :
+Un jeu en Rust est vraiment compilé sur ton ordinateur. Choisis-le si tu le connais déjà, ou si ton jeu demande plus de vitesse :
 
 ```bash
 rustup target add wasm32-unknown-unknown
@@ -238,7 +238,7 @@ export function update(): void {
 }
 ```
 
-Joues-y sans fenêtre avec `fablecart run --frames 120 --press "30 a; 60-80 right; 70 a"`, et lis la réponse (extrait) :
+Joues-y sans fenêtre avec `fablecart run --frames 120 --press "30 a; 60-80 right; 70 a" --shots 35,80`, et lis la réponse (extrait) :
 
 ```json
 {
@@ -248,7 +248,7 @@ Joues-y sans fenêtre avec `fablecart run --frames 120 --press "30 a; 60-80 righ
   "watched": { "jumps": { "first": 0, "last": 2, "timeline": "0=0 30=1 70=2" } },
   "sheet": "out/shots/sheet.png",
   "sound": { "peak_percent": 13.0, "played": ["sound \"jump\": 2 times"] },
-  "load": { "average_percent": 3.8, "heaviest_percent": 4.0, "frames_over_100": 0 }
+  "load": { "average_percent": 3.4, "heaviest_percent": 3.7, "frames_over_100": 0 }
 }
 ```
 
@@ -256,7 +256,8 @@ Et avec une faute dans le nom du son :
 
 ```text
 cartridge error in update, frame 30: TypeError: no sound is named "jmp", known sounds: jump
-    at update (main.ts:24:5)
+    at playSound (native)
+    at update (game/src/main.ts:24:5)
 ```
 
 | Commande | Effet |
@@ -334,9 +335,11 @@ cartouche est aussi derrière les murs du navigateur lui-même.
 - [ ] Corriger ce qui a ralenti les agents
 - [x] Le dépôt des joueurs, où un agent installe la console tout seul
 - [x] Une fenêtre, sans navigateur : animation de démarrage, menus, états sauvés, jeux du site, et chaque jeu enfermé dans son propre programme
-- [ ] Spécification v0, puis une première vraie version
+- [x] Version 0 du contrat : ce qu'un jeu garde sur toutes les consoles suivantes
+- [ ] Une première vraie version
 - [ ] Téléphones
-- [ ] Ouverture du site web : y publier ses jeux, et jouer à ceux des autres
+- [x] Le site web : y jouer à nos jeux, et publier les siens sur invitation
+- [ ] Le site ouvert à tous ceux qui veulent publier
 - [ ] Des outils pour retoucher soi-même les images et la musique d'un jeu
 - [ ] C, C++, Lua et Python
 

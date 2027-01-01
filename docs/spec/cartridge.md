@@ -43,7 +43,7 @@ Order of magnitude: a TypeScript game weighs about 1.1 MB, almost all of it bein
 
 `fablecart build` refuses an unknown key. A console that plays a cartridge ignores it: a later version may have written it.
 
-The number of the version tells whether a cartridge made by a later console may work. The last number, as in 0.2.1, brings nothing new to the games, neither a function of `console_v0` nor a format; something new changes the middle one: 0.2.0 added the names of the buttons and the languages. One more key in `cart.txt` is not that: older consoles ignore it.
+The number of the version tells whether a cartridge made by a later console may work. The last number, as in 0.2.1, changes nothing for the games, neither a function of `console_v0`, nor a format, nor what they show; something new or corrected changes the middle one: 0.2.0 added the names of the buttons and the languages. See [contract.md](contract.md). One more key in `cart.txt` is not that: older consoles ignore it.
 
 Both pictures are written again when they are packed: what a drawing program says about its author does not get out.
 

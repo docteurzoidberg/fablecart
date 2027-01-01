@@ -74,7 +74,7 @@ class Trial:
         # Never a window nor a sound on the computer of somebody.
         os.environ.update({"SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"})
         self.shell_file = self.home / (".bash_profile" if MAC else ".bashrc")
-        self.shell_file.write_text(MINE)
+        self.shell_file.write_text(MINE, "utf-8")
         self.root = self.home / ("AppData/Local/Fablecart" if WINDOWS else "Library/Application Support/Fablecart" if MAC else ".local/share/fablecart")
         self.installed = self.root / f"current/fablecart{EXE}"
         # What a guide writes: it can be typed in any shell, and does not tell the name of the user.
@@ -82,7 +82,7 @@ class Trial:
         self.own = Answer(self.program, "--version").text.split()[-1]
         # Two later versions, whose numbers are as long: they are written over the real one.
         self.middle, self.latest = "8" + self.own[1:], "9" + self.own[1:]
-        text = (archive / "README.txt").read_text()
+        text = (archive / "README.txt").read_text("utf-8")
         windows, mac = "Windows" in text.splitlines()[0], "Mac" in text.splitlines()[0]
         processor = "aarch64" if re.search("ARM 64 bits$|Apple", text.splitlines()[0]) else "x86_64"
         self.system = f"{'windows' if windows else 'macos' if mac else 'linux'}-{processor}"
@@ -124,7 +124,7 @@ class Trial:
         check("the picture is there", run.data.get("shots") == ["out/shots/frame-00045.png"] and (folder / "out/shots/frame-00045.png").stat().st_size > 0, run.data.get("shots"))
         expect("it can be published", Answer(self.program, "build", cwd=folder))
         main = folder / "game/src/main.ts"
-        main.write_text(main.read_text().replace('watch("x", x)', 'watch("x", y0)'))
+        main.write_text(main.read_text("utf-8").replace('watch("x", x)', 'watch("x", y0)'), "utf-8")
         broken = Answer(self.program, "run", cwd=folder)
         check("a mistake names its line", re.search(r"game/src/main\.ts:\d+:\d+: error", broken.text) is not None, broken.text)
         folders = [folder]
@@ -176,7 +176,7 @@ class Trial:
 
     def inputs(self, text: str) -> Path:
         file = self.work / "window.inputs"
-        file.write_text(text)
+        file.write_text(text, "utf-8")
         return file
 
     def install(self, real_path: bool) -> None:
@@ -185,7 +185,7 @@ class Trial:
         run = partial(Answer, self.installed, cwd=player)
         expect("nothing to update before it is installed", Answer(self.program, "update"), "not installed", ok=False)
         setup = expect("setup", Answer(self.program, "setup"), f'"version": "{self.own}"')
-        check("setup changes nothing else without asking", self.shell_file.read_text() == MINE and not (self.home / ".local/bin").exists())
+        check("setup changes nothing else without asking", self.shell_file.read_text("utf-8") == MINE and not (self.home / ".local/bin").exists())
         check("setup says what to ask", f"ask the user, then {self.typed} setup --command" in "".join(setup.data.get("next", [])), setup.text)
         check("the installed console works", self.version() == f"fablecart {self.own}", self.version())
         command = self.home / ".local/bin/fablecart"
@@ -203,20 +203,20 @@ class Trial:
             check("the command works", Answer(command, "--version").text.strip() == f"fablecart {self.own}")
             expect("the PATH of the shell", run("setup", "--path"), "open a new terminal")
             run("setup", "--path")
-            check("the PATH is added once", self.shell_file.read_text().count("local/bin") == 1, self.shell_file.read_text())
+            check("the PATH is added once", self.shell_file.read_text("utf-8").count("local/bin") == 1, self.shell_file.read_text("utf-8"))
 
         (self.root / "data").mkdir()
-        (self.root / "data/save").write_text("progress")
+        (self.root / "data/save").write_text("progress", "utf-8")
         expect("a game in a folder of games", run("new", "games/first", "--language", "typescript"))
-        guide = (player / "games/first/AGENTS.md").read_text()
+        guide = (player / "games/first/AGENTS.md").read_text("utf-8")
         check("its guide calls the console by its full path, without a version", f"{self.typed} run" in guide and "versions" not in guide)
         types = player / "games/first/sdk/cart-sdk.d.ts"
-        types.write_text("old")
+        types.write_text("old", "utf-8")
         self.release(self.middle)
         self.release(self.latest)
         update = expect("update", run("update"), f'"version": "{self.latest}"')
         games = update.data.get("games", [])
-        check("the games were tried again", [g["game"] for g in games] == ["games/first"] and games[0]["answer"]["ok"] and types.read_text() != "old", update.text)
+        check("the games were tried again", [g["game"] for g in games] == ["games/first"] and games[0]["answer"]["ok"] and types.read_text("utf-8") != "old", update.text)
         check("the new version answers", self.version() == f"fablecart {self.latest}", self.version())
         if not WINDOWS:
             check("the command follows", Answer(command, "--version").text.strip() == f"fablecart {self.latest}")
@@ -244,11 +244,11 @@ class Trial:
         expect("a cartridge finds its version", run("play", later), f"versions/{self.middle}/fablecart{EXE}", ok=False)
 
         expect("everything is removed", run("uninstall", "--all"), "still has what the games kept")
-        check("except the progress of the player", [entry.name for entry in self.root.iterdir()] == ["data"] and (self.root / "data/save").read_text() == "progress", list(self.root.iterdir()))
+        check("except the progress of the player", [entry.name for entry in self.root.iterdir()] == ["data"] and (self.root / "data/save").read_text("utf-8") == "progress", list(self.root.iterdir()))
         if WINDOWS:
             check("the PATH is as before", path() == before, f"{before}\n{path()}")
         else:
-            check("the command and the PATH are gone", not command.is_symlink() and self.shell_file.read_text() == MINE, self.shell_file.read_text())
+            check("the command and the PATH are gone", not command.is_symlink() and self.shell_file.read_text("utf-8") == MINE, self.shell_file.read_text("utf-8"))
         expect("setup again", Answer(self.program, "setup"))
         expect("everything is removed, progress included", run("uninstall", "--all", "--data"))
         check("and nothing is left", not self.root.exists(), self.root)
@@ -260,17 +260,17 @@ class Trial:
         run = partial(Answer, self.installed, cwd=studio)
         # What the skill does after the download.
         expect("studio: install", Answer(self.program, "setup"), '"ok": true')
-        check("studio: the guide names this place", self.typed.removesuffix(EXE) in (studio / "AGENTS.md").read_text(), self.typed)
+        check("studio: the guide names this place", self.typed.removesuffix(EXE) in (studio / "AGENTS.md").read_text("utf-8"), self.typed)
         expect("studio: an example passes its tests", Answer(self.installed, "test", cwd=studio / "examples/rock-shooter"))
         expect("studio: a new game", run("new", "games/first", "--language", "typescript"))
         run("new", "games/shooter", "--language", "typescript")
         shutil.rmtree(studio / "games/shooter/game")
         shutil.copytree(studio / "examples/rock-shooter/game", studio / "games/shooter/game")
         card = studio / "games/shooter/game/cart.txt"
-        before = re.search("^id=.*\n", card.read_text(), re.M)[0]
-        card.write_text(card.read_text().replace(before, ""))
+        before = re.search("^id=.*\n", card.read_text("utf-8"), re.M)[0]
+        card.write_text(card.read_text("utf-8").replace(before, ""), "utf-8")
         expect("studio: a game made from an example", Answer(self.installed, "build", cwd=studio / "games/shooter"))
-        check("studio: it has its own id", "\nid=" in "\n" + card.read_text() and before not in card.read_text(), card.read_text())
+        check("studio: it has its own id", "\nid=" in "\n" + card.read_text("utf-8") and before not in card.read_text("utf-8"), card.read_text("utf-8"))
         update = expect("studio: update", run("update", self.middle), f'"version": "{self.middle}"')
         check("studio: both games were tried again", [g["game"] for g in update.data.get("games", [])] == ["games/first", "games/shooter"], update.text)
         expect("studio: return", run("use", self.own), f'"version": "{self.own}"')

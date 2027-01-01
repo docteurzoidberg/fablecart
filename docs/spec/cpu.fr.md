@@ -68,7 +68,7 @@ Décisions du 2026-12-30. La console compte en tours, 60 par seconde. Une image 
 
 Code : `software/core/src/pace.rs`.
 
-Dans les parties enregistrées, Small Time et Lantern Keep n'attendent jamais ; Voxel Strike attend 12 tours sur 16 700 images, tous pendant un chargement.
+Dans les parties enregistrées, Small Time et Lantern Keep n'attendent jamais. Voxel Strike attend 12 tours sur 16 700 images dans une partie gagnée, tous pendant un chargement, et 60 sur 10 500 dans une partie perdue, la moitié à des moments chargés.
 
 ## Appels les uns dans les autres
 

@@ -33,8 +33,8 @@ and a sheet that gathers them with their number, save of the player, sounds play
 expensive kinds of work, see [cpu.md](cpu.md)). It is returned even if the
 game crashes, and has the same keys when the game does not compile. It lists 200 messages; `out/reports/log.txt` has them all, up to 4 MB.
 
-Warnings: image never loaded, drawing on a plane that is not a picture, character missing from the font, more than 512 sprites,
-sound cut, refused or saturated, picture frozen for more than 2 seconds, more than 1% of the time lost by a game that is too heavy (told again by `fablecart build`), messages left out of the report (✓). The first four come from the core and
+Warnings: image never loaded, [value that does not exist](video.md#values-that-do-not-exist), drawing on a plane that is not a picture, character missing from the font, more than 512 sprites,
+sound cut, refused or saturated, picture frozen for more than 2 seconds, more than 1% of the time lost by a game that is too heavy (told again by `fablecart build`), messages left out of the report (✓). The first five come from the core and
 are also written in the log of the browser, once each.
 
 ## Needs covered

@@ -13,7 +13,7 @@ tools/check.sh
 
 It finds Chromium by itself (otherwise, `CHROME=/path`), compares the sheets with the code, compiles, then plays every cartridge
 in both hosts. It needs `software/languages/typescript/vendor/`; if it is missing, `fetch-vendor.sh` downloads it (600 MB: ask
-first). It takes about 15 minutes on two cores: run it in the background, and alone (`CLAUDE.local.md` may say how on this computer).
+first). It takes about 25 minutes on two cores: run it in the background, and alone (`CLAUDE.local.md` may say how on this computer).
 
 `check.sh` compiles the engine of TypeScript again when its sources are newer, since 2027-01-01: an old engine had made the check of the libraries fail with "Could not find export".
 
@@ -97,6 +97,11 @@ A new game: copy its published `.wasm` there, and the buttons of its tests as `N
 ## Write a test in JavaScript
 
 `finish` ends the program in a `finally`: without `catch (error) { broken(error); }` before it, a test that breaks is a success. Six were in this case until 2027-01-01.
+
+## A mistake written on purpose is not seen
+
+`cargo` compiles a source again when its date is later than the last build. In WSL the clock sometimes goes back by more than a second (`journalctl | grep "Time jumped"`): a file that has just changed then
+looks old. Met on 2027-01-01 in `command.mjs`, which now dates its files one minute ahead. Do the same in a test that changes a source in Rust and builds at once.
 
 ## The archives and the installation
 

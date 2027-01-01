@@ -29,12 +29,12 @@ d'aucune bibliothèque du système, donc tout Linux les lance, NixOS compris. La
 complet, sans le nom de l'utilisateur : le dossier d'un jeu se partage tel quel. `tools/trial.py` essaie une archive sur un ordinateur qui n'a rien d'autre, sur les trois systèmes. Publiée avec chaque version (✓).
 
 Rapport de `fablecart run` : erreur avec sa ligne, avertissements, messages, évolution des valeurs suivies par `watch`, images
-demandées et planche qui les réunit avec leur numéro, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
+demandées et planche qui les réunit avec leur numéro, sauvegarde du joueur, sons joués, plus grand nombre de sprites, temps par image, charge (moyenne, image la plus lourde, secondes perdues,
 travaux les plus chers, voir [cpu.fr.md](cpu.fr.md)). Il est
 rendu même si le jeu plante, et garde les mêmes clés quand le jeu ne compile pas. Il liste 200 messages ; `out/reports/log.txt` les a tous, jusqu'à 4 Mo.
 
-Avertissements : image jamais chargée, dessin sur un plan qui n'est pas une image, caractère absent de la police, plus de
-512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, plus de 1 % du temps perdu par un jeu trop lourd (répété par `fablecart build`), messages absents du rapport (✓). Les quatre premiers viennent du cœur
+Avertissements : image jamais chargée, [valeur qui n'existe pas](video.fr.md#valeurs-qui-nexistent-pas), dessin sur un plan qui n'est pas une image, caractère absent de la police, plus de
+512 sprites, son coupé, refusé ou saturé, image figée plus de 2 secondes, plus de 1 % du temps perdu par un jeu trop lourd (répété par `fablecart build`), messages absents du rapport (✓). Les cinq premiers viennent du cœur
 et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 
 ## Besoins couverts
@@ -116,9 +116,9 @@ Pour les essais de la console : la cartouche est jouée telle quelle, depuis n'i
 | `--start-save FICHIER`, `--end-save FICHIER` | sauvegarde du joueur que le jeu trouve au départ, et celle qu'il laisse à la fin |
 | `--language NOM` | langue du joueur, parmi celles du jeu ; la première du jeu sans cette option |
 | `--history` | mesure le coût d'un historique image par image |
-| `--points FILE` | écrit le travail de chaque image, en [points](cpu.fr.md) |
-| `--turns FILE` | écrit la durée de chaque image, en tours de la console : plus d'un pour un jeu [trop lourd](cpu.fr.md) |
-| `--times FILE` | écrit la durée de chaque image, en microsecondes |
+| `--points FICHIER` | écrit le travail de chaque image, en [points](cpu.fr.md) |
+| `--turns FICHIER` | écrit la durée de chaque image, en tours de la console : plus d'un pour un jeu [trop lourd](cpu.fr.md) |
+| `--times FICHIER` | écrit la durée de chaque image, en microsecondes |
 | `--uncounted` | ne compte pas le travail, pour mesurer ce que le compte coûte |
 
 Les messages du jeu sortent sur la sortie d'erreur. Le code de retour n'est pas nul si le jeu échoue.

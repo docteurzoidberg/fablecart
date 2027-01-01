@@ -235,6 +235,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — T2 faite : new et build disent quoi installer quand Rust ou sa cible manque ; trois cas essayés.
 - 2026-12-31 — T6 : un agent neuf a installé la console depuis fablecart-studio et écrit le chat voleur sans blocage.
 - 2027-01-01 — fablecart-studio rendu public (accord de l'utilisateur) ; cloné sans compte, aucune donnée personnelle dans son historique.
+- 2027-01-01 — Relecture avant la 0.3.0 : plan à jour ; restent T3, T4, T7 et les raccourcis de T6.
 
 ## Reprise
 
@@ -242,5 +243,5 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - **Où on en est :** T1, T2, T5a à T5c, T6a et T6b faites. Fablecart 0.2.0 publiée, six archives. T6 : `fablecart-studio` public depuis le 2027-01-01, essayé par un agent neuf.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** T3 et T4 après la v0. `fablecart-studio` est à la 0.2.0.
+- **Prochaine action :** T3 et T4, possibles depuis la v0 ; raccourcis de T6, la fenêtre existe maintenant. `fablecart-studio` est à la 0.2.0.
 - **En attente de l'utilisateur :** rien.

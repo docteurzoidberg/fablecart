@@ -73,11 +73,10 @@ Réponses de l'utilisateur aux questions de l'étude (2026-12-30) :
 - Q5 — Le navigateur reçoit aussi l'animation et le menu en jeu, plus tard ; pas la liste des jeux.
 - Q6 — On commence maintenant, avant P8g et le nouveau jeu. Remplace le « Moment » ci-dessous.
 
-Animations de démarrage (D2, commencée en parallèle de D1 à la demande de l'utilisateur, 2026-12-30), avec un son qu'on reconnaît entre mille. Maquettes dans
-`prototypes/p13-boot`, en cartouche pour les essayer vite ; la retenue sera réécrite dans le cœur, avec le synthétiseur de la console et aucun fichier.
+Animations de démarrage (D2, commencée en parallèle de D1 à la demande de l'utilisateur, 2026-12-30), avec un son qu'on reconnaît entre mille. La retenue est dans le cœur, avec le synthétiseur de la console et aucun fichier.
 
 - **Retenue : 1 CHECK** (décision de l'utilisateur, 2026-12-30). Processeur, image, son et cartouche répondent chacun par une note (ré, la, sol, ré), puis l'accord et le nom. Les quatre
-  autres maquettes sont abandonnées ; elles partiront avec `prototypes/p13-boot` quand le cœur aura la sienne.
+  autres maquettes sont abandonnées.
 
 Orientations :
 
@@ -272,5 +271,5 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 - **Où on en est :** première phase finie, D3, D5 et D5b : la 0.2.0 est publiée, avec la fenêtre sous Linux, Windows et Mac.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** D4, après la v0 (P9 de `plan-prototypes.md`).
+- **Prochaine action :** D4, possible depuis la v0 (P9, faite) ; l'ordre avec P10 et G3 est au choix de l'utilisateur.
 - **En attente de l'utilisateur :** essai avec une vraie manette, pas bloquant. Personne n'a vu la fenêtre sur un Mac ni sur un Windows ARM.

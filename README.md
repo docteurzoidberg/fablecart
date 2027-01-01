@@ -237,7 +237,7 @@ export function update(): void {
 }
 ```
 
-Play it without a window with `fablecart run --frames 120 --press "30 a; 60-80 right; 70 a"`, and read the answer (excerpt):
+Play it without a window with `fablecart run --frames 120 --press "30 a; 60-80 right; 70 a" --shots 35,80`, and read the answer (excerpt):
 
 ```json
 {
@@ -247,7 +247,7 @@ Play it without a window with `fablecart run --frames 120 --press "30 a; 60-80 r
   "watched": { "jumps": { "first": 0, "last": 2, "timeline": "0=0 30=1 70=2" } },
   "sheet": "out/shots/sheet.png",
   "sound": { "peak_percent": 13.0, "played": ["sound \"jump\": 2 times"] },
-  "load": { "average_percent": 3.8, "heaviest_percent": 4.0, "frames_over_100": 0 }
+  "load": { "average_percent": 3.4, "heaviest_percent": 3.7, "frames_over_100": 0 }
 }
 ```
 
@@ -255,7 +255,8 @@ And with a mistake in the name of the sound:
 
 ```text
 cartridge error in update, frame 30: TypeError: no sound is named "jmp", known sounds: jump
-    at update (main.ts:24:5)
+    at playSound (native)
+    at update (game/src/main.ts:24:5)
 ```
 
 | Command | Effect |
@@ -333,9 +334,11 @@ cartridge is also behind the walls of the browser itself.
 - [ ] Fix what slowed the agents down
 - [x] The repository of the players, where an agent installs the console by itself
 - [x] A window, without a browser: start animation, menus, saved states, games of the site, and each game closed in its own program
-- [ ] Specification v0, then a first real version
+- [x] Version 0 of the contract: what a game keeps on every later console
+- [ ] A first real version
 - [ ] Phones
-- [ ] The website opens: publish your games there, and play those of others
+- [x] The website: play our games there, and publish yours with an invitation
+- [ ] The website opens to everyone who wants to publish
 - [ ] Tools to retouch the pictures and the music of a game yourself
 - [ ] C, C++, Lua and Python
 

@@ -4,6 +4,14 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-01 — plan-contract-freeze 0.3.0
+
+- **Relecture** : exemple du README faux (planche absente, message d'erreur et charge anciens), feuille de route en retard, coût des sprites tournés sous-estimé dans le guide des agents (8 à 15 %, et non 12), avertissement des valeurs impossibles absent de la fiche des outils, fiche du processeur qui oubliait la partie perdue de Voxel Strike (60 attentes), plans en retard.
+- **Essais des archives** : uConsole 46 contrôles, Linux PC sans réseau 57, vrai Windows 43 avec les évasions, aucun échec. Appels les uns dans les autres : 776, 243 et 156 sur Windows comme sous Linux, sans fenêtre et dans la fenêtre.
+- **Trouvé par le vrai Windows** : `tools/trial.py` lisait le guide des agents sans préciser l'UTF-8 ; le signe « ◐ », ajouté au guide depuis la 0.2.0, l'arrêtait. GitHub aurait échoué au même endroit après une heure.
+- **Un échec non expliqué** : juste après l'essai Windows, la page servie au port 8690 n'a pas répondu pendant 40 s sous Linux. Jamais revu : quatre essais entiers, puis 150 lancements et 600 pages sans perte ; le code du serveur n'a pas changé depuis la 0.2.0. WSL partage ses ports avec Windows : piste, pas preuve.
+- **Publication directe** (accord de l'utilisateur) : l'étiquette part sans essai à blanc, puis `main` une fois la version sortie. Mac et Windows ARM ne sont essayés que par GitHub.
+
 ## 2027-01-01 — plan-contract-freeze CF7
 
 - **Spécification** : fiche `docs/spec/contract.md` et son jumeau, validée par l'utilisateur. Elle part aussi dans `sdk/docs/` des jeux. `check_spec.py` compare sa liste de 66 fonctions avec `contract.rs`.

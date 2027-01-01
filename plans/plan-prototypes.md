@@ -74,7 +74,6 @@ prototypes est jetable ; ce qu'on garde, ce sont les mesures, les décisions et 
 ## Règles
 
 - Code, commentaires, messages et commits en anglais ; documents en français.
-- Prototypes dans `prototypes/`, jamais repris tels quels dans la version finale : relus et nettoyés à l'étape P8h.
 - Accord de l'utilisateur avant : installation d'un outil sur le PC, commit, dépôt distant, publication.
 - Chaque mesure note la machine, le navigateur et la version. Une estimation est signalée comme telle.
 - Si un essai contredit l'étude, le signaler, puis corriger la fiche et les Décisions.
@@ -285,10 +284,10 @@ Machine de référence. Lire d'abord sa fiche : le chemin est dans `CLAUDE.local
 - ✓ Fenêtre native, plein écran : les trois jeux montrent 2997 images sur 3000 ; limite et coûts réglés, écrits dans `docs/spec/cpu.md` ; `fablecart run` donne la charge et prévient (journal, V3 à V5).
 - ✓ A, B, Select et Start font ce qu'il faut dans la fenêtre native.
 - Dans un navigateur : Chromium est en retard dès 9 ms de calcul environ ; accélération matérielle pas vérifiée. La référence est la runtime native (choix de l'utilisateur).
-- Reste : `gamepads.js` suppose la disposition standard des navigateurs, donc certains boutons seraient mélangés (déduit, pas essayé). Et la machine n'a ni L ni R : un jeu qui en a besoin doit y rester
-  jouable. À voir avec le réglage des boutons, à l'étape D3 de `plan-desktop-app.md`, avec l'utilisateur.
+- ✓ La machine n'a ni L ni R : aucun jeu ne les exige, règle du guide des agents (2027-01-01).
+- Reste : dans un navigateur, `gamepads.js` suppose la disposition standard, donc certains boutons seraient mélangés (déduit, pas essayé).
 
-**Fait quand :** les trois jeux complets tiennent 60 images par seconde (✓), le budget est écrit dans `docs/spec/cpu.md` (✓), et ces deux questions de boutons sont réglées.
+**Fait quand :** les trois jeux complets tiennent 60 images par seconde (✓), le budget est écrit dans `docs/spec/cpu.md` (✓), et la question des boutons dans le navigateur est réglée.
 
 ### ○ P10b — Téléphone Android
 
@@ -341,7 +340,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — Version 0.1.2 publiée et vérifiée : cinq archives, empreintes et preuves justes, mise à jour depuis la 0.1.1
 - 2027-01-01 — P8g faite : button_name dans la 0.2.0 ; jeux, démos, modèles et menus écrivent le nom que lit le joueur
 - 2027-01-01 — P8d : couvertures des sept démos, avec titre et sans lignes d'aide (tools/build_covers.py), validées par l'utilisateur
-- 2027-01-01 — Défaut de la page de jeu, à corriger dans la prochaine version : après une pause par START + SELECT, une seconde pause vient toute seule (détail au journal, P9).
+- 2027-01-01 — Défaut de la page de jeu, à corriger dans la prochaine version : après une pause par START + SELECT, une seconde pause vient toute seule (détail au journal, P9). Corrigé le même jour (CF1).
 - 2027-01-01 — Site en 0.2.0 : Benchmark mis à jour, dix autres jeux publiés sous le compte fablecart, aux adresses acceptées par l'utilisateur.
 - 2027-01-01 — Page des démos de GitHub Pages remplacée par une redirection vers le site ; ses scripts sont retirés.
 - 2027-01-01 — P8b, P8c et P8d confirmées par l'utilisateur. P9 lancée : contrat relu, six choix faits, détail dans plan-contract-freeze.md.

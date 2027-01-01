@@ -2,8 +2,8 @@ Early version: the console still changes, and a game made today may need to be b
 
 **New in 0.3.0**
 
-- **The functions that games call are ready to be frozen**: see [version 0 of the contract](https://github.com/docteurzoidberg/fablecart/blob/main/docs/spec/contract.md). Every version now plays the games that are already published again, and
-  stops if one pixel, one sound or one cost has changed.
+- **What a game can count on is written**: see [version 0 of the contract](https://github.com/docteurzoidberg/fablecart/blob/main/docs/spec/contract.md). From the first real version, a game keeps for ever what the console that made it gave. We
+  already play the published games again before each version, and stop if one pixel, one sound or one cost has changed.
 - **Each play is different.** The random numbers of the console no longer start from the same place; a recorded game keeps its own, and trials stay the same.
 - A value that does not exist, such as a color 300, does nothing, and the author is told. It used to stand for another value.
 - Files, saves and planes now count their real work; a sprite that is zoomed without being turned costs less.

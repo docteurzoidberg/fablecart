@@ -92,12 +92,13 @@ Dès que la vérification a réussi, prévenir la session du site, avec une copi
 - 2027-01-01 — CF5 faite : 256 Mo au plus pour le cœur, descriptions et messages bornés, fonction inconnue refusée au contrôle, même profondeur d'appels en TypeScript partout.
 - 2027-01-01 — CF6 faite : les onze jeux publiés sont dans le dépôt et rejoués dans les deux hôtes ; un pixel changé fait échouer l'essai.
 - 2027-01-01 — CF7 faite : spécification v0 validée, engagement par version ; vérification complète passée, deux échecs dus à l'horloge corrigés et rejoués.
+- 2027-01-01 — 0.3.0 : publication directe acceptée par l'utilisateur, sans essai à blanc, si les essais d'ici passent ; puis main et fablecart-studio.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** toutes les étapes sont faites. CF1 à CF6 commitées sur la branche locale `next`.
-- **En cours, non terminé :** CF7 n'est pas commitée. Rien n'est envoyé à GitHub.
-- **Prochaine action :** version 0.3.0 avec le skill `console-release` : relire plans, fiches, guide et README en entier, archives, essai sur un vrai Windows (pile de 8 Mo), passage à blanc de GitHub. Après la publication : la session du site, puis Voxel Strike à republier.
-- **En attente de l'utilisateur :** commit de CF7, accord pour préparer la 0.3.0, puis pour la publier.
+- **Où on en est :** toutes les étapes sont faites et commitées sur la branche `next`.
+- **En cours, non terminé :** préparation de la 0.3.0 (skill `console-release`) : textes relus, archives et essais en cours.
+- **Prochaine action :** essai à blanc chez GitHub, puis accord de l'utilisateur pour publier. Ensuite : la session du site, `fablecart-studio`, puis Voxel Strike à republier. Plan à archiver après.
+- **En attente de l'utilisateur :** accord pour publier la 0.3.0.

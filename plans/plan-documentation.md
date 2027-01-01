@@ -59,17 +59,17 @@ Une page est cochée quand elle passe le contrôle et que l'utilisateur l'a lue.
 | Jouer avec la console (`play-with-the-console`) | fichier reçu, fenêtre et menus | à lire par l'utilisateur |
 | Est-ce sans danger ? (cartouches inconnues, compiler les sources d'un autre) | maintenant pour le navigateur | ○ |
 | Installer la console | écrite pour Linux, Windows et Mac ; renvoie à `fablecart-studio` pour le chemin par l'agent | à lire par l'utilisateur |
-| Décrire ton jeu à un agent (`describe-your-game`) | écrite en français | à lire par l'utilisateur |
+| Décrire ton jeu à un agent (`describe-your-game`) | écrite et en ligne | à lire par l'utilisateur |
 | Faire son premier jeu sans agent, pas à pas | maintenant | ○ |
 | Dessiner : images, planches, palettes, plans | maintenant | ○ |
 | Sons et musique | maintenant | ○ |
-| Boutons, manettes, souris, plusieurs joueurs | après P8g de `plan-prototypes.md` (nom des boutons) | ○ |
+| Boutons, manettes, souris, plusieurs joueurs | maintenant | ○ |
 | Garder les scores et la progression | maintenant | ○ |
 | Un jeu qui tourne partout : la vitesse de la console | maintenant | ○ |
 | Chercher un défaut : rejouer, regarder, écouter | maintenant | ○ |
-| Publier ton jeu (`publish-your-game`) | écrite en français, à essayer sur le site d'essai | à lire par l'utilisateur |
+| Publier ton jeu (`publish-your-game`) | écrite et en ligne, suivie sur le site d'essai | à lire par l'utilisateur |
 
-Ordre par lots (accord de l'utilisateur, 2027-01-01). Le lot 1 passe avant P9, et la 0.2.0 sera mise en ligne sur le site avec ses pages :
+Ordre par lots (accord de l'utilisateur, 2027-01-01). Le lot 1 est en ligne depuis la 0.2.0 :
 
 1. De l'idée au site : « Décrire son jeu à un agent », « Partager son jeu » avec la publication sur le site, corrections de « Installer » et « Lancer un jeu » après sa lecture. Puis DC3, avec un invité.
 2. Sans agent : premier jeu pas à pas, dessiner, sons et musique, boutons et manettes, garder les scores.

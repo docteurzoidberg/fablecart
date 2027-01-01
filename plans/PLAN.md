@@ -22,7 +22,8 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 - 2026-12-28 — Langues : `README.md`, `software/README.md`, `studio/README.md` et `docs/spec/` en anglais avec un jumeau français `.fr.md` ;
   `CLAUDE.md`, skills et outils en anglais seulement ; `plans/` reste en français.
 - 2026-12-30 — **Mises à jour du socle** (accord de l'utilisateur) :
-  - à la première version publique, `console_v0` est **figé** : mêmes images, mêmes sons, mêmes coûts. On peut y ajouter des fonctions, jamais en changer une ;
+  - à la première version publique, `console_v0` est **figé**, par version (précision du 2027-01-01) : un jeu garde pour toujours les images, les sons, les coûts et les limites de la console qui l'a fait. Une nouvelle série peut
+    ajouter, et rarement corriger ou agrandir pour les jeux faits avec elle. Détail : `docs/spec/contract.md` et `plan-contract-freeze.md` ;
   - ce qui casserait un jeu va dans `console_v1` ; la console garde les deux ;
   - une collection d'anciennes cartouches est rejouée avant chaque version : une image ou un son différent bloque la sortie ;
   - un jeu trop récent pour la console reçoit un message clair, « mets ta console à jour » ;
@@ -30,11 +31,11 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
     lesquelles supprimer ;
   - les sources d'un jeu ne sont pas touchées : son `sdk/` est renouvelé, ses tests rejoués, et l'utilisateur voit ce qui a changé ;
   - avant ce gel, tout peut changer. Un état dont le format a changé est refusé, dit comme tel par le menu, et jamais effacé.
-- 2026-12-31 — **Numéros de version** (accord de l'utilisateur) : une version 0.1.x n'ajoute rien que les jeux puissent utiliser, ni fonction de `console_v0` ni format de cartouche ; dès qu'on en ajoute, c'est 0.2.0. Une ligne de `cart.txt` que les
+- 2026-12-31 — **Numéros de version** (accord de l'utilisateur) : une version 0.1.x n'ajoute rien que les jeux puissent utiliser, ni fonction de `console_v0` ni format de cartouche ; dès qu'on en ajoute, ou qu'on corrige quelque chose qu'un jeu peut voir, c'est le numéro du milieu. Une ligne de `cart.txt` que les
   anciennes consoles ignorent en jouant, comme `category`, peut aller dans une 0.1.x. Le site et
   les anciennes consoles savent ainsi, au seul numéro, si un jeu plus récent peut marcher.
 - 2026-12-31 — **Adresse du site** (décision de l'utilisateur) : `https://fablecart.tppt.eu`, écrite dans la console dès la 0.1.2. Un paramètre facultatif garde le choix d'une autre adresse, pour le site d'essai ou pour qui héberge
-  le sien : `login --site ADRESSE`. La liste ONLINE aura le même choix.
+  le sien : `login --site ADRESSE`. La liste ONLINE a le même choix.
 - 2026-12-31 — **Deux comptes sur le site** (décision de l'utilisateur) : les démos, et les jeux faits pour le socle, sont publiés sous un compte au nom du site, jamais sous le sien, pour les distinguer de
   ses propres jeux. Le premier compte qui publie un `id` le garde pour toujours : contrôler le compte avant chaque premier envoi. Les deux clés sont dans deux dossiers personnels séparés (`HOME`), chacune tapée par l'utilisateur.
 - 2027-01-01 — **Publications à l'ouverture du site** (choix de l'utilisateur), sous le compte `fablecart` : les quatre jeux de `games/` (Cat Burglar, Lantern Keep, Small Time, Voxel Strike) et les sept démos de `demos/`.
@@ -62,7 +63,7 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 
 **Fait quand :** objectif, contraintes et premières décisions sont validés par l'utilisateur.
 
-### ● G2 — Prototypes et spécification v0
+### ✓ G2 — Prototypes et spécification v0
 
 Plan `plans/plan-prototypes.md`.
 
@@ -97,12 +98,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — `plans/plan-documentation.md` créé : pages pour les créateurs, avec ou sans agent, et leur contrôle
 - 2026-12-31 — Étude study-game-languages.md : jeux en plusieurs langues, première version ; à trancher avant P9, car elle ajoute une fonction.
 - 2027-01-01 — Version 0.2.0 publiée : fenêtre de la console, menus, langues et noms des boutons, Windows ARM
+- 2027-01-01 — G2 : spécification v0 validée par l'utilisateur (docs/spec/contract.md) ; restent P10 et P11, sans attendre pour G3.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** G2 en cours, sa spécification v0 est validée (2027-01-01). Version 0.2.0 publiée, ainsi que nos onze jeux sur le site et le lot 1 du guide.
+- **Où on en est :** G2 faite, la spécification v0 est validée (2027-01-01). Version 0.2.0 publiée, ainsi que nos onze jeux sur le site et le lot 1 du guide.
 - **En cours, non terminé :** la 0.3.0, sur la branche locale `next`.
 - **Prochaine action, dans l'ordre :** 0.3.0 ; essai du guide par un invité (`plan-documentation.md`, DC3) ; plan de la première version publique (G3).
 - **En attente de l'utilisateur :** voir `plan-prototypes.md`.

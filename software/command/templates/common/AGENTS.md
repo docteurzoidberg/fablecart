@@ -59,7 +59,7 @@ limit, and do not look for it on the web.
 | translate the game, or use a library such as `voxel` | `sdk/docs/languages.md` |
 | understand a command, a report or a warning | `sdk/docs/agent-tools.md` |
 | know what going back in time keeps | `sdk/docs/save-states.md` |
-| know what a later console will never change | `sdk/docs/contract.md` |
+| know what your game keeps on later consoles | `sdk/docs/contract.md` |
 
 Their last column says what exists: ✓ works, ◐ and ○ do not exist yet. Their tables "Contract functions" have the names inside the console, such as `sprite_full`: in the code of the
 game, use those of `sdk/`, which are simpler.
@@ -368,10 +368,10 @@ What one frame costs, in percent:
 | What | Load |
 |---|---|
 | 100 sprites of 16x16, or 10 of 64x64 | 2 |
-| 100 sprites of 16x16, turned: a large one costs as much as its surface | 12 |
+| 100 sprites of 16x16, turned: the most at 45 degrees, and a large one costs as much as its surface | 8 to 15 |
 | 100 sprites of 16x16, zoomed twice without turning | 8 |
 | `clear`, or a `rect` over the whole screen | 0.2 |
-| 10 lines of 40 characters | 3 |
+| 10 lines of 40 characters | 3 to 4 |
 | A plane of tiles, or a bitmap | 6.5, or 1.5 |
 | A plane with `transform` or `floor` | 18 over the whole screen, less if it is hidden by its horizon |
 | A whole landscape of the `voxel` library | 40 to 80 |

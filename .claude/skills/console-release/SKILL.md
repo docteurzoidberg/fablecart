@@ -15,8 +15,9 @@ for one version is not one for the next.
 
 | The version | Number |
 |---|---|
-| corrects, or adds commands, pages, installation, a key of `cart.txt` that older consoles ignore | 0.1.x: the last number |
-| adds a function to `console_v0`, or anything else that a game can use and that an older console cannot play | 0.x.0: the middle number |
+| corrects what no game can see, or adds commands, pages, installation, a key of `cart.txt` that older consoles ignore | 0.x.y: the last number |
+| adds a function to `console_v0`, or anything else that a game can use and that an older console cannot play; corrects something that a game can see (`docs/spec/contract.md`) | 0.x.0: the middle number |
+| closes a hole that threatens the computer of a player | the last number, for every game, and the release notes say it |
 
 The reason is in the decisions of `plans/PLAN.md`: a site or an older console knows from the number alone whether a game may work.
 
@@ -57,18 +58,24 @@ gh workflow run release.yml --ref BRANCH
 About an hour and twenty minutes: the window of the Mac, compiled on a Mac because SDL needs the files of Apple, all the checks, six archives, then six computers (Linux, Windows and Mac, two processors each) that install the console and write a game, and two that compile it.
 The Macs are the last to finish. One correction means one more passage: look at every failed job before correcting, and start only one passage at a time.
 
-A dry run is needed when the code, the scripts or the workflow changed. Documents alone may follow it without another one: the tag tries everything again.
+**The dry run is optional** (decision of the user, 2027-01-01): a tag runs the same checks and trials, and publishes only when all of them succeed, so a dry run before it doubles the wait. Do one when `release.yml` or its
+scripts changed, or when a failure is likely. Otherwise finish the trials of this computer, of the small one and of Windows, then publish.
 
 ## 5. Publish
 
-Only when every job succeeded, and with the agreement of the user:
+Only when the trials succeeded, and with the agreement of the user. The tag goes first, from the branch:
 
 ```bash
-git switch main && git merge --ff-only BRANCH && git push origin main
 git tag -a vN -m "Fablecart N" && git push origin vN
 ```
 
-The action compiles and tries again, for as long, because it signs what it has compiled itself. If a job fails, nothing is published: delete the tag, correct, and take the same number again. **A published version is never
+Then `main`, once the release is there, so that its documents never describe a version that cannot be downloaded:
+
+```bash
+git switch main && git merge --ff-only BRANCH && git push origin main
+```
+
+The action compiles and tries everything, because it signs what it has compiled itself. If a job fails, nothing is published: delete the tag, correct, and take the same number again. **A published version is never
 replaced**: a mistake is corrected by the next number.
 
 ## 6. Check what was published
@@ -103,6 +110,7 @@ As a stranger would, in an empty folder and an empty home folder, never in the c
 - **SDL leaves out what it does not find, without failing**: `build_archive.py` looks for the names of the libraries in the window of Linux, and refuses an archive without gamepads or sound. The headers come from Ubuntu 22.04
   (`tools/linux_headers.py`), so that the window starts on older systems too.
 - **The window is two programs**, `fablecart-window` and `fablecart-game`: an archive with one of them does not play. `tools/trial.py` plays a game with both, without a screen.
+- **Python on Windows does not read UTF-8 by itself**: `read_text` and `write_text` of `tools/trial.py` name it. A "◐" that arrived in the guide of the agents stopped the trial on 2027-01-01, seen on a real Windows before GitHub.
 - **Windows on ARM has its own archive.** Windows translates a program made for a PC, but what translates reads the registry, which the process of a game cannot: it stopped before its first line. The command says which
   archive to take. `build_archive.py --walls` makes the windows that try to escape, one for each processor; GitHub plays them on both.
 - Only GitHub tries a Mac or Windows on ARM: nobody has seen its window or heard its sound.

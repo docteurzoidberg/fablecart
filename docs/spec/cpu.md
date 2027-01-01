@@ -68,7 +68,7 @@ Decisions of 2026-12-30. The console counts in turns, 60 per second. A frame las
 
 Code: `software/core/src/pace.rs`.
 
-In the recorded games, Small Time and Lantern Keep never wait; Voxel Strike waits 12 turns out of 16,700 frames, all of them while it loads.
+In the recorded games, Small Time and Lantern Keep never wait. Voxel Strike waits 12 turns out of 16,700 frames in a game that is won, all of them while it loads, and 60 out of 10,500 in one that is lost, half of them in heavy moments.
 
 ## Calls inside each other
 
