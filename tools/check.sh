@@ -25,6 +25,7 @@ run "pace" node software/tests/pace.mjs
 run "both hosts, Rust cartridges" node software/tests/compare.mjs
 run "TypeScript cartridges" node software/tests/typescript.mjs
 run "libraries" node software/tests/libraries.mjs
+run "games already published" node software/tests/published.mjs
 run "sound" node software/tests/sound.mjs
 run "pictures, gamepads and saves" node software/tests/formats.mjs
 run "real games in the page" node software/tests/live.mjs
