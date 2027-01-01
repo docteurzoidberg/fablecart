@@ -20,7 +20,7 @@ it is repeated here. Every function is in `software/languages/typescript/sdk/car
 | A demo of one ability | `demos/`, same form | `demos/build.sh --test` |
 | A small game that proves a function | `software/tests/carts/` | `tools/check.sh` |
 
-`sdk/`, `out/` and `dist/` are made by the scripts, never committed. A game or a demo shown on the site is also added to `tools/site/games.json`.
+`sdk/`, `out/` and `dist/` are made by the scripts, never committed. A new one is also added to `EXAMPLES` in `tools/build_studio.py`. Publishing it on the site: skill `console-release`.
 
 ## What to look at
 

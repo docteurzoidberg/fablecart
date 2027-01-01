@@ -317,11 +317,8 @@ cartridge is also behind the walls of the browser itself.
 | `demos/` | the seven demos of this page, with the same structure |
 | [`software/`](software/README.md) | the code of the console, how to compile it and how to check it |
 | `plans/` | working notebook, in French: decisions, steps, journal |
-| `tools/` | `check.sh` checks everything, `build_site.py` makes the demo site, `build_images.py` the pictures of this page |
+| `tools/` | `check.sh` checks everything, `build_archive.py` makes the archives of the console, `build_images.py` the pictures of this page |
 | `.claude/skills/` | working methods for the agents that develop the console |
-
-The demo site is made with `python3 tools/build_site.py`, after `tools/check.sh`. It refuses to finish if a file reveals a path of
-the computer that compiled it.
 
 ## Roadmap
 

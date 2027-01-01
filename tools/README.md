@@ -10,5 +10,5 @@
 | `build_here.sh` | compiles and installs the console on this computer, without a published archive |
 | `build_studio.py` | the repository of the players, `fablecart-studio`, from `studio/` and the games |
 | `release-notes.md` | text of a release: `.github/workflows/release.yml` publishes one for each tag `vN` |
-| `build_site.py`, `publish_site.sh` | the site of the demos |
+| `published.py` | what the scripts that make published files share |
 | `build_images.py`, `build_diagrams.py`, `build_icon.py` | pictures and diagrams of the README and of the guide, icon |

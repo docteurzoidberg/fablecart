@@ -84,7 +84,9 @@ As a stranger would, in an empty folder and an empty home folder, never in the c
 1. **`fablecart-studio`** (public since 2027-01-01): clone it in a temporary folder, `python3 tools/build_studio.py CLONE`, read `git status`, then one commit `Fablecart N` and
    a push. Then follow its guide once, as a player. Its files are never corrected there.
 2. **What depends on the console**: `CLAUDE.local.md` names who to tell, and what they wait for.
-3. The site of the demos, if the page that plays a game or the games changed: skill `console-check`, with the agreement of the user.
+3. **Our games on the site**, when the version changes what they show, and only once the site has this version. In a copy of the game, never here: `renew`, then `publish </dev/null`. A game that
+   is already there is updated at once. For a new one, this only gives the address: show it to the user, then `publish --agreed ADDRESS` after their agreement, for it never changes. The answer must name the
+   account `fablecart`. A game in Rust needs the `sdk/` of `dist/studio/examples/` first. `CLAUDE.local.md` says where the account is; its key is never read nor asked for.
 4. Plans: step marked, line in "Suivi", journal, "Reprise". Then commit and push.
 5. Clean up what this version left: its worktree and its branch once merged, here and at GitHub (with the agreement of the user), the archives and folders of the trials,
    then `software/target/` if it has grown (`du -sh`; 29 GB in five days for 0.2.0). Not before the version is published: a correction would need them.

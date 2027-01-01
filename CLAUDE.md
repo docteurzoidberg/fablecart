@@ -74,13 +74,13 @@ Note in each one the traps met along the way.
 A version of the console: load the skill `console-release`. Before each one, the plans, sheets, guide and README are read again in full (request of the user, 2026-12-31). A change of `release.yml` or of its scripts
 corrects this skill in the same commit.
 
-Public repository `docteurzoidberg/fablecart` and demos on GitHub Pages: decision of 2026-12-28, see `plans/PLAN.md` for the
-state. Everything that is committed is meant to be read by everyone. Published files never point to a private file or a personal
+Public repository `docteurzoidberg/fablecart`: decision of 2026-12-28. Our games and demos are on the site, https://fablecart.tppt.eu, under the account `fablecart`; GitHub Pages only leads
+the old links there (`plans/PLAN.md`, 2027-01-01). Everything that is committed is meant to be read by everyone. Published files never point to a private file or a personal
 path: those go to `CLAUDE.local.md` (ignored by git). Before publishing, check that no address, key, `/mnt/c/Users/…` path or
 personal data gets out.
 
 Compiled files count too: the compiler writes the paths of the sources in them. Compile with the scripts of the repository, which
-load `software/wasm-env.sh`. `tools/publish_site.sh` checks, shows what would be sent, and only sends with `--push`.
+load `software/wasm-env.sh`.
 
 The pictures of the README and of the guide come from `tools/build_images.py`, the covers of the demos from `tools/build_covers.py`, the icon (`assets/icon`, and the one in the page that plays a game) from `tools/build_icon.py`, its diagrams from `tools/build_diagrams.py`: not Mermaid, whose texts are cut and covered by the buttons of GitHub.
 
@@ -92,7 +92,6 @@ One command per part, to run before saying that a change is finished:
   command).
 - Archives of the console for Linux, Windows and Mac: `python3 tools/build_archive.py`, after `tools/check.sh`; then `tools/trial.py`, in a container without network, on the uConsole and on Windows. The Mac is only tried by GitHub.
 - Repository of the players, `fablecart-studio`: texts in `studio/`, made by `python3 tools/build_studio.py` (in `tools/check.sh`), never corrected in the result. Then `tools/trial.py --studio dist/studio` with a decompressed archive.
-- Demo site: `python3 tools/build_site.py`, after `tools/check.sh`; fails if a file contains a personal path.
 - `games/` and `demos/`: `games/build.sh --test` and `demos/build.sh --test`, included in `tools/check.sh`. One folder per complete game or demo, as a player would have it; `sdk/`, `out/`
   and `dist/` are made by the script, never committed.
 - `software/`: the code of the console; folders, commands to build and one test alone in `software/README.md`.

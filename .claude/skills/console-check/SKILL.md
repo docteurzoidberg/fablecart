@@ -1,6 +1,6 @@
 ---
 name: console-check
-description: Check the Fablecart fantasy console and see what it shows — every check in one command, pictures of a game without a window, browser and native compared, trial in Firefox, time per frame, demo site. Load it before saying that a change of the core, the hosts, the SDK, the TypeScript engine or a cartridge is finished, when a check fails or two hosts give different pictures, and to show or publish a game.
+description: Check the Fablecart fantasy console and see what it shows — every check in one command, pictures of a game without a window, browser and native compared, trial in Firefox, time per frame. Load it before saying that a change of the core, the hosts, the SDK, the TypeScript engine or a cartridge is finished, when a check fails or two hosts give different pictures, and to show a game.
 ---
 
 # Check the console
@@ -53,23 +53,18 @@ A new browser profile downloads and stores many things during its first minutes:
 2. Look first for: a mathematical function of the system instead of `libm`, a state of the game or the console missing from
    `Console::to_bytes`, a function connected in only one of the hosts.
 
-## Share a cartridge or publish the demos
+## Share a cartridge
 
-```bash
-python3 tools/build_site.py      # makes dist/site, fails if a personal path is left in a file
-tools/publish_site.sh            # shows what would be sent; --push sends it, with the agreement of the user
-```
-
-A demo is added in `tools/site/games.json`; a complete game goes to `games/`, a demo of one ability to `demos/`, with the structure of the project of a player, without its `sdk/`:
-`games/build.sh` makes it again, and `games/build.sh --test` plays its `tests/TESTS.md`. The site is served from a subfolder: only relative addresses in `software/web/`. The Rust
+A complete game goes to `games/`, a demo of one ability to `demos/`, with the structure of the project of a player, without its `sdk/`:
+`games/build.sh` makes it again, and `games/build.sh --test` plays its `tests/TESTS.md`. A site may serve the page that plays a game from a subfolder: only relative addresses in `software/web/`. The Rust
 compiler writes the paths of the sources in the `.wasm`: compile with the scripts, which load `software/wasm-env.sh`, never
-with `cargo` alone for a file to share.
+with `cargo` alone for a file to share. Publishing our games on the site: skill `console-release`.
 
 Two traps met online on 2026-12-29, invisible on this computer:
 
 - An ad blocker refuses files by their name: `fullscreen.js` kept every game on "loading". Avoid names that look like advertising (`ads`, `popup`, `banner.js`,
   `tracker`, `fullscreen`), and try the page in the browser of the user, with its extensions, before saying that it works.
-- Browsers keep files for ten minutes and mix two versions. The site puts the scripts of each version in their own folder, `play/VERSION/`; keep it that way.
+- Browsers keep files for ten minutes and mix two versions: a site must keep the files of each version in their own folder.
 
 ## Show it to the user
 

@@ -13,8 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from build_site import PERSONAL, ROOT, SOFTWARE
 from check_spec import compare_pair
+from published import PERSONAL, ROOT, SOFTWARE
 
 STUDIO = ROOT / "studio"
 PLAY = "https://fablecart.tppt.eu/u/fablecart/{}"

@@ -41,7 +41,7 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
   Faites avec la 0.2.0, donc après sa mise en place sur le site. Benchmark seul est parti avant, en 0.1.2, pour essayer une vraie mise à jour : premier jeu publié, à
   `https://fablecart.tppt.eu/u/fablecart/benchmark`. L'adresse de chaque jeu lui est montrée avant l'envoi. Auteur des quatre jeux : « Claude » ; des démos : « Fablecart ».
 - 2027-01-01 — **La page des démos sur GitHub Pages va être retirée** (décision de l'utilisateur, avancée : elle devait attendre l'ouverture du site). Le guide envoie dès maintenant aux jeux du site, et l'adresse du
-  site peut se montrer. Ordre : site en 0.2.0 et onze jeux publiés (faits), liens du README et de `fablecart-studio` changés, puis la page retirée.
+  site peut se montrer. Fait le même jour : elle redirige vers les jeux du site.
 - 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
   une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
 - 2026-12-31 — Jeux en plusieurs langues : étude `study-game-languages.md` tranchée, dans la 0.2.0 (`languages=` et `language()`).

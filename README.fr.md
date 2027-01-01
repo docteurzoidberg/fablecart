@@ -318,11 +318,8 @@ cartouche est aussi derrière les murs du navigateur lui-même.
 | `demos/` | les sept démos de cette page, avec la même structure |
 | [`software/`](software/README.fr.md) | le code de la console, comment le compiler et comment le vérifier |
 | `plans/` | carnet de travail, en français : décisions, étapes, journal |
-| `tools/` | `check.sh` vérifie tout, `build_site.py` assemble le site des démos, `build_images.py` les images de cette page |
+| `tools/` | `check.sh` vérifie tout, `build_archive.py` fabrique les archives de la console, `build_images.py` les images de cette page |
 | `.claude/skills/` | méthodes de travail pour les agents qui développent la console |
-
-Le site des démos s'assemble avec `python3 tools/build_site.py`, après `tools/check.sh`. Il refuse de finir si un fichier révèle un
-chemin de l'ordinateur qui l'a compilé.
 
 ## Feuille de route
 

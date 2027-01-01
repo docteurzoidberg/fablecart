@@ -29,8 +29,8 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
-from build_site import SOFTWARE, PERSONAL, PLAYER, ROOT, notices
 from linux_headers import environment as linux_headers
+from published import PERSONAL, PLAYER, ROOT, SOFTWARE, notices
 
 TYPESCRIPT = SOFTWARE / "languages/typescript"
 VOXEL = SOFTWARE / "libraries/voxel"

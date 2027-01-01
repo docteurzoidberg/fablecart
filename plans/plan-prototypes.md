@@ -350,12 +350,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2027-01-01 — P8d : couvertures des sept démos, avec titre et sans lignes d'aide (tools/build_covers.py), validées par l'utilisateur
 - 2027-01-01 — Défaut de la page de jeu, à corriger dans la prochaine version : après une pause par START + SELECT, une seconde pause vient toute seule (détail au journal, P9).
 - 2027-01-01 — Site en 0.2.0 : Benchmark mis à jour, dix autres jeux publiés sous le compte fablecart, aux adresses acceptées par l'utilisateur.
+- 2027-01-01 — Page des démos de GitHub Pages remplacée par une redirection vers le site ; ses scripts sont retirés.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** P8g faite. 0.2.0 publiée, et sur le site. Les onze jeux et démos y sont, sous le compte `fablecart`, faits avec la 0.2.0.
-- **En cours, non terminé :** contrôle des dix nouveaux par la session du site ; retrait de la page des démos de GitHub Pages.
-- **Prochaine action :** P9. Y corriger aussi la seconde pause après START + SELECT (journal, P9).
+- **Où on en est :** P8g faite. 0.2.0 publiée, et sur le site. Les onze jeux et démos y sont, sous le compte `fablecart`, contrôlés par la session du site. L'ancienne page des démos redirige vers eux.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** P9. Y corriger aussi la seconde pause après START + SELECT (journal, P9), et relancer `tools/check.sh` en entier.
 - **En attente de l'utilisateur :** essayer une vraie manette ; avis sur Small Time et le retard du son ; P8b à P8d, à confirmer à P9.

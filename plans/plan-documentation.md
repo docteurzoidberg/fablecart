@@ -100,7 +100,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** DC1 faite. Lot 1 de DC2 en ligne, sur GitHub et sur le site, dans les deux langues. Les onze jeux et démos sont publiés sur le site ; les liens du README et de `fablecart-studio` y mènent.
-- **En cours, non terminé :** contrôle des dix jeux par la session du site ; page des démos de GitHub Pages à retirer, avec ses scripts (`build_site.py`, `publish_site.sh`, `tools/site`), dont `build_archive.py` et `build_studio.py` se servent encore.
-- **Prochaine action :** pousser `fablecart-studio`, retirer la page des démos, puis DC3 avec un invité. Plus tard : lettres plus grandes dans les schémas, trop petites sur un téléphone.
-- **En attente de l'utilisateur :** son accord pour ces envois et pour le retrait ; un invité pour DC3.
+- **Où on en est :** DC1 faite. Lot 1 de DC2 en ligne, sur GitHub et sur le site, dans les deux langues. Les liens du README et de `fablecart-studio` mènent aux jeux du site.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** DC3 avec un invité. Plus tard : lettres plus grandes dans les schémas, trop petites sur un téléphone.
+- **En attente de l'utilisateur :** un invité pour DC3.

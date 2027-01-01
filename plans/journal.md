@@ -4,6 +4,14 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-01 — plan-prototypes P9
+
+Page des démos de GitHub Pages retirée (accord de l'utilisateur). La branche `gh-pages` ne contient plus qu'une petite page qui envoie chaque ancien lien vers le même jeu sur le site, et le reste vers la liste des jeux ; essayée dans Chromium sur six adresses. Ancien contenu de la branche : commit `99f8a45`. `play/version.txt` y reste exprès : une ancienne page gardée par un navigateur le lit, voit une autre version et se recharge.
+
+Retirés : `tools/build_site.py`, `tools/publish_site.sh`, `tools/site/`. Ce que les archives et `fablecart-studio` en utilisaient est dans `tools/published.py`. `tools/check.sh` n'a pas été relancé en entier : seuls les documents, les imports, les licences et `build_studio.py` ont été essayés.
+
+Piège de zsh : `$c:refs/heads/…` transforme la variable (`:r` retire l'extension) ; écrire `${c}:refs/heads/…`.
+
 ## 2027-01-01 — plan-prototypes P8
 
 Lignes du Suivi déplacées ici :
