@@ -92,7 +92,7 @@ A headless browser with `--virtual-time-budget` makes the page announce a timeou
 250 frames. The mistake is in the console: correct it there. Never build these games again, and never remove a fingerprint to make the check pass: after the contract is frozen (step G3 of the plan), this is the
 promise made to the players. To see the first frame that differs, play the same buttons with the last published console and with yours: `--picture-hashes` leaves the sound out of it.
 
-A new game: copy its published `.wasm` there, and the buttons of its tests as `NAME@TRIAL.inputs`, then `published.mjs --add`, which writes the missing fingerprints alone.
+The same game made again with a newer console is one more file, `NAME-VERSION.wasm`, with one play only: the old one stays. A new game: copy its published `.wasm` there, and the buttons of its tests as `NAME@TRIAL.inputs`, then `published.mjs --add`, which writes the missing fingerprints alone.
 
 ## Write a test in JavaScript
 

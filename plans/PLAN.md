@@ -104,7 +104,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2027-01-02*
 
-- **Où on en est :** version 0.3.0 publiée le 2027-01-02 (contrat figé), `fablecart-studio` à jour. Plan de la première version publique écrit (`plan-first-release.md`, 1.0.0 sans date).
-- **En cours, non terminé :** le site prend la 0.3.0 ; Voxel Strike sera ensuite republié, puis gardé dans les contrôles.
-- **Prochaine action, dans l'ordre :** Voxel Strike ; V1 de `plan-first-release.md` (essai du guide par un premier invité) ; V2 (autres langages).
+- **Où on en est :** version 0.3.0 publiée le 2027-01-02 (contrat figé), sur le site aussi ; `fablecart-studio` à jour. Voxel Strike refait avec elle, republié, et gardé dans les contrôles. Plan de la première version publique écrit (1.0.0, sans date).
+- **En cours, non terminé :** rien.
+- **Prochaine action, dans l'ordre :** V1 de `plan-first-release.md` (essai du guide par un premier invité) ; V2 (autres langages), avec l'étude `study-demo-coverage.md` à reprendre.
 - **En attente de l'utilisateur :** choix du premier invité et de son système ; voir aussi `plan-prototypes.md`.

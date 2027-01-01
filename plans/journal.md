@@ -4,6 +4,11 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-02 — PLAN 0.3.0
+
+Voxel Strike refait avec l'archive publiée 0.3.0 et envoyé à la même adresse (version 2 du jeu) : premier jeu de la série 0.3 sur le site. Le fichier en ligne est identique à celui construit ici.
+Il rejoint `software/tests/published/` sous le nom `voxel-strike-0.3.0`, avec la partie la plus courte ; celui de la 0.2.0 y reste.
+
 ## 2027-01-02 — plan-contract-freeze 0.3.0
 
 Version 0.3.0 publiée par GitHub le 2027-01-02 à 0 h 14, sans essai à blanc, du premier coup : 1 h 51 en tout.

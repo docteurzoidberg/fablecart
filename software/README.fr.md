@@ -60,7 +60,7 @@ CHROME=/path/to/chrome node software/tests/sound.mjs
 | `compare.mjs` | un jeu en Rust est le même dans le navigateur et sans fenêtre, image par image, et revient en arrière |
 | `typescript.mjs` | la même chose en TypeScript, et les fautes donnent leur ligne |
 | `libraries.mjs` | un seul fichier de librairie sert aux deux langages, avec les mêmes images |
-| `published.mjs` | les onze jeux du site, gardés tels que leurs joueurs les ont, donnent toujours les mêmes images, sons et coûts. Un seul jeu : `published.mjs swarm` |
+| `published.mjs` | les jeux du site, gardés tels que leurs joueurs les ont, donnent toujours les mêmes images, sons et coûts. Un seul jeu : `published.mjs swarm` |
 | `sound.mjs` | le son, son rapport, et l'écoute en direct dans le navigateur |
 | `formats.mjs` | images décrites par des fichiers, manettes, souris et sauvegardes |
 | `live.mjs` | de vraies parties dans la page, avec une manette simulée et avec la souris |

@@ -2,7 +2,7 @@
 kind: plan
 status: planned
 created: 2027-01-01
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 # Plan : Première version publique, la 1.0.0
 
@@ -95,9 +95,9 @@ Relecture complète (skill `console-release`), textes qui disent « tout peut ch
 
 ## Reprise
 
-*Mise à jour : 2027-01-01*
+*Mise à jour : 2027-01-02*
 
-- **Où on en est :** plan écrit, aucune étape commencée.
+- **Où on en est :** plan écrit, aucune étape commencée. La 0.3.0 est publiée, sur GitHub et sur le site.
 - **En cours, non terminé :** rien.
-- **Prochaine action :** V1 dès que la 0.3.0 est publiée, puis V2. Pas de date pour la 1.0.0.
-- **En attente de l'utilisateur :** son accord sur l'ordre ; le choix des deux invités et leurs systèmes.
+- **Prochaine action :** V1, puis V2. Pas de date pour la 1.0.0.
+- **En attente de l'utilisateur :** choix du premier invité et de son système.
