@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<a href="https://docteurzoidberg.github.io/fablecart/"><img src="docs/images/banner.png" alt="Fablecart" width="100%"></a>
+<a href="https://fablecart.tppt.eu"><img src="docs/images/banner.png" alt="Fablecart" width="100%"></a>
 
 ### Raconte un jeu. Joue-y.
 
@@ -15,7 +15,7 @@ Tu n'as jamais à écrire une ligne de code.
 ![Tourne sur WebAssembly](https://img.shields.io/badge/tourne%20sur-WebAssembly-654ff0)
 [![Licence : MIT](https://img.shields.io/badge/licence-MIT-38b764)](LICENSE)
 
-**[Jouer aux démos](https://docteurzoidberg.github.io/fablecart/)** ·
+**[Jouer aux jeux](https://fablecart.tppt.eu/games)** ·
 [Faire un jeu avec ton agent](#faire-un-jeu-avec-ton-agent) ·
 [Choisir un langage](#choisir-un-langage) ·
 [Sans agent](#sans-agent) ·
@@ -37,14 +37,14 @@ Des jeux complets, écrits par des agents seuls. Clique sur un jeu pour y jouer.
 
 <table>
   <tr>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm"><img src="docs/images/voxel-strike.gif" alt="Un boss en cubes explose devant le vaisseau" width="260"></a></td>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm"><img src="docs/images/small-time.gif" alt="Une voiture rouge volée traverse un pont et rejoint le garage" width="260"></a></td>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/lantern-keep.wasm"><img src="docs/images/lantern-keep.gif" alt="Deux gardiens allument les lanternes d'une bibliothèque hantée" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/voxel-strike"><img src="docs/images/voxel-strike.gif" alt="Un boss en cubes explose devant le vaisseau" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/small-time"><img src="docs/images/small-time.gif" alt="Une voiture rouge volée traverse un pont et rejoint le garage" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/lantern-keep"><img src="docs/images/lantern-keep.gif" alt="Deux gardiens allument les lanternes d'une bibliothèque hantée" width="260"></a></td>
   </tr>
   <tr>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm"><b>▶ Voxel Strike</b></a><br>Trois niveaux et trois boss, en Rust</td>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm"><b>▶ Small Time</b></a><br>Une ville, des voitures à voler et la police, en TypeScript</td>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/lantern-keep.wasm"><b>▶ Lantern Keep</b></a><br>Six niveaux à éclairer, seul ou à deux, en TypeScript</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/voxel-strike"><b>▶ Voxel Strike</b></a><br>Trois niveaux et trois boss, en Rust</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/small-time"><b>▶ Small Time</b></a><br>Une ville, des voitures à voler et la police, en TypeScript</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/lantern-keep"><b>▶ Lantern Keep</b></a><br>Six niveaux à éclairer, seul ou à deux, en TypeScript</td>
   </tr>
 </table>
 
@@ -56,30 +56,30 @@ Chacune montre une capacité de la console, et la dernière les vérifie toutes.
 
 <table>
   <tr>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-flight.wasm"><img src="docs/images/voxel-flight.gif" alt="Un avion survole une vallée de cubes texturés" width="260"></a></td>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/airship.wasm"><img src="docs/images/airship.gif" alt="Un dirigeable vu de côté, d'en haut, puis de derrière" width="260"></a></td>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/living-colors.wasm"><img src="docs/images/living-colors.gif" alt="Un village près d'une cascade, du soir au matin" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/voxel-flight"><img src="docs/images/voxel-flight.gif" alt="Un avion survole une vallée de cubes texturés" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/airship"><img src="docs/images/airship.gif" alt="Un dirigeable vu de côté, d'en haut, puis de derrière" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/living-colors"><img src="docs/images/living-colors.gif" alt="Un village près d'une cascade, du soir au matin" width="260"></a></td>
   </tr>
   <tr>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-flight.wasm"><b>▶ Voxel Flight</b></a><br><b>Librairie voxel</b> : cubes, textures, sol lisse</td>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/airship.wasm"><b>▶ Airship</b></a><br><b>Plans</b> : défilement, rotation, zoom, sol en perspective</td>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/living-colors.wasm"><b>▶ Living Colors</b></a><br><b>Palette</b> : 256 couleurs qui changent, sur un dessin peint une fois</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/voxel-flight"><b>▶ Voxel Flight</b></a><br><b>Librairie voxel</b> : cubes, textures, sol lisse</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/airship"><b>▶ Airship</b></a><br><b>Plans</b> : défilement, rotation, zoom, sol en perspective</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/living-colors"><b>▶ Living Colors</b></a><br><b>Palette</b> : 256 couleurs qui changent, sur un dessin peint une fois</td>
   </tr>
   <tr>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm"><img src="docs/images/swarm.gif" alt="Une galaxie de flèches colorées devient une boule" width="260"></a></td>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm"><img src="docs/images/rock-shooter.gif" alt="Un vaisseau tire sur des rochers qui tombent" width="260"></a></td>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm"><img src="docs/images/sound-room.gif" alt="Les notes d'une musique défilent sous douze touches" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/swarm"><img src="docs/images/swarm.gif" alt="Une galaxie de flèches colorées devient une boule" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/rock-shooter"><img src="docs/images/rock-shooter.gif" alt="Un vaisseau tire sur des rochers qui tombent" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/sound-room"><img src="docs/images/sound-room.gif" alt="Les notes d'une musique défilent sous douze touches" width="260"></a></td>
   </tr>
   <tr>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/swarm.wasm"><b>▶ Swarm</b></a><br><b>Sprites</b> : 512 à la fois, tournés, agrandis et recolorés</td>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/rock-shooter.wasm"><b>▶ Rock Shooter</b></a><br><b>Un jeu entier</b> en un court fichier, avec le meilleur score gardé</td>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/sound-room.wasm"><b>▶ Sound Room</b></a><br><b>Son</b> : 16 voix, ondes, échantillons, écho, musiques en texte</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/swarm"><b>▶ Swarm</b></a><br><b>Sprites</b> : 512 à la fois, tournés, agrandis et recolorés</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/rock-shooter"><b>▶ Rock Shooter</b></a><br><b>Un jeu entier</b> en un court fichier, avec le meilleur score gardé</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/sound-room"><b>▶ Sound Room</b></a><br><b>Son</b> : 16 voix, ondes, échantillons, écho, musiques en texte</td>
   </tr>
   <tr>
-    <td width="260"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/benchmark.wasm"><img src="docs/images/benchmark.gif" alt="Des robots marchent sur des plans qui défilent, puis un vol au-dessus de cubes" width="260"></a></td>
+    <td width="260"><a href="https://fablecart.tppt.eu/u/fablecart/benchmark"><img src="docs/images/benchmark.gif" alt="Des robots marchent sur des plans qui défilent, puis un vol au-dessus de cubes" width="260"></a></td>
   </tr>
   <tr>
-    <td width="260" align="center" valign="top"><a href="https://docteurzoidberg.github.io/fablecart/play/?cart=../games/benchmark.wasm"><b>▶ Benchmark</b></a><br><b>Tout</b> : chaque fonction vérifiée, puis la vitesse de cet appareil</td>
+    <td width="260" align="center" valign="top"><a href="https://fablecart.tppt.eu/u/fablecart/benchmark"><b>▶ Benchmark</b></a><br><b>Tout</b> : chaque fonction vérifiée, puis la vitesse de cet appareil</td>
   </tr>
 </table>
 
@@ -145,7 +145,7 @@ paysage de cubes, et les ennemis arrivent de face. Quand ils explosent, leurs cu
 
 Dix-sept minutes plus tard : trois niveaux, trois boss, un écran de titre, de la musique, et une partie que l'on peut gagner ou perdre.
 
-**[▶ Tester Voxel Strike en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/voxel-strike.wasm)** · [son code](games/voxel-strike/game/src), écrit par des agents seuls
+**[▶ Tester Voxel Strike en direct](https://fablecart.tppt.eu/u/fablecart/voxel-strike)** · [son code](games/voxel-strike/game/src), écrit par des agents seuls
 
 **Deuxième essai, en TypeScript.** Le prompt, simplifié :
 
@@ -156,7 +156,7 @@ vu de dessus. Invente les noms et les images.
 
 Une quarantaine de minutes plus tard : une ville de neuf quartiers, huit missions, huit modèles de voitures à voler, et une police qui ne lâche rien.
 
-**[▶ Tester Small Time en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/small-time.wasm)** · [son code](games/small-time/game/src), écrit par des agents seuls
+**[▶ Tester Small Time en direct](https://fablecart.tppt.eu/u/fablecart/small-time)** · [son code](games/small-time/game/src), écrit par des agents seuls
 
 **Troisième essai, en TypeScript.** Le prompt, simplifié :
 
@@ -169,7 +169,7 @@ progression soit gardée.
 
 Une vingtaine de minutes plus tard : six niveaux, un roi fantôme qui souffle les lanternes, un ami qui peut rejoindre la partie, et une progression gardée.
 
-**[▶ Tester Lantern Keep en direct](https://docteurzoidberg.github.io/fablecart/play/?cart=../games/lantern-keep.wasm)** · [son code](games/lantern-keep/game/src), écrit par des agents seuls
+**[▶ Tester Lantern Keep en direct](https://fablecart.tppt.eu/u/fablecart/lantern-keep)** · [son code](games/lantern-keep/game/src), écrit par des agents seuls
 
 Pour l'instant, seul Claude a été essayé. Tout agent qui lit des fichiers, lance des commandes et regarde des images devrait convenir.
 
@@ -345,4 +345,4 @@ chemin de l'ordinateur qui l'a compilé.
 
 ## Licence
 
-[MIT](LICENSE). Les logiciels embarqués dans les démos sont listés sur le site, avec leurs licences.
+[MIT](LICENSE). Les logiciels embarqués dans la console sont listés avec leurs licences dans `THIRD-PARTY.txt`, dans chaque archive.

@@ -4,6 +4,15 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-01 — plan-prototypes P8
+
+Lignes du Suivi déplacées ici :
+
+- 2026-12-30 — Ordre accepté : T5c, T6, nouveau jeu par un agent neuf depuis fablecart-studio, D3, P8g, puis P9.
+- 2026-12-30 — P8h avancée avant T6 : le chat voleur essaiera le code déménagé (demande de l'utilisateur).
+- 2026-12-30 — P8h : organisation de software/ acceptée ; headless devient une partie de la commande fablecart.
+- 2026-12-31 — Ordre : P8d, P8i, P8j, D3, D5 (Windows), P8g avant la fin de D3, P9.
+
 ## 2027-01-01 — plan-prototypes P9
 
 Défaut de la pause dans la page de jeu (0.1.2 et 0.2.0), mesuré par la session du site le 2027-01-01 : pause à 1,0 s, reprise à 1,75 s, nouvelle pause à 2,77 s ; Chromium 4 fois sur 4, Firefox 2 sur 4. Cause lue dans

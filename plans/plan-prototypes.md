@@ -332,17 +332,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-29 — P8f faite : sans debug=yes dans cart.txt, aucun message d'un jeu ne sort de la console ; 354 essais réussis
 - 2026-12-30 — P8g ajoutée au plan : le jeu affiche le nom des boutons du joueur, manette ou touches choisies (accord de l'utilisateur)
 - 2026-12-30 — P9 : préparer le gel de console_v0 et la collection d'anciennes cartouches
-- 2026-12-30 — Ordre accepté : T5c, T6, nouveau jeu par un agent neuf depuis fablecart-studio, D3, P8g, puis P9.
 - 2026-12-30 — P8d : nouveau jeu choisi par l'utilisateur, le chat voleur de poissons.
 - 2026-12-30 — P8h ajoutée : déménager de prototypes/ à software/ avant D3 ; prototypes/ supprimé à la fin de D3 (accord de l'utilisateur).
-- 2026-12-30 — P8h avancée avant T6 : le chat voleur essaiera le code déménagé (demande de l'utilisateur).
-- 2026-12-30 — P8h : organisation de software/ acceptée ; headless devient une partie de la commande fablecart.
 - 2026-12-30 — P8h faite : le code de la console est dans software/, headless a disparu, images et sons identiques, 492 essais réussis.
 - 2026-12-31 — P8i ajoutée : la page de jeu dans un site (affichage, signal, langue, sans script dans la page), pour la version après la 0.1.1.
 - 2026-12-31 — P8j ajoutée : fablecart login et publish, après P8i, avec un essai commun avec la session du site.
 - 2026-12-31 — P8i complétée : pause du joueur, la même dans tous les lecteurs, sans que le jeu le sache.
 - 2026-12-31 — P8j complétée : category=game ou demo dans cart.txt, pour la version après la 0.1.1.
-- 2026-12-31 — Ordre : P8d, P8i, P8j, D3, D5 (Windows), P8g avant la fin de D3, P9.
 - 2026-12-31 — P10a : trois jeux fluides sur l'uConsole en fenêtre native ; reste les boutons (navigateur, absence de L et R).
 - 2026-12-31 — P8i faite : pause du joueur, page de jeu pour un site, signaux, français ; Chrome et Firefox, 523 contrôles réussis.
 - 2026-12-31 — P8d : chat voleur écrit par un agent neuf depuis fablecart-studio, 5 tests réussis ; à jouer par l'utilisateur.
@@ -353,12 +349,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2027-01-01 — P8g faite : button_name dans la 0.2.0 ; jeux, démos, modèles et menus écrivent le nom que lit le joueur
 - 2027-01-01 — P8d : couvertures des sept démos, avec titre et sans lignes d'aide (tools/build_covers.py), validées par l'utilisateur
 - 2027-01-01 — Défaut de la page de jeu, à corriger dans la prochaine version : après une pause par START + SELECT, une seconde pause vient toute seule (détail au journal, P9).
+- 2027-01-01 — Site en 0.2.0 : Benchmark mis à jour, dix autres jeux publiés sous le compte fablecart, aux adresses acceptées par l'utilisateur.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** P8g faite. 0.2.0 publiée. Benchmark 0.1.2 est en ligne sur le site, sous le compte `fablecart` ; couvertures des sept démos validées.
-- **En cours, non terminé :** premières publications avec la 0.2.0, dès que la session du site dit que le vrai site l'a : Benchmark d'abord (mise à jour), puis les dix autres après sa vérification.
-- **Prochaine action :** ces publications, puis P9.
-- **En attente de l'utilisateur :** mise à jour du site en 0.2.0 (autre projet) ; accord sur l'adresse de chaque jeu ; lire `play-a-game.fr.md` et `install.fr.md` ; essayer une vraie manette ; avis sur Small Time et le retard du son ; P8b à P8d, à confirmer à P9.
+- **Où on en est :** P8g faite. 0.2.0 publiée, et sur le site. Les onze jeux et démos y sont, sous le compte `fablecart`, faits avec la 0.2.0.
+- **En cours, non terminé :** contrôle des dix nouveaux par la session du site ; retrait de la page des démos de GitHub Pages.
+- **Prochaine action :** P9. Y corriger aussi la seconde pause après START + SELECT (journal, P9).
+- **En attente de l'utilisateur :** essayer une vraie manette ; avis sur Small Time et le retard du son ; P8b à P8d, à confirmer à P9.

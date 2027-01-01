@@ -64,7 +64,7 @@ In every published game, in both languages (✓):
 
 All this makes a copy difficult, not impossible. A Rust game is always compiled.
 
-Nothing in a cartridge proves that its author is who they say: that will be the role of the future site, where everyone publishes with their account.
+Nothing in a cartridge proves that its author is who they say: that is the role of the site, where everyone publishes with their account.
 
 ## Checks when loading
 

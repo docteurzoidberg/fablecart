@@ -53,7 +53,7 @@ et s'écrivent aussi dans le journal du navigateur, une fois chacun.
 | Lire les variables du jeu | `watch(nom, nombre)` dans le jeu | ✓ |
 | Créer images, animations, polices, cartes, sons et musique en texte | [pictures.md](pictures.fr.md), [sound.md](sound.fr.md) ; fichiers PNG acceptés aussi | ✓ |
 | Démarrer un projet, documentation courte pour LLM | `fablecart new`, `AGENTS.md` | ✓, éprouvé par trois agents neufs, en Rust et en TypeScript |
-| Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; publication sur le futur site par `fablecart publish` ◐ | ◐ |
+| Montrer au joueur | page web locale ✓ ; site statique des démos (`tools/build_site.py`) ✓ ; publication sur le [site](https://fablecart.tppt.eu) par `fablecart publish`, sur invitation ✓ | ✓ |
 | Couche MCP et skill pour les agents des joueurs | | ◐ |
 
 ## Installer, mettre à jour, retirer

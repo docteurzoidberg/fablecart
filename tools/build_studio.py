@@ -17,7 +17,7 @@ from build_site import PERSONAL, ROOT, SOFTWARE
 from check_spec import compare_pair
 
 STUDIO = ROOT / "studio"
-PLAY = "https://docteurzoidberg.github.io/fablecart/play/?cart=../games/{}.wasm"
+PLAY = "https://fablecart.tppt.eu/u/fablecart/{}"
 MARK = "{{EXAMPLES}}\n"
 # Not an example to follow: it measures computers.
 LEFT_OUT = {"benchmark"}

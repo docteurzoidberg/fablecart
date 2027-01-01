@@ -94,12 +94,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — DC1 faite : contrôle, skill et page « Lancer un jeu » ; console play accepte un fichier
 - 2026-12-30 — Page « Installer la console » écrite et essayée avec la vraie 0.1.0.
 - 2027-01-01 — Lot 1 écrit dans les deux langues, rangé par thèmes, avec images ; « Publier » et « Jouer en ligne » suivies sur le site d'essai.
+- 2027-01-01 — Lot 1 en ligne sur le site : 12 pages et 13 images identiques au commit fff492d.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** DC1 faite. Lot 1 de DC2 : sommaire et cinq pages dans les deux langues, rangés par thèmes, avec images, sur `main` ; français accepté par l'utilisateur, affichage vérifié par la session du site sur son site d'essai.
-- **En cours, non terminé :** rien.
-- **Prochaine action :** la session du site met la 0.2.0 et ces guides en ligne, avec l'accord de l'utilisateur ; comparer ensuite ce que le site sert avec le commit donné. Puis Benchmark 0.2.0, et DC3 avec un invité. Plus tard : lettres plus grandes dans les schémas, trop petites sur un téléphone.
-- **En attente de l'utilisateur :** la mise en ligne, demandée dans la session du site.
+- **Où on en est :** DC1 faite. Lot 1 de DC2 en ligne, sur GitHub et sur le site, dans les deux langues. Les onze jeux et démos sont publiés sur le site ; les liens du README et de `fablecart-studio` y mènent.
+- **En cours, non terminé :** contrôle des dix jeux par la session du site ; page des démos de GitHub Pages à retirer, avec ses scripts (`build_site.py`, `publish_site.sh`, `tools/site`), dont `build_archive.py` et `build_studio.py` se servent encore.
+- **Prochaine action :** pousser `fablecart-studio`, retirer la page des démos, puis DC3 avec un invité. Plus tard : lettres plus grandes dans les schémas, trop petites sur un téléphone.
+- **En attente de l'utilisateur :** son accord pour ces envois et pour le retrait ; un invité pour DC3.

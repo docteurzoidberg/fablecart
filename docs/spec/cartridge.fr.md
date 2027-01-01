@@ -64,7 +64,7 @@ Dans tout jeu publié, dans les deux langages (✓) :
 
 Tout cela rend la copie difficile, pas impossible. Un jeu Rust est toujours compilé.
 
-Rien dans une cartouche ne prouve que son auteur est bien celui qu'il dit : ce sera le rôle du futur site, où chacun publie avec son compte.
+Rien dans une cartouche ne prouve que son auteur est bien celui qu'il dit : c'est le rôle du site, où chacun publie avec son compte.
 
 ## Contrôles au chargement
 

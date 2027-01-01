@@ -53,7 +53,7 @@ are also written in the log of the browser, once each.
 | Read the variables of the game | `watch(name, number)` in the game | ✓ |
 | Create images, animations, fonts, maps, sounds and music as text | [pictures.md](pictures.md), [sound.md](sound.md); PNG files accepted too | ✓ |
 | Start a project, short documentation for LLMs | `fablecart new`, `AGENTS.md` | ✓, proven by three fresh agents, in Rust and in TypeScript |
-| Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; publishing on the future site with `fablecart publish` ◐ | ◐ |
+| Show it to the player | local web page ✓; static site of the demos (`tools/build_site.py`) ✓; publishing on the [site](https://fablecart.tppt.eu) with `fablecart publish`, by invitation ✓ | ✓ |
 | MCP layer and skill for the players' agents | | ◐ |
 
 ## Install, update, remove
