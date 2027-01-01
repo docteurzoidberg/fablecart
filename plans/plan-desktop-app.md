@@ -83,8 +83,6 @@ Orientations :
 
 - **`fablecart play`** (accord de l'utilisateur, 2026-12-31) : ouvre la fenêtre par défaut dès qu'elle existe ; le navigateur avec une option, ou en secours là où la
   fenêtre n'existe pas encore. Option `--browser`, la même sur tous les systèmes ; pas d'option `--window` (décision de l'utilisateur, 2026-12-31).
-- **Branches** (accord de l'utilisateur, 2026-12-31) : D3 et D5 passent avant la version suivante, sur la branche `window`. `next` garde de quoi publier une 0.1.2 à tout moment, si le site a besoin
-  de la pause plus tôt. Avec P8g dans D3, la version qui porte la fenêtre est la 0.2.0.
 - **Moment** : D3 et D5 avant la v0 ; D4 et les outils (D6 à D8) après.
 - **NixOS** (accord de l'utilisateur, 2026-12-30 ; remplace la décision du 2026-12-29) : pas de paquet, l'uConsole prend la même archive que les autres Linux ; rien de propre à NixOS dans ce
   dépôt. La fenêtre a besoin des bibliothèques du système : en donner la liste au projet NixOS de l'uConsole, qui les rend visibles (essai SDL3 du 2026-12-30). À prévoir dans la runtime : la veille de l'écran
@@ -189,7 +187,7 @@ Découpage (2026-12-31), chaque morceau essayé avant le suivant :
 
 **Fait quand :** un problème vu par le joueur se retrouve à l'image exacte par l'agent, y compris après un « Load ».
 
-### ● D5 — Windows et paquets
+### ✓ D5 — Windows et paquets
 
 Juste après D3, avant D4 et avant la v0 (P9 de `plan-prototypes.md`) : décision de l'utilisateur, 2026-12-31.
 
@@ -198,7 +196,7 @@ complète pour créer (décision du 2026-12-30, `plan-toolchains.md`). Lien avec
 
 **Fait quand :** la runtime joue les trois jeux sur un vrai Windows, avec les mêmes essais d'isolement que D1.
 
-### ● D5b — Mac
+### ✓ D5b — Mac
 
 Juste après D5, sans retenir la 0.2.0 si elle coince (accord de l'utilisateur, 2026-12-31). Compilée et essayée sur les Mac de GitHub, Apple et Intel ; personne n'a de Mac pour la regarder.
 
@@ -266,12 +264,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — D3f : archive ARM essayée sur l'uConsole, trois jeux fluides, installation en 5 s ; prototypes/ supprimé, mesures dans tools/speed
 - 2027-01-01 — Troisième passage chez GitHub : cinq ordinateurs sur six réussis ; Windows ARM refuse les jeux, archive propre à ce processeur en cours
 - 2027-01-01 — D5 : archive Windows ARM essayée chez GitHub, jeu lancé, 14 évasions refusées ; avertissement de l'archive PC vérifié
+- 2027-01-01 — D5 et D5b faites : 0.2.0 publiée et vérifiée (six archives, empreintes, preuves, mise à jour depuis la 0.1.2), fablecart-studio à jour
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** D3 faite. Fenêtre validée par l'utilisateur sur son Windows. Mac : tout passe chez GitHub. Menus refaits selon ses réponses.
-- **En cours, non terminé :** passage complet de `release.yml` sur `window`, numéro 0.2.0 déjà posé ; relecture des plans, fiches, guide et README.
-- **Prochaine action :** lire ce passage, prévenir la session du site et lui donner les fichiers de la 0.2.0, puis demander l'accord pour publier et fusionner `window` dans `main`.
-- **En attente de l'utilisateur :** essai avec une vraie manette (pas bloquant) ; accord pour publier la 0.2.0.
+- **Où on en est :** première phase finie, D3, D5 et D5b : la 0.2.0 est publiée, avec la fenêtre sous Linux, Windows et Mac.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** D4, après la v0 (P9 de `plan-prototypes.md`).
+- **En attente de l'utilisateur :** essai avec une vraie manette, pas bloquant. Personne n'a vu la fenêtre sur un Mac ni sur un Windows ARM.

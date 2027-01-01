@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-30
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Plan : Documentation
 
@@ -66,6 +66,15 @@ Une page est cochée quand elle passe le contrôle et que l'utilisateur l'a lue.
 | Chercher un défaut : rejouer, regarder, écouter | maintenant | ○ |
 | Partager son jeu | l'envoi du fichier, maintenant ; le site, après P8j de `plan-prototypes.md` et son ouverture | ○ |
 
+Ordre par lots (accord de l'utilisateur dans la session du site, 2027-01-01), une fois la 0.2.0 en ligne sur le site :
+
+1. De l'idée au site : « Décrire son jeu à un agent », « Partager son jeu » avec la publication sur le site, corrections de « Installer » et « Lancer un jeu » après sa lecture. Puis DC3, avec un invité.
+2. Sans agent : premier jeu pas à pas, dessiner, sons et musique, boutons et manettes, garder les scores.
+3. Est-ce sans danger, la vitesse de la console, chercher un défaut.
+
+L'utilisateur relit le français avant la traduction. La session du site donne les faits de son côté et relit « Partager son jeu ». Le site prendra les guides de `main`, parfois plus récents que la version publiée :
+sur `main`, ils décrivent donc toujours la dernière version publiée.
+
 **Fait quand :** toutes les pages gardées sont cochées.
 
 ### ○ DC3 — Essai par une personne
@@ -84,9 +93,9 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 ## Reprise
 
-*Mise à jour : 2026-12-31*
+*Mise à jour : 2027-01-01*
 
-- **Où on en est :** DC1 faite. Deux pages écrites : « Lancer un jeu » et « Installer la console », pour Linux, Windows et Mac.
+- **Où on en est :** DC1 faite. Deux pages écrites : « Lancer un jeu » et « Installer la console », à jour pour la 0.2.0. Ordre des autres fixé, en trois lots (DC2).
 - **En cours, non terminé :** rien.
-- **Prochaine action :** DC2, une page à la fois, quand on repasse sur une partie de la console.
+- **Prochaine action :** lot 1, quand la 0.2.0 est en ligne sur le site ; demander alors à la session du site les faits de son côté (invitation, compte, clé, mise à jour, retrait, effacement).
 - **En attente de l'utilisateur :** sa lecture de `docs/guide/play-a-game.fr.md` et de `docs/guide/install.fr.md`.

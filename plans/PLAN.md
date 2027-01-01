@@ -37,6 +37,9 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
   le sien : `login --site ADRESSE`. La liste ONLINE aura le même choix.
 - 2026-12-31 — **Deux comptes sur le site** (décision de l'utilisateur) : les démos, et les jeux faits pour le socle, sont publiés sous un compte au nom du site, jamais sous le sien, pour les distinguer de
   ses propres jeux. Le premier compte qui publie un `id` le garde pour toujours : contrôler le compte avant chaque premier envoi. Les deux clés sont dans deux dossiers personnels séparés (`HOME`), chacune tapée par l'utilisateur.
+- 2027-01-01 — **Publications à l'ouverture du site** (choix de l'utilisateur), sous le compte `fablecart` : les quatre jeux de `games/` (Cat Burglar, Lantern Keep, Small Time, Voxel Strike) et les sept démos de `demos/`.
+  Faites avec la 0.2.0, donc après sa mise en place sur le site. Benchmark seul est parti avant, en 0.1.2, pour essayer une vraie mise à jour : premier jeu publié, à
+  `https://fablecart.tppt.eu/u/fablecart/benchmark`. L'adresse de chaque jeu lui est montrée avant l'envoi. Auteur des quatre jeux : « Claude » ; des démos : « Fablecart ».
 - 2026-12-31 — **La page des démos sur GitHub Pages ferme à l'ouverture du site** (décision de l'utilisateur) : les liens du README, du guide et de `fablecart-studio` mènent alors au site.
 - 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
   une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
@@ -92,12 +95,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-30 — G3 : documentation à prévoir dans un plan dédié (demande de l'utilisateur), questions de cadrage posées
 - 2026-12-30 — `plans/plan-documentation.md` créé : pages pour les créateurs, avec ou sans agent, et leur contrôle
 - 2026-12-31 — Étude study-game-languages.md : jeux en plusieurs langues, première version ; à trancher avant P9, car elle ajoute une fonction.
+- 2027-01-01 — Version 0.2.0 publiée : fenêtre de la console, menus, langues et noms des boutons, Windows ARM
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** G2 en cours. Version 0.1.2 publiée ; 0.2.0 prête sur la branche `window` : fenêtre sous Linux, Windows et Mac, menus, noms des boutons, langues.
-- **En cours, non terminé :** passage complet de la 0.2.0 chez GitHub (`plan-desktop-app.md`).
-- **Prochaine action, dans l'ordre :** accord de l'utilisateur, fusion sur `main` et publication de la 0.2.0 ; P9, la v0.
+- **Où on en est :** G2 en cours. Version 0.2.0 publiée, `fablecart-studio` aussi.
+- **En cours, non terminé :** premières publications sur le site, après sa mise à jour en 0.2.0 (`plan-prototypes.md`).
+- **Prochaine action, dans l'ordre :** ces publications ; pages du guide, lot 1 (`plan-documentation.md`) ; P9, la v0.
 - **En attente de l'utilisateur :** voir `plan-desktop-app.md` et `plan-prototypes.md`.

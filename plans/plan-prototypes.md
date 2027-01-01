@@ -172,8 +172,8 @@ Demande de l'utilisateur du 2026-12-29. Reste le choix de l'utilisateur, au lanc
 - ✓ Small Time et Voxel Strike réécrits à l'identique, trois jeux dans `games/`, ajouts du socle, modèles et sols en cubes (journal, P8d).
 - Juste après T6 de `plan-toolchains.md` (accord de l'utilisateur, 2026-12-30 ; avant : après les runtimes natives) : un agent neuf écrit un nouveau jeu de zéro, en partant de
   `fablecart-studio` comme un vrai joueur, ce qui essaie aussi le dépôt et l'installation. **Jeu choisi par l'utilisateur
-  (2026-12-30) : le chat voleur de poissons**, vu de dessus, l'exemple du README. ✓ Écrit, dans `games/cat-burglar` (accord de l'utilisateur, 2026-12-31), auteur « Claude » en attendant ;
-  absent du README et de la bannière. L'utilisateur choisira au lancement du site les jeux et démos qui y restent.
+  (2026-12-30) : le chat voleur de poissons**, vu de dessus, l'exemple du README. ✓ Écrit, dans `games/cat-burglar` (accord de l'utilisateur, 2026-12-31), auteur « Claude » ;
+  absent du README et de la bannière. Choix pour le site, 2027-01-01 : les quatre jeux et les sept démos (`PLAN.md`).
   Idées gardées pour plus tard : course de karts à deux ; jeu de rythme.
 - ✓ Démos techniques choisies par l'utilisateur, une par capacité, dans `demos/` : son, voxels, 2D simple, couleurs, plans, nuée (liste détaillée : journal,
   P8d). Objets en cubes et duel restent des essais ; labyrinthe 3D plus tard.
@@ -351,12 +351,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2026-12-31 — Chat voleur ajouté à games/ ; pause de la nouvelle page essayée par l'utilisateur : elle marche.
 - 2026-12-31 — Version 0.1.2 publiée et vérifiée : cinq archives, empreintes et preuves justes, mise à jour depuis la 0.1.1
 - 2027-01-01 — P8g faite : button_name dans la 0.2.0 ; jeux, démos, modèles et menus écrivent le nom que lit le joueur
+- 2027-01-01 — P8d : couvertures des sept démos, avec titre et sans lignes d'aide (tools/build_covers.py), validées par l'utilisateur
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** P8g faite, avec la langue du joueur, sur la branche `window`. Dernière version publiée : 0.1.2.
-- **En cours, non terminé :** publication de la 0.2.0, suivie dans `plan-desktop-app.md`.
-- **Prochaine action :** P9, après la publication de la 0.2.0.
-- **En attente de l'utilisateur :** compte au nom du site connecté, puis choix des jeux et démos à publier à l'ouverture ; lire `play-a-game.fr.md` et `install.fr.md` ; essayer une vraie manette ; avis sur Small Time et le retard du son ; P8b à P8d, à confirmer à P9.
+- **Où on en est :** P8g faite. 0.2.0 publiée. Benchmark 0.1.2 est en ligne sur le site, sous le compte `fablecart` ; couvertures des sept démos validées.
+- **En cours, non terminé :** premières publications avec la 0.2.0, dès que la session du site dit que le vrai site l'a : Benchmark d'abord (mise à jour), puis les dix autres après sa vérification.
+- **Prochaine action :** ces publications, puis P9.
+- **En attente de l'utilisateur :** mise à jour du site en 0.2.0 (autre projet) ; accord sur l'adresse de chaque jeu ; lire `play-a-game.fr.md` et `install.fr.md` ; essayer une vraie manette ; avis sur Small Time et le retard du son ; P8b à P8d, à confirmer à P9.

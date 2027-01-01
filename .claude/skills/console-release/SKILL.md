@@ -54,7 +54,7 @@ Say to the user what was wrong, not only that it was read. Ask before choosing f
 gh workflow run release.yml --ref BRANCH
 ```
 
-About an hour: the window of the Mac, compiled on a Mac because SDL needs the files of Apple, all the checks, six archives, then six computers (Linux, Windows and Mac, two processors each) that install the console and write a game, and two that compile it.
+About an hour and twenty minutes: the window of the Mac, compiled on a Mac because SDL needs the files of Apple, all the checks, six archives, then six computers (Linux, Windows and Mac, two processors each) that install the console and write a game, and two that compile it.
 The Macs are the last to finish. One correction means one more passage: look at every failed job before correcting, and start only one passage at a time.
 
 A dry run is needed when the code, the scripts or the workflow changed. Documents alone may follow it without another one: the tag tries everything again.
@@ -86,7 +86,9 @@ As a stranger would, in an empty folder and an empty home folder, never in the c
 2. **What depends on the console**: `CLAUDE.local.md` names who to tell, and what they wait for.
 3. The site of the demos, if the page that plays a game or the games changed: skill `console-check`, with the agreement of the user.
 4. Plans: step marked, line in "Suivi", journal, "Reprise". Then commit and push.
-5. Add below the traps met this time.
+5. Clean up what this version left: its worktree and its branch once merged, here and at GitHub (with the agreement of the user), the archives and folders of the trials,
+   then `software/target/` if it has grown (`du -sh`; 29 GB in five days for 0.2.0). Not before the version is published: a correction would need them.
+6. Add below the traps met this time.
 
 ## Traps
 
@@ -101,4 +103,6 @@ As a stranger would, in an empty folder and an empty home folder, never in the c
 - **Windows on ARM has its own archive.** Windows translates a program made for a PC, but what translates reads the registry, which the process of a game cannot: it stopped before its first line. The command says which
   archive to take. `build_archive.py --walls` makes the windows that try to escape, one for each processor; GitHub plays them on both.
 - Only GitHub tries a Mac or Windows on ARM: nobody has seen its window or heard its sound.
+- **A download may stop in the middle without an error** (2027-01-01, `curl` still waiting after 400 seconds): give `curl` a `--speed-limit`, a `--speed-time` and `--retry`. The console itself gives up after 20 seconds of silence.
+- **The site takes a version after us**: until it has the new one, it refuses the games made with it. Publish no game with a new middle number before its session says that the real site is ready.
 - The clock of a busy computer makes the tests of the speed and of the sound fail: run them again when it is quiet, before looking for a mistake.

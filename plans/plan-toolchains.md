@@ -239,7 +239,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2026-12-31*
 
-- **Où on en est :** T1, T2, T5a à T5c, T6a et T6b faites. Fablecart 0.1.2 publiée. T6 : dépôt privé `fablecart-studio` créé, essayé par un agent neuf.
-- **En cours, non terminé :** rien. T2 est dans la 0.1.2, publiée le 2026-12-31.
-- **Prochaine action :** T3 et T4 après la v0. `fablecart-studio` est à la 0.1.2.
+- **Où on en est :** T1, T2, T5a à T5c, T6a et T6b faites. Fablecart 0.2.0 publiée, six archives. T6 : dépôt privé `fablecart-studio` créé, essayé par un agent neuf.
+- **En cours, non terminé :** rien.
+- **Prochaine action :** T3 et T4 après la v0. `fablecart-studio` est à la 0.2.0.
 - **En attente de l'utilisateur :** ouvrir `fablecart-studio` au public, quand il le voudra.

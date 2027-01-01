@@ -6,6 +6,14 @@ d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
 ## 2027-01-01 — plan-desktop-app D5
 
+- **0.2.0 publiée** : 1 h 20 chez GitHub, aucun échec. Vérifiée depuis des dossiers vides : empreintes et preuves justes, jeu écrit, joué dans la fenêtre et construit, mise à jour depuis la 0.1.2 en 1,3 s, retour à la 0.1.2.
+- La branche `window` (ouverte pour D3 et D5) et `next` (gardée pour une 0.1.2) sont fusionnées ; la règle des branches n'a plus d'objet et sort des Décisions.
+- **Premier jeu sur le vrai site** : Benchmark fait avec la 0.1.2, pour essayer ensuite une vraie mise à jour. Essayée d'avance par la session du site : la sauvegarde passe de la page 0.1.2 à la 0.2.0, parce que le stockage du
+  navigateur dépend de l'adresse du site et de l'`id` du jeu, pas du dossier de la page.
+- `prototypes/` supprimé du disque (3,8 Go de restes compilés), mesures brutes gardées dans l'archive locale.
+
+## 2027-01-01 — plan-desktop-app D5
+
 - **Windows ARM** : le système traduit nos programmes de PC, et son traducteur lit le registre. Le processus d'un jeu, sans aucun droit, s'arrêtait avant sa première ligne (0xc0000017). Trouvé en retirant les murs un par un chez
   GitHub. Avec le droit `registryRead`, le jeu démarre, mais il lit aussi le registre du joueur : écarté par l'utilisateur, au profit d'une archive `windows-aarch64` (cible `aarch64-pc-windows-gnullvm`).
 - Les 14 évasions de Windows sont jouées par `trial.py --walls` à chaque passage, sur les deux processeurs.
@@ -465,7 +473,7 @@ lire le compteur global à chaque tour de boucle coûtait environ 5 % sur Voxel 
 
 **uConsole, fenêtre native, plein écran, sans son audible.** Scène trop lourde : 11,86 s pour 711 tours (11,87 s sur PC). Voxel Strike avec défaite : 134,6 s pour 8068 tours. Trois jeux :
 0, 2 et 5 images manquées sur 3000. Attention : le compteur d'images montrées compte aussi l'image répétée pendant une attente. Avec `--pictures 30`, montrer prend 1,59 ms en moyenne au lieu de
-1,81 : gain petit, consommation toujours à mesurer. Résultats dans `prototypes/p10-speed/build/measures/v5/`. Dossier effacé de l'uConsole.
+1,81 : gain petit, consommation toujours à mesurer. Résultats bruts (série v5) dans l'archive locale, hors git. Dossier effacé de l'uConsole.
 
 **Contrôles.** `tools/check.sh` : 473 réussis, 0 échec.
 
@@ -538,7 +546,7 @@ dans les images comparées de Small Time ; 7 images différentes sur 26 300 dans
 - **Abandonné** : demander une vitesse minimale au noyau (`--speed`, `sched_setattr`), propre à Linux et presque sans effet.
 - `live.mjs` ferme maintenant ses navigateurs même quand un essai échoue : cinq Chromium étaient restés ouverts.
 
-Mesures : `prototypes/p10-speed/build/measures/` (hors git), `results-standard-window*.json`, `results-after-*.json`, `results-final-*.json`, `results-held-*.json`.
+Mesures, dans l'archive locale, hors git : `results-standard-window*.json`, `results-after-*.json`, `results-final-*.json`, `results-held-*.json`.
 
 ## 2026-12-30 — plan-virtual-speed V2b
 
@@ -647,7 +655,7 @@ le temps sur le PC suit (environ 0,8 et 3 ms). Cause pas encore cherchée.
 ## 2026-12-30 — plan-virtual-speed V1b
 
 **Outil.** `prototypes/p10-speed` : 42 petits essais et les trois jeux rejoués (3000 images), sans fenêtre, dans un navigateur sans fenêtre, puis fenêtre ouverte à vitesse
-normale (demande de l'utilisateur : une fenêtre cachée ne montre aucune image). Résultats bruts dans `build/measures/`, non suivis par git.
+normale (demande de l'utilisateur : une fenêtre cachée ne montre aucune image). Résultats bruts dans l'archive locale, hors git.
 
 **uConsole, calcul moyen par image, avec le compteur.** Entre parenthèses, les images montrées sur 3000, fenêtre ouverte et son actif (muet).
 
