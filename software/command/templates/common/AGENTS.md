@@ -30,6 +30,8 @@ Paths inside `sprites.txt` and `cart.txt`, and those given to the functions of t
 - 12 buttons, those of a Super Nintendo gamepad, for 1 to 4 players. Player 1 can use the keyboard: arrows, X for A, C for B, S for X, D for Y,
   E for L, R for R, Enter for START, right Shift for SELECT. **Never write the name of a button or of a key in a text**: ask the console for the one that this
   player reads, see "The names of the buttons".
+- **L and R are extras: the game must be playable to its end without them.** Some gamepads lack them, and small ones make them hard to reach. Give them a shortcut, such as the next weapon or a quick turn, and
+  always another button or a menu that does the same. Check it with a trial that never presses them.
 - A mouse for player 1, in games that announce it: see "The mouse" below.
 - The player can pause every game, with Escape, with START and SELECT held together, or by leaving the window. The game does not know it, and has nothing to do. A pause of its own is only useful for a menu.
 - A save of 64 KB, which stays with the player from one game to the next.
@@ -57,6 +59,7 @@ limit, and do not look for it on the web.
 | translate the game, or use a library such as `voxel` | `sdk/docs/languages.md` |
 | understand a command, a report or a warning | `sdk/docs/agent-tools.md` |
 | know what going back in time keeps | `sdk/docs/save-states.md` |
+| know what a later console will never change | `sdk/docs/contract.md` |
 
 Their last column says what exists: ✓ works, ◐ and ○ do not exist yet. Their tables "Contract functions" have the names inside the console, such as `sprite_full`: in the code of the
 game, use those of `sdk/`, which are simpler.

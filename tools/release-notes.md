@@ -1,12 +1,18 @@
 Early version: the console still changes, and a game made today may need to be built again with a later one.
 
-**New in 0.2.0**
+**New in 0.3.0**
 
-- **The console has its own window.** `fablecart play` opens the game there, without a browser; alone, it opens a menu with your games and those of the site. `--browser` keeps the page.
-- During a game, a menu saves and loads states, restarts, and changes the options: full screen, volume, controls, language.
-- In the window, each game runs in a program of its own, which has no right on your computer.
-- Games can be in several languages, and name the buttons as they are on the keyboard or the gamepad of the player. An older console refuses a game made with this one that uses these functions.
-- Windows on an ARM processor has its own file.
+- **The functions that games call are ready to be frozen**: see [version 0 of the contract](https://github.com/docteurzoidberg/fablecart/blob/main/docs/spec/contract.md). Every version now plays the games that are already published again, and
+  stops if one pixel, one sound or one cost has changed.
+- **Each play is different.** The random numbers of the console no longer start from the same place; a recorded game keeps its own, and trials stay the same.
+- A value that does not exist, such as a color 300, does nothing, and the author is told. It used to stand for another value.
+- Files, saves and planes now count their real work; a sprite that is zoomed without being turned costs less.
+- A game cannot fill the memory of the computer any more, neither with small files that describe millions of pictures nor with endless messages. A function that calls itself without end stops at the same place
+  everywhere: in TypeScript, about 770 calls.
+- The agent of a game finds every detail of the console in `sdk/docs/`.
+
+**A game already published plays as before.** To work on it with this console, `fablecart renew`, then its tests. In Rust, `sprite_ex` becomes `sprite_with`; `sprite` is written the same, but a game built by an older
+console that calls one of them must be built again.
 
 On Mac and on Windows with an ARM processor, the window was only tried without a screen: [tell us](https://github.com/docteurzoidberg/fablecart/issues) what you see and hear.
 

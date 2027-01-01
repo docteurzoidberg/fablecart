@@ -7,6 +7,7 @@ fiches disent ce qu'est la console ; l'étude garde les raisons des choix, le jo
 
 | Fiche | Contenu |
 |---|---|
+| [contract.md](contract.fr.md) | Version 0 du contrat : ce que garde un jeu publié, ce qui peut s'ajouter ou se corriger, ce qui n'est pas promis |
 | [video.md](video.fr.md) | Puce graphique : écran, palette, images, plans, sprites |
 | [pictures.md](pictures.fr.md) | Fichiers d'images : planches, animations, polices, palettes, listes de couleurs, cartes, modèles en cubes |
 | [sound.md](sound.fr.md) | Puce son : voix, échantillons, musique, sortie |
@@ -26,7 +27,7 @@ fiches disent ce qu'est la console ; l'étude garde les raisons des choix, le jo
 | ◐ | décidé, pas encore construit ou pas encore appliqué |
 | ○ | proposé, à confirmer par l'utilisateur ou par un essai |
 
-Tout est en version 0 : une valeur peut encore changer jusqu'à la spécification v0 (étape P9).
+Une valeur peut encore changer jusqu'à la première version publique. Ensuite, [contract.md](contract.fr.md) dit ce qui est gardé.
 
 ## Tenue à jour
 

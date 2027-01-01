@@ -107,6 +107,16 @@ def main() -> int:
     listed = set(re.findall(r'\("(\w+)", "[a-z:]*"\)', (SOFTWARE / "core/src/contract.rs").read_text()))
     for name in sorted(listed ^ provided.keys()):
         problems.append(f"{name}: only in {'core/src/contract.rs' if name in listed else 'the console'}")
+    signatures = re.findall(r'\("(\w+)", "([a-z:]*)"\)', (SOFTWARE / "core/src/contract.rs").read_text())
+    types = {"i": "i32", "f": "f32", "d": "f64"}
+    written = []
+    for name, signature in signatures:
+        taken, _, given = signature.partition(":")
+        written.append(f"{name}({', '.join(types[t] for t in taken)})" + (f" -> {types[given]}" if given else ""))
+    for suffix, _ in LANGUAGES:
+        text = (SPEC / f"contract{suffix}").read_text()
+        if f"{len(written)} " not in text or "\n".join(sorted(written)) not in text:
+            problems.append(f"contract{suffix}: its functions are not those of core/src/contract.rs")
     options = set(re.findall(r'"(--[a-z-]+)"', host))
 
     for suffix, title in LANGUAGES:

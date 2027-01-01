@@ -249,7 +249,7 @@ Après P8i, dans la même version (accord de l'utilisateur, 2026-12-31). L'API e
 
 **Fait quand :** le chat voleur part de ce PC avec la vraie commande et se joue sur le site local ; un jeu qui plante n'est pas envoyé ; un refus dit quoi corriger.
 
-### ● P9 — Bilan et spécification v0
+### ✓ P9 — Bilan et spécification v0
 
 Après D3 et D5 de `plan-desktop-app.md` : la console avec fenêtre marche sous Linux et sous Windows avant la v0 (décision de l'utilisateur, 2026-12-31).
 
@@ -345,12 +345,13 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2027-01-01 — Site en 0.2.0 : Benchmark mis à jour, dix autres jeux publiés sous le compte fablecart, aux adresses acceptées par l'utilisateur.
 - 2027-01-01 — Page des démos de GitHub Pages remplacée par une redirection vers le site ; ses scripts sont retirés.
 - 2027-01-01 — P8b, P8c et P8d confirmées par l'utilisateur. P9 lancée : contrat relu, six choix faits, détail dans plan-contract-freeze.md.
+- 2027-01-01 — P9 faite : spécification v0 validée (docs/spec/contract.md), contrat prêt à être gelé, onze jeux publiés rejoués à chaque vérification.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** P9 en cours, par les étapes de `plan-contract-freeze.md`. 0.2.0 est publiée, et sur le site avec nos onze jeux.
-- **En cours, non terminé :** voir `plan-contract-freeze.md`.
-- **Prochaine action :** la prochaine étape de `plan-contract-freeze.md`.
-- **En attente de l'utilisateur :** essayer une vraie manette, quand il y en aura une ; avis sur Small Time et le retard du son.
+- **Où on en est :** P9 faite : la spécification v0 est validée. Détail dans `plan-contract-freeze.md`.
+- **En cours, non terminé :** la 0.3.0 est prête à être préparée sur la branche locale `next`.
+- **Prochaine action :** préparer puis publier la 0.3.0 (skill `console-release`), ensuite republier Voxel Strike sur le site, puis P10 ou G3, au choix de l'utilisateur.
+- **En attente de l'utilisateur :** accord pour la 0.3.0 ; essayer une vraie manette, quand il y en aura une ; avis sur Small Time et le retard du son.

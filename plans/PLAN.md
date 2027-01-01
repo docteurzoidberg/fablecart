@@ -102,7 +102,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** G2 en cours. Version 0.2.0 publiée, `fablecart-studio` aussi.
-- **En cours, non terminé :** premières publications sur le site, après sa mise à jour en 0.2.0 (`plan-prototypes.md`).
-- **Prochaine action, dans l'ordre :** ces publications ; pages du guide, lot 1 (`plan-documentation.md`) ; P9, la v0.
-- **En attente de l'utilisateur :** voir `plan-desktop-app.md` et `plan-prototypes.md`.
+- **Où on en est :** G2 en cours, sa spécification v0 est validée (2027-01-01). Version 0.2.0 publiée, ainsi que nos onze jeux sur le site et le lot 1 du guide.
+- **En cours, non terminé :** la 0.3.0, sur la branche locale `next`.
+- **Prochaine action, dans l'ordre :** 0.3.0 ; essai du guide par un invité (`plan-documentation.md`, DC3) ; plan de la première version publique (G3).
+- **En attente de l'utilisateur :** voir `plan-prototypes.md`.

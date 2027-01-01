@@ -120,7 +120,7 @@ fn read(answer: Response<ureq::Body>, limit: u64, stop: &AtomicBool, progress: i
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{io::{BufRead, BufReader, Write}, net::TcpListener};
+    use std::{io::{BufRead, BufReader, Write}, net::{Shutdown, TcpListener}};
 
     /// Answers with these bytes, whatever is asked, and gives back what it was asked.
     fn once(answer: &'static [u8]) -> (String, std::thread::JoinHandle<String>) {
@@ -130,6 +130,10 @@ mod tests {
             let (mut stream, _) = listener.accept().unwrap();
             let lines: Vec<String> = BufReader::new(stream.try_clone().unwrap()).lines().map_while(Result::ok).take_while(|line| !line.is_empty()).collect();
             let _ = stream.write_all(answer);
+            // As real servers do: to close at once, with a file still on its way, loses the answer now and then, before any program can read it (10 times in 4000
+            // on Linux, measured without our code).
+            let _ = stream.shutdown(Shutdown::Write);
+            std::thread::sleep(Duration::from_millis(20));
             lines.join("\n")
         });
         (address, asked)

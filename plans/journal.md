@@ -4,6 +4,14 @@ Historique détaillé des plans du projet : mesures, essais, raisons, écarts, c
 plus récente en tête. **Pas relu par défaut** : on y cherche (`grep` sur l'identifiant d'étape ou un mot) la raison
 d'une décision ou une ancienne valeur. L'état courant est dans les plans.
 
+## 2027-01-01 — plan-contract-freeze CF7
+
+- **Spécification** : fiche `docs/spec/contract.md` et son jumeau, validée par l'utilisateur. Elle part aussi dans `sdk/docs/` des jeux. `check_spec.py` compare sa liste de 66 fonctions avec `contract.rs`.
+- **Engagement par version** (idée de l'utilisateur) : un jeu garde ce que lui donnait la console qui l'a fait. Remplace la règle proposée d'abord, qui gelait aussi les erreurs et les limites. Le site joue déjà chaque jeu avec la dernière console de sa série ; la fenêtre et `play` jouent tout avec la console installée, qui devra donc distinguer les jeux par `*console` à la première correction. Rien n'est construit, rien n'en a encore besoin.
+- **Test instable de `software/net`** : Linux perd la réponse 10 fois sur 4000 quand l'autre côté ferme aussitôt après avoir répondu à un envoi en cours, mesuré sans notre code ; jamais en 300 fois quand il attend 50 ms. Le faux serveur ferme maintenant comme un vrai : 60 passages sans échec.
+- **Vérification complète** : 703 contrôles réussis sur 705, 23 min. Les deux échecs, dans `command.mjs`, viennent de l'horloge de WSL, qui recule de plus d'une seconde environ toutes les 30 s ce jour-là : `cargo` prend un fichier qui vient de changer pour un ancien. Cause confirmée en datant un fichier de 3 s en arrière. L'essai date maintenant ses fichiers une minute en avance : 117 contrôles, trois passages sans échec. `check.sh` entier n'a pas été relancé après cette correction et celle des fiches ; GitHub le fera avant la publication.
+- **Aussi** : règle sur L et R dans le guide des agents, numéro 0.3.0, notes de version, images du README refaites. Cinq images étaient en retard depuis la 0.2.0 (noms des boutons, souris de Sound Room).
+
 ## 2027-01-01 — plan-contract-freeze CF6
 
 - **Collection** : `software/tests/published/`, dans le dépôt (décision de l'utilisateur, 2027-01-01) : les onze `.wasm` téléchargés du site, 22 fichiers de boutons, et `fingerprints.json` (21 Ko). 12 Mo en tout.

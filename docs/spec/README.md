@@ -7,6 +7,7 @@ sheets say what the console is; the study keeps the reasons of the choices, and 
 
 | Sheet | Content |
 |---|---|
+| [contract.md](contract.md) | Version 0 of the contract: what a published game keeps, what can be added or corrected, what is not promised |
 | [video.md](video.md) | Graphics chip: screen, palette, images, planes, sprites |
 | [pictures.md](pictures.md) | Picture files: sheets, animations, fonts, palettes, color lists, maps, models made of cubes |
 | [sound.md](sound.md) | Sound chip: voices, samples, music, output |
@@ -26,7 +27,7 @@ sheets say what the console is; the study keeps the reasons of the choices, and 
 | ◐ | decided, not built or not enforced yet |
 | ○ | proposed, to be confirmed by the user or by a trial |
 
-Everything is at version 0: a value can still change until the v0 specification (step P9).
+A value can still change until the first public version. After it, [contract.md](contract.md) says what is kept.
 
 ## Kept up to date
 

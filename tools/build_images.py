@@ -38,7 +38,7 @@ SHELF = [
 
 # (folder of the game, inputs, [(first frame, last frame)...]): one frame out of 4 is 15 pictures per second.
 CLIPS = [
-    (STRIKE, "win-and-restart", [(4400, 4576)]),
+    (STRIKE, "win-and-restart", [(4448, 4624)]),
     (CITY, "win-and-restart", [(4212, 4460)]),
     ("games/lantern-keep", "friend_victory", [(1560, 1800)]),
     ("demos/voxel-flight", "flight", [(20, 240)]),

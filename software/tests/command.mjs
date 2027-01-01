@@ -1,14 +1,15 @@
 // The command of the agents: a new game runs at once, reports are complete, and mistakes are explained.
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync as writeFile } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync as writeFile } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The clock of a virtual computer can go back a little: cargo then takes a source that has just changed for an old one. */
+/** The clock of a virtual computer can go back, by more than a second: cargo then takes a source that has just changed for an old one. Dated a minute ahead, it is always new. */
 function writeFileSync(file, ...rest) {
-  if (file.endsWith(".rs")) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
   writeFile(file, ...rest);
+  const ahead = Date.now() / 1000 + 60;
+  if (file.endsWith(".rs")) utimesSync(file, ahead, ahead);
 }
 
 const TOOL = fileURLToPath(new URL("../target/release/fablecart", import.meta.url));
@@ -48,7 +49,7 @@ try {
     const named = [...guide.matchAll(/sdk\/docs\/([\w-]+\.md)/g)].map((m) => m[1]).sort();
     const sheets = readdirSync(join(folder, "sdk/docs")).sort();
     const lost = sheets.flatMap((name) => [...readFileSync(join(folder, "sdk/docs", name), "utf8").matchAll(/\]\((?!https:)([^)#]+)/g)].map((m) => m[1])).filter((link) => !sheets.includes(link));
-    check(`${language}: the guide leads to every sheet, and no link of theirs is broken`, sheets.length === 10 && named.join() === sheets.join() && lost.length === 0, JSON.stringify({ named, sheets, lost }));
+    check(`${language}: the guide leads to every sheet, and no link of theirs is broken`, sheets.length === 11 && named.join() === sheets.join() && lost.length === 0, JSON.stringify({ named, sheets, lost }));
     check(`${language}: a used folder is refused`, !answer(TOOL, ["new", folder, "--language", language]).ok);
 
     const run = game("run", "--frames", "200", "--press", "30 a; 60-100 right; 70 a", "--shots", "0,45,180-199/19");

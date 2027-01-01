@@ -25,6 +25,10 @@ Réponses de l'utilisateur à l'étude, 2027-01-01 :
 - 2027-01-01 — La vérification complète (`tools/check.sh`) tourne une fois, à la fin des étapes ; pendant une étape, seulement les essais de ce qui change.
 - 2027-01-01 — Les jeux prennent leur hasard à la console ; le guide des agents le conseille avec sa raison, sans interdire un générateur à soi (paysage calculé, mesures). Voxel Strike est passé au hasard de la console ; Benchmark garde le sien, ses mesures doivent rester comparables.
 - 2027-01-01 — Chaque jeu reçoit les fiches anglaises de la console dans `sdk/docs/`, et `AGENTS.md` dit laquelle ouvrir selon le besoin. Ce qui ne sert qu'au dépôt est dans des paragraphes « Code: », retirés de la copie.
+- 2027-01-01 — Après le gel, une erreur visible de la console peut être corrigée : un jeu garde le comportement de la console qui l'a fait (son numéro est dans le `.wasm`, `*console`), un jeu fait ou reconstruit après reçoit la correction. Une telle correction change le numéro du milieu.
+- 2027-01-01 — Une faille qui menace l'ordinateur d'un joueur est fermée aussitôt pour tous les jeux, même si l'un d'eux change ; les notes de la version le disent.
+- 2027-01-01 — **L'engagement est par version** : un jeu garde pour toujours ce que lui donnait la console qui l'a fait, limites comprises. Une nouvelle série (numéro du milieu) peut donc corriger ou agrandir pour les jeux faits avec elle ; rarement, car la console garde les deux comportements, et un grand changement va dans `console_v1`.
+- 2027-01-01 — **Spécification v0 validée par l'utilisateur**, avec ses nombres (66 fonctions, 512 sprites, 16 voix, 16 Mo, 4 Mo, 2 Mo, 64 Ko, 20 millions de points). Elle prend effet à la première version publique (G3), décidée à part ; la 0.3.0 peut sortir avant.
 
 ## Règles
 
@@ -72,9 +76,11 @@ Les onze fichiers publiés, gardés tels quels, avec les empreintes de leurs ima
 
 **Fait quand :** la collection est rejouée dans les deux hôtes, et un changement volontaire d'un pixel la fait échouer.
 
-### ○ CF7 — Spécification v0
+### ✓ CF7 — Spécification v0
 
 Écrite à partir des fiches : ce qui est gelé, ce qui peut encore s'ajouter. Règle sur L et R dans le guide des agents. Vérification complète.
+
+Dès que la vérification a réussi, prévenir la session du site, avec une copie de la page de jeu, du cœur et des guides : elle prépare son côté avant la publication (demande de l'utilisateur, 2027-01-01).
 
 **Fait quand :** `tools/check.sh` réussit en entier, et l'utilisateur a validé la spécification.
 
@@ -85,12 +91,13 @@ Les onze fichiers publiés, gardés tels quels, avec les empreintes de leurs ima
 - 2027-01-01 — CF4 : les cinq fonctions sont comptées ; un sprite agrandi sans tourner coûte 12 points par pixel au lieu de 42 ; mêmes images pour les onze jeux publiés.
 - 2027-01-01 — CF5 faite : 256 Mo au plus pour le cœur, descriptions et messages bornés, fonction inconnue refusée au contrôle, même profondeur d'appels en TypeScript partout.
 - 2027-01-01 — CF6 faite : les onze jeux publiés sont dans le dépôt et rejoués dans les deux hôtes ; un pixel changé fait échouer l'essai.
+- 2027-01-01 — CF7 faite : spécification v0 validée, engagement par version ; vérification complète passée, deux échecs dus à l'horloge corrigés et rejoués.
 
 ## Reprise
 
 *Mise à jour : 2027-01-01*
 
-- **Où on en est :** CF1 à CF6 faites. Les coûts sont définitifs, sauf élément nouveau.
-- **En cours, non terminé :** rien n'est commité. Vérification complète à lancer une fois, dans CF7.
-- **Prochaine action :** CF7. D'abord le test instable de `software/net` (journal, CF5), puis la spécification v0, la règle sur L et R dans le guide des agents, les images du README et les notes de la 0.3.0, enfin `tools/check.sh`.
-- **En attente de l'utilisateur :** son accord pour CF7, puis sa validation de la spécification. Pile de Windows : à essayer sur un vrai Windows avec les archives de la 0.3.0. La session du site attend d'être prévenue à la publication.
+- **Où on en est :** toutes les étapes sont faites. CF1 à CF6 commitées sur la branche locale `next`.
+- **En cours, non terminé :** CF7 n'est pas commitée. Rien n'est envoyé à GitHub.
+- **Prochaine action :** version 0.3.0 avec le skill `console-release` : relire plans, fiches, guide et README en entier, archives, essai sur un vrai Windows (pile de 8 Mo), passage à blanc de GitHub. Après la publication : la session du site, puis Voxel Strike à republier.
+- **En attente de l'utilisateur :** commit de CF7, accord pour préparer la 0.3.0, puis pour la publier.

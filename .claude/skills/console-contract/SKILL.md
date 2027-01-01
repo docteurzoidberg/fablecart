@@ -7,6 +7,9 @@ description: Add, change or remove a function of the contract between the games 
 
 A new function is something that games can use: the next version is then 0.x.0, and not 0.1.x (skill `console-release`). Tell the user before starting.
 
+**What is frozen** is in `docs/spec/contract.md`: from the first public version, a game keeps for ever what the console that made it gave: functions, pictures, sounds, costs, limits. Read it before
+anything that a game can see. A wanted difference is a new function, or a correction that only the games made from the new series receive (`MADE_WITH` in `card.rs`; the first one has to build this choice), with the agreement of the user; `software/tests/published.mjs` fails on any other. Its list of functions is compared with the code by `tools/check_spec.py`: add yours in both languages.
+
 A function lives in eight places. Forgetting one gives a console that works in one host and not in the other.
 
 | Order | File | To do |
