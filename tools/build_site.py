@@ -223,7 +223,7 @@ def main() -> int:
         if "*cover.png" in files:
             cart.with_suffix(".png").write_bytes(files["*cover.png"])
             continue
-        # Our own demos have no cover: a picture of a played game.
+        # A game without a cover: a picture of it, played.
         inputs = ["--inputs", str(ROOT / game["inputs"])] if "inputs" in game else []
         subprocess.run([SOFTWARE / "target/release/fablecart", "run", cart, *inputs, "--frames", str(game["frame"]), "--png", cart.with_suffix(".png")],
                        check=True, capture_output=True)
