@@ -310,8 +310,8 @@ Une cartouche est un programme, écrit par quelqu'un d'autre ou par son agent. L
 | **Limites** | sa mémoire, ses images, ses sons et sa sauvegarde sont bornés, et un jeu qui ne rend jamais l'image est arrêté | ✓ |
 | **Processus fermé** | dans la fenêtre, le jeu tourne à part, dans un programme qui n'a aucun droit sur l'ordinateur. Si une faille lui faisait passer le premier mur, il n'atteindrait toujours rien de toi | ✓ |
 
-L'essai joue l'attaquant : du code mis à la place du jeu tente 13 sorties, comme lire un fichier, se connecter ou lancer un programme. Linux les refuse
-toutes, sur un PC et sur un petit ordinateur ARM. Un jeu qui plante, se bloque ou répond n'importe quoi ne ferme pas la fenêtre. Dans un navigateur, la
+L'essai joue l'attaquant : du code mis à la place du jeu tente plus de dix sorties, comme lire un fichier, se connecter ou lancer un programme. Linux, Windows et Mac
+les refusent toutes, sur processeur de PC et ARM. Un jeu qui plante, se bloque ou répond n'importe quoi ne ferme pas la fenêtre. Dans un navigateur, la
 cartouche est aussi derrière les murs du navigateur lui-même.
 
 > [!IMPORTANT]

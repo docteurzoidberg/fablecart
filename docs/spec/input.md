@@ -8,7 +8,7 @@
 | Players | 1 to 4, each with their buttons; more than one is announced in [cart.txt](cartridge.md) | ✓ |
 | Keyboard of player 1 | arrows, X for A, C for B, S for X, D for Y, E for L, R for R, Enter for START, right Shift for SELECT | ✓ |
 | Reading | only once, at the start of the frame: the state does not change during `update` | ✓ |
-| Gamepads | those of the browser, buttons at the same places as on the console; the left stick is also the cross | ✓ |
+| Gamepads | those that the browser or the window finds, buttons at the same places as on the console; the left stick is also the cross | ✓ |
 | Who plays with what | with fewer gamepads than players, the keyboard is player 1 and the gamepads are the next ones; otherwise the first gamepad is player 1 | ✓ |
 | Mouse | for player 1, in a game whose [cart.txt](cartridge.md) says `mouse=yes`: its place in pixels of the console, its movement, left button 12 and right button 13 | ✓ |
 | Borders | the place stays on the screen; a movement that begins on the picture with a button held goes on outside of it | ✓ |

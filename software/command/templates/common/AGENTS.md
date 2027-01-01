@@ -71,7 +71,7 @@ If it is not there, this game comes from another computer: ask the player where 
 
 ### Replay the games of the player
 
-While `play` is running, every game played in the browser is recorded in `out/played/1.inputs`, `2.inputs`, and so on: the last number is
+While `play` is running, every game played, in the window or in the browser, is recorded in `out/played/1.inputs`, `2.inputs`, and so on: the last number is
 the latest. The first line of the file is the command that replays it. When the player says "it froze when I took the bridge", or
 "this is too hard", do not guess: replay their game, look at the pictures of that moment, and fix it. A recording is only exact
 with the game that was played: replay it before changing the code.

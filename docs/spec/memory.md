@@ -22,6 +22,7 @@ One block, which each `save` replaces. A TypeScript game gives a value, kept as 
 
 - In the browser, it stays on the device of the player, under the `id` of [cart.txt](cartridge.md): a new version of the game finds it
   again (✓).
+- In the window, it is a file kept with the console, in `data/` (see [agent-tools.md](agent-tools.md)): it is not the one of the browser (✓).
 - Without a window, a game starts with no save, or with a chosen file; a recording holds the save that the player had (✓).
 - It is part of the save states (✓).
 

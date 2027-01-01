@@ -309,8 +309,8 @@ A cartridge is a program, written by someone else or by their agent. The console
 | **Limits** | its memory, its pictures, its sounds and its save are bounded, and a game that never gives the picture back is stopped | ✓ |
 | **Closed process** | in the window, the game runs apart, in a program that has no right on the computer. If a flaw let it through the first wall, it would still reach nothing of yours | ✓ |
 
-The trial plays the attacker: code put in the place of the game tries 13 ways out, such as reading a file, connecting or starting a program. Linux refuses all of
-them, on a PC and on a small ARM computer. A game that crashes, hangs or answers nonsense does not close the window. In a browser, the
+The trial plays the attacker: code put in the place of the game tries more than ten ways out, such as reading a file, connecting or starting a program. Linux, Windows and Mac
+refuse all of them, on PC and on ARM processors. A game that crashes, hangs or answers nonsense does not close the window. In a browser, the
 cartridge is also behind the walls of the browser itself.
 
 > [!IMPORTANT]

@@ -8,7 +8,7 @@
 | Joueurs | 1 à 4, chacun ses boutons ; plus d'un s'annonce dans [cart.txt](cartridge.fr.md) | ✓ |
 | Clavier du joueur 1 | flèches, X pour A, C pour B, S pour X, D pour Y, E pour L, R pour R, Entrée pour START, Maj droite pour SELECT | ✓ |
 | Lecture | une seule fois, au début de l'image : l'état ne change pas pendant `update` | ✓ |
-| Manettes | celles du navigateur, boutons aux mêmes places que sur la console ; le stick gauche sert aussi de croix | ✓ |
+| Manettes | celles que trouve le navigateur ou la fenêtre, boutons aux mêmes places que sur la console ; le stick gauche sert aussi de croix | ✓ |
 | Qui joue avec quoi | avec moins de manettes que de joueurs, le clavier est le joueur 1 et les manettes les suivants ; sinon la première manette est le joueur 1 | ✓ |
 | Souris | pour le joueur 1, dans un jeu dont le [cart.txt](cartridge.fr.md) dit `mouse=yes` : sa place en pixels de la console, son mouvement, bouton gauche 12 et bouton droit 13 | ✓ |
 | Bords | la place reste dans l'écran ; un mouvement commencé dans l'image avec un bouton tenu continue dehors | ✓ |

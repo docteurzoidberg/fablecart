@@ -2,7 +2,7 @@
 kind: plan
 status: in-progress
 created: 2026-12-28
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # Plan : Fantasy Console
 
@@ -19,7 +19,7 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 - 2026-12-28 — Skills du projet dans `.claude/skills/`, créés et complétés au fil du travail.
 - 2026-12-28 — La console s'appelle **Fablecart**. Le module `console_v0` garde son nom ; la commande `console` devient `fablecart` (2026-12-30, étape T5c de
   `plan-toolchains.md`).
-- 2026-12-28 — Langues : `README.md`, `software/README.md`, `prototypes/README.md` et `docs/spec/` en anglais avec un jumeau français `.fr.md` ;
+- 2026-12-28 — Langues : `README.md`, `software/README.md`, `studio/README.md` et `docs/spec/` en anglais avec un jumeau français `.fr.md` ;
   `CLAUDE.md`, skills et outils en anglais seulement ; `plans/` reste en français.
 - 2026-12-30 — **Mises à jour du socle** (accord de l'utilisateur) :
   - à la première version publique, `console_v0` est **figé** : mêmes images, mêmes sons, mêmes coûts. On peut y ajouter des fonctions, jamais en changer une ;
@@ -40,7 +40,7 @@ Fantasy console orientée agents : un joueur décrit son jeu à un LLM, qui l'é
 - 2026-12-31 — **La page des démos sur GitHub Pages ferme à l'ouverture du site** (décision de l'utilisateur) : les liens du README, du guide et de `fablecart-studio` mènent alors au site.
 - 2026-12-31 — **Usage des skills** (accord de l'utilisateur) : un tableau de `CLAUDE.md` dit lequel charger avant de toucher à quelle partie. Si l'oubli continue, on ajoutera un hook de Claude Code : rappel avant
   une modification, et commit arrêté quand le skill d'un fichier modifié n'a pas été chargé.
-- 2026-12-31 — Jeux en plusieurs langues : reprendre l'étude `study-game-languages.md` et trancher avant la 0.2.0.
+- 2026-12-31 — Jeux en plusieurs langues : étude `study-game-languages.md` tranchée, dans la 0.2.0 (`languages=` et `language()`).
 - 2026-12-31 — Description d'un jeu dans plusieurs langues : `description.fr=`, `description.en=`…, aucune par défaut ; à défaut de la sienne, le lecteur voit la première écrite, celle de l'auteur. L'agent
   du joueur déduit sa langue de la conversation, ou la demande s'il hésite, et la garde dans `games/PLAYER.md`.
 
@@ -95,9 +95,9 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 
 ## Reprise
 
-*Mise à jour : 2026-12-31*
+*Mise à jour : 2027-01-01*
 
-- **Où on en est :** G2 en cours. Version 0.1.2 publiée. P8i, P8j et T2 faites.
-- **En cours, non terminé :** D3d sur la branche locale `window` (`plan-desktop-app.md`).
-- **Prochaine action, dans l'ordre :** D3, avec P8g, puis D5 (`plan-desktop-app.md`), sur la branche `window` ; version 0.2.0 ; P9, la v0.
-- **En attente de l'utilisateur :** voir `plan-prototypes.md`.
+- **Où on en est :** G2 en cours. Version 0.1.2 publiée ; 0.2.0 prête sur la branche `window` : fenêtre sous Linux, Windows et Mac, menus, noms des boutons, langues.
+- **En cours, non terminé :** passage complet de la 0.2.0 chez GitHub (`plan-desktop-app.md`).
+- **Prochaine action, dans l'ordre :** accord de l'utilisateur, fusion sur `main` et publication de la 0.2.0 ; P9, la v0.
+- **En attente de l'utilisateur :** voir `plan-desktop-app.md` et `plan-prototypes.md`.

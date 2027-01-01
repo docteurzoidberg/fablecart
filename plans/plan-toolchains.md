@@ -117,7 +117,7 @@ La part de T5b dont T6 a besoin : l'archive de la console complète, déjà comp
 
 Avancée le 2026-12-30, avant la création de `fablecart-studio` : installer et mettre à jour sous Linux, Windows et Mac.
 
-- Cinq archives de la console complète, toutes compilées sous Linux avec `cargo-zigbuild` : Linux x86-64 et ARM, Windows x86-64 (aussi pour Windows ARM), Mac Apple et Intel, à partir de macOS 13.
+- Archives de la console complète, compilées sous Linux avec `cargo-zigbuild` : Linux, Windows et Mac (à partir de macOS 13), deux processeurs chacun. Six depuis la 0.2.0, qui ajoute Windows ARM ; la fenêtre du Mac se compile sur un Mac.
   La runtime, seule ou dans ces archives, vient avec D3 et D5 de `plan-desktop-app.md`.
 - Installation dans `%LOCALAPPDATA%\Fablecart` sous Windows (`current` est une jonction, commande par le `PATH` du compte) et `~/Library/Application Support/Fablecart` sous Mac.
 - Pas de signature payante : les documents disent que Windows et Mac peuvent prévenir que l'auteur est inconnu.

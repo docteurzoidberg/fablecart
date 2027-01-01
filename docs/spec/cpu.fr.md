@@ -62,7 +62,7 @@ Décisions du 2026-12-30. La console compte en tours, 60 par seconde. Une image 
 | États sauvegardés | ce qui est dû et les tours restants en font partie | ✓ |
 | Connu du jeu | non : ni sa charge, ni ses images par seconde. L'auteur les lit dans le rapport | ✓ |
 | Machine plus lente que la référence | garde la vitesse, jusqu'à 4 tours d'un coup, et ne dessine pas les images que personne ne voit ; au-delà, le jeu y ralentit | ✓ |
-| Moins d'images, pour la batterie | au choix du joueur, dans le programme natif : le jeu garde sa vitesse | ◐ |
+| Moins d'images, pour la batterie | au choix du joueur, dans OPTIONS de la fenêtre (`FPS`, 60 ou 30) : le jeu garde sa vitesse. Le gain n'est pas encore mesuré | ✓ |
 
 La règle est dans `software/core/src/pace.rs`. Dans les parties enregistrées, Small Time et Lantern Keep n'attendent jamais ; Voxel Strike attend 14 tours sur 15 800 images, dont 12 pendant un chargement.
 

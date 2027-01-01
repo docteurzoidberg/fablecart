@@ -22,6 +22,7 @@ Un seul bloc, que chaque `save` remplace. Un jeu TypeScript donne une valeur, ga
 
 - Dans le navigateur, elle reste sur l'appareil du joueur, sous l'`id` de [cart.txt](cartridge.fr.md) : une nouvelle version du jeu la
   retrouve (✓).
+- Dans la fenêtre, c'est un fichier gardé avec la console, dans `data/` (voir [agent-tools.fr.md](agent-tools.fr.md)) : ce n'est pas celle du navigateur (✓).
 - Sans fenêtre, un jeu part sans sauvegarde, ou d'un fichier choisi ; une partie enregistrée contient la sauvegarde qu'avait le joueur (✓).
 - Elle fait partie des états sauvegardés (✓).
 

@@ -66,6 +66,7 @@ CHROME=/path/to/chrome node software/tests/sound.mjs
 | `page.mjs` | la pause du joueur, et la page dans celle d'un site, sous des règles de sécurité strictes |
 | `site.mjs` | le compte du joueur et `fablecart publish`, avec un site simulé ; ce qui est dit sur un ordinateur sans Rust |
 | `command.mjs` | un nouveau jeu dans chaque langage, et ce que la commande répond à chaque faute |
+| `window.mjs` | la fenêtre, sans écran : ses menus, et une partie enregistrée qui se rejoue à l'identique. `cargo test -p window --features trials` y ajoute les murs autour d'un jeu, et ses pannes |
 | `pace.mjs` | combien d'images calculer pour chaque image de l'écran |
 
 ## Regarder et écouter

@@ -62,7 +62,7 @@ Decisions of 2026-12-30. The console counts in turns, 60 per second. A frame las
 | Save states | what is owed and the turns left are part of them | ✓ |
 | Known by the game | no: neither its load nor its frames per second. The author reads them in the report | ✓ |
 | Slower machine than the reference | keeps the speed, up to 4 turns at once, and does not draw the pictures that nobody sees; beyond, the game slows down there | ✓ |
-| Fewer pictures, to save the battery | chosen by the player, in the native program: the game keeps its speed | ◐ |
+| Fewer pictures, to save the battery | chosen by the player, in OPTIONS of the window (`FPS`, 60 or 30): the game keeps its speed. What it saves is not measured yet | ✓ |
 
 The rule is in `software/core/src/pace.rs`. In the recorded games, Small Time and Lantern Keep never wait; Voxel Strike waits 14 turns out of 15,800 frames, 12 of them while it loads.
 
