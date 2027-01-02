@@ -97,6 +97,7 @@ Une ligne par étape (le résultat) ; le détail va dans `plans/journal.md`.
 - 2027-01-01 — Lot 1 en ligne sur le site : 12 pages et 13 images identiques au commit fff492d.
 - 2027-01-01 — Schémas : versions étroites pour téléphone, montrées par le README ; le guide attend que le site en ligne lise <picture>.
 - 2027-01-01 — Fiches relues face au code : nouvelle fiche window (fenêtre, menus, isolement), phrases d'avant la fenêtre corrigées, promesse à la 1.0.0.
+- 2027-01-02 — Schémas étroits branchés dans quatre pages du guide (commit a0cc7a9 de la session du site) : le site en ligne lit `<picture>`, sous la forme exacte du README.
 
 ## Reprise
 

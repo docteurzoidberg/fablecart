@@ -10,7 +10,7 @@
 You describe the game you want, your LLM writes it, plays it, looks at it and fixes it.<br>
 You never have to write a line of code.
 
-![Status: prototype](https://img.shields.io/badge/status-prototype-ef7d57)
+![Status: before 1.0](https://img.shields.io/badge/status-before%201.0-ef7d57)
 ![Games in TypeScript and Rust](https://img.shields.io/badge/games-TypeScript%20%7C%20Rust-3178c6)
 ![Runs on WebAssembly](https://img.shields.io/badge/runs%20on-WebAssembly-654ff0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-38b764)](LICENSE)
@@ -26,8 +26,9 @@ You never have to write a line of code.
 </div>
 
 > [!WARNING]
-> **Prototype, work in progress.** Nothing is stable: the contract between the games and the console, the tools and the formats
-> change without notice, and a game written today may not run tomorrow.
+> **Early version.** The console works and its games can be played, but until version 1.0.0 everything can still change, and a game
+> made today may need to be built again with a later console. From 1.0.0, [the contract](docs/spec/contract.md) says what a published
+> game keeps for ever.
 
 ## See it move
 

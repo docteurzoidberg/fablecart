@@ -10,7 +10,7 @@
 Tu décris le jeu que tu veux, ton LLM l'écrit, y joue, le regarde et le corrige.<br>
 Tu n'as jamais à écrire une ligne de code.
 
-![État : prototype](https://img.shields.io/badge/%C3%A9tat-prototype-ef7d57)
+![État : avant la 1.0](https://img.shields.io/badge/%C3%A9tat-avant%20la%201.0-ef7d57)
 ![Jeux en TypeScript et Rust](https://img.shields.io/badge/jeux-TypeScript%20%7C%20Rust-3178c6)
 ![Tourne sur WebAssembly](https://img.shields.io/badge/tourne%20sur-WebAssembly-654ff0)
 [![Licence : MIT](https://img.shields.io/badge/licence-MIT-38b764)](LICENSE)
@@ -26,8 +26,9 @@ Tu n'as jamais à écrire une ligne de code.
 </div>
 
 > [!WARNING]
-> **Prototype, travail en cours.** Rien n'est stable : le contrat entre les jeux et la console, les outils et les formats
-> changent sans prévenir, et un jeu écrit aujourd'hui ne tournera peut-être plus demain.
+> **Version de jeunesse.** La console marche et on peut jouer à ses jeux, mais jusqu'à la version 1.0.0 tout peut encore changer, et
+> un jeu fait aujourd'hui devra peut-être être reconstruit avec une console plus récente. À partir de la 1.0.0,
+> [le contrat](docs/spec/contract.fr.md) dit ce qu'un jeu publié garde pour toujours.
 
 ## En mouvement
 
